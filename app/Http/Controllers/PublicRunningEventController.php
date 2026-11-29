@@ -248,42 +248,56 @@ class PublicRunningEventController extends Controller
             ->with(['city', 'raceType', 'raceDistances', 'categories'])
             ->firstOrFail();
 
-        // Related events by category (Race Type)
-        $relatedEvents = collect();
-        if ($event->race_type_id) {
-            $relatedEvents = Event::where('race_type_id', $event->race_type_id)
-                ->where('id', '!=', $event->id)
-                ->directory()
-                ->published()
-                ->upcoming()
-                ->with(['city', 'raceType'])
-                ->limit(3)
-                ->get();
-        }
+        // Cache related & same-date events briefly to avoid repeated queries per pageview
+        $relatedEvents = \Illuminate\Support\Facades\Cache::remember(
+            "running_event.detail.related.{$event->id}",
+            600,
+            function () use ($event) {
+                if (! $event->race_type_id) {
+                    return collect();
+                }
 
-        // Events on the same date
-        $sameDateEvents = Event::whereDate('start_at', $event->start_at)
-            ->where('id', '!=', $event->id)
-            ->directory()
-            ->published()
-            ->with(['city', 'raceType'])
-            ->limit(3)
-            ->get();
+                return Event::where('race_type_id', $event->race_type_id)
+                    ->where('id', '!=', $event->id)
+                    ->directory()
+                    ->published()
+                    ->upcoming()
+                    ->with(['city', 'raceType'])
+                    ->limit(3)
+                    ->get();
+            }
+        );
+
+        $sameDateEvents = \Illuminate\Support\Facades\Cache::remember(
+            "running_event.detail.same_date.{$event->id}",
+            600,
+            function () use ($event) {
+                if (! $event->start_at) {
+                    return collect();
+                }
+
+                return Event::whereDate('start_at', $event->start_at)
+                    ->where('id', '!=', $event->id)
+                    ->directory()
+                    ->published()
+                    ->with(['city', 'raceType'])
+                    ->limit(3)
+                    ->get();
+            }
+        );
 
         $ratingAverage = 0.0;
         $ratingCount = 0;
-        if (Schema::hasTable('event_ratings')) {
-            try {
-                $stats = EventRating::where('event_id', $event->id)
-                    ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as rating_count')
-                    ->first();
+        try {
+            $stats = EventRating::where('event_id', $event->id)
+                ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as rating_count')
+                ->first();
 
-                $ratingAverage = round((float) ($stats->avg_rating ?? 0), 2);
-                $ratingCount = (int) ($stats->rating_count ?? 0);
-            } catch (\Throwable $e) {
-                $ratingAverage = 0.0;
-                $ratingCount = 0;
-            }
+            $ratingAverage = round((float) ($stats->avg_rating ?? 0), 2);
+            $ratingCount = (int) ($stats->rating_count ?? 0);
+        } catch (\Throwable $e) {
+            $ratingAverage = 0.0;
+            $ratingCount = 0;
         }
 
         $cookieName = 'rl_rating_id';
