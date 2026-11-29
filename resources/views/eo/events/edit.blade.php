@@ -784,6 +784,27 @@
                         <input type="datetime-local" name="registration_close_at" value="{{ old('registration_close_at', $event->registration_close_at ? $event->registration_close_at->format('Y-m-d\TH:i') : '') }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 transition-colors [color-scheme:dark]">
                         <p class="text-xs text-slate-500 mt-1">Leave empty to close when event starts.</p>
                         @error('registration_close_at') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+
+                        @php
+                            $showCloseCountdownChecked = old(
+                                'premium_amenities.registration_rules.show_close_countdown',
+                                $event->getRegistrationRules()['show_close_countdown'] ? '1' : '0'
+                            ) == '1';
+                        @endphp
+                        <label class="mt-3 flex items-start gap-2.5 p-3 rounded-md bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input type="hidden" name="premium_amenities[registration_rules][show_close_countdown]" value="0">
+                            <input
+                                type="checkbox"
+                                name="premium_amenities[registration_rules][show_close_countdown]"
+                                value="1"
+                                {{ $showCloseCountdownChecked ? 'checked' : '' }}
+                                class="mt-0.5 rounded bg-slate-800 border-slate-700 text-yellow-500 focus:ring-yellow-500"
+                            >
+                            <div>
+                                <span class="block text-xs font-semibold text-white">Tampilkan Countdown Pendaftaran Ditutup</span>
+                                <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Jika dinonaktifkan, countdown disembunyikan dan diganti info: "Pendaftaran ditutup sewaktu-waktu jika kuota sudah terpenuhi / habis".</span>
+                            </div>
+                        </label>
                     </div>
                 </div>
 

@@ -716,9 +716,9 @@ Route::post('/event/{slug}/payment/{transaction}/upload-proof', [App\Http\Contro
 Route::get('/event/{slug}/prediction', [App\Http\Controllers\EventPredictionController::class, 'show'])->name('events.prediction');
 Route::post('/event/{slug}/prediction/predict', [App\Http\Controllers\EventPredictionController::class, 'predict'])->middleware('throttle:30,1')->name('events.prediction.predict');
 Route::get('/event/{slug}/lanjutkan-pembayaran', [App\Http\Controllers\EventPaymentRecoveryController::class, 'show'])->name('events.payments.continue');
-Route::post('/event/{slug}/register', [App\Http\Controllers\EventRegistrationController::class, 'store'])->middleware('throttle:60,1')->name('events.register.store');
-Route::post('/event/{slug}/register/coupon', [App\Http\Controllers\EventRegistrationController::class, 'applyCoupon'])->name('events.register.coupon');
-Route::post('/event/{slug}/register/quota', [App\Http\Controllers\EventRegistrationController::class, 'checkQuota'])->name('events.register.quota');
+Route::post('/event/{slug}/register', [App\Http\Controllers\EventRegistrationController::class, 'store'])->middleware('throttle:20,1')->name('events.register.store');
+Route::post('/event/{slug}/register/coupon', [App\Http\Controllers\EventRegistrationController::class, 'applyCoupon'])->middleware('throttle:20,1')->name('events.register.coupon');
+Route::post('/event/{slug}/register/quota', [App\Http\Controllers\EventRegistrationController::class, 'checkQuota'])->middleware('throttle:60,1')->name('events.register.quota');
 
 Route::post('/ocr/ktp', [App\Http\Controllers\OCRController::class, 'scanKTP'])->name('ocr.ktp')->middleware('throttle:10,1');
 Route::post('/event/{slug}/support', [App\Http\Controllers\PublicEventController::class, 'storeSupport'])->name('events.support.store');

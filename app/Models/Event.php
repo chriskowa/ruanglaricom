@@ -779,7 +779,7 @@ class Event extends Model
     /**
      * Per-event participant registration rules configured under premium_amenities.registration_rules.
      *
-     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool, single_participant_only: bool}
+     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool, single_participant_only: bool, show_close_countdown: bool}
      */
     public function getRegistrationRules(): array
     {
@@ -792,6 +792,9 @@ class Event extends Model
             'unique_phone' => ! empty($rules['unique_phone']),
             'unique_email' => ! empty($rules['unique_email']),
             'single_participant_only' => ! empty($rules['single_participant_only']),
+            'show_close_countdown' => array_key_exists('show_close_countdown', $rules)
+                ? ! empty($rules['show_close_countdown'])
+                : true,
         ];
     }
 

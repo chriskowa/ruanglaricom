@@ -66,6 +66,8 @@ return [
     'recaptcha' => [
         'site_key' => env('RECAPTCHA_SITE_KEY_v3') ?: env('RECAPTCHA_SITE_KEY'),
         'secret_key' => env('RECAPTCHA_SECRET_KEY_v3') ?: env('RECAPTCHA_SECRET_KEY'),
+        'is_v3' => (bool) (env('RECAPTCHA_SITE_KEY_v3') || env('RECAPTCHA_SECRET_KEY_v3')),
+        'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.4),
     ],
 
     'rajaongkir' => [

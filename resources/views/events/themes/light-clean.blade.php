@@ -373,8 +373,9 @@
         };
     </script>
 
-    @if(env('RECAPTCHA_SITE_KEY_v3'))
-        <script src="https://www.google.com/recaptcha/api.js?render={{ env('RECAPTCHA_SITE_KEY_v3') }}" async defer></script>
+    @php $recaptchaSiteKeyV3 = config('services.recaptcha.site_key'); @endphp
+    @if($recaptchaSiteKeyV3)
+        <script src="https://www.google.com/recaptcha/api.js?render={{ $recaptchaSiteKeyV3 }}" async defer></script>
     @endif
 
     <!-- Fonts: Inter Tight & Sora (Headings pakem), Plus Jakarta Sans (Body), JetBrains Mono (Numbers) -->
@@ -445,19 +446,26 @@
         $isNaturallyClosed = ($event->registration_close_at && $now > $event->registration_close_at);
         $isRegOpen = !$isComingSoon && !$isNaturallyClosed;
 
-        $countdownTarget = $event->start_at;
-        $countdownLabel = 'Event Dimulai Dalam';
-        if ($isComingSoon) {
-            $countdownTarget = $event->registration_open_at;
-            $countdownLabel = 'Pendaftaran Dibuka Dalam';
-        } elseif ($isRegOpen && $event->registration_close_at) {
-            $countdownTarget = $event->registration_close_at;
-            $countdownLabel = 'Pendaftaran Ditutup Dalam';
-        }
-
         $fieldCfg = $event->getFormFieldConfig('light-clean');
         $regRulesCfg = $event->getRegistrationRules();
         $isSingleParticipantOnly = !empty($regRulesCfg['single_participant_only']);
+        $showCloseCountdown = $regRulesCfg['show_close_countdown'] ?? true;
+
+        $countdownTarget = $event->start_at;
+        $countdownLabel = 'Event Dimulai Dalam';
+        $showQuotaCloseNotice = false;
+        if ($isComingSoon) {
+            $countdownTarget = $event->registration_open_at;
+            $countdownLabel = 'Pendaftaran Dibuka Dalam';
+        } elseif ($isRegOpen) {
+            if (!$showCloseCountdown) {
+                $countdownTarget = null;
+                $showQuotaCloseNotice = true;
+            } elseif ($event->registration_close_at) {
+                $countdownTarget = $event->registration_close_at;
+                $countdownLabel = 'Pendaftaran Ditutup Dalam';
+            }
+        }
         $showIdCard = !empty($fieldCfg['id_card']['show']);
         $idCardRequired = !empty($fieldCfg['id_card']['required']);
         $showAddress = !empty($fieldCfg['address']['show']);
@@ -748,7 +756,7 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         
-        @if(env('RECAPTCHA_SITE_KEY_v3'))
+        @if(config('services.recaptcha.site_key'))
         .grecaptcha-badge { visibility: hidden !important; }
         @endif
     </style>
@@ -1014,13 +1022,22 @@
                                 Pelajari Acara
                             </a>
 
-                            <span class="text-xs font-semibold px-2.5 py-1.5 rounded-md border {{ $isRegOpen ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($isComingSoon ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200') }}">
+                            <span class="text-xs font-semibold px-2.5 py-1.5 rounded-md border {{ $isRegOpen ? 'bg-lime-50 text-slate-900 border-lime-400' : ($isComingSoon ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200') }}">
                                 {{ $isRegOpen ? 'Pendaftaran Dibuka' : ($isComingSoon ? 'Segera Dibuka' : 'Pendaftaran Ditutup') }}
                             </span>
                         </div>
 
-                        <!-- Countdown Timer Container -->
-                        @if($countdownTarget)
+                        <!-- Countdown Timer Container / Quota-Based Closure Notice -->
+                        @if($showQuotaCloseNotice)
+                        <div class="pt-5 border-t border-slate-200/80">
+                            <div class="inline-flex items-start gap-2.5 rounded-md bg-slate-50 border border-slate-200 px-4 py-3 max-w-md">
+                                <i class="fas fa-info-circle text-theme-primary text-sm mt-0.5 shrink-0"></i>
+                                <p class="text-xs font-medium text-slate-700 leading-relaxed">
+                                    Pendaftaran ditutup sewaktu-waktu jika kuota sudah terpenuhi / habis.
+                                </p>
+                            </div>
+                        </div>
+                        @elseif($countdownTarget)
                         <div class="pt-5 border-t border-slate-200/80">
                             <span class="block text-xs font-bold uppercase text-slate-500 tracking-wider mb-2.5">
                                 {{ $countdownLabel }}
@@ -4649,10 +4666,10 @@
                     });
                 };
 
-                @if(env('RECAPTCHA_SITE_KEY_v3'))
+                @if(config('services.recaptcha.site_key'))
                     if (typeof grecaptcha !== 'undefined') {
                         grecaptcha.ready(function() {
-                            grecaptcha.execute('{{ env('RECAPTCHA_SITE_KEY_v3') }}', {action: 'event_register'})
+                            grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', {action: 'event_register'})
                             .then(function(token) {
                                 const el = document.getElementById('recaptchaToken');
                                 if (el) el.value = token;

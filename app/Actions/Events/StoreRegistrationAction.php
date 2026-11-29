@@ -130,7 +130,9 @@ class StoreRegistrationAction
             $request->merge(['participants' => $participants]);
         }
 
-        $recaptchaSecret = env('RECAPTCHA_SECRET_KEY_v3') ?? env('RECAPTCHA_SECRET_KEY');
+        $recaptchaSecret = config('services.recaptcha.secret_key') ?: (env('RECAPTCHA_SECRET_KEY_v3') ?? env('RECAPTCHA_SECRET_KEY'));
+        $recaptchaIsV3 = (bool) config('services.recaptcha.is_v3', (bool) env('RECAPTCHA_SECRET_KEY_v3'));
+        $recaptchaMinScore = max(0.1, min(0.9, (float) config('services.recaptcha.min_score', 0.4)));
 
         $regRules = $event->getRegistrationRules();
         $approvalChecklistItems = $event->getApprovalChecklistItems();
@@ -153,7 +155,7 @@ class StoreRegistrationAction
             'pic_name' => 'required|string|max:255',
             'pic_email' => 'required|email|max:255',
             'pic_phone' => 'required|string|min:10|max:15|regex:/^[0-9]+$/',
-            'participants' => 'required|array|min:1',
+            'participants' => 'required|array|min:1|max:20',
             'participants.*.name' => 'required|string|max:255',
             'participants.*.bib_name' => $bibNameRequired ? 'required|string|max:30' : 'nullable|string|max:30',
             'participants.*.gender' => 'required|in:male,female',
@@ -188,7 +190,7 @@ class StoreRegistrationAction
             'participants.*.addons.*.name' => 'nullable|string',
             'participants.*.addons.*.selected' => 'nullable',
             'participants.*.photo' => 'nullable|string', // Base64
-            'g-recaptcha-response' => [$recaptchaSecret ? 'required' : 'nullable', function ($attribute, $value, $fail) use ($request, $recaptchaSecret) {
+            'g-recaptcha-response' => [$recaptchaSecret ? 'required' : 'nullable', function ($attribute, $value, $fail) use ($request, $recaptchaSecret, $recaptchaIsV3, $recaptchaMinScore) {
                 if (! $recaptchaSecret) {
                     return;
                 }
@@ -199,25 +201,33 @@ class StoreRegistrationAction
                     return;
                 }
 
-                $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                    'secret' => $recaptchaSecret,
-                    'response' => $value,
-                    'remoteip' => $request->ip(),
-                ]);
-
-                $body = $response->json();
-
-                if (! ($body['success'] ?? false)) {
-                    $errorCodes = isset($body['error-codes']) ? implode(', ', $body['error-codes']) : 'no-codes';
-                    Log::error('reCAPTCHA verification failed in StoreRegistrationAction', ['body' => $body]);
-                    $fail('Verifikasi reCAPTCHA gagal ('. $errorCodes .'). Silakan coba lagi.');
+                try {
+                    $response = Http::asForm()->timeout(5)->post('https://www.google.com/recaptcha/api/siteverify', [
+                        'secret' => $recaptchaSecret,
+                        'response' => $value,
+                        'remoteip' => $request->ip(),
+                    ]);
+                } catch (\Throwable $e) {
+                    Log::error('reCAPTCHA siteverify connection error in StoreRegistrationAction', ['error' => $e->getMessage()]);
+                    $fail('Layanan verifikasi keamanan sedang sibuk. Silakan coba kirim ulang.');
 
                     return;
                 }
 
-                if (env('RECAPTCHA_SECRET_KEY_v3') && isset($body['score'])) {
-                    if ($body['score'] < 0.1) {
-                        $fail('Verifikasi keamanan gagal (skor sangat rendah).');
+                $body = $response->json();
+
+                if (! is_array($body) || ! ($body['success'] ?? false)) {
+                    $errorCodes = isset($body['error-codes']) && is_array($body['error-codes']) ? implode(', ', $body['error-codes']) : 'no-codes';
+                    Log::warning('reCAPTCHA verification failed in StoreRegistrationAction', ['body' => $body, 'ip' => $request->ip()]);
+                    $fail('Verifikasi reCAPTCHA gagal ('. $errorCodes .'). Silakan muat ulang halaman dan coba lagi.');
+
+                    return;
+                }
+
+                if ($recaptchaIsV3 && isset($body['score'])) {
+                    if ((float) $body['score'] < $recaptchaMinScore) {
+                        Log::warning('reCAPTCHA v3 low score blocked', ['score' => $body['score'], 'min' => $recaptchaMinScore, 'ip' => $request->ip()]);
+                        $fail('Verifikasi keamanan gagal (aktivitas mencurigakan terdeteksi). Silakan coba lagi.');
                     }
                 }
             }],
@@ -638,18 +648,145 @@ class StoreRegistrationAction
             $categoryQuantities[$categoryId]++;
         }
 
-        // Calculate total and validate quota with atomic locks
+        // Calculate total and validate quota with atomic locks (ordered + queued with block(4) for high-burst traffic)
+        ksort($categoryQuantities);
         $categoryLocks = [];
+        $uniqueLocks = [];
         $categories = [];
         $categoryPriceInfo = []; // Map category_id -> ['price' => X, 'type' => 'early|regular|late']
+        $locksReleased = false;
+        $couponIncremented = false;
+
+        $releaseAllLocks = function () use (&$categoryLocks, &$uniqueLocks, &$couponLock, &$locksReleased) {
+            if ($locksReleased) {
+                return;
+            }
+            $locksReleased = true;
+            foreach ($categoryLocks as $lock) {
+                try {
+                    $lock->release();
+                } catch (\Throwable $e) {
+                }
+            }
+            foreach ($uniqueLocks as $lock) {
+                try {
+                    $lock->release();
+                } catch (\Throwable $e) {
+                }
+            }
+            if (isset($couponLock) && $couponLock) {
+                try {
+                    $couponLock->release();
+                } catch (\Throwable $e) {
+                }
+            }
+        };
 
         try {
+            // Acquire per-identifier atomic locks (zero contention between different runners; blocks same-millisecond duplicate submits)
+            $uniqueLockKeys = [];
+            if ($regRules['unique_id_card']) {
+                foreach (array_keys($seenIdCards) as $k) {
+                    $uniqueLockKeys[] = "reg_unique:{$event->id}:nik:" . sha1($k);
+                }
+            }
+            if ($regRules['unique_phone']) {
+                foreach (array_keys($seenPhones) as $k) {
+                    $uniqueLockKeys[] = "reg_unique:{$event->id}:phone:" . sha1($k);
+                }
+            }
+            if ($regRules['unique_email']) {
+                foreach (array_keys($seenEmails) as $k) {
+                    $uniqueLockKeys[] = "reg_unique:{$event->id}:email:" . sha1($k);
+                }
+            }
+            sort($uniqueLockKeys);
+            foreach ($uniqueLockKeys as $uKey) {
+                $uLock = Cache::lock($uKey, 15);
+                try {
+                    $uLock->block(4);
+                } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+                    throw new \Exception('Data pendaftaran sedang diproses. Mohon tunggu beberapa detik lalu coba lagi.');
+                }
+                $uniqueLocks[] = $uLock;
+            }
+
+            // Re-verify uniqueness under lock so two concurrent requests with identical NIK/HP/Email cannot both slip through
+            if (! empty($uniqueLockKeys)) {
+                $lockedActive = Participant::query()
+                    ->select(['id_card', 'phone', 'email'])
+                    ->where(function ($q) {
+                        $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'rejected']);
+                    })
+                    ->whereHas('transaction', function ($query) use ($event) {
+                        $query->where('event_id', $event->id)
+                            ->where(function ($statusQ) {
+                                $statusQ->whereIn('payment_status', ['paid', 'cod'])
+                                    ->orWhere(function ($pendingQ) {
+                                        $pendingQ->where('payment_status', 'pending')
+                                            ->where(function ($validPending) {
+                                                $validPending->where('payment_gateway', 'free')
+                                                    ->orWhereNotNull('payment_proof')
+                                                    ->orWhere('created_at', '>=', now()->subHours(24));
+                                            });
+                                    });
+                            });
+                    })
+                    ->get();
+
+                $lockedNiks = [];
+                $lockedPhones = [];
+                $lockedEmails = [];
+                foreach ($lockedActive as $ep) {
+                    if ($regRules['unique_id_card']) {
+                        $k = $canonicalIdCard($ep->id_card);
+                        if ($k !== '' && $k !== '-') $lockedNiks[$k] = true;
+                    }
+                    if ($regRules['unique_phone']) {
+                        $k = $canonicalPhone($ep->phone);
+                        if ($k !== '') $lockedPhones[$k] = true;
+                    }
+                    if ($regRules['unique_email']) {
+                        $k = $canonicalEmail($ep->email);
+                        if ($k !== '') $lockedEmails[$k] = true;
+                    }
+                }
+                foreach ($validated['participants'] as $idx => $pCheck) {
+                    if ($regRules['unique_id_card']) {
+                        $k = $canonicalIdCard($pCheck['id_card'] ?? '');
+                        if ($k !== '' && isset($lockedNiks[$k])) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "participants.{$idx}.id_card" => ["NIK / ID Card {$pCheck['id_card']} sudah terdaftar pada event ini. Satu NIK hanya dapat digunakan untuk satu tiket."],
+                            ]);
+                        }
+                    }
+                    if ($regRules['unique_phone']) {
+                        $k = $canonicalPhone($pCheck['phone'] ?? '');
+                        if ($k !== '' && isset($lockedPhones[$k])) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "participants.{$idx}.phone" => ["No. HP {$pCheck['phone']} sudah terdaftar pada event ini. Satu nomor HP hanya dapat digunakan untuk satu tiket."],
+                            ]);
+                        }
+                    }
+                    if ($regRules['unique_email']) {
+                        $k = $canonicalEmail($pCheck['email'] ?? '');
+                        if ($k !== '' && isset($lockedEmails[$k])) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "participants.{$idx}.email" => ["Email {$pCheck['email']} sudah terdaftar pada event ini. Satu email hanya dapat digunakan untuk satu tiket."],
+                            ]);
+                        }
+                    }
+                }
+            }
+
             foreach ($categoryQuantities as $categoryId => $quantity) {
                 $lockKey = "category_quota_lock:{$categoryId}";
-                $lock = Cache::lock($lockKey, 10);
+                $lock = Cache::lock($lockKey, 15);
 
-                if (! $lock->get()) {
-                    throw new \Exception('Sistem sedang sibuk, silakan coba lagi');
+                try {
+                    $lock->block(4);
+                } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+                    throw new \Exception('Antrean pendaftaran sedang padat, silakan klik Daftar sekali lagi.');
                 }
 
                 $categoryLocks[] = $lock;
@@ -719,9 +856,11 @@ class StoreRegistrationAction
             // Calculate discount if coupon is present
             if ($coupon) {
                 $couponLockKey = "coupon_usage_lock:{$coupon->id}";
-                $couponLock = Cache::lock($couponLockKey, 10);
+                $couponLock = Cache::lock($couponLockKey, 15);
 
-                if (! $couponLock->get()) {
+                try {
+                    $couponLock->block(4);
+                } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
                     throw new \Exception('Sistem sedang sibuk memproses kupon, silakan coba lagi');
                 }
 
@@ -734,6 +873,7 @@ class StoreRegistrationAction
 
                 // Increment coupon usage count immediately under lock
                 $coupon->increment('used_count');
+                $couponIncremented = true;
             }
 
             // Start Database Transaction
@@ -881,15 +1021,9 @@ class StoreRegistrationAction
                 ]);
             }
 
-            // Release all locks
-            foreach ($categoryLocks as $lock) {
-                $lock->release();
-            }
-            if (isset($couponLock) && $couponLock) {
-                $couponLock->release();
-            }
-
+            // Commit transaction BEFORE releasing locks so the next queued worker always sees committed rows
             DB::commit();
+            $releaseAllLocks();
 
             if (function_exists('session') && session()) {
                 session([
@@ -954,20 +1088,19 @@ class StoreRegistrationAction
                     throw new \Exception($snapResult['message'] ?? $snapResult['error'] ?? 'Gagal membuat transaksi pembayaran');
                 }
             }
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
 
-            // Release all locks on error
-            foreach ($categoryLocks as $lock) {
-                $lock->release();
-            }
-            if (isset($couponLock) && $couponLock) {
-                // Rollback coupon usage if it was incremented
-                if ($coupon) {
+            if ($couponIncremented && $coupon && ! $locksReleased) {
+                try {
                     $coupon->decrement('used_count');
+                } catch (\Throwable $ignored) {
                 }
-                $couponLock->release();
             }
+
+            $releaseAllLocks();
 
             throw $e;
         }

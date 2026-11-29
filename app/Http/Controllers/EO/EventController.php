@@ -5285,12 +5285,16 @@ class EventController extends Controller
         $uniquePhone = ! empty($rules['unique_phone']);
         $uniqueEmail = ! empty($rules['unique_email']);
         $singleParticipantOnly = ! empty($rules['single_participant_only']);
+        $showCloseCountdown = array_key_exists('show_close_countdown', $rules)
+            ? ! empty($rules['show_close_countdown'])
+            : true;
 
         $amenities['registration_rules'] = [
             'unique_id_card' => $uniqueIdCard ? '1' : '0',
             'unique_phone' => $uniquePhone ? '1' : '0',
             'unique_email' => $uniqueEmail ? '1' : '0',
             'single_participant_only' => $singleParticipantOnly ? '1' : '0',
+            'show_close_countdown' => $showCloseCountdown ? '1' : '0',
         ];
 
         // Normalize dynamic form_fields (show + required) and guarantee no hidden field stays required
