@@ -614,22 +614,47 @@
                 </div>
 
                 <!-- Rating Widget -->
+                @php
+                    $ratingPercent = min(100, max(0, ($ratingAverage / 5) * 100));
+                    $ringRadius = 24;
+                    $ringCircumference = round(2 * M_PI * $ringRadius, 2);
+                    $ringOffset = round($ringCircumference * (1 - ($ratingPercent / 100)), 2);
+                @endphp
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-800">
-                        <h2 class="ed-heading text-base text-white">Rating Event</h2>
-                        <span class="text-xs font-mono text-slate-200 tabular-nums">
-                            <strong id="ph-event-rating-avg" class="text-white">{{ number_format($ratingAverage, 2) }}</strong> / 5
-                        </span>
+                    <div class="flex items-center gap-4 pb-4 mb-4 border-b border-slate-800">
+                        <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+                                <circle cx="28" cy="28" r="{{ $ringRadius }}" fill="#020617" stroke="#1e293b" stroke-width="4" />
+                                <circle
+                                    id="ph-event-rating-ring"
+                                    cx="28"
+                                    cy="28"
+                                    r="{{ $ringRadius }}"
+                                    fill="none"
+                                    stroke="#fbbf24"
+                                    stroke-width="4"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="{{ $ringCircumference }}"
+                                    stroke-dashoffset="{{ $ringOffset }}"
+                                    data-circumference="{{ $ringCircumference }}"
+                                    class="transition-all duration-300"
+                                />
+                            </svg>
+                            <span id="ph-event-rating-avg" class="absolute text-xs font-mono font-bold text-white tabular-nums">{{ number_format($ratingAverage, 1) }}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="ed-heading text-base text-white">Rating Event</h2>
+                            <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                                <span id="ph-event-rating-count" class="font-mono font-semibold text-white">{{ $ratingCount }}</span> penilaian pelari (skala 5).
+                            </p>
+                        </div>
                     </div>
-                    <p class="text-xs text-slate-300 mb-3">
-                        Berdasarkan <span id="ph-event-rating-count" class="font-mono font-semibold text-white">{{ $ratingCount }}</span> penilaian pelari. Pilih bintang untuk memberi rating.
-                    </p>
 
-                    <div class="flex items-center gap-1.5" role="radiogroup" aria-label="Beri rating untuk event ini">
+                    <div class="flex items-center justify-between gap-2" role="radiogroup" aria-label="Beri rating untuk event ini">
                         @for($i = 1; $i <= 5; $i++)
                             <button
                                 type="button"
-                                class="ph-rating-star min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md bg-slate-950 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/60 focus:outline-none focus:ring-2 focus:ring-amber-400 transition-colors cursor-pointer"
+                                class="ph-rating-star w-10 h-10 rounded-full flex items-center justify-center bg-slate-950 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 transition-colors cursor-pointer"
                                 data-rating="{{ $i }}"
                                 aria-label="Beri {{ $i }} bintang"
                             >
@@ -821,7 +846,7 @@
             stars.forEach(function (btn) {
                 const v = Number(btn.dataset.rating || 0);
                 btn.classList.toggle('text-amber-400', v <= value);
-                btn.classList.toggle('border-amber-500/60', v <= value);
+                btn.classList.toggle('border-amber-400', v <= value);
                 btn.classList.toggle('text-slate-400', v > value);
                 btn.classList.toggle('border-slate-800', v > value);
             });
@@ -880,7 +905,16 @@
                     return;
                 }
 
-                if (typeof data.average_rating !== 'undefined') avgEl.textContent = Number(data.average_rating).toFixed(2);
+                if (typeof data.average_rating !== 'undefined') {
+                    const avgNum = Number(data.average_rating);
+                    avgEl.textContent = avgNum.toFixed(1);
+                    const ringEl = document.getElementById('ph-event-rating-ring');
+                    if (ringEl) {
+                        const circ = Number(ringEl.dataset.circumference || 150.8);
+                        const pct = Math.min(100, Math.max(0, (avgNum / 5) * 100));
+                        ringEl.setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(2));
+                    }
+                }
                 if (typeof data.rating_count !== 'undefined') countEl.textContent = String(data.rating_count);
                 showMessage(data.message || 'Rating berhasil disimpan.', 'success');
             } catch (_) {
