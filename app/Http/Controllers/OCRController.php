@@ -25,6 +25,8 @@ class OCRController extends Controller
             ], 422);
         }
 
+        $tempPath = null;
+
         try {
             $base64DataUri = null;
             $rawText = null;
@@ -32,7 +34,15 @@ class OCRController extends Controller
             if ($request->hasFile('image')) {
                 $file = $request->file('image');
                 $mimeType = $file->getMimeType() ?: 'image/jpeg';
-                $binary = file_get_contents($file->getRealPath());
+                $tempPath = $file->getRealPath() ?: null;
+                $binary = $tempPath ? file_get_contents($tempPath) : false;
+
+                // Hapus file temp PHP segera setelah dibaca ke memori agar tidak pernah menumpuk di disk
+                if ($tempPath && is_file($tempPath)) {
+                    @unlink($tempPath);
+                    $tempPath = null;
+                }
+
                 if ($binary === false || $binary === '') {
                     return response()->json([
                         'success' => false,
@@ -40,11 +50,13 @@ class OCRController extends Controller
                     ], 422);
                 }
                 $base64DataUri = 'data:' . $mimeType . ';base64,' . base64_encode($binary);
+                unset($binary);
             } else {
                 $rawText = (string) $request->input('text');
             }
 
             $data = $openAi->extractIdentityDocument($base64DataUri, $rawText);
+            unset($base64DataUri);
 
             $hasAnyField = ! empty($data['nik'])
                 || ! empty($data['name'])
@@ -87,6 +99,10 @@ class OCRController extends Controller
                 'success' => false,
                 'message' => 'Terjadi kesalahan saat memproses gambar. Silakan isi data secara manual.',
             ], 500);
+        } finally {
+            if ($tempPath && is_file($tempPath)) {
+                @unlink($tempPath);
+            }
         }
     }
 }

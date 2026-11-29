@@ -750,31 +750,43 @@
                 </div>
 
                 <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700 mb-6">
-                    <label class="block text-sm font-medium text-slate-300 mb-2">Event Location <span class="text-red-400">*</span></label>
-                    <div class="relative mb-4">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg class="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    <label class="block text-sm font-medium text-slate-200 mb-2">Event Location <span class="text-red-400">*</span></label>
+                    <div class="relative mb-3">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <div class="relative flex-1">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                </div>
+                                <input type="text" id="location_search" autocomplete="off" class="w-full bg-slate-900 border border-slate-700 rounded-md pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:border-lime-400 focus:outline-none transition duration-150" placeholder="Cari lokasi / venue (contoh: GBK Jakarta, Lapangan Rampal)...">
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" id="btn_location_search" class="px-4 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-semibold text-xs transition duration-150">
+                                    Cari Lokasi
+                                </button>
+                                <button type="button" id="btn_location_gps" class="px-3.5 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-xs transition duration-150">
+                                    Lokasi Saya
+                                </button>
+                            </div>
                         </div>
-                        <input type="text" id="location_search" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-3 text-white focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 transition-colors" placeholder="Search location (e.g. GBK Jakarta)...">
+                        <div id="location_search_results" class="hidden absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-lg shadow-sm overflow-hidden z-[500] max-h-60 overflow-y-auto divide-y divide-slate-800"></div>
                     </div>
-                    
-                    <div class="relative mb-4">
-                        <div id="map" class="w-full h-80 rounded-xl border border-slate-600 z-0"></div>
-                        <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-lg p-1 flex items-center gap-1 shadow-md z-10 text-xs">
-                            <button type="button" class="map-style-btn px-2.5 py-1 rounded font-medium transition bg-yellow-500/20 text-yellow-400 border border-yellow-500/40" data-style="mapbox://styles/mapbox/streets-v12">Standar</button>
-                            <button type="button" class="map-style-btn px-2.5 py-1 rounded font-medium transition text-slate-300 hover:text-white hover:bg-slate-800" data-style="mapbox://styles/mapbox/outdoors-v12">Outdoors</button>
-                            <button type="button" class="map-style-btn px-2.5 py-1 rounded font-medium transition text-slate-300 hover:text-white hover:bg-slate-800" data-style="mapbox://styles/mapbox/satellite-streets-v12">Satelit</button>
-                        </div>
+
+                    <div class="relative mb-3">
+                        <div id="map" class="w-full h-80 rounded-lg border border-slate-700 z-0 overflow-hidden bg-slate-900"></div>
                     </div>
-                    
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs text-slate-400">
+                        <span>Klik pada peta atau geser pin untuk menentukan titik lokasi start/venue. Ganti gaya peta lewat tombol layer di pojok peta.</span>
+                        <span id="location_coords_display" class="font-mono text-slate-300">-6.208800, 106.845600</span>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-medium text-slate-400 mb-1">Venue Name</label>
-                            <input type="text" name="location_name" id="location_name" value="{{ old('location_name', 'Gelora Bung Karno (GBK), Jakarta') }}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm" placeholder="e.g. Gelora Bung Karno" required>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Venue Name</label>
+                            <input type="text" name="location_name" id="location_name" value="{{ old('location_name', 'Gelora Bung Karno (GBK), Jakarta') }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm focus:border-lime-400 focus:outline-none" placeholder="e.g. Gelora Bung Karno" required>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-400 mb-1">Full Address</label>
-                            <input type="text" name="location_address" id="location_address" value="{{ old('location_address') }}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm" placeholder="Street address...">
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Full Address</label>
+                            <input type="text" name="location_address" id="location_address" value="{{ old('location_address') }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm focus:border-lime-400 focus:outline-none" placeholder="Street address...">
                         </div>
                         <input type="hidden" name="location_lat" id="location_lat" value="{{ old('location_lat') }}">
                         <input type="hidden" name="location_lng" id="location_lng" value="{{ old('location_lng') }}">
@@ -1048,8 +1060,8 @@
     window.laravelErrors = @json($errors->getMessages());
 </script>
 <script src="https://cdn.ckeditor.com/ckeditor5/39.0.1/super-build/ckeditor.js"></script>
-<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+@include('partials.map-config')
 <script>window.Dropzone = window.Dropzone || {}; window.Dropzone.autoDiscover = false;</script>
 <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
@@ -1655,128 +1667,177 @@
         }
     }
 
-    // Mapbox Map
+    // Leaflet + OpenStreetMap / OpenFreeMap Location Picker (same base layers as Buat Rute Lari)
     document.addEventListener('DOMContentLoaded', function() {
-        const mapboxToken = '{{ config('services.mapbox.token') }}';
-        if (!mapboxToken) {
-            console.error('Mapbox token is missing in .env (expected MAPBOX_TOKEN)');
-            return;
+        const mapEl = document.getElementById('map');
+        if (!mapEl || typeof L === 'undefined') return;
+
+        const latInput = document.getElementById('location_lat');
+        const lngInput = document.getElementById('location_lng');
+        const nameInput = document.getElementById('location_name');
+        const addrInput = document.getElementById('location_address');
+        const coordsDisplay = document.getElementById('location_coords_display');
+        const searchInput = document.getElementById('location_search');
+        const searchBtn = document.getElementById('btn_location_search');
+        const gpsBtn = document.getElementById('btn_location_gps');
+        const resultsBox = document.getElementById('location_search_results');
+
+        const parsedLat = parseFloat(latInput?.value);
+        const parsedLng = parseFloat(lngInput?.value);
+        const initLat = Number.isFinite(parsedLat) ? parsedLat : -6.2088;
+        const initLng = Number.isFinite(parsedLng) ? parsedLng : 106.8456;
+        const initZoom = (Number.isFinite(parsedLat) && Number.isFinite(parsedLng)) ? 15 : 13;
+
+        const map = L.map('map', { zoomControl: true }).setView([initLat, initLng], initZoom);
+
+        if (typeof window.rlGetBaseLayers === 'function') {
+            const layerConfig = window.rlGetBaseLayers();
+            layerConfig.defaultLayer.addTo(map);
+            if (Object.keys(layerConfig.layers).length > 1) {
+                L.control.layers(layerConfig.layers, null, { position: 'bottomright' }).addTo(map);
+            }
+        } else {
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
         }
-        
-        mapboxgl.accessToken = mapboxToken;
-        
-        const defaultLat = -6.2088;
-        const defaultLng = 106.8456;
-        
-        const map = new mapboxgl.Map({
-            container: 'map',
-            style: 'mapbox://styles/mapbox/streets-v12',
-            center: [defaultLng, defaultLat],
-            zoom: 13
-        });
 
-        // Map Style Switcher (Standar, Outdoors, Satelit)
-        document.querySelectorAll('.map-style-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const styleUrl = this.getAttribute('data-style');
-                map.setStyle(styleUrl);
-                document.querySelectorAll('.map-style-btn').forEach(b => {
-                    b.className = 'map-style-btn px-2.5 py-1 rounded font-medium transition text-slate-300 hover:text-white hover:bg-slate-800';
-                });
-                this.className = 'map-style-btn px-2.5 py-1 rounded font-medium transition bg-yellow-500/20 text-yellow-400 border border-yellow-500/40';
-            });
-        });
+        const marker = L.marker([initLat, initLng], { draggable: true }).addTo(map);
 
-        // Add navigation controls (zoom, rotate)
-        map.addControl(new mapboxgl.NavigationControl());
+        function setCoords(lat, lng, doReverseGeocode = true) {
+            const fixedLat = Number(lat).toFixed(6);
+            const fixedLng = Number(lng).toFixed(6);
+            if (latInput) latInput.value = fixedLat;
+            if (lngInput) lngInput.value = fixedLng;
+            if (coordsDisplay) coordsDisplay.textContent = `${fixedLat}, ${fixedLng}`;
 
-        // Add geolocate control (current location)
-        const geolocate = new mapboxgl.GeolocateControl({
-            positionOptions: {
-                enableHighAccuracy: true
-            },
-            trackUserLocation: true,
-            showUserHeading: true
-        });
-        map.addControl(geolocate);
+            if (!doReverseGeocode) return;
 
-        const marker = new mapboxgl.Marker({
-            draggable: true,
-            color: "#eab308" // yellow-500
-        })
-        .setLngLat([defaultLng, defaultLat])
-        .addTo(map);
-        
-        function updateLocation(lat, lng) {
-            document.getElementById('location_lat').value = lat;
-            document.getElementById('location_lng').value = lng;
-            
-            // Reverse geocoding using Mapbox API
-            fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${mapboxToken}`)
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(fixedLat)}&lon=${encodeURIComponent(fixedLng)}&accept-language=id`)
                 .then(res => res.json())
                 .then(data => {
-                    if (data.features && data.features.length > 0) {
-                        const feature = data.features[0];
-                        document.getElementById('location_address').value = feature.place_name;
-                        
-                        // If venue name is empty, try to fill it from the first feature
-                        if (!document.getElementById('location_name').value) {
-                            document.getElementById('location_name').value = feature.text || '';
-                        }
+                    if (!data) return;
+                    if (addrInput && data.display_name) {
+                        addrInput.value = data.display_name;
+                    }
+                    if (nameInput && !nameInput.value.trim()) {
+                        const shortName = data.name || (data.display_name ? data.display_name.split(',')[0].trim() : '');
+                        if (shortName) nameInput.value = shortName;
                     }
                 })
-                .catch(err => console.error('Reverse geocoding error:', err));
+                .catch(err => console.error('OSM reverse geocoding error:', err));
         }
 
-        marker.on('dragend', function() {
-            const lngLat = marker.getLngLat();
-            updateLocation(lngLat.lat, lngLat.lng);
+        marker.on('dragend', function(e) {
+            const pos = e.target.getLatLng();
+            setCoords(pos.lat, pos.lng, true);
         });
 
         map.on('click', function(e) {
-            marker.setLngLat(e.lngLat);
-            updateLocation(e.lngLat.lat, e.lngLat.lng);
+            marker.setLatLng(e.latlng);
+            setCoords(e.latlng.lat, e.latlng.lng, true);
         });
 
-        // Search location
-        const searchInput = document.getElementById('location_search');
-        searchInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const query = this.value;
-                
-                fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${mapboxToken}&limit=1`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.features && data.features.length > 0) {
-                            const first = data.features[0];
-                            const [lng, lat] = first.center;
-                            
-                            map.flyTo({
-                                center: [lng, lat],
-                                zoom: 16,
-                                essential: true
-                            });
-                            
-                            marker.setLngLat([lng, lat]);
-                            updateLocation(lat, lng);
-                            document.getElementById('location_name').value = first.text || query;
-                        }
-                    })
-                    .catch(err => console.error('Search geocoding error:', err));
+        function renderSearchResults(items) {
+            if (!resultsBox) return;
+            resultsBox.innerHTML = '';
+            if (!Array.isArray(items) || items.length === 0) {
+                resultsBox.innerHTML = '<div class="px-3.5 py-2.5 text-xs text-slate-400">Lokasi tidak ditemukan. Coba kata kunci nama gedung, taman, atau kota.</div>';
+                resultsBox.classList.remove('hidden');
+                return;
+            }
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3.5 py-2.5 hover:bg-slate-800 transition duration-150 block';
+                const title = item.name || (item.display_name ? item.display_name.split(',')[0].trim() : 'Lokasi');
+                btn.innerHTML = `<div class="text-xs font-semibold text-white truncate"></div><div class="text-[11px] text-slate-400 truncate mt-0.5"></div>`;
+                btn.firstChild.textContent = title;
+                btn.lastChild.textContent = item.display_name || '';
+                btn.addEventListener('click', function() {
+                    const lat = parseFloat(item.lat);
+                    const lng = parseFloat(item.lon);
+                    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                        map.setView([lat, lng], 16);
+                        marker.setLatLng([lat, lng]);
+                        setCoords(lat, lng, false);
+                        if (nameInput) nameInput.value = title;
+                        if (addrInput && item.display_name) addrInput.value = item.display_name;
+                    }
+                    resultsBox.classList.add('hidden');
+                });
+                resultsBox.appendChild(btn);
+            });
+            resultsBox.classList.remove('hidden');
+        }
+
+        function runLocationSearch() {
+            if (!searchInput) return;
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            if (searchBtn) {
+                searchBtn.disabled = true;
+                searchBtn.textContent = 'Mencari...';
+            }
+
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=id&limit=5&accept-language=id`)
+                .then(res => res.json())
+                .then(data => renderSearchResults(data))
+                .catch(err => {
+                    console.error('OSM search error:', err);
+                    renderSearchResults([]);
+                })
+                .finally(() => {
+                    if (searchBtn) {
+                        searchBtn.disabled = false;
+                        searchBtn.textContent = 'Cari Lokasi';
+                    }
+                });
+        }
+
+        if (searchBtn) searchBtn.addEventListener('click', runLocationSearch);
+        if (searchInput) {
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    runLocationSearch();
+                }
+            });
+        }
+
+        document.addEventListener('click', function(e) {
+            if (resultsBox && !resultsBox.contains(e.target) && e.target !== searchInput && e.target !== searchBtn) {
+                resultsBox.classList.add('hidden');
             }
         });
 
-        // Handle successful geolocation
-        geolocate.on('geolocate', (e) => {
-            const lng = e.coords.longitude;
-            const lat = e.coords.latitude;
-            marker.setLngLat([lng, lat]);
-            updateLocation(lat, lng);
-        });
-        
-        // Initial update
-        updateLocation(defaultLat, defaultLng);
+        if (gpsBtn && navigator.geolocation) {
+            gpsBtn.addEventListener('click', function() {
+                gpsBtn.disabled = true;
+                gpsBtn.textContent = 'Mendeteksi...';
+                navigator.geolocation.getCurrentPosition(
+                    function(pos) {
+                        const lat = pos.coords.latitude;
+                        const lng = pos.coords.longitude;
+                        map.setView([lat, lng], 16);
+                        marker.setLatLng([lat, lng]);
+                        setCoords(lat, lng, true);
+                        gpsBtn.disabled = false;
+                        gpsBtn.textContent = 'Lokasi Saya';
+                    },
+                    function() {
+                        gpsBtn.disabled = false;
+                        gpsBtn.textContent = 'Lokasi Saya';
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            });
+        }
+
+        setCoords(initLat, initLng, !addrInput || !addrInput.value.trim());
+        setTimeout(() => map.invalidateSize(), 250);
     });
 </script>
 

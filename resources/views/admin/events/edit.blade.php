@@ -541,6 +541,7 @@
 </script>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+@include('partials.map-config')
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const latInput = document.getElementById('location_lat');
@@ -574,10 +575,18 @@
 
         const map = L.map('admin_event_map').setView([startLat, startLng], startZoom);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap contributors',
-            maxZoom: 19
-        }).addTo(map);
+        if (typeof window.rlGetBaseLayers === 'function') {
+            const layerConfig = window.rlGetBaseLayers();
+            layerConfig.defaultLayer.addTo(map);
+            if (Object.keys(layerConfig.layers).length > 1) {
+                L.control.layers(layerConfig.layers, null, { position: 'bottomright' }).addTo(map);
+            }
+        } else {
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+        }
 
         let marker = null;
 

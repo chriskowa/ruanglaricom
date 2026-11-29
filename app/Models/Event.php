@@ -777,9 +777,9 @@ class Event extends Model
     }
 
     /**
-     * Per-event participant uniqueness rules configured under premium_amenities.registration_rules.
+     * Per-event participant registration rules configured under premium_amenities.registration_rules.
      *
-     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool}
+     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool, single_participant_only: bool}
      */
     public function getRegistrationRules(): array
     {
@@ -791,6 +791,7 @@ class Event extends Model
             'unique_id_card' => ! empty($rules['unique_id_card']),
             'unique_phone' => ! empty($rules['unique_phone']),
             'unique_email' => ! empty($rules['unique_email']),
+            'single_participant_only' => ! empty($rules['single_participant_only']),
         ];
     }
 

@@ -5284,11 +5284,13 @@ class EventController extends Controller
         $uniqueIdCard = ! empty($rules['unique_id_card']);
         $uniquePhone = ! empty($rules['unique_phone']);
         $uniqueEmail = ! empty($rules['unique_email']);
+        $singleParticipantOnly = ! empty($rules['single_participant_only']);
 
         $amenities['registration_rules'] = [
             'unique_id_card' => $uniqueIdCard ? '1' : '0',
             'unique_phone' => $uniquePhone ? '1' : '0',
             'unique_email' => $uniqueEmail ? '1' : '0',
+            'single_participant_only' => $singleParticipantOnly ? '1' : '0',
         ];
 
         // Normalize dynamic form_fields (show + required) and guarantee no hidden field stays required

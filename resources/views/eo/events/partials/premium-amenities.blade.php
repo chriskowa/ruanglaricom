@@ -3,22 +3,22 @@
     $dbAmenities = $event->premium_amenities ?? [];
     
     $isEnabled = function($key) use ($oldAmenities, $dbAmenities) {
-        if (!empty($oldAmenities)) {
-            return isset($oldAmenities[$key]['enabled']);
+        if (!empty($oldAmenities) && is_array($oldAmenities[$key] ?? null) && array_key_exists('enabled', $oldAmenities[$key])) {
+            return !empty($oldAmenities[$key]['enabled']);
+        }
+        if (is_array($dbAmenities[$key] ?? null) && array_key_exists('enabled', $dbAmenities[$key])) {
+            return !empty($dbAmenities[$key]['enabled']);
         }
         if ($key === 'surat_kuasa') {
-            return !empty($dbAmenities['surat_kuasa']['enabled']) || !empty($dbAmenities['surat_kuasa']['file_path']) || !empty($dbAmenities['surat_kuasa']['external_url']);
+            return !empty($dbAmenities['surat_kuasa']['file_path']) || !empty($dbAmenities['surat_kuasa']['external_url']);
         }
         if ($key === 'rundown') {
-            return !empty($dbAmenities['rundown']['enabled']) || !empty($dbAmenities['rundown']['items']);
+            return !empty($dbAmenities['rundown']['items']);
         }
         if ($key === 'benefits') {
-            return !empty($dbAmenities['benefits']['enabled']) || !empty($dbAmenities['benefits']['items']);
+            return !empty($dbAmenities['benefits']['items']);
         }
-        if ($key === 'custom_section') {
-            return !empty($dbAmenities['custom_section']['enabled']);
-        }
-        return isset($dbAmenities[$key]['enabled']) && $dbAmenities[$key]['enabled'];
+        return false;
     };
 @endphp
 
@@ -364,14 +364,30 @@
             $uniqueIdCardChecked = old('premium_amenities.registration_rules.unique_id_card', $regRulesCfg['unique_id_card'] ?? 0) == 1;
             $uniquePhoneChecked = old('premium_amenities.registration_rules.unique_phone', $regRulesCfg['unique_phone'] ?? 0) == 1;
             $uniqueEmailChecked = old('premium_amenities.registration_rules.unique_email', $regRulesCfg['unique_email'] ?? 0) == 1;
+            $singleParticipantChecked = old('premium_amenities.registration_rules.single_participant_only', $regRulesCfg['single_participant_only'] ?? 0) == 1;
         @endphp
-        <div class="mt-6 bg-slate-900 border border-slate-800 p-5 rounded-lg space-y-3">
+        <div class="mt-6 bg-slate-900 border border-slate-800 p-5 rounded-lg space-y-4">
             <div>
-                <h5 class="text-sm font-bold text-white">Aturan Keunikan Data Pendaftar (1 Data = 1 Tiket)</h5>
-                <p class="text-xs text-slate-300 mt-0.5">Centang aturan yang ingin diterapkan pada event ini. Sistem akan menolak pendaftaran ganda dalam satu keranjang maupun terhadap peserta yang sudah terdaftar aktif.</p>
+                <h5 class="text-sm font-bold text-white">Aturan Pendaftaran &amp; Keunikan Data</h5>
+                <p class="text-xs text-slate-300 mt-0.5">Atur mode formulir pendaftar serta aturan keunikan (1 data = 1 tiket) pada event ini.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <label class="flex items-start gap-3 p-3.5 rounded-md bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                <input type="hidden" name="premium_amenities[registration_rules][single_participant_only]" value="0">
+                <input
+                    type="checkbox"
+                    name="premium_amenities[registration_rules][single_participant_only]"
+                    value="1"
+                    {{ $singleParticipantChecked ? 'checked' : '' }}
+                    class="mt-0.5 rounded bg-slate-800 border-slate-700 text-yellow-500 focus:ring-yellow-500"
+                >
+                <div>
+                    <span class="block text-xs font-semibold text-white">1 Form Pendaftar Saja (Langsung Tanpa Step PIC &amp; Tambah Peserta)</span>
+                    <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Menyembunyikan formulir PIC terpisah dan tombol Tambah Peserta agar pendaftar langsung mengisi 1 form data diri. Nama, Email, dan No. WA otomatis disinkronkan sebagai data PIC saat submit tanpa mengubah fungsi multi-peserta di backend.</span>
+                </div>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label class="flex items-start gap-2.5 p-3 rounded-md bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
                     <input type="hidden" name="premium_amenities[registration_rules][unique_id_card]" value="0">
                     <input

@@ -310,15 +310,10 @@
             ],
         ];
 
-        $rawFaqs = $event->premium_amenities['faq']['items'] ?? [];
-        if (empty($rawFaqs)) {
-            $rawFaqs = [
-                ['question' => 'Kapan pengambilan Race Pack (RPC) dilakukan?', 'answer' => 'Jadwal dan lokasi pengambilan race pack akan diumumkan resmi melalui email dan WhatsApp terdaftar menjelang hari H.'],
-                ['question' => 'Apakah tiket yang sudah dibeli dapat dipindahtangankan?', 'answer' => 'Tiket bersifat personal sesuai identitas diri saat pendaftaran demi keselamatan dan asuransi medis pelari.'],
-                ['question' => 'Apakah tersedia penitipan barang (Baggage Drop)?', 'answer' => 'Ya, panitia menyediakan fasilitas baggage drop resmi di area venue lomba untuk barang esensial non-berharga.'],
-                ['question' => 'Bagaimana jika event dibatalkan karena cuaca ekstrim?', 'answer' => 'Keputusan keselamatan merujuk pada standar medis & kepolisian dengan pengumuman berkala kepada seluruh peserta.']
-            ];
-        }
+        $faqEnabledForSchema = !empty($event->premium_amenities['faq']['enabled']);
+        $rawFaqs = ($faqEnabledForSchema && is_array($event->premium_amenities['faq']['items'] ?? null))
+            ? $event->premium_amenities['faq']['items']
+            : [];
 
         $faqSchema = null;
         if (!empty($rawFaqs)) {
@@ -461,6 +456,8 @@
         }
 
         $fieldCfg = $event->getFormFieldConfig('light-clean');
+        $regRulesCfg = $event->getRegistrationRules();
+        $isSingleParticipantOnly = !empty($regRulesCfg['single_participant_only']);
         $showIdCard = !empty($fieldCfg['id_card']['show']);
         $idCardRequired = !empty($fieldCfg['id_card']['required']);
         $showAddress = !empty($fieldCfg['address']['show']);
@@ -477,6 +474,69 @@
         $targetTimeRequired = !empty($fieldCfg['target_time']['required']);
         $showStravaField = !empty($fieldCfg['strava_activity']['show']);
         $stravaRequired = !empty($fieldCfg['strava_activity']['required']);
+
+        // Master Event Benefits & Entitlements (strictly synced with premium_amenities)
+        $benefitsAmenity = is_array($event->premium_amenities['benefits'] ?? null) ? $event->premium_amenities['benefits'] : [];
+        $benefitsEnabled = array_key_exists('enabled', $benefitsAmenity)
+            ? !empty($benefitsAmenity['enabled'])
+            : !empty($benefitsAmenity['items']);
+        $benefitItems = [];
+        if ($benefitsEnabled && !empty($benefitsAmenity['items']) && is_array($benefitsAmenity['items'])) {
+            $benefitItems = array_values(array_filter($benefitsAmenity['items'], function ($item) {
+                return is_array($item) && trim((string) ($item['title'] ?? ($item['name'] ?? ''))) !== '';
+            }));
+        }
+        $benefitTitle = !empty($benefitsAmenity['title']) ? $benefitsAmenity['title'] : 'Benefit untuk Peserta';
+        $benefitDesc = !empty($benefitsAmenity['description']) ? $benefitsAmenity['description'] : 'Seluruh peserta resmi berhak mendapatkan paket benefit perlombaan sesuai fasilitas event.';
+
+        $jerseyAmenityEnabled = !empty($event->premium_amenities['jersey']['enabled']);
+        $medalAmenityEnabled = !empty($event->premium_amenities['medal']['enabled']);
+        $showMedalSection = $medalAmenityEnabled && !empty($event->medal_image);
+
+        $rpcAmenityEnabled = !empty($event->premium_amenities['rpc']['enabled']);
+        $venueAmenity = is_array($event->premium_amenities['venue'] ?? null) ? $event->premium_amenities['venue'] : [];
+        $venueAmenityEnabled = !empty($venueAmenity['enabled']);
+        $venueParkingInfo = trim((string) ($venueAmenity['parking_info'] ?? ''));
+        $showVenueSection = $venueAmenityEnabled || $rpcAmenityEnabled;
+
+        $rundownAmenity = is_array($event->premium_amenities['rundown'] ?? null) ? $event->premium_amenities['rundown'] : [];
+        $isRundownEnabled = !empty($rundownAmenity['enabled']);
+        $dynamicRundowns = ($isRundownEnabled && !empty($rundownAmenity['items']) && is_array($rundownAmenity['items']))
+            ? array_values(array_filter($rundownAmenity['items'], fn ($r) => is_array($r) && (trim((string) ($r['time'] ?? '')) !== '' || trim((string) ($r['title'] ?? '')) !== '')))
+            : [];
+        $hasRundown = $isRundownEnabled && !empty($dynamicRundowns);
+
+        $faqAmenity = is_array($event->premium_amenities['faq'] ?? null) ? $event->premium_amenities['faq'] : [];
+        $isFaqEnabled = !empty($faqAmenity['enabled']);
+        $faqs = ($isFaqEnabled && !empty($faqAmenity['items']) && is_array($faqAmenity['items']))
+            ? array_values(array_filter($faqAmenity['items'], fn ($f) => is_array($f) && trim((string) ($f['question'] ?? '')) !== '' && trim((string) ($f['answer'] ?? '')) !== ''))
+            : [];
+        $hasFaq = $isFaqEnabled && !empty($faqs);
+
+        $wtbAmenity = is_array($event->premium_amenities['what_to_bring'] ?? null) ? $event->premium_amenities['what_to_bring'] : [];
+        $isWhatToBringEnabled = !empty($wtbAmenity['enabled']);
+        $whatToBringItems = ($isWhatToBringEnabled && !empty($wtbAmenity['items']) && is_array($wtbAmenity['items']))
+            ? array_values(array_filter(array_map(fn ($x) => trim((string) $x), $wtbAmenity['items']), fn ($x) => $x !== ''))
+            : [];
+        $hasWhatToBring = $isWhatToBringEnabled && !empty($whatToBringItems);
+
+        $hasCustomSection = !empty($event->premium_amenities['custom_section']['enabled'])
+            && (!empty($event->premium_amenities['custom_section']['title']) || !empty($event->premium_amenities['custom_section']['description']));
+
+        $suratKuasaAmenity = is_array($event->premium_amenities['surat_kuasa'] ?? null) ? $event->premium_amenities['surat_kuasa'] : [];
+        $docFilePath = $suratKuasaAmenity['file_path'] ?? null;
+        $docExternalUrl = $suratKuasaAmenity['external_url'] ?? null;
+        $docUrl = $docFilePath ? asset('storage/' . $docFilePath) : $docExternalUrl;
+        if (!$docUrl && ($event->slug === 'polkesma-olympic-action-run-2025' || $event->hardcoded === 'polkesma-run')) {
+            $docUrl = 'https://res.cloudinary.com/dqm0gzjmu/raw/upload/v1791536264/Surat-Kuasa-Polkesma_hlyx7w.docx';
+        }
+        $docTitle = !empty($suratKuasaAmenity['title']) ? $suratKuasaAmenity['title'] : 'Surat Kuasa';
+        $docDesc = !empty($suratKuasaAmenity['description']) ? $suratKuasaAmenity['description'] : 'Surat kuasa untuk pengambilan racepack oleh perwakilan/orang lain.';
+        $isDocEnabled = !empty($suratKuasaAmenity['enabled']) || ($event->slug === 'polkesma-olympic-action-run-2025' || $event->hardcoded === 'polkesma-run');
+        $showDocCard = !empty($docUrl) && $isDocEnabled;
+
+        $showBenefitsSection = !empty($benefitItems) || $jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard;
+        $showInfoSection = $hasRundown || $hasFaq || $hasWhatToBring;
 
         // Precompute Jersey Stock (1 grouped query, skipped when jersey field is disabled)
         $jerseyStockData = [];
@@ -771,10 +831,12 @@
                     <a href="#categories" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
                         Kategori
                     </a>
-                    <a href="#benefits" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
-                        Benefit Peserta
-                    </a>
-                    @if($event->medal_image)
+                    @if($showBenefitsSection)
+                        <a href="#benefits" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
+                            Benefit Peserta
+                        </a>
+                    @endif
+                    @if($showMedalSection)
                         <a href="#medal" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
                             Medali
                         </a>
@@ -784,22 +846,26 @@
                             Rute & Elevasi
                         </a>
                     @endif
-                    <a href="#venue" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
-                        Lokasi
-                    </a>
-                    @if(!empty($event->premium_amenities['custom_section']['enabled']) && (!empty($event->premium_amenities['custom_section']['title']) || !empty($event->premium_amenities['custom_section']['description'])))
+                    @if($showVenueSection)
+                        <a href="#venue" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
+                            Lokasi
+                        </a>
+                    @endif
+                    @if($hasCustomSection)
                         <a href="#custom-info" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
                             {{ Str::limit($event->premium_amenities['custom_section']['title'] ?? 'Info Tambahan', 16) }}
                         </a>
                     @endif
-                    @if(!empty($event->premium_amenities['rundown']['enabled']))
+                    @if($hasRundown)
                         <a href="#info" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
                             Rundown
                         </a>
                     @endif
-                    <a href="#faq" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
-                        FAQ
-                    </a>
+                    @if($hasFaq)
+                        <a href="#faq" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
+                            FAQ
+                        </a>
+                    @endif
                     @if(($hasPaidParticipants ?? false) && $event->show_participant_list)
                         <a href="#participants-list" class="px-2.5 lg:px-3 xl:px-3.5 py-1.5 xl:py-2 rounded-md text-xs xl:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover-text-theme-primary transition duration-150 whitespace-nowrap">
                             Daftar Peserta
@@ -835,23 +901,29 @@
         <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-lg">
             <a href="#about" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Tentang Event</a>
             <a href="#categories" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Kategori Lomba</a>
-            <a href="#benefits" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Benefit Peserta</a>
-            @if($event->medal_image)
+            @if($showBenefitsSection)
+                <a href="#benefits" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Benefit Peserta</a>
+            @endif
+            @if($showMedalSection)
                 <a href="#medal" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Medali Finisher</a>
             @endif
             @if(!empty($gpxDataList))
                 <a href="#route" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Rute & Elevasi</a>
             @endif
-            <a href="#venue" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Lokasi & Venue</a>
-            @if(!empty($event->premium_amenities['custom_section']['enabled']) && (!empty($event->premium_amenities['custom_section']['title']) || !empty($event->premium_amenities['custom_section']['description'])))
+            @if($showVenueSection)
+                <a href="#venue" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Lokasi &amp; Venue</a>
+            @endif
+            @if($hasCustomSection)
                 <a href="#custom-info" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">
                     {{ $event->premium_amenities['custom_section']['title'] ?? 'Info Tambahan' }}
                 </a>
             @endif
-            @if(!empty($event->premium_amenities['rundown']['enabled']))
+            @if($hasRundown)
                 <a href="#info" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Rundown Acara</a>
             @endif
-            <a href="#faq" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">FAQ</a>
+            @if($hasFaq)
+                <a href="#faq" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">FAQ</a>
+            @endif
             @if(($hasPaidParticipants ?? false) && $event->show_participant_list)
                 <a href="#participants-list" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Daftar Peserta</a>
             @endif
@@ -1156,8 +1228,9 @@
                 </div>
                 @endif
 
-                <!-- 4 Highlight Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Highlight Cards -->
+                @php $showMedalPackCard = $medalAmenityEnabled || $rpcAmenityEnabled; @endphp
+                <div class="grid grid-cols-1 sm:grid-cols-2 {{ $showMedalPackCard ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }} gap-6">
                     <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
                         <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-4">
                             <i class="fas fa-tint text-base"></i>
@@ -1188,15 +1261,23 @@
                         </p>
                     </div>
 
+                    @if($showMedalPackCard)
                     <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
                         <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-4">
                             <i class="fas fa-award text-base"></i>
                         </div>
-                        <h3 class="text-base font-heading text-slate-900 mb-1">Medali & Finisher Pack</h3>
+                        <h3 class="text-base font-heading text-slate-900 mb-1">{{ ($medalAmenityEnabled && $rpcAmenityEnabled) ? 'Medali & Finisher Pack' : ($medalAmenityEnabled ? 'Medali Finisher' : 'Race Pack Resmi') }}</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Medali finisher logam cetak timbul dan race pack lengkap bagi peserta yang menyelesaikan lomba.
+                            @if($medalAmenityEnabled && $rpcAmenityEnabled)
+                                Medali finisher logam cetak timbul dan race pack lengkap bagi peserta yang menyelesaikan lomba.
+                            @elseif($medalAmenityEnabled)
+                                Medali finisher resmi bagi peserta yang menyelesaikan rute lomba dalam batas waktu Cut Off Time.
+                            @else
+                                Paket perlengkapan race pack resmi untuk seluruh peserta terdaftar.
+                            @endif
                         </p>
                     </div>
+                    @endif
                 </div>
             </div>
         </section>
@@ -1301,77 +1382,30 @@
             </div>
         </section>
 
-        <!-- Section: Benefit untuk Peserta -->
+        @if($showBenefitsSection)
+        <!-- Section: Benefit untuk Peserta (Dinamis sesuai Master Event) -->
         <section id="benefits" class="py-20 bg-slate-50 border-b border-slate-200 scroll-mt-16 relative">
             <span id="racepack" class="absolute -top-16 sr-only"></span>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                @php
-                    $benefitsAmenity = $event->premium_amenities['benefits'] ?? [];
-                    $benefitTitle = !empty($benefitsAmenity['title']) ? $benefitsAmenity['title'] : 'Benefit untuk Peserta';
-                    $benefitDesc = !empty($benefitsAmenity['description']) ? $benefitsAmenity['description'] : 'Seluruh peserta resmi berhak mendapatkan paket benefit eksklusif perlombaan untuk mendukung kenyamanan dan performa terbaik.';
-                    $benefitItems = [];
-                    if (!empty($benefitsAmenity['items']) && is_array($benefitsAmenity['items'])) {
-                        $benefitItems = $benefitsAmenity['items'];
-                    }
-                @endphp
                 <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
                     <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Fasilitas & Kelengkapan Lari</span>
                     <h2 class="text-3xl sm:text-4xl font-heading text-slate-900 mt-1">{{ $benefitTitle }}</h2>
                     <p class="text-slate-600 text-sm mt-2">{{ $benefitDesc }}</p>
                 </div>
 
+                @if(!empty($benefitItems))
                 @php
-                    if (empty($benefitItems)) {
-                        $benefitItems = [
-                            [
-                                'title' => 'Medali Finisher',
-                                'description' => 'Medali cetak logam cor eksklusif dengan pita bergradien warna untuk seluruh peserta yang menyelesaikan rute lomba dalam batas waktu Cut Off Time (COT).',
-                                'tag' => 'All Finisher COT',
-                                'icon' => 'fas fa-medal',
-                            ],
-                            [
-                                'title' => 'Jersey Resmi',
-                                'description' => 'Jersey lari berbahan Dry-Fit premium berpori mikro yang ringan, sejuk di iklim tropis, dan dirancang khusus mengikuti pola gerak atletik.',
-                                'tag' => 'Dry-Fit Atletik',
-                                'icon' => 'fas fa-tshirt',
-                            ],
-                            [
-                                'title' => 'Refreshment',
-                                'description' => 'Pos hidrasi berkala berisi air mineral segar dan isotonik di sepanjang rute, serta camilan pemulihan nutrisi di tenda garis finish.',
-                                'tag' => 'Rute & Garis Finish',
-                                'icon' => 'fas fa-tint',
-                            ],
-                            [
-                                'title' => 'Nomor BIB',
-                                'description' => 'Nomor dada cetak presisi tahan air sebagai identitas atlet resmi yang memuat nama pelari, kategori lomba, dan data darurat.',
-                                'tag' => 'Nomor Dada Resmi',
-                                'icon' => 'fas fa-id-card',
-                            ],
-                            [
-                                'title' => 'Dokumentasi',
-                                'description' => 'Foto aksi lari dan momen berharga di sepanjang jalur serta garis finish oleh tim fotografer profesional, dapat diunduh gratis pasca-event.',
-                                'tag' => 'Akses Foto Gratis',
-                                'icon' => 'fas fa-camera',
-                            ],
-                            [
-                                'title' => 'Race Pack',
-                                'description' => 'Paket perlengkapan lari eksklusif berupa tas serut (drawstring bag), produk suplemen, voucher mitra, dan merchandise pendukung dari sponsor.',
-                                'tag' => 'Paket Eksklusif RPC',
-                                'icon' => 'fas fa-box-open',
-                            ],
-                        ];
-                    }
                     $benefitCount = count($benefitItems);
                     $gridColClass = 'xl:grid-cols-6';
-                    if ($benefitCount === 1) $gridColClass = 'xl:grid-cols-1 max-w-md mx-auto';
-                    elseif ($benefitCount === 2) $gridColClass = 'xl:grid-cols-2 max-w-2xl mx-auto';
+                    if ($benefitCount === 1) $gridColClass = 'sm:grid-cols-1 lg:grid-cols-1 xl:grid-cols-1 max-w-md mx-auto';
+                    elseif ($benefitCount === 2) $gridColClass = 'lg:grid-cols-2 xl:grid-cols-2 max-w-2xl mx-auto';
                     elseif ($benefitCount === 3) $gridColClass = 'xl:grid-cols-3';
                     elseif ($benefitCount === 4) $gridColClass = 'xl:grid-cols-4';
                     elseif ($benefitCount === 5) $gridColClass = 'xl:grid-cols-5';
                 @endphp
 
                 <!-- Highlight Benefit Cards (Dinamis dari Master Event) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 {{ $gridColClass }} gap-5 mb-10">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 {{ $gridColClass }} gap-5 {{ ($jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard) ? 'mb-10' : '' }}">
                     @foreach($benefitItems as $bItem)
                         @php
                             $bIcon = !empty($bItem['icon']) ? $bItem['icon'] : 'fas fa-award';
@@ -1386,14 +1420,16 @@
                                     <i class="{{ $bIcon }} text-base"></i>
                                 </div>
                                 <h3 class="text-base font-heading text-slate-900 mb-1.5">{{ $bTitle }}</h3>
+                                @if($bDesc)
                                 <p class="text-xs text-slate-600 leading-relaxed">
                                     {{ $bDesc }}
                                 </p>
+                                @endif
                             </div>
-                            @if($bTag || ($isMedalBenefit && $event->medal_image))
-                            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+                            @if($bTag || ($isMedalBenefit && $showMedalSection))
+                            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                                 <span class="text-[11px] font-bold text-theme-primary uppercase">{{ $bTag ?: 'Benefit Resmi' }}</span>
-                                @if($isMedalBenefit && $event->medal_image)
+                                @if($isMedalBenefit && $showMedalSection)
                                     <a href="#medal" class="text-[11px] font-bold text-slate-500 hover:text-theme-primary transition flex items-center gap-1">
                                         <span>Lihat Medali</span>
                                         <i class="fas fa-arrow-down text-[10px]"></i>
@@ -1404,12 +1440,17 @@
                         </div>
                     @endforeach
                 </div>
+                @endif
 
-                <!-- Showcase Jersey & Dokumen Tambahan -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    
+                @if($jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard)
+                @php
+                    $hasRightExtras = $rpcAmenityEnabled || $showDocCard;
+                @endphp
+                <!-- Showcase Jersey, RPC & Dokumen Tambahan (Dinamis dari Master Event) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    @if($jerseyAmenityEnabled)
                     <!-- Jersey Showcase Card -->
-                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
+                    <div class="{{ $hasRightExtras ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4' }} bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <div>
                                 <span class="text-xs font-bold text-theme-primary uppercase">Desain Perlengkapan</span>
@@ -1420,9 +1461,9 @@
                             </button>
                         </div>
                         <p class="text-xs text-slate-600 mb-4 leading-relaxed">
-                            Bahan Dry-Fit bernapas tinggi yang nyaman untuk iklim tropis, dirancang khusus dengan pola gerak atletik.
+                            Desain resmi jersey perlombaan untuk peserta terdaftar. Klik gambar untuk memperbesar tampilan atau cek panduan ukuran.
                         </p>
-                        <div class="aspect-square rounded-md bg-slate-100 border border-slate-200 overflow-hidden relative cursor-pointer" onclick="openLightbox('{{ $event->jersey_image ? asset('storage/' . $event->jersey_image) : 'https://ruanglari.com/storage/blog/media/SEIthtxRb1p8CPI9wjjYfkiWYzcuzFek7tTVbrqq.webp' }}')">
+                        <div class="aspect-square rounded-md bg-slate-100 border border-slate-200 overflow-hidden relative cursor-pointer" onclick="openLightbox('{{ $event->jersey_image ? asset('storage/' . $event->jersey_image) : $event->jersey_chart_url }}')">
                             @if($event->jersey_image)
                                 <img src="{{ asset('storage/' . $event->jersey_image) }}" alt="Official Jersey" class="w-full h-full object-contain p-4 hover:scale-105 transition duration-300">
                             @else
@@ -1434,48 +1475,34 @@
                             @endif
                         </div>
                     </div>
+                    @endif
 
+                    @if($hasRightExtras)
                     <!-- Additional Entitlements & Documents -->
-                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
-                            <div class="w-9 h-9 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center mb-3">
-                                <i class="fas fa-file-invoice text-sm"></i>
-                            </div>
-                            <h4 class="text-sm font-heading text-slate-900 mb-1">E-Ticket & E-Certificate</h4>
-                            <p class="text-xs text-slate-500 leading-relaxed">
-                                Tiket digital instan ber-QR code dan sertifikat catatan waktu resmi yang dapat diunduh langsung setelah balapan berakhir.
-                            </p>
-                        </div>
-
+                    <div class="{{ $jerseyAmenityEnabled ? 'lg:col-span-7' : 'lg:col-span-12' }} grid grid-cols-1 {{ ($rpcAmenityEnabled && $showDocCard) ? 'sm:grid-cols-2' : '' }} gap-4">
+                        @if($rpcAmenityEnabled)
                         <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
                             <div class="w-9 h-9 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center mb-3">
                                 <i class="fas fa-box-open text-sm"></i>
                             </div>
                             <h4 class="text-sm font-heading text-slate-900 mb-1">Pengambilan Race Pack (RPC)</h4>
-                            <p class="text-xs text-slate-500 leading-relaxed">
-                                Pengambilan paket perlengkapan dilakukan sesuai jadwal dengan membawa identitas resmi (KTP/SIM) dan E-Ticket terdaftar.
-                            </p>
+                            @if($event->rpc_location_name || $event->rpc_location_address)
+                                @if($event->rpc_location_name)
+                                    <p class="text-xs font-semibold text-slate-800">{{ $event->rpc_location_name }}</p>
+                                @endif
+                                @if($event->rpc_location_address)
+                                    <p class="text-xs text-slate-600 leading-relaxed mt-1">{{ $event->rpc_location_address }}</p>
+                                @endif
+                            @else
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Pengambilan paket perlengkapan dilakukan sesuai jadwal dengan membawa kartu identitas resmi (KTP/SIM) dan E-Ticket terdaftar.
+                                </p>
+                            @endif
                         </div>
+                        @endif
 
-                        <!-- Documents Download Card (Dinamis dari Master Event) -->
-                        @php
-                            $suratKuasaAmenity = $event->premium_amenities['surat_kuasa'] ?? [];
-                            $docFilePath = $suratKuasaAmenity['file_path'] ?? null;
-                            $docExternalUrl = $suratKuasaAmenity['external_url'] ?? null;
-                            $docUrl = $docFilePath ? asset('storage/' . $docFilePath) : $docExternalUrl;
-                            
-                            // Legacy fallback if this specific historical event
-                            if (!$docUrl && ($event->slug === 'polkesma-olympic-action-run-2025' || $event->hardcoded === 'polkesma-run')) {
-                                $docUrl = 'https://res.cloudinary.com/dqm0gzjmu/raw/upload/v1791536264/Surat-Kuasa-Polkesma_hlyx7w.docx';
-                            }
-                            
-                            $docTitle = !empty($suratKuasaAmenity['title']) ? $suratKuasaAmenity['title'] : 'Surat Kuasa';
-                            $docDesc = !empty($suratKuasaAmenity['description']) ? $suratKuasaAmenity['description'] : 'Surat kuasa untuk pengambilan racepack oleh perwakilan/orang lain.';
-                            $isDocEnabled = !empty($suratKuasaAmenity['enabled']) || $docFilePath || $docExternalUrl || ($event->slug === 'polkesma-olympic-action-run-2025' || $event->hardcoded === 'polkesma-run');
-                        @endphp
-
-                        @if($docUrl && $isDocEnabled)
-                        <div class="sm:col-span-2 bg-theme-light border border-theme-light rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        @if($showDocCard)
+                        <div class="bg-theme-light border border-theme-light rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
                                 <span class="text-xs font-bold text-theme-primary uppercase">Dokumen Peserta</span>
                                 <h4 class="text-sm font-heading text-slate-900 mt-0.5">{{ $docTitle }}</h4>
@@ -1488,12 +1515,14 @@
                         </div>
                         @endif
                     </div>
-
+                    @endif
                 </div>
+                @endif
             </div>
         </section>
+        @endif
 
-        @if($event->medal_image)
+        @if($showMedalSection)
         <!-- Section: Medali Finisher Resmi -->
         <section id="medal" class="py-20 bg-white border-b border-slate-200 scroll-mt-16">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1821,30 +1850,44 @@
         </section>
         @endif
 
-        <!-- Section: Venue & Lokasi (Rute) -->
+        @if($showVenueSection)
+        <!-- Section: Venue & Lokasi (Dinamis sesuai toggle Venue & RPC di Master Event) -->
         <section id="venue" class="py-20 bg-white border-b border-slate-200">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     
-                    <!-- RPC Info Panel -->
+                    <!-- Venue / RPC Info Panel -->
                     <div class="lg:col-span-5 space-y-6">
                         <div>
                             <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Informasi Lokasi</span>
-                            <h2 class="text-3xl font-heading text-slate-900 mt-1">Pengambilan Race Pack & Venue</h2>
+                            <h2 class="text-3xl font-heading text-slate-900 mt-1">
+                                @if($rpcAmenityEnabled && $venueAmenityEnabled)
+                                    Pengambilan Race Pack &amp; Venue
+                                @elseif($rpcAmenityEnabled)
+                                    Pengambilan Race Pack (RPC)
+                                @else
+                                    Lokasi &amp; Venue Acara
+                                @endif
+                            </h2>
                             <p class="text-slate-600 text-sm mt-2">
-                                Pastikan membawa identitas diri (KTP/SIM) dan bukti E-Ticket saat pengambilan race pack collection (RPC).
+                                @if($rpcAmenityEnabled)
+                                    Pastikan membawa identitas diri (KTP/SIM) dan bukti E-Ticket saat pengambilan race pack collection (RPC).
+                                @else
+                                    Informasi titik kumpul, lokasi start, dan akses menuju venue perlombaan.
+                                @endif
                             </p>
                         </div>
 
                         <div class="bg-slate-50 border border-slate-200 rounded-lg p-6 space-y-4">
+                            @if($rpcAmenityEnabled)
                             <div class="flex items-start gap-3">
                                 <div class="w-8 h-8 rounded-md bg-theme-light text-theme-primary flex items-center justify-center shrink-0 mt-0.5">
                                     <i class="fas fa-box text-xs"></i>
                                 </div>
                                 <div>
                                     <span class="block text-xs font-bold uppercase text-slate-500">Lokasi RPC</span>
-                                    <span class="text-sm font-bold text-slate-900">{{ $event->rpc_location_name ?? ($event->location_name ?? 'To Be Announced') }}</span>
-                                    <p class="text-xs text-slate-500 mt-0.5">{{ $event->rpc_location_address ?? ($event->location_address ?? '') }}</p>
+                                    <span class="text-sm font-bold text-slate-900">{{ $event->rpc_location_name ?: ($event->location_name ?? 'To Be Announced') }}</span>
+                                    <p class="text-xs text-slate-500 mt-0.5">{{ $event->rpc_location_address ?: ($event->location_address ?? '') }}</p>
                                 </div>
                             </div>
 
@@ -1858,17 +1901,32 @@
                                     <p class="text-xs text-slate-500 mt-0.5">10:00 - 20:00 WIB</p>
                                 </div>
                             </div>
+                            @endif
 
-                            <div class="flex items-start gap-3 border-t border-slate-200 pt-3">
+                            @if($venueAmenityEnabled)
+                            <div class="flex items-start gap-3 {{ $rpcAmenityEnabled ? 'border-t border-slate-200 pt-3' : '' }}">
                                 <div class="w-8 h-8 rounded-md bg-theme-light text-theme-primary flex items-center justify-center shrink-0 mt-0.5">
                                     <i class="fas fa-flag-checkered text-xs"></i>
                                 </div>
                                 <div>
-                                    <span class="block text-xs font-bold uppercase text-slate-500">Titik Kumpul & Start</span>
+                                    <span class="block text-xs font-bold uppercase text-slate-500">Titik Kumpul &amp; Start</span>
                                     <span class="text-sm font-bold text-slate-900">{{ $event->location_name ?? 'Lokasi Utama Acara' }}</span>
                                     <p class="text-xs text-slate-500 mt-0.5">{{ $event->location_address ?? '' }}</p>
                                 </div>
                             </div>
+
+                            @if($venueParkingInfo !== '')
+                            <div class="flex items-start gap-3 border-t border-slate-200 pt-3">
+                                <div class="w-8 h-8 rounded-md bg-theme-light text-theme-primary flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fas fa-parking text-xs"></i>
+                                </div>
+                                <div>
+                                    <span class="block text-xs font-bold uppercase text-slate-500">Parkir &amp; Akses Venue</span>
+                                    <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">{!! nl2br(e($venueParkingInfo)) !!}</p>
+                                </div>
+                            </div>
+                            @endif
+                            @endif
 
                             @if($event->location_lat && $event->location_lng)
                             <div class="pt-2">
@@ -1901,6 +1959,7 @@
                 </div>
             </div>
         </section>
+        @endif
 
         <!-- Section: Hadiah Pemenang -->
         @include('events.partials.prizes-section', ['categories' => $categories, 'isDark' => false, 'variant' => 'light-clean'])
@@ -1908,44 +1967,11 @@
         <!-- Section: Custom Section (e.g. Free Shuttle / Info Tambahan) -->
         @include('events.partials.custom-section', ['event' => $event, 'isDark' => false, 'variant' => 'light-clean'])
 
-        @php
-            $rundownAmenity = $event->premium_amenities['rundown'] ?? [];
-            $isRundownEnabled = !empty($rundownAmenity['enabled']);
-            $dynamicRundowns = [];
-            if ($isRundownEnabled && !empty($rundownAmenity['items']) && is_array($rundownAmenity['items'])) {
-                $dynamicRundowns = $rundownAmenity['items'];
-            }
-            if ($isRundownEnabled && empty($dynamicRundowns)) {
-                $flagOffTime = $event->start_at ? $event->start_at->format('H:i') . ' WIB' : '05:30 WIB';
-                $dynamicRundowns = [
-                    ['time' => '04:30 WIB', 'title' => 'Open Gate', 'description' => null, 'is_highlight' => false],
-                    ['time' => '05:00 WIB', 'title' => 'Pemanasan', 'description' => null, 'is_highlight' => false],
-                    ['time' => $flagOffTime, 'title' => 'Flag Off Start Lomba', 'description' => null, 'is_highlight' => true],
-                    ['time' => '07:00 WIB', 'title' => 'Cut Off Time (COT)', 'description' => null, 'is_highlight' => false],
-                    ['time' => '07:00 WIB', 'title' => 'Zumba', 'description' => null, 'is_highlight' => false],
-                    ['time' => '07:30 - 09:00 WIB', 'title' => 'Hiburan, Doorprize dan Podium', 'description' => null, 'is_highlight' => false],
-                ];
-            }
-
-            $rawFaqs = $event->premium_amenities['faq']['items'] ?? [];
-            $isFaqEnabled = isset($event->premium_amenities['faq']['enabled']) ? !empty($event->premium_amenities['faq']['enabled']) : true;
-            $faqs = is_array($rawFaqs) ? $rawFaqs : [];
-            if (empty($faqs) && $isFaqEnabled) {
-                $faqs = [
-                    ['question' => 'Bagaimana cara konfirmasi pembayaran?', 'answer' => 'Pembayaran melalui Payment Gateway terverifikasi secara otomatis. Setelah pembayaran berhasil, E-Ticket langsung dikirim ke email penanggung jawab.'],
-                    ['question' => 'Apakah satu orang bisa mendaftarkan beberapa peserta?', 'answer' => 'Bisa. Gunakan tombol Tambah Peserta di formulir pendaftaran untuk mendaftarkan teman, keluarga, atau komunitas dalam satu transaksi.'],
-                    ['question' => 'Apakah nomor dada (BIB) bisa dipindahtangankan?', 'answer' => 'Demi keselamatan dan keabsahan pencatatan waktu resmi, nomor BIB tidak dapat dipindahtangankan kepada pihak lain tanpa persetujuan panitia.'],
-                    ['question' => 'Bagaimana jika saya tidak sempat mengambil race pack di jadwal RPC?', 'answer' => 'Pengambilan dapat diwakilkan dengan membawa surat kuasa bertandatangan dan fotokopi E-Ticket serta KTP peserta yang bersangkutan.']
-                ];
-            }
-            $hasRundown = $isRundownEnabled && !empty($dynamicRundowns);
-            $hasFaq = $isFaqEnabled && !empty($faqs);
-        @endphp
-
-        @if($hasRundown || $hasFaq)
-        <!-- Section: Info, Rundown & FAQ -->
+        @if($showInfoSection)
+        <!-- Section: Info, Rundown, What To Bring & FAQ (Dinamis dari Master Event) -->
         <section id="info" class="py-20 bg-slate-50 border-b border-slate-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+                @if($hasRundown || $hasFaq)
                 <div class="{{ ($hasRundown && $hasFaq) ? 'grid grid-cols-1 lg:grid-cols-12 gap-12' : 'max-w-4xl mx-auto' }}">
                     
                     @if($hasRundown)
@@ -1979,7 +2005,7 @@
                         <div>
                             <button type="button" onclick="openTermsModal()" class="w-full py-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-2">
                                 <i class="fas fa-file-shield text-slate-500"></i>
-                                <span>Lihat Peraturan & Syarat Ketentuan Lomba</span>
+                                <span>Lihat Peraturan &amp; Syarat Ketentuan Lomba</span>
                             </button>
                         </div>
                         @endif
@@ -2013,7 +2039,7 @@
                         <div class="pt-2">
                             <button type="button" onclick="openTermsModal()" class="w-full py-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition flex items-center justify-center gap-2">
                                 <i class="fas fa-file-shield text-slate-500"></i>
-                                <span>Lihat Peraturan & Syarat Ketentuan Lomba</span>
+                                <span>Lihat Peraturan &amp; Syarat Ketentuan Lomba</span>
                             </button>
                         </div>
                         @endif
@@ -2021,6 +2047,22 @@
                     @endif
 
                 </div>
+                @endif
+
+                @if($hasWhatToBring)
+                <div class="{{ ($hasRundown || $hasFaq) ? '' : 'max-w-4xl mx-auto' }} bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
+                    <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Persiapan Peserta</span>
+                    <h3 class="text-xl font-heading text-slate-900 mt-1 mb-4">Perlengkapan yang Perlu Dibawa</h3>
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm text-slate-700">
+                        @foreach($whatToBringItems as $wtbItem)
+                            <li class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-theme-primary mt-2 shrink-0"></span>
+                                <span class="text-xs font-medium text-slate-800 leading-relaxed">{{ $wtbItem }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+                @endif
             </div>
         </section>
         @endif
@@ -2126,8 +2168,8 @@
                             <!-- Left: PIC and Participants (8 cols) -->
                             <div class="lg:col-span-8 space-y-8">
                                 
-                                <!-- Step 1: Data PIC -->
-                                <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
+                                <!-- Step 1: Data PIC (hidden in 1-form direct mode; auto-synced from participant #1) -->
+                                <div id="picStepCard" class="{{ $isSingleParticipantOnly ? 'hidden' : 'bg-white border border-slate-200 rounded-lg p-6 shadow-sm' }}">
                                     <div class="border-b border-slate-100 pb-3 mb-5 flex items-center justify-between">
                                         <div class="flex items-center gap-2.5">
                                             <span class="w-7 h-7 rounded-md bg-theme-primary text-white font-heading text-xs flex items-center justify-center">1</span>
@@ -2139,38 +2181,43 @@
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div>
                                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nama Lengkap PIC</label>
-                                            <input type="text" name="pic_name" value="{{ old('pic_name') }}" required class="input-light w-full px-3 py-2.5" placeholder="Sesuai KTP">
+                                            <input type="text" name="pic_name" value="{{ old('pic_name') }}" {{ $isSingleParticipantOnly ? '' : 'required' }} class="input-light w-full px-3 py-2.5" placeholder="Sesuai KTP">
                                         </div>
                                         <div>
                                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Email PIC</label>
-                                            <input type="email" name="pic_email" value="{{ old('pic_email') }}" required class="input-light w-full px-3 py-2.5" placeholder="email@contoh.com">
+                                            <input type="email" name="pic_email" value="{{ old('pic_email') }}" {{ $isSingleParticipantOnly ? '' : 'required' }} class="input-light w-full px-3 py-2.5" placeholder="email@contoh.com">
                                         </div>
                                         <div>
                                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">No. WhatsApp PIC</label>
-                                            <input type="text" name="pic_phone" value="{{ old('pic_phone') }}" required minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2.5" placeholder="0812xxxxxxxx">
+                                            <input type="text" name="pic_phone" value="{{ old('pic_phone') }}" {{ $isSingleParticipantOnly ? '' : 'required' }} minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2.5" placeholder="0812xxxxxxxx">
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Step 2: Data Peserta Multi -->
+                                <!-- Step 2: Data Peserta Multi (or Step 1 in 1-form direct mode) -->
                                 <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
                                     <div class="border-b border-slate-100 pb-3 mb-5 flex flex-wrap items-center justify-between gap-3">
                                         <div class="flex items-center gap-2.5">
-                                            <span class="w-7 h-7 rounded-md bg-theme-primary text-white font-heading text-xs flex items-center justify-center">2</span>
-                                            <h3 class="text-base font-heading text-slate-900">Data Peserta Lomba</h3>
+                                            <span class="w-7 h-7 rounded-md bg-theme-primary text-white font-heading text-xs flex items-center justify-center">{{ $isSingleParticipantOnly ? '1' : '2' }}</span>
+                                            <h3 class="text-base font-heading text-slate-900">{{ $isSingleParticipantOnly ? 'Data Pendaftar' : 'Data Peserta Lomba' }}</h3>
                                         </div>
-                                        <button type="button" id="addParticipantTop" class="px-3.5 py-1.5 rounded-md bg-theme-light border border-theme-light text-theme-primary hover-bg-theme-primary hover:text-white text-xs font-bold transition flex items-center gap-1.5">
-                                            <i class="fas fa-plus text-[10px]"></i>
-                                            <span>Tambah Peserta</span>
-                                        </button>
+                                        @if($isSingleParticipantOnly)
+                                            <span class="text-xs text-slate-500">Penerima E-Ticket &amp; Notifikasi</span>
+                                        @else
+                                            <button type="button" id="addParticipantTop" class="px-3.5 py-1.5 rounded-md bg-theme-light border border-theme-light text-theme-primary hover-bg-theme-primary hover:text-white text-xs font-bold transition flex items-center gap-1.5">
+                                                <i class="fas fa-plus text-[10px]"></i>
+                                                <span>Tambah Peserta</span>
+                                            </button>
+                                        @endif
                                     </div>
 
                                     <!-- Participants Wrapper -->
                                     <div id="participantsWrapper" class="space-y-6">
                                         
                                         <!-- Participant Card Template #1 -->
-                                        <div class="participant-item bg-slate-50 border border-slate-200 rounded-lg p-5 transition hover:border-slate-300" data-index="0">
+                                        <div class="participant-item {{ $isSingleParticipantOnly ? '' : 'bg-slate-50 border border-slate-200 rounded-lg p-5 transition hover:border-slate-300' }}" data-index="0">
                                             
+                                            @if(!$isSingleParticipantOnly)
                                             <!-- Participant Top Bar -->
                                             <div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 mb-4 gap-2">
                                                 <div class="flex items-center gap-2">
@@ -2188,6 +2235,7 @@
                                                     Hapus Peserta
                                                 </button>
                                             </div>
+                                            @endif
 
                                             <div class="space-y-4">
                                                 <!-- Category Selection -->
@@ -2452,6 +2500,7 @@
 
                                     </div>
 
+                                    @if(!$isSingleParticipantOnly)
                                     <!-- Bottom Add Participant Button -->
                                     <div class="pt-5 flex justify-center">
                                         <button type="button" id="addParticipantBottom" class="px-5 py-2.5 rounded-md border border-theme-primary text-theme-primary hover:bg-theme-light text-xs font-bold transition flex items-center gap-2">
@@ -2459,6 +2508,7 @@
                                             <span>Tambah Peserta Lainnya</span>
                                         </button>
                                     </div>
+                                    @endif
 
                                 </div>
 
@@ -2617,7 +2667,9 @@
                 <div class="flex flex-wrap items-center gap-6 font-semibold">
                     <a href="#about" class="hover-text-theme-primary transition">Tentang</a>
                     <a href="#categories" class="hover-text-theme-primary transition">Kategori</a>
-                    <a href="#venue" class="hover-text-theme-primary transition">Lokasi</a>
+                    @if($showVenueSection)
+                        <a href="#venue" class="hover-text-theme-primary transition">Lokasi</a>
+                    @endif
                     <a href="#register" class="hover-text-theme-primary transition">Pendaftaran</a>
                     @if($event->terms_and_conditions)
                     <button type="button" onclick="openTermsModal()" class="hover-text-theme-primary transition">Syarat & Ketentuan</button>
@@ -3360,8 +3412,25 @@
             }
         };
 
-        // Realtime Mirroring: Data PIC ke Peserta #1
+        // Realtime Mirroring: Data PIC <-> Peserta #1
         (function() {
+            const isSingleParticipantOnly = {{ $isSingleParticipantOnly ? 'true' : 'false' }};
+
+            window.syncSingleParticipantToPic = function() {
+                if (!isSingleParticipantOnly) return;
+                const picName = document.querySelector('input[name="pic_name"]');
+                const picEmail = document.querySelector('input[name="pic_email"]');
+                const picPhone = document.querySelector('input[name="pic_phone"]');
+                const p1Item = document.querySelector('.participant-item[data-index="0"]');
+                if (!p1Item) return;
+                const p1Name = p1Item.querySelector('input[name="participants[0][name]"]');
+                const p1Email = p1Item.querySelector('input[name="participants[0][email]"]');
+                const p1Phone = p1Item.querySelector('input[name="participants[0][phone]"]');
+                if (picName && p1Name) picName.value = p1Name.value.trim();
+                if (picEmail && p1Email) picEmail.value = p1Email.value.trim();
+                if (picPhone && p1Phone) picPhone.value = p1Phone.value.replace(/[^0-9]/g, '');
+            };
+
             function initPicMirroring() {
                 const picName = document.querySelector('input[name="pic_name"]');
                 const picEmail = document.querySelector('input[name="pic_email"]');
@@ -3375,6 +3444,19 @@
                 const p1Phone = p1Item.querySelector('input[name="participants[0][phone]"]');
 
                 if (!p1Name || !p1Email || !p1Phone) return;
+
+                if (isSingleParticipantOnly) {
+                    const bindReverse = (el) => {
+                        el.addEventListener('input', window.syncSingleParticipantToPic);
+                        el.addEventListener('change', window.syncSingleParticipantToPic);
+                        el.addEventListener('paste', () => setTimeout(window.syncSingleParticipantToPic, 10));
+                    };
+                    bindReverse(p1Name);
+                    bindReverse(p1Email);
+                    bindReverse(p1Phone);
+                    window.syncSingleParticipantToPic();
+                    return;
+                }
 
                 const isCustomized = {
                     name: false,
@@ -3920,45 +4002,51 @@
 
             // Comprehensive Client-side Form Validation
             function validateRegistrationForm() {
+                if (typeof window.syncSingleParticipantToPic === 'function') {
+                    window.syncSingleParticipantToPic();
+                }
                 clearAllFieldErrors();
                 firstErrorInput = null;
                 firstErrorMessage = '';
                 errorCount = 0;
 
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const singleFormMode = {{ $isSingleParticipantOnly ? 'true' : 'false' }};
 
-                // 1. Validate PIC Data
-                const picNameInput = form.querySelector('[name="pic_name"]');
-                const picEmailInput = form.querySelector('[name="pic_email"]');
-                const picPhoneInput = form.querySelector('[name="pic_phone"]');
+                // 1. Validate PIC Data (skipped visually in 1-form direct mode since participant #1 validates & mirrors to PIC)
+                if (!singleFormMode) {
+                    const picNameInput = form.querySelector('[name="pic_name"]');
+                    const picEmailInput = form.querySelector('[name="pic_email"]');
+                    const picPhoneInput = form.querySelector('[name="pic_phone"]');
 
-                if (picNameInput) {
-                    const val = picNameInput.value.trim();
-                    if (!val) {
-                        showFieldError(picNameInput, 'Nama PIC wajib diisi.', 'Nama PIC wajib diisi.');
-                    } else if (val.length < 2) {
-                        showFieldError(picNameInput, 'Nama PIC minimal 2 karakter.', 'Nama PIC minimal 2 karakter.');
+                    if (picNameInput) {
+                        const val = picNameInput.value.trim();
+                        if (!val) {
+                            showFieldError(picNameInput, 'Nama PIC wajib diisi.', 'Nama PIC wajib diisi.');
+                        } else if (val.length < 2) {
+                            showFieldError(picNameInput, 'Nama PIC minimal 2 karakter.', 'Nama PIC minimal 2 karakter.');
+                        }
                     }
-                }
 
-                if (picEmailInput) {
-                    const val = picEmailInput.value.trim();
-                    if (!val) {
-                        showFieldError(picEmailInput, 'Email PIC wajib diisi.', 'Email PIC wajib diisi.');
-                    } else if (!emailRegex.test(val)) {
-                        showFieldError(picEmailInput, 'Format email PIC tidak valid.', 'Format email PIC tidak valid.');
+                    if (picEmailInput) {
+                        const val = picEmailInput.value.trim();
+                        if (!val) {
+                            showFieldError(picEmailInput, 'Email PIC wajib diisi.', 'Email PIC wajib diisi.');
+                        } else if (!emailRegex.test(val)) {
+                            showFieldError(picEmailInput, 'Format email PIC tidak valid.', 'Format email PIC tidak valid.');
+                        }
                     }
-                }
 
-                if (picPhoneInput) {
-                    const rawVal = picPhoneInput.value.trim();
-                    const digits = rawVal.replace(/[^0-9]/g, '');
-                    if (!digits) {
-                        showFieldError(picPhoneInput, 'Nomor WhatsApp PIC wajib diisi.', 'Nomor WhatsApp PIC wajib diisi.');
-                    } else if (digits.length < 10) {
-                        showFieldError(picPhoneInput, 'Nomor WhatsApp PIC minimal 10 digit angka.', 'Nomor WhatsApp PIC minimal 10 digit angka.');
-                    } else if (digits.length > 15) {
-                        showFieldError(picPhoneInput, 'Nomor WhatsApp PIC maksimal 15 digit angka.', 'Nomor WhatsApp PIC maksimal 15 digit angka.');
+                    if (picPhoneInput) {
+                        const rawVal = picPhoneInput.value.trim();
+                        const digits = rawVal.replace(/[^0-9]/g, '');
+                        if (!digits) {
+                            showFieldError(picPhoneInput, 'Nomor WhatsApp PIC wajib diisi.', 'Nomor WhatsApp PIC wajib diisi.');
+                        } else if (digits.length < 10) {
+                            showFieldError(picPhoneInput, 'Nomor WhatsApp PIC minimal 10 digit angka.', 'Nomor WhatsApp PIC minimal 10 digit angka.');
+                        } else if (digits.length > 15) {
+                            showFieldError(picPhoneInput, 'Nomor WhatsApp PIC maksimal 15 digit angka.', 'Nomor WhatsApp PIC maksimal 15 digit angka.');
+                        }
                     }
                 }
 
@@ -4327,6 +4415,9 @@
             }
 
             function processSubmission() {
+                if (typeof window.syncSingleParticipantToPic === 'function') {
+                    window.syncSingleParticipantToPic();
+                }
                 const btn = document.getElementById('submitBtn');
                 const originalText = btn ? btn.innerHTML : '';
                 if (btn) {
