@@ -451,7 +451,7 @@
         $isSingleParticipantOnly = !empty($regRulesCfg['single_participant_only']);
         $showCloseCountdown = $regRulesCfg['show_close_countdown'] ?? true;
 
-        $countdownTarget = $event->start_at;
+        $countdownTarget = ($event->start_at && $event->start_at->isFuture()) ? $event->start_at : null;
         $countdownLabel = 'Event Dimulai Dalam';
         $showQuotaCloseNotice = false;
         if ($isComingSoon) {
@@ -459,7 +459,9 @@
             $countdownLabel = 'Pendaftaran Dibuka Dalam';
         } elseif ($isRegOpen) {
             if (!$showCloseCountdown) {
-                $countdownTarget = null;
+                // Opsi A: tetap tampilkan 4 kotak countdown ke Hari-H + baris keterangan penutupan kuota
+                $countdownTarget = ($event->start_at && $event->start_at->isFuture()) ? $event->start_at : null;
+                $countdownLabel = 'Event Dimulai Dalam';
                 $showQuotaCloseNotice = true;
             } elseif ($event->registration_close_at) {
                 $countdownTarget = $event->registration_close_at;
@@ -1027,39 +1029,41 @@
                             </span>
                         </div>
 
-                        <!-- Countdown Timer Container / Quota-Based Closure Notice -->
-                        @if($showQuotaCloseNotice)
+                        <!-- Countdown Timer Container + Optional Quota Closure Strip (Opsi A) -->
+                        @if($countdownTarget || $showQuotaCloseNotice)
                         <div class="pt-5 border-t border-slate-200/80">
-                            <div class="inline-flex items-start gap-2.5 rounded-md bg-slate-50 border border-slate-200 px-4 py-3 max-w-md">
-                                <i class="fas fa-info-circle text-theme-primary text-sm mt-0.5 shrink-0"></i>
-                                <p class="text-xs font-medium text-slate-700 leading-relaxed">
-                                    Pendaftaran ditutup sewaktu-waktu jika kuota sudah terpenuhi / habis.
-                                </p>
-                            </div>
-                        </div>
-                        @elseif($countdownTarget)
-                        <div class="pt-5 border-t border-slate-200/80">
+                            @if($countdownTarget)
                             <span class="block text-xs font-bold uppercase text-slate-500 tracking-wider mb-2.5">
                                 {{ $countdownLabel }}
                             </span>
                             <div class="grid grid-cols-4 gap-2 sm:gap-4 max-w-md">
-                                <div class="bg-white/85 border border-slate-200 rounded-lg p-3 text-center shadow-2xs">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono" id="cd-days">00</span>
+                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-days">00</span>
                                     <span class="text-[11px] font-semibold text-slate-500 uppercase">Hari</span>
                                 </div>
-                                <div class="bg-white/85 border border-slate-200 rounded-lg p-3 text-center shadow-2xs">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono" id="cd-hours">00</span>
+                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-hours">00</span>
                                     <span class="text-[11px] font-semibold text-slate-500 uppercase">Jam</span>
                                 </div>
-                                <div class="bg-white/85 border border-slate-200 rounded-lg p-3 text-center shadow-2xs">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono" id="cd-minutes">00</span>
+                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-minutes">00</span>
                                     <span class="text-[11px] font-semibold text-slate-500 uppercase">Menit</span>
                                 </div>
-                                <div class="bg-white/85 border border-slate-200 rounded-lg p-3 text-center shadow-2xs">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-theme-primary font-mono" id="cd-seconds">00</span>
+                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="block text-2xl sm:text-3xl font-heading text-theme-primary font-mono tabular-nums" id="cd-seconds">00</span>
                                     <span class="text-[11px] font-semibold text-slate-500 uppercase">Detik</span>
                                 </div>
                             </div>
+                            @endif
+
+                            @if($showQuotaCloseNotice)
+                            <div class="{{ $countdownTarget ? 'mt-3' : '' }} flex items-center gap-2.5 rounded-md bg-slate-100 border border-slate-200 px-3.5 py-2.5 max-w-md">
+                                <span class="w-2 h-2 rounded-full bg-theme-primary shrink-0"></span>
+                                <p class="text-xs font-semibold text-slate-700 leading-snug">
+                                    Pendaftaran ditutup sewaktu-waktu jika kuota sudah terpenuhi / habis.
+                                </p>
+                            </div>
+                            @endif
                         </div>
                         @endif
                     </div>
@@ -4688,6 +4692,22 @@
                 @endif
             }
         })();
+
+        @if(!empty($regRulesCfg['waiting_room_enabled']))
+        // Lightweight Waiting Room active-slot heartbeat (every 2 min while tab is visible)
+        (function() {
+            const wrHeartbeatUrl = @json(route('api.events.waiting-room.status', $event->slug));
+            setInterval(function() {
+                if (document.visibilityState !== 'visible') return;
+                fetch(wrHeartbeatUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    cache: 'no-store'
+                }).catch(function() {});
+            }, 120000);
+        })();
+        @endif
 
         // E-Ticket Canvas Modal Handling on Success
         (function() {

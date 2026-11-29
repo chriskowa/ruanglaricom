@@ -233,8 +233,29 @@ class EventRegistrationController extends Controller
             || \Illuminate\Support\Str::contains((string) $request->header('Accept'), 'json')
             || $request->header('X-Requested-With') === 'XMLHttpRequest';
 
+        $waitingRoom = app(\App\Services\EventWaitingRoomService::class);
+        if (! $waitingRoom->verifySubmitAccess($request, $event)) {
+            $msg = 'Ruang tunggu antrean sedang aktif dan penuh. Silakan muat ulang halaman event untuk masuk ke antrean.';
+            if ($wantsJson) {
+                return response()->json([
+                    'success' => false,
+                    'waiting_room' => true,
+                    'message' => $msg,
+                    'redirect_url' => route('events.show', $slug),
+                ], 429);
+            }
+
+            return redirect()->route('events.show', $slug)->with('error', $msg);
+        }
+
         try {
             $transaction = $this->storeAction->execute($request, $event);
+
+            // Free waiting room slot immediately so the next queued runner can enter right away
+            if ($waitingRoom->isEnabled($event)) {
+                $waitingRoom->releaseSlot($event->id, $waitingRoom->resolveToken($request, $event->id));
+            }
+
             $transaction->loadMissing(['participants.category', 'participants.package']);
 
             $participantsData = $transaction->participants->map(function ($p) use ($transaction) {

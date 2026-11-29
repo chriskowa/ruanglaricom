@@ -779,13 +779,20 @@ class Event extends Model
     /**
      * Per-event participant registration rules configured under premium_amenities.registration_rules.
      *
-     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool, single_participant_only: bool, show_close_countdown: bool}
+     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool, single_participant_only: bool, show_close_countdown: bool, waiting_room_enabled: bool, waiting_room_max_active: int}
      */
     public function getRegistrationRules(): array
     {
         $rules = is_array($this->premium_amenities['registration_rules'] ?? null)
             ? $this->premium_amenities['registration_rules']
             : [];
+
+        $maxActive = (int) ($rules['waiting_room_max_active'] ?? 50);
+        if ($maxActive < 5) {
+            $maxActive = 5;
+        } elseif ($maxActive > 5000) {
+            $maxActive = 5000;
+        }
 
         return [
             'unique_id_card' => ! empty($rules['unique_id_card']),
@@ -795,6 +802,8 @@ class Event extends Model
             'show_close_countdown' => array_key_exists('show_close_countdown', $rules)
                 ? ! empty($rules['show_close_countdown'])
                 : true,
+            'waiting_room_enabled' => ! empty($rules['waiting_room_enabled']),
+            'waiting_room_max_active' => $maxActive,
         ];
     }
 

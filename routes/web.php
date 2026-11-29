@@ -708,6 +708,7 @@ Route::get('/event/{slug}/participants-list', [App\Http\Controllers\PublicEventC
 Route::get('/event/{slug}/bib-check', [App\Http\Controllers\EventBibCheckController::class, 'show'])->name('events.bib-check');
 Route::get('/event/{slug}/bib/{bib}', [App\Http\Controllers\EventBibCheckController::class, 'show'])->where('bib', '[^/]+')->name('events.bib-check.bib');
 Route::get('/api/events/{slug}/bib-check', [App\Http\Controllers\EventBibCheckController::class, 'lookup'])->middleware('throttle:120,1')->name('api.events.bib-check');
+Route::get('/api/events/{slug}/waiting-room/status', [App\Http\Controllers\PublicEventController::class, 'waitingRoomStatus'])->middleware('throttle:60,1')->name('api.events.waiting-room.status');
 Route::get('/event/{slug}', [App\Http\Controllers\PublicEventController::class, 'show'])->name('events.show');
 
 Route::get('/event/{slug}/register', [App\Http\Controllers\EventRegistrationController::class, 'show'])->name('events.register');

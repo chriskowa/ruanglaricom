@@ -5288,6 +5288,8 @@ class EventController extends Controller
         $showCloseCountdown = array_key_exists('show_close_countdown', $rules)
             ? ! empty($rules['show_close_countdown'])
             : true;
+        $waitingRoomEnabled = ! empty($rules['waiting_room_enabled']);
+        $waitingRoomMaxActive = max(5, min(5000, (int) ($rules['waiting_room_max_active'] ?? 50)));
 
         $amenities['registration_rules'] = [
             'unique_id_card' => $uniqueIdCard ? '1' : '0',
@@ -5295,6 +5297,8 @@ class EventController extends Controller
             'unique_email' => $uniqueEmail ? '1' : '0',
             'single_participant_only' => $singleParticipantOnly ? '1' : '0',
             'show_close_countdown' => $showCloseCountdown ? '1' : '0',
+            'waiting_room_enabled' => $waitingRoomEnabled ? '1' : '0',
+            'waiting_room_max_active' => (string) $waitingRoomMaxActive,
         ];
 
         // Normalize dynamic form_fields (show + required) and guarantee no hidden field stays required

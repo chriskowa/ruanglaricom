@@ -77,67 +77,44 @@ class PublicEventController extends Controller
     }
 
     /**
-     * Show event landing page with Redis cache
+     * Show event landing page with Redis cache & optional Virtual Waiting Room gate
      */
     public function show($slug)
     {
         // Try to get from cache first
         $event = $this->cacheService->getCachedEventDetail($slug);
 
-        if ($event) {
-            $categories = $event->categories;
-            $seo = $this->buildSeo($event);
-            $hasPaidParticipantsQuery = \App\Models\Participant::whereHas('transaction', function ($q) use ($event) {
-                $q->where('event_id', $event->id)
-                    ->whereIn('payment_status', ['paid', 'settlement', 'capture', 'cod']);
-            });
-            if ($event->requires_approval) {
-                $hasPaidParticipantsQuery->where('isApproved', 1);
-            }
-            $hasPaidParticipants = $hasPaidParticipantsQuery->exists();
+        if (! $event) {
+            // Cache miss - query from database
+            $event = Event::where('slug', $slug)
+                ->with(['categories' => function ($q) {
+                    $q->where('is_active', true)->with('masterGpx');
+                }, 'user'])
+                ->firstOrFail();
 
-            $this->trackEventDetailView($event);
-
-            if ($event->hardcoded === 'latbarkamis') {
-                $participants = $this->getLatbarParticipants($event);
-                $stats = $this->getLatbarStats($event);
-                $midtransDemoMode = filter_var($event->payment_config['midtrans_demo_mode'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
-                $midtransUrl = $midtransDemoMode ? config('midtrans.base_url_sandbox') : 'https://app.midtrans.com';
-                $midtransClientKey = $midtransDemoMode ? config('midtrans.client_key_sandbox') : config('midtrans.client_key');
-
-                return view('events.latbar3', [
-                    'event' => $event,
-                    'categories' => $categories,
-                    'participants' => $participants,
-                    'stats' => $stats,
-                    'hasPaidParticipants' => $hasPaidParticipants,
-                    'midtransUrl' => $midtransUrl,
-                    'midtransClientKey' => $midtransClientKey,
-                ]);
-            }
-
-            $successTransaction = $this->resolveSuccessTransaction($event);
-
-            return view('events.show', [
-                'event' => $event,
-                'categories' => $categories,
-                'seo' => $seo,
-                'hasPaidParticipants' => $hasPaidParticipants,
-                'successTransaction' => $successTransaction,
-            ]);
+            // Cache the event detail
+            $this->cacheService->cacheEventDetail($event);
         }
 
-        // Cache miss - query from database
-        $event = Event::where('slug', $slug)
-            ->with(['categories' => function ($q) {
-                $q->where('is_active', true)->with('masterGpx');
-            }, 'user'])
-            ->firstOrFail();
+        // Virtual Waiting Room Gate (pure Redis ZSET check BEFORE heavy DB queries)
+        $wrCookie = null;
+        $waitingRoom = app(\App\Services\EventWaitingRoomService::class);
+        if (! $waitingRoom->shouldBypass(request(), $event)) {
+            $wrToken = $waitingRoom->resolveToken(request(), $event->id);
+            $wrState = $waitingRoom->checkOrEnter($event, $wrToken);
+            $wrCookie = cookie($waitingRoom->cookieName($event->id), $wrState['token'], 60, '/', null, request()->isSecure(), true, false, 'Lax');
 
-        // Cache the event detail
-        $this->cacheService->cacheEventDetail($event);
+            if (empty($wrState['allowed'])) {
+                return response()
+                    ->view('events.waiting-room', [
+                        'event' => $event,
+                        'waitingState' => $wrState,
+                    ], 200)
+                    ->withCookie($wrCookie)
+                    ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            }
+        }
 
-        // Get categories
         $categories = $event->categories;
         $seo = $this->buildSeo($event);
         $hasPaidParticipantsQuery = \App\Models\Participant::whereHas('transaction', function ($q) use ($event) {
@@ -158,7 +135,7 @@ class PublicEventController extends Controller
             $midtransUrl = $midtransDemoMode ? config('midtrans.base_url_sandbox') : 'https://app.midtrans.com';
             $midtransClientKey = $midtransDemoMode ? config('midtrans.client_key_sandbox') : config('midtrans.client_key');
 
-            return view('events.latbar3', [
+            $resp = response()->view('events.latbar3', [
                 'event' => $event,
                 'categories' => $categories,
                 'participants' => $participants,
@@ -167,17 +144,59 @@ class PublicEventController extends Controller
                 'midtransUrl' => $midtransUrl,
                 'midtransClientKey' => $midtransClientKey,
             ]);
+
+            return $wrCookie ? $resp->withCookie($wrCookie) : $resp;
         }
 
         $successTransaction = $this->resolveSuccessTransaction($event);
 
-        return view('events.show', [
+        $resp = response()->view('events.show', [
             'event' => $event,
             'categories' => $categories,
             'seo' => $seo,
             'hasPaidParticipants' => $hasPaidParticipants,
             'successTransaction' => $successTransaction,
         ]);
+
+        return $wrCookie ? $resp->withCookie($wrCookie) : $resp;
+    }
+
+    /**
+     * Lightweight Redis-only polling endpoint for Virtual Waiting Room (0 MySQL queries on cache hit).
+     */
+    public function waitingRoomStatus(Request $request, string $slug)
+    {
+        $event = $this->cacheService->getCachedEventDetail($slug);
+        if (! $event) {
+            $event = Event::where('slug', $slug)->first();
+            if (! $event) {
+                return response()->json(['allowed' => true, 'bypassed' => true], 404);
+            }
+        }
+
+        $waitingRoom = app(\App\Services\EventWaitingRoomService::class);
+        if ($waitingRoom->shouldBypass($request, $event)) {
+            return response()->json([
+                'allowed' => true,
+                'bypassed' => true,
+                'position' => 0,
+            ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
+        $token = $waitingRoom->resolveToken($request, $event->id);
+        $state = $waitingRoom->checkOrEnter($event, $token);
+        $cookie = cookie($waitingRoom->cookieName($event->id), $state['token'], 60, '/', null, $request->isSecure(), true, false, 'Lax');
+
+        return response()->json([
+            'allowed' => (bool) $state['allowed'],
+            'position' => (int) $state['position'],
+            'queue_size' => (int) $state['queue_size'],
+            'active_count' => (int) $state['active_count'],
+            'max_active' => (int) $state['max_active'],
+            'estimated_minutes' => (int) $state['estimated_minutes'],
+        ])
+            ->withCookie($cookie)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**

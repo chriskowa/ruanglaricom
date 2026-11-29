@@ -365,11 +365,13 @@
             $uniquePhoneChecked = old('premium_amenities.registration_rules.unique_phone', $regRulesCfg['unique_phone'] ?? 0) == 1;
             $uniqueEmailChecked = old('premium_amenities.registration_rules.unique_email', $regRulesCfg['unique_email'] ?? 0) == 1;
             $singleParticipantChecked = old('premium_amenities.registration_rules.single_participant_only', $regRulesCfg['single_participant_only'] ?? 0) == 1;
+            $waitingRoomChecked = old('premium_amenities.registration_rules.waiting_room_enabled', $regRulesCfg['waiting_room_enabled'] ?? 0) == 1;
+            $waitingRoomMaxActive = (int) old('premium_amenities.registration_rules.waiting_room_max_active', $regRulesCfg['waiting_room_max_active'] ?? 50);
         @endphp
         <div class="mt-6 bg-slate-900 border border-slate-800 p-5 rounded-lg space-y-4">
             <div>
                 <h5 class="text-sm font-bold text-white">Aturan Pendaftaran &amp; Keunikan Data</h5>
-                <p class="text-xs text-slate-300 mt-0.5">Atur mode formulir pendaftar serta aturan keunikan (1 data = 1 tiket) pada event ini.</p>
+                <p class="text-xs text-slate-300 mt-0.5">Atur mode formulir pendaftar, ruang tunggu antrean (Redis), serta aturan keunikan (1 data = 1 tiket) pada event ini.</p>
             </div>
 
             <label class="flex items-start gap-3 p-3.5 rounded-md bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
@@ -386,6 +388,42 @@
                     <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Menyembunyikan formulir PIC terpisah dan tombol Tambah Peserta agar pendaftar langsung mengisi 1 form data diri. Nama, Email, dan No. WA otomatis disinkronkan sebagai data PIC saat submit tanpa mengubah fungsi multi-peserta di backend.</span>
                 </div>
             </label>
+
+            <!-- Virtual Waiting Room (Redis) -->
+            <div class="p-3.5 rounded-md bg-slate-950 border border-slate-800 space-y-3">
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="hidden" name="premium_amenities[registration_rules][waiting_room_enabled]" value="0">
+                    <input
+                        type="checkbox"
+                        name="premium_amenities[registration_rules][waiting_room_enabled]"
+                        value="1"
+                        {{ $waitingRoomChecked ? 'checked' : '' }}
+                        onchange="const box=document.getElementById('eoWaitingRoomLimitBox'); if(box) box.classList.toggle('hidden', !this.checked);"
+                        class="mt-0.5 rounded bg-slate-800 border-slate-700 text-yellow-500 focus:ring-yellow-500"
+                    >
+                    <div>
+                        <span class="block text-xs font-semibold text-white">Aktifkan Ruang Tunggu Antrean (Virtual Waiting Room — Redis)</span>
+                        <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Membatasi jumlah pengunjung aktif bersamaan di halaman pendaftaran. Pengunjung berikutnya otomatis masuk antrean ringan (0 query MySQL) dan langsung masuk begitu ada pendaftar yang selesai.</span>
+                    </div>
+                </label>
+
+                <div id="eoWaitingRoomLimitBox" class="{{ $waitingRoomChecked ? '' : 'hidden' }} pl-7 pt-2 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <label for="waiting_room_max_active" class="text-xs font-medium text-slate-200">Maks. Pendaftar Aktif Bersamaan:</label>
+                    <div class="flex items-center gap-2">
+                        <input
+                            type="number"
+                            id="waiting_room_max_active"
+                            name="premium_amenities[registration_rules][waiting_room_max_active]"
+                            value="{{ $waitingRoomMaxActive }}"
+                            min="5"
+                            max="5000"
+                            step="5"
+                            class="w-28 bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-sm font-mono text-white focus:border-lime-400 focus:outline-none"
+                        >
+                        <span class="text-xs text-slate-400">orang (rekomendasi: 50–100 untuk 2.000 slot)</span>
+                    </div>
+                </div>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label class="flex items-start gap-2.5 p-3 rounded-md bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
