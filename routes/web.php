@@ -1693,7 +1693,7 @@ Route::get('/api/strength-exercises', function () {
     ]);
 })->name('api.strength-exercises');
 
-require_once __DIR__.'/kalender-pelari.php';
+require __DIR__.'/kalender-pelari.php';
 
 // Dynamic pages with template support (must be at the end)
 Route::get('/{slug}', [App\Http\Controllers\PageController::class, 'show'])->name('page.show');

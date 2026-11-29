@@ -8,6 +8,7 @@ use App\Models\Program;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 class GlobalSearchController extends Controller
 {
@@ -43,6 +44,8 @@ class GlobalSearchController extends Controller
 
             $events = Event::published()
                 ->select(['id', 'name', 'slug', 'start_at', 'location_name'])
+                ->whereNotNull('slug')
+                ->where('slug', '!=', '')
                 ->where(function ($q) use ($like) {
                     $q->where('name', 'like', $like)
                         ->orWhere('location_name', 'like', $like);
@@ -61,6 +64,8 @@ class GlobalSearchController extends Controller
             $programs = Program::query()
                 ->where('is_published', true)
                 ->where('is_active', true)
+                ->whereNotNull('slug')
+                ->where('slug', '!=', '')
                 ->select(['id', 'title', 'slug', 'distance_target', 'duration_weeks'])
                 ->where(function ($q) use ($like) {
                     $q->where('title', 'like', $like)
@@ -79,6 +84,8 @@ class GlobalSearchController extends Controller
 
             $articles = Article::published()
                 ->select(['id', 'title', 'slug', 'published_at'])
+                ->whereNotNull('slug')
+                ->where('slug', '!=', '')
                 ->where(function ($q) use ($like) {
                     $q->where('title', 'like', $like)
                         ->orWhere('excerpt', 'like', $like);
@@ -113,77 +120,93 @@ class GlobalSearchController extends Controller
 
     private function getStaticTools(): array
     {
-        return [
+        $definitions = [
             [
                 'title' => 'Buat Program Lari AI (Coach Ruang Lari)',
                 'subtitle' => 'Susun jadwal latihan personal VDOT ke kalender',
                 'keywords' => 'program ai coach vdot jadwal latihan marathon 5k 10k hm',
-                'url' => route('programs.realistic'),
+                'route' => 'programs.realistic',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Kalkulator Pace & VDOT',
                 'subtitle' => 'Hitung pace target, race predictor & zona latihan',
                 'keywords' => 'calculator kalkulator pace vdot split prediksi lomba',
-                'url' => route('calculator'),
+                'route' => 'calculator',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Kalender Pelari Studio (Cetak PDF)',
                 'subtitle' => 'Desain kalender meja/dinding dengan foto lari 300 DPI',
                 'keywords' => 'kalender pelari studio cetak pdf poster a3 a4',
-                'url' => route('kalender-pelari.landing'),
+                'route' => 'kalender-pelari.landing',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Pace Pro Strategy',
                 'subtitle' => 'Rencana strategi pace per kilometer & elevasi GPX',
                 'keywords' => 'pace pro strategi race split elevasi',
-                'url' => route('tools.pace-pro'),
+                'route' => 'tools.pace-pro',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Buat Rute Lari & GPX',
                 'subtitle' => 'Gambar rute lari dan ekspor file GPX',
                 'keywords' => 'rute gpx peta map route maker',
-                'url' => route('tools.buat-rute-lari'),
+                'route' => 'tools.buat-rute-lari',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Running Form Analyzer',
                 'subtitle' => 'Analisa teknik lari dan postur tubuh',
                 'keywords' => 'form analyzer teknik postur cadence',
-                'url' => route('tools.form-analyzer'),
+                'route' => 'tools.form-analyzer',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Shoe Analyzer',
                 'subtitle' => 'Rekomendasi sepatu lari sesuai kebutuhan & jarak',
                 'keywords' => 'shoe sepatu lari rotasi carbon plate',
-                'url' => route('tools.shoe-analyzer'),
+                'route' => 'tools.shoe-analyzer',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'TrackMaster & RaceMaster',
                 'subtitle' => 'Pencatat lap & timing lomba komunitas',
                 'keywords' => 'trackmaster racemaster timing lap stopwatch',
-                'url' => route('tools.index'),
+                'route' => 'tools.index',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Database Rute GPX',
                 'subtitle' => 'Jelajahi rute lari populer di Indonesia',
                 'keywords' => 'database gpx rute strava jalur lari',
-                'url' => route('gpx.index'),
+                'route' => 'gpx.index',
                 'badge' => 'Tool',
             ],
             [
                 'title' => 'Kalender Event Lari',
                 'subtitle' => 'Jadwal lomba lari nasional & komunitas',
                 'keywords' => 'calendar kalender lomba event race',
-                'url' => route('calendar.public'),
+                'route' => 'calendar.public',
                 'badge' => 'Tool',
             ],
         ];
+
+        $tools = [];
+        foreach ($definitions as $def) {
+            if (! Route::has($def['route'])) {
+                continue;
+            }
+            $tools[] = [
+                'title' => $def['title'],
+                'subtitle' => $def['subtitle'],
+                'keywords' => $def['keywords'],
+                'url' => route($def['route']),
+                'badge' => $def['badge'],
+            ];
+        }
+
+        return $tools;
     }
 }
