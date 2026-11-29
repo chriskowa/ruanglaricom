@@ -111,6 +111,7 @@ class EventController extends Controller
             'banner_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'banner_url' => ['nullable', 'url', 'max:2000'],
             'save_as_banner' => ['nullable', 'boolean'],
+            'qr_links' => ['nullable', 'string', 'max:4000'],
         ]);
 
         if (! $request->hasFile('banner_file') && ! $request->filled('banner_url')) {
@@ -118,6 +119,17 @@ class EventController extends Controller
                 'success' => false,
                 'message' => 'Pilih file poster/banner atau masukkan URL gambar terlebih dahulu.',
             ], 422);
+        }
+
+        $qrLinks = [];
+        if ($request->filled('qr_links')) {
+            $decodedQr = json_decode((string) $request->input('qr_links'), true);
+            if (is_array($decodedQr)) {
+                $qrLinks = array_values(array_slice(array_unique(array_filter(array_map(
+                    static fn ($item) => is_string($item) ? mb_substr(trim($item), 0, 500) : '',
+                    $decodedQr
+                ))), 0, 10));
+            }
         }
 
         try {
@@ -208,16 +220,16 @@ class EventController extends Controller
                 ], 422);
             }
 
-            // Downscale large images before sending to OpenAI Vision for faster & cheaper parsing
+            // Keep up to 2048px high-quality JPEG so decorative/cursive fonts remain legible for OpenAI Vision
             $visionBinary = $rawBinary;
             $visionMime = $mimeType;
             try {
                 $manager = new ImageManager(new Driver());
                 $img = $manager->read($rawBinary);
-                if ($img->width() > 1600 || $img->height() > 1600) {
-                    $img->scaleDown(width: 1600, height: 1600);
+                if ($img->width() > 2048 || $img->height() > 2048) {
+                    $img->scaleDown(width: 2048, height: 2048);
                 }
-                $visionBinary = (string) $img->toJpeg(85);
+                $visionBinary = (string) $img->toJpeg(92);
                 $visionMime = 'image/jpeg';
             } catch (\Throwable $imgErr) {
                 // Keep original binary if GD cannot re-encode
@@ -232,6 +244,7 @@ class EventController extends Controller
             $extracted = $openAi->extractEventFromBanner($base64DataUri, [
                 'race_types' => $raceTypes->pluck('name')->all(),
                 'race_distances' => $raceDistances->pluck('name')->all(),
+                'qr_links' => $qrLinks,
             ]);
 
             if (! empty($extracted['error'])) {
@@ -241,16 +254,92 @@ class EventController extends Controller
                 ], 422);
             }
 
-            // Match City
+            // Match City with alias normalization & fallback scan across address/location/title
+            $normalizeCity = static function (string $val): string {
+                $val = preg_replace('/\s+/', ' ', trim($val));
+                $val = preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', (string) $val);
+                return Str::lower(trim((string) $val));
+            };
+
+            $cityAliases = [
+                'jogja' => 'yogyakarta',
+                'yogya' => 'yogyakarta',
+                'diy' => 'yogyakarta',
+                'solo' => 'surakarta',
+                'sby' => 'surabaya',
+                'bdg' => 'bandung',
+                'jkt' => 'jakarta',
+                'jaksel' => 'jakarta selatan',
+                'jakpus' => 'jakarta pusat',
+                'jakut' => 'jakarta utara',
+                'jakbar' => 'jakarta barat',
+                'jaktim' => 'jakarta timur',
+                'mlg' => 'malang',
+                'smg' => 'semarang',
+                'mks' => 'makassar',
+                'dps' => 'denpasar',
+                'bali' => 'denpasar',
+                'bgr' => 'bogor',
+                'bks' => 'bekasi',
+                'tng' => 'tangerang',
+                'bsd' => 'tangerang',
+                'tangsel' => 'tangerang selatan',
+                'dpk' => 'depok',
+                'plg' => 'palembang',
+                'pku' => 'pekanbaru',
+                'bpn' => 'balikpapan',
+                'mdn' => 'medan',
+            ];
+
+            $findCityByText = static function (string $text) use ($cities, $normalizeCity, $cityAliases) {
+                $needle = $normalizeCity($text);
+                if ($needle === '') {
+                    return null;
+                }
+                if (isset($cityAliases[$needle])) {
+                    $needle = $cityAliases[$needle];
+                }
+
+                return $cities->first(fn ($c) => $normalizeCity($c->name) === $needle)
+                    ?: $cities->first(fn ($c) => Str::lower(preg_replace('/\s+/', ' ', trim($c->name))) === Str::lower(preg_replace('/\s+/', ' ', trim($text))))
+                    ?: $cities->first(function ($c) use ($needle, $normalizeCity) {
+                        $cn = $normalizeCity($c->name);
+                        return $cn !== '' && (str_contains($cn, $needle) || str_contains($needle, $cn));
+                    });
+            };
+
             $matchedCity = null;
             $rawCity = trim((string) ($extracted['city_name'] ?? ''));
             if ($rawCity !== '') {
-                $cleanCity = preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', $rawCity);
-                $needle = Str::lower(trim($cleanCity));
+                $matchedCity = $findCityByText($rawCity);
+            }
 
-                $matchedCity = $cities->first(fn ($c) => Str::lower(trim($c->name)) === Str::lower($rawCity))
-                    ?: $cities->first(fn ($c) => Str::lower(trim(preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', $c->name))) === $needle)
-                    ?: $cities->first(fn ($c) => str_contains(Str::lower($c->name), $needle) || str_contains($needle, Str::lower(trim(preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', $c->name)))));
+            if (! $matchedCity) {
+                $fallbackHaystack = Str::lower(implode(' ', array_filter([
+                    (string) ($extracted['location_address'] ?? ''),
+                    (string) ($extracted['location_name'] ?? ''),
+                    (string) ($extracted['name'] ?? ''),
+                ])));
+                if ($fallbackHaystack !== '') {
+                    foreach ($cityAliases as $alias => $canonical) {
+                        if (preg_match('/\b' . preg_quote($alias, '/') . '\b/i', $fallbackHaystack)) {
+                            $matchedCity = $findCityByText($canonical);
+                            if ($matchedCity) {
+                                break;
+                            }
+                        }
+                    }
+                    if (! $matchedCity) {
+                        $sortedCities = $cities->sortByDesc(fn ($c) => mb_strlen($normalizeCity($c->name)));
+                        foreach ($sortedCities as $c) {
+                            $cn = $normalizeCity($c->name);
+                            if (mb_strlen($cn) >= 4 && preg_match('/\b' . preg_quote($cn, '/') . '\b/i', $fallbackHaystack)) {
+                                $matchedCity = $c;
+                                break;
+                            }
+                        }
+                    }
+                }
             }
 
             // Match Race Type
@@ -303,10 +392,55 @@ class EventController extends Controller
 
             $regLink = $this->normalizeRegistrationUrl($extracted['registration_link'] ?? null);
             $socLink = $this->normalizeInstagramUrl($extracted['social_media_link'] ?? null);
+            $organizerContact = ! empty($extracted['organizer_contact']) ? trim((string) $extracted['organizer_contact']) : null;
+
+            // Deterministic QR code fallback classification if AI left link/contact empty
+            if (! empty($qrLinks)) {
+                $fallbackRegCandidate = null;
+                $linktreeCandidate = null;
+
+                foreach ($qrLinks as $qrRaw) {
+                    $qrNormalized = $this->normalizeRegistrationUrl($qrRaw);
+                    if (! $qrNormalized) {
+                        continue;
+                    }
+                    $qrHost = Str::lower((string) parse_url($qrNormalized, PHP_URL_HOST));
+
+                    if (str_contains($qrHost, 'instagram.com') || str_contains($qrHost, 'facebook.com') || str_contains($qrHost, 'fb.com') || str_contains($qrHost, 'tiktok.com')) {
+                        if (! $socLink) {
+                            $socLink = $qrNormalized;
+                        }
+                        continue;
+                    }
+
+                    if (str_contains($qrHost, 'wa.me') || str_contains($qrHost, 'whatsapp.com')) {
+                        if (! $organizerContact) {
+                            if (preg_match('/wa\.me\/(\+?\d{8,16})/i', $qrNormalized, $m)) {
+                                $organizerContact = $m[1];
+                            } elseif (preg_match('/phone=(\+?\d{8,16})/i', $qrNormalized, $m)) {
+                                $organizerContact = $m[1];
+                            }
+                        }
+                        continue;
+                    }
+
+                    if (str_contains($qrHost, 'linktr.ee') || str_contains($qrHost, 'bio.site') || str_contains($qrHost, 'taplink')) {
+                        $linktreeCandidate = $linktreeCandidate ?: $qrNormalized;
+                        continue;
+                    }
+
+                    $fallbackRegCandidate = $fallbackRegCandidate ?: $qrNormalized;
+                }
+
+                if (! $regLink) {
+                    $regLink = $fallbackRegCandidate ?: $linktreeCandidate;
+                }
+            }
 
             return response()->json([
                 'success' => true,
                 'model' => $extracted['_model'] ?? null,
+                'qr_links' => $qrLinks,
                 'data' => [
                     'name' => ! empty($extracted['name']) ? trim((string) $extracted['name']) : null,
                     'event_date' => $eventDate,
@@ -323,7 +457,7 @@ class EventController extends Controller
                     'race_distance_ids' => $matchedDistanceIds,
                     'custom_distances' => implode(', ', $customDistances),
                     'organizer_name' => ! empty($extracted['organizer_name']) ? trim((string) $extracted['organizer_name']) : null,
-                    'organizer_contact' => ! empty($extracted['organizer_contact']) ? trim((string) $extracted['organizer_contact']) : null,
+                    'organizer_contact' => $organizerContact,
                     'registration_link' => $regLink,
                     'social_media_link' => $socLink,
                     'banner_url' => $savedBannerUrl,

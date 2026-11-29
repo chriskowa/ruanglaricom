@@ -34,7 +34,7 @@
                                 Isi Otomatis dari Poster / Banner (AI ChatGPT)
                             </h2>
                             <p class="text-xs text-slate-300 mt-0.5">
-                                Unggah poster event, seret file, atau tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-white">Ctrl+V</kbd> untuk menempel gambar. AI akan membaca nama event, tanggal, lokasi, kategori jarak, kontak, dan menyusun deskripsi otomatis.
+                                Unggah poster event, seret file, atau tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-white">Ctrl+V</kbd> untuk menempel gambar. AI akan membaca nama event, tanggal, lokasi (termasuk font latin/dekoratif), link dari QR Code, kategori jarak, kontak, dan menyusun deskripsi otomatis.
                             </p>
                         </div>
                         <span class="self-start sm:self-center px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs font-mono">
@@ -64,6 +64,7 @@
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <p id="ai-banner-filename" class="text-xs font-semibold text-white truncate">poster.jpg</p>
                                         <p id="ai-banner-filesize" class="text-xs text-slate-400 font-mono">0 KB</p>
+                                        <p id="ai-banner-qr-status" class="hidden text-xs text-emerald-300 font-mono truncate"></p>
                                         <div class="flex flex-wrap gap-2 pt-1">
                                             <button type="button" id="btn-ai-change-image" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors duration-150">
                                                 Ganti Gambar
@@ -694,6 +695,7 @@
     });
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const fileInput = document.getElementById('ai-banner-file-input');
@@ -703,6 +705,7 @@
         const thumbImg = document.getElementById('ai-banner-thumb');
         const filenameEl = document.getElementById('ai-banner-filename');
         const filesizeEl = document.getElementById('ai-banner-filesize');
+        const qrStatusEl = document.getElementById('ai-banner-qr-status');
         const btnChange = document.getElementById('btn-ai-change-image');
         const btnClear = document.getElementById('btn-ai-clear-image');
         const btnParse = document.getElementById('btn-ai-parse-banner');
@@ -718,11 +721,178 @@
 
         let selectedFile = null;
         let previewObjectUrl = null;
+        let detectedQrLinks = [];
+        let qrScanPromise = null;
 
         function formatBytes(bytes) {
             if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
             if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
             return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function updateQrStatusUi(links) {
+            if (!qrStatusEl) return;
+            if (Array.isArray(links) && links.length > 0) {
+                qrStatusEl.textContent = 'QR terdeteksi (' + links.length + '): ' + links[0];
+                qrStatusEl.title = links.join(' | ');
+                qrStatusEl.classList.remove('hidden');
+            } else {
+                qrStatusEl.textContent = '';
+                qrStatusEl.removeAttribute('title');
+                qrStatusEl.classList.add('hidden');
+            }
+        }
+
+        function loadImageForScan(src, useCrossOrigin) {
+            return new Promise(function(resolve, reject) {
+                const img = new Image();
+                if (useCrossOrigin) {
+                    img.crossOrigin = 'anonymous';
+                }
+                img.onload = function() { resolve(img); };
+                img.onerror = function() { reject(new Error('Image load failed')); };
+                img.src = src;
+            });
+        }
+
+        function createCropCanvas(sourceCanvas, rx, ry, rw, rh, upscaleMin) {
+            const sx = Math.max(0, Math.floor(sourceCanvas.width * rx));
+            const sy = Math.max(0, Math.floor(sourceCanvas.height * ry));
+            const sw = Math.max(1, Math.min(sourceCanvas.width - sx, Math.ceil(sourceCanvas.width * rw)));
+            const sh = Math.max(1, Math.min(sourceCanvas.height - sy, Math.ceil(sourceCanvas.height * rh)));
+
+            let dw = sw;
+            let dh = sh;
+            if (upscaleMin && Math.min(dw, dh) < upscaleMin) {
+                const factor = Math.min(2.5, upscaleMin / Math.max(1, Math.min(dw, dh)));
+                dw = Math.round(dw * factor);
+                dh = Math.round(dh * factor);
+            }
+            const maxDim = 1200;
+            if (dw > maxDim || dh > maxDim) {
+                const ratio = maxDim / Math.max(dw, dh);
+                dw = Math.round(dw * ratio);
+                dh = Math.round(dh * ratio);
+            }
+
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, dw);
+            c.height = Math.max(1, dh);
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = dw <= sw;
+            ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            return c;
+        }
+
+        function boostContrastImageData(imgData) {
+            const out = new Uint8ClampedArray(imgData.data.length);
+            const src = imgData.data;
+            for (let i = 0; i < src.length; i += 4) {
+                const lum = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
+                const v = lum < 128 ? 0 : 255;
+                out[i] = v;
+                out[i + 1] = v;
+                out[i + 2] = v;
+                out[i + 3] = 255;
+            }
+            return new ImageData(out, imgData.width, imgData.height);
+        }
+
+        async function scanQrCodesFromSrc(src, useCrossOrigin) {
+            const found = new Set();
+            if (!src) return [];
+
+            let img;
+            try {
+                img = await loadImageForScan(src, useCrossOrigin);
+            } catch (_) {
+                return [];
+            }
+
+            const natW = img.naturalWidth || img.width;
+            const natH = img.naturalHeight || img.height;
+            if (!natW || !natH) return [];
+
+            // Keep crisp base canvas up to 2400px so small corner QR modules stay readable
+            const baseScale = Math.min(1, 2400 / Math.max(natW, natH));
+            const baseCanvas = document.createElement('canvas');
+            baseCanvas.width = Math.max(1, Math.round(natW * baseScale));
+            baseCanvas.height = Math.max(1, Math.round(natH * baseScale));
+            const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
+            try {
+                baseCtx.drawImage(img, 0, 0, baseCanvas.width, baseCanvas.height);
+                // Verify canvas is not tainted by CORS
+                baseCtx.getImageData(0, 0, 1, 1);
+            } catch (_) {
+                return [];
+            }
+
+            const regions = [
+                [0, 0, 1, 1, 0],            // Full image
+                [0.45, 0.45, 0.55, 0.55, 500], // Bottom-right quadrant
+                [0, 0.45, 0.55, 0.55, 500],    // Bottom-left quadrant
+                [0.45, 0, 0.55, 0.55, 500],    // Top-right quadrant
+                [0, 0, 0.55, 0.55, 500],       // Top-left quadrant
+                [0, 0.58, 1, 0.42, 500],       // Bottom footer strip
+                [0.62, 0.62, 0.38, 0.38, 600], // Tight bottom-right corner
+                [0, 0.62, 0.38, 0.38, 600],    // Tight bottom-left corner
+                [0.62, 0, 0.38, 0.38, 600],    // Tight top-right corner
+                [0, 0, 0.38, 0.38, 600],       // Tight top-left corner
+                [0.25, 0.55, 0.50, 0.45, 600], // Center-bottom
+                [0.25, 0.25, 0.50, 0.50, 500], // Center
+            ];
+
+            // Pass 1: Native BarcodeDetector (fast & supports multi-QR on same image)
+            if ('BarcodeDetector' in window) {
+                try {
+                    const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                    const nativeRegions = [regions[0], regions[1], regions[2], regions[3], regions[4], regions[5]];
+                    for (let i = 0; i < nativeRegions.length; i++) {
+                        const r = nativeRegions[i];
+                        const targetCanvas = i === 0 ? baseCanvas : createCropCanvas(baseCanvas, r[0], r[1], r[2], r[3], r[4]);
+                        const barcodes = await detector.detect(targetCanvas);
+                        if (Array.isArray(barcodes)) {
+                            barcodes.forEach(function(bc) {
+                                const val = bc && bc.rawValue ? String(bc.rawValue).trim() : '';
+                                if (val) found.add(val);
+                            });
+                        }
+                    }
+                } catch (_) {
+                    // Fall through to jsQR
+                }
+            }
+
+            // Pass 2: jsQR multi-region scan (works in all browsers + catches corner/inverted/colored QRs)
+            if (typeof window.jsQR === 'function') {
+                for (let i = 0; i < regions.length; i++) {
+                    const r = regions[i];
+                    try {
+                        const c = createCropCanvas(baseCanvas, r[0], r[1], r[2], r[3], r[4]);
+                        const ctx = c.getContext('2d', { willReadFrequently: true });
+                        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+                        const decoded = window.jsQR(imgData.data, imgData.width, imgData.height, {
+                            inversionAttempts: 'attemptBoth',
+                        });
+                        if (decoded && decoded.data && String(decoded.data).trim()) {
+                            found.add(String(decoded.data).trim());
+                        } else if (found.size === 0 && i >= 6) {
+                            // Binarized high-contrast retry on tight corners & center-bottom for colored/low-contrast QR
+                            const boosted = boostContrastImageData(imgData);
+                            const decoded2 = window.jsQR(boosted.data, boosted.width, boosted.height, {
+                                inversionAttempts: 'attemptBoth',
+                            });
+                            if (decoded2 && decoded2.data && String(decoded2.data).trim()) {
+                                found.add(String(decoded2.data).trim());
+                            }
+                        }
+                    } catch (_) {
+                        // Continue next crop
+                    }
+                }
+            }
+
+            return Array.from(found).slice(0, 10);
         }
 
         function showAlert(type, message) {
@@ -762,6 +932,8 @@
 
             selectedFile = file;
             previewObjectUrl = URL.createObjectURL(file);
+            detectedQrLinks = [];
+            updateQrStatusUi([]);
 
             thumbImg.src = previewObjectUrl;
             filenameEl.textContent = file.name || 'poster-clipboard.png';
@@ -770,10 +942,22 @@
             emptyState.classList.add('hidden');
             previewState.classList.remove('hidden');
             hideAlert();
+
+            const currentUrl = previewObjectUrl;
+            qrScanPromise = scanQrCodesFromSrc(currentUrl, false).then(function(links) {
+                if (previewObjectUrl === currentUrl) {
+                    detectedQrLinks = links;
+                    updateQrStatusUi(links);
+                }
+                return links;
+            });
         }
 
         function clearSelectedFile() {
             selectedFile = null;
+            detectedQrLinks = [];
+            qrScanPromise = null;
+            updateQrStatusUi([]);
             fileInput.value = '';
             if (previewObjectUrl) {
                 URL.revokeObjectURL(previewObjectUrl);
@@ -958,20 +1142,34 @@
                 return;
             }
 
-            const formData = new FormData();
-            if (selectedFile) {
-                formData.append('banner_file', selectedFile, selectedFile.name || 'poster.png');
-            } else {
-                formData.append('banner_url', existingBannerUrl);
-            }
-            formData.append('save_as_banner', (saveAsBannerCb && saveAsBannerCb.checked) ? '1' : '0');
-
             const originalLabel = btnParse.textContent;
             btnParse.disabled = true;
-            btnParse.textContent = 'Membaca poster dengan AI...';
-            showAlert('info', 'Sedang menganalisis poster menggunakan OpenAI Vision. Mohon tunggu sebentar...');
+            btnParse.textContent = 'Membaca QR & poster dengan AI...';
+            showAlert('info', 'Sedang memindai QR Code dan menganalisis poster menggunakan OpenAI Vision. Mohon tunggu sebentar...');
 
             try {
+                let qrLinksToSend = [];
+                if (selectedFile) {
+                    if (qrScanPromise) {
+                        qrLinksToSend = await qrScanPromise.catch(function() { return detectedQrLinks || []; });
+                    } else {
+                        qrLinksToSend = detectedQrLinks || [];
+                    }
+                } else if (existingBannerUrl) {
+                    qrLinksToSend = await scanQrCodesFromSrc(existingBannerUrl, true).catch(function() { return []; });
+                }
+
+                const formData = new FormData();
+                if (selectedFile) {
+                    formData.append('banner_file', selectedFile, selectedFile.name || 'poster.png');
+                } else {
+                    formData.append('banner_url', existingBannerUrl);
+                }
+                formData.append('save_as_banner', (saveAsBannerCb && saveAsBannerCb.checked) ? '1' : '0');
+                if (Array.isArray(qrLinksToSend) && qrLinksToSend.length > 0) {
+                    formData.append('qr_links', JSON.stringify(qrLinksToSend));
+                }
+
                 const response = await fetch(PARSE_ENDPOINT, {
                     method: 'POST',
                     headers: {
@@ -997,11 +1195,14 @@
 
                 const filled = applyExtractedData(payload.data || {});
                 const modelNote = payload.model ? ' (Model: ' + payload.model + ')' : '';
+                const qrNote = Array.isArray(payload.qr_links) && payload.qr_links.length > 0
+                    ? ' | QR terbaca: ' + payload.qr_links.length + ' link'
+                    : '';
 
                 if (filled.length > 0) {
                     showAlert(
                         'success',
-                        'Berhasil mengisi otomatis ' + filled.length + ' kolom: ' + filled.join(', ') + '.' + modelNote + ' Silakan cek kembali sebelum klik Save Event.'
+                        'Berhasil mengisi otomatis ' + filled.length + ' kolom: ' + filled.join(', ') + '.' + qrNote + modelNote + ' Silakan cek kembali sebelum klik Save Event.'
                     );
                 } else {
                     showAlert('warning', 'Poster berhasil dibaca, tetapi tidak ditemukan informasi event yang jelas. Coba gunakan gambar dengan resolusi lebih tajam.');

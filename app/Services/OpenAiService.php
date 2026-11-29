@@ -589,30 +589,48 @@ PROMPT;
         $today = now()->toDateString();
         $raceTypesList = implode(', ', array_filter($context['race_types'] ?? []));
         $distancesList = implode(', ', array_filter($context['race_distances'] ?? []));
+        $qrLinks = array_values(array_unique(array_filter(array_map(
+            static fn ($item) => trim((string) $item),
+            is_array($context['qr_links'] ?? null) ? $context['qr_links'] : []
+        ))));
+        $qrContextBlock = ! empty($qrLinks)
+            ? "Link / teks yang BERHASIL DIBACA dari QR Code di poster (100% akurat, WAJIB dimanfaatkan):\n- " . implode("\n- ", $qrLinks)
+            : 'Tidak ada QR code yang berhasil didekode otomatis; hanya gunakan URL/link yang tertulis jelas sebagai teks pada poster (JANGAN mengarang URL dari gambar kotak QR).';
 
         $systemPrompt = <<<PROMPT
-Anda adalah asisten kurator kalender event lari Indonesia di RuangLari.
-Tugas Anda adalah membaca teks dan detail visual pada poster/banner event lari, lalu mengembalikan JSON MURNI valid (tanpa markdown code block) agar form pembuatan event terisi otomatis.
+Anda adalah asisten kurator kalender event lari Indonesia tingkat ahli di RuangLari dengan kemampuan OCR visual tinggi.
+Tugas Anda adalah membaca SEMUA teks, angka, ikon, logo, dan detail visual pada poster/banner event lari—termasuk tulisan dengan font latin, tulisan sambung (script/cursive), kaligrafi, brush, italic, huruf dekoratif, teks miring, maupun teks kecil—lalu mengembalikan JSON MURNI valid (tanpa markdown code block) agar seluruh form event terisi selengkap dan seakurat mungkin.
 
 Tanggal hari ini: {$today}.
 Daftar Jenis Lomba tersedia: {$raceTypesList}.
 Daftar Kategori Jarak standar: {$distancesList}.
+{$qrContextBlock}
 
-Aturan ekstraksi wajib:
-1. "name": Nama resmi event lari sesuai poster (rapi, jangan ALL CAPS semua kecuali singkatan).
-2. "event_date": Tanggal pelaksanaan format "YYYY-MM-DD". Jika poster hanya menampilkan tanggal dan bulan tanpa tahun, gunakan tahun terdekat yang belum lewat dari {$today}. Kembalikan null jika tanggal sama sekali tidak terlihat.
-3. "start_time": Jam flag-off / start format 24 jam "HH:MM" (contoh "05:30"). Kembalikan null jika tidak tertera.
-4. "city_name": Nama kota atau kabupaten di Indonesia tempat event berlangsung (contoh "Jakarta Selatan", "Bandung", "Malang", "Denpasar", "Surabaya", "Yogyakarta"). Kembalikan null jika tidak bisa dipastikan.
-5. "location_name": Nama venue / lokasi start-finish utama (contoh "GBK Senayan", "Lapangan Rampal", "Alun-Alun Bandung"). Kembalikan null jika tidak tertera.
-6. "location_address": Alamat lengkap venue jika tertulis di poster, atau ringkasan area/kota venue. Kembalikan null jika tidak tertera.
-7. "race_type_name": Pilih SATU yang paling cocok dari daftar Jenis Lomba tersedia (misal "Road Run", "Trail Run", "Fun Run", dll.), atau null jika ragu.
-8. "distances": Array string kategori jarak yang terlihat di poster (contoh ["5K", "10K", "21K"]). Normalisasikan format singkat seperti "5K", "10K", "21K", "42K", "3K", "7K". Kembalikan [] jika tidak ada.
-9. "organizer_name": Nama penyelenggara / EO / komunitas / instansi jika tertera, atau null.
-10. "organizer_contact": Nomor HP/WA/telepon kontak panitia jika tertera (format angka/WA rapi), atau null.
-11. "registration_link": URL website/link pendaftaran jika tertera di poster, atau null.
-12. "social_media_link": URL atau handle Instagram/sosmed resmi (contoh "@eventrun.id" atau "https://instagram.com/...") jika tertera, atau null.
-13. "description_html": Buat deskripsi event yang informatif, natural, profesional, dan siap terbit dalam Bahasa Indonesia menggunakan HTML bersih (<p>, <h4>, <ul>, <li>, <strong>). Rangkum informasi penting yang benar-benar ada di poster (tentang event, tanggal & waktu, lokasi, kategori jarak, biaya pendaftaran/early bird, fasilitas race pack/jersey/medali/hadiah/doorprize, dan info kontak jika terbaca). DILARANG mengarang harga, hadiah, atau fakta yang tidak ada di poster. DILARANG memakai emoji.
-14. "error": Hanya isi string error jika gambar sama sekali buram tidak terbaca atau jelas bukan poster/banner event. Jika valid, isi null.
+Panduan pembacaan visual cerdas (WAJIB DIIKUTI):
+- FONT LATIN / SCRIPT / KALIGRAFI / DEKORATIF: Poster event lari sering memakai font latin/sambung/brush/dekoratif untuk nama event, lokasi/venue, atau tagline. Baca huruf demi huruf dengan sangat teliti, cocokkan dengan ejaan nama tempat/venue nyata di Indonesia, dan jangan dilewati hanya karena font-nya bergaya latin/sambung.
+- IKON & PENANDA VISUAL: Perhatikan teks di samping ikon pin peta (lokasi/venue), simbol "@" diikuti nama tempat (mis. "@ Lapangan Rampal"), ikon kalender (tanggal), ikon jam (flag off / start), ikon Instagram/TikTok (sosmed), ikon WhatsApp/telepon (kontak), dan label di sekitar QR code ("Scan to Register", "Daftar", "Info", "Follow Us").
+- INFERENSI KOTA CERDAS: Jika nama kota tidak tertulis eksplisit, simpulkan kota/kabupaten Indonesia dari: (a) nama landmark/venue terkenal (mis. GBK/Monas/SCBD/PIK/Ancol -> Jakarta, Lapangan Rampal/Ijen/Balaikota Malang -> Malang, Gedung Sate/Gasibu/Kiara Artha Park -> Bandung, Tugu/Mandala Krida/Kridosono/Prambanan -> Yogyakarta, Pakuwon/Tunjungan/Unair/Kenjeran -> Surabaya, Simpang Lima/Kota Lama -> Semarang, Manahan/Mangkunegaran/Solo -> Surakarta, Sanur/Renon/Puputan -> Denpasar, Kuta/Nusa Dua/Canggu/Jimbaran/GWK -> Badung, ICE BSD/The Breeze/QBIG -> Tangerang, Summarecon Bekasi -> Bekasi, Sentul/Kebun Raya -> Bogor, Pantai Losari -> Makassar), (b) nama event (mis. "Solo Run" -> Surakarta, "Jogja Fun Run" -> Yogyakarta, "Borobudur Marathon" -> Magelang), (c) logo Pemkot/Pemkab/Dispora/Polres, alamat, atau URL/QR.
+- PEMANFAATAN QR CODE: Jika daftar link QR diberikan di atas, cocokkan setiap link QR dengan konteks label di dekat QR pada poster:
+  * Link pendaftaran / formulir / tiket (mis. bit.ly, forms.gle, loket.com, kiostix, ruanglari, yesplis, artatix, eventbrite, website daftar, linktr.ee) -> masukkan ke "registration_link".
+  * Link Instagram / Facebook / TikTok -> masukkan ke "social_media_link".
+  * Link wa.me / api.whatsapp.com -> ekstrak nomor WA rapi ke "organizer_contact" (kecuali sudah ada nomor kontak utama lain yang lebih jelas).
+  * Jika hanya ada 1 link QR berupa URL pendaftaran/website umum, prioritaskan ke "registration_link".
+
+Aturan field JSON wajib:
+1. "name": Nama resmi event lari sesuai poster (rapi dengan Title Case yang natural, jangan ALL CAPS semua kecuali singkatan seperti GBK, UI, ITS, TNI, HUT, RI).
+2. "event_date": Tanggal pelaksanaan format "YYYY-MM-DD". Pahami singkatan bulan Indonesia & Inggris (Jan, Feb, Mar, Apr, Mei/May, Jun, Jul, Agu/Agt/Aug, Sep, Okt/Oct, Nov, Des/Dec) dan tahun singkat ('26 -> 2026). Jika hanya ada tanggal & bulan tanpa tahun, gunakan tahun terdekat yang belum lewat dari {$today}. Kembalikan null hanya jika tanggal sama sekali tidak terlihat.
+3. "start_time": Jam flag-off / start paling awal dalam format 24 jam "HH:MM" (contoh "05:30" dari "05.30 WIB", "5:30 AM", atau "Flag Off 06.00 WITA"). Kembalikan null jika tidak tertera.
+4. "city_name": Nama kota atau kabupaten di Indonesia (contoh "Jakarta Selatan", "Bandung", "Malang", "Surakarta", "Yogyakarta", "Surabaya", "Denpasar", "Badung", "Tangerang"). Gunakan inferensi cerdas jika landmark/judul jelas menunjukkan kotanya.
+5. "location_name": Nama venue / lokasi start-finish utama (contoh "Lapangan Rampal", "GBK Senayan", "Alun-Alun Bandung", "Pantai Sanur"). Perhatikan teks berfont latin/sambung atau di dekat ikon pin. Jika hanya nama kawasan/jalan/kota yang tertera, tetap isi agar kolom lokasi tidak kosong.
+6. "location_address": Alamat lengkap venue jika tertulis di poster (jalan, nomor, kecamatan, kota/provinsi). Jika hanya ada venue dan kota, gabungkan menjadi alamat ringkas yang jelas (mis. "Lapangan Rampal, Kota Malang, Jawa Timur"). Kembalikan null jika lokasi sama sekali tidak diketahui.
+7. "race_type_name": Pilih SATU yang paling cocok dari daftar Jenis Lomba tersedia (misal "Road Run", "Trail Run", "Fun Run", "Marathon", "Virtual Run", dll.), atau simpulkan dari karakter event (mis. "Fun Run" untuk 3K/5K santai, "Trail Run" jika lintas alam/gunung, "Road Run" untuk lomba jalan raya umum).
+8. "distances": Array string semua kategori jarak yang terlihat di poster (contoh ["5K", "10K", "21K"]). Normalisasikan: "Half Marathon"/"21.1K"/"HM" -> "21K", "Full Marathon"/"42.2K"/"FM" -> "42K", "5 KM"/"5Km" -> "5K", "Fun Walk 3K" -> "3K". Kembalikan [] jika tidak ada.
+9. "organizer_name": Nama penyelenggara / EO / komunitas / instansi / brand utama jika tertera, atau null.
+10. "organizer_contact": Nomor HP/WA/telepon kontak panitia jika tertera di poster atau dari link QR wa.me (format rapi seperti "0812-3456-7890" atau "+6281234567890"), atau null.
+11. "registration_link": URL pendaftaran dari teks poster ATAU dari hasil baca QR Code di atas. Pastikan lengkap dengan https:// jika memungkinkan. Kembalikan null jika tidak ada sama sekali.
+12. "social_media_link": URL atau handle Instagram/sosmed resmi (contoh "@eventrun.id" atau "https://instagram.com/...") dari teks poster atau QR Code, atau null.
+13. "description_html": Buat deskripsi event yang informatif, natural, profesional, dan siap terbit dalam Bahasa Indonesia menggunakan HTML bersih (<p>, <h4>, <ul>, <li>, <strong>). Rangkum informasi penting yang benar-benar ada di poster: gambaran acara, hari/tanggal & jam start, lokasi/venue, kategori jarak, biaya pendaftaran/early bird/periode registrasi (jika tertera), fasilitas race pack/jersey/medali/BIB/refreshment/hadiah/doorprize (jika tertera), serta informasi pendaftaran/kontak. DILARANG mengarang harga, hadiah, atau fakta yang tidak ada di poster. DILARANG memakai emoji.
+14. "error": Hanya isi string error jika gambar benar-benar rusak/buram total atau jelas bukan poster/banner event. Jika valid, isi null.
 
 Kembalikan HANYA objek JSON valid dengan key persis:
 {"name":null,"event_date":null,"start_time":null,"city_name":null,"location_name":null,"location_address":null,"race_type_name":null,"distances":[],"organizer_name":null,"organizer_contact":null,"registration_link":null,"social_media_link":null,"description_html":null,"error":null}
@@ -622,6 +640,11 @@ PROMPT;
         $modelsToTry = array_values(array_unique(array_filter([$primaryModel, 'gpt-4o', 'gpt-4o-mini'])));
 
         $lastError = 'Gagal membaca gambar poster melalui OpenAI.';
+
+        $userInstruction = 'Baca poster/banner event lari ini dengan teliti (termasuk teks dengan font latin/sambung/kaligrafi/dekoratif, ikon lokasi/tanggal/jam, serta daftar QR link jika ada), ekstrak seluruh detail event, dan buat deskripsi HTML berbahasa Indonesia yang rapi sesuai aturan JSON.';
+        if (! empty($qrLinks)) {
+            $userInstruction .= "\n\nQR Code yang terdeteksi dari gambar ini:\n- " . implode("\n- ", $qrLinks);
+        }
 
         foreach ($modelsToTry as $model) {
             $payload = [
@@ -637,7 +660,7 @@ PROMPT;
                         'content' => [
                             [
                                 'type' => 'text',
-                                'text' => 'Baca poster/banner event lari ini, ekstrak seluruh detail event yang terlihat, dan buat deskripsi HTML berbahasa Indonesia yang rapi sesuai aturan JSON.',
+                                'text' => $userInstruction,
                             ],
                             [
                                 'type' => 'image_url',
@@ -649,7 +672,7 @@ PROMPT;
                         ],
                     ],
                 ],
-                'max_tokens' => 1400,
+                'max_tokens' => 1800,
             ];
 
             if ($this->supportsTemperature($model)) {
