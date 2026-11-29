@@ -576,4 +576,131 @@ PROMPT;
             return null;
         }
     }
+
+    /**
+     * Extract running event fields and generate Indonesian HTML description from a banner/poster image.
+     */
+    public function extractEventFromBanner(string $base64DataUri, array $context = []): array
+    {
+        if (empty($this->apiKey)) {
+            throw new \RuntimeException('OpenAI API Key belum dikonfigurasi pada server.');
+        }
+
+        $today = now()->toDateString();
+        $raceTypesList = implode(', ', array_filter($context['race_types'] ?? []));
+        $distancesList = implode(', ', array_filter($context['race_distances'] ?? []));
+
+        $systemPrompt = <<<PROMPT
+Anda adalah asisten kurator kalender event lari Indonesia di RuangLari.
+Tugas Anda adalah membaca teks dan detail visual pada poster/banner event lari, lalu mengembalikan JSON MURNI valid (tanpa markdown code block) agar form pembuatan event terisi otomatis.
+
+Tanggal hari ini: {$today}.
+Daftar Jenis Lomba tersedia: {$raceTypesList}.
+Daftar Kategori Jarak standar: {$distancesList}.
+
+Aturan ekstraksi wajib:
+1. "name": Nama resmi event lari sesuai poster (rapi, jangan ALL CAPS semua kecuali singkatan).
+2. "event_date": Tanggal pelaksanaan format "YYYY-MM-DD". Jika poster hanya menampilkan tanggal dan bulan tanpa tahun, gunakan tahun terdekat yang belum lewat dari {$today}. Kembalikan null jika tanggal sama sekali tidak terlihat.
+3. "start_time": Jam flag-off / start format 24 jam "HH:MM" (contoh "05:30"). Kembalikan null jika tidak tertera.
+4. "city_name": Nama kota atau kabupaten di Indonesia tempat event berlangsung (contoh "Jakarta Selatan", "Bandung", "Malang", "Denpasar", "Surabaya", "Yogyakarta"). Kembalikan null jika tidak bisa dipastikan.
+5. "location_name": Nama venue / lokasi start-finish utama (contoh "GBK Senayan", "Lapangan Rampal", "Alun-Alun Bandung"). Kembalikan null jika tidak tertera.
+6. "location_address": Alamat lengkap venue jika tertulis di poster, atau ringkasan area/kota venue. Kembalikan null jika tidak tertera.
+7. "race_type_name": Pilih SATU yang paling cocok dari daftar Jenis Lomba tersedia (misal "Road Run", "Trail Run", "Fun Run", dll.), atau null jika ragu.
+8. "distances": Array string kategori jarak yang terlihat di poster (contoh ["5K", "10K", "21K"]). Normalisasikan format singkat seperti "5K", "10K", "21K", "42K", "3K", "7K". Kembalikan [] jika tidak ada.
+9. "organizer_name": Nama penyelenggara / EO / komunitas / instansi jika tertera, atau null.
+10. "organizer_contact": Nomor HP/WA/telepon kontak panitia jika tertera (format angka/WA rapi), atau null.
+11. "registration_link": URL website/link pendaftaran jika tertera di poster, atau null.
+12. "social_media_link": URL atau handle Instagram/sosmed resmi (contoh "@eventrun.id" atau "https://instagram.com/...") jika tertera, atau null.
+13. "description_html": Buat deskripsi event yang informatif, natural, profesional, dan siap terbit dalam Bahasa Indonesia menggunakan HTML bersih (<p>, <h4>, <ul>, <li>, <strong>). Rangkum informasi penting yang benar-benar ada di poster (tentang event, tanggal & waktu, lokasi, kategori jarak, biaya pendaftaran/early bird, fasilitas race pack/jersey/medali/hadiah/doorprize, dan info kontak jika terbaca). DILARANG mengarang harga, hadiah, atau fakta yang tidak ada di poster. DILARANG memakai emoji.
+14. "error": Hanya isi string error jika gambar sama sekali buram tidak terbaca atau jelas bukan poster/banner event. Jika valid, isi null.
+
+Kembalikan HANYA objek JSON valid dengan key persis:
+{"name":null,"event_date":null,"start_time":null,"city_name":null,"location_name":null,"location_address":null,"race_type_name":null,"distances":[],"organizer_name":null,"organizer_contact":null,"registration_link":null,"social_media_link":null,"description_html":null,"error":null}
+PROMPT;
+
+        $primaryModel = trim((string) (config('services.openai.vision_model') ?: 'gpt-4o'));
+        $modelsToTry = array_values(array_unique(array_filter([$primaryModel, 'gpt-4o', 'gpt-4o-mini'])));
+
+        $lastError = 'Gagal membaca gambar poster melalui OpenAI.';
+
+        foreach ($modelsToTry as $model) {
+            $payload = [
+                'model' => $model,
+                'response_format' => ['type' => 'json_object'],
+                'messages' => [
+                    [
+                        'role' => 'system',
+                        'content' => $systemPrompt,
+                    ],
+                    [
+                        'role' => 'user',
+                        'content' => [
+                            [
+                                'type' => 'text',
+                                'text' => 'Baca poster/banner event lari ini, ekstrak seluruh detail event yang terlihat, dan buat deskripsi HTML berbahasa Indonesia yang rapi sesuai aturan JSON.',
+                            ],
+                            [
+                                'type' => 'image_url',
+                                'image_url' => [
+                                    'url' => $base64DataUri,
+                                    'detail' => 'high',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'max_tokens' => 1400,
+            ];
+
+            if ($this->supportsTemperature($model)) {
+                $payload['temperature'] = 0.2;
+            }
+
+            try {
+                $response = Http::withHeaders([
+                    'Authorization' => 'Bearer ' . $this->apiKey,
+                    'Content-Type' => 'application/json',
+                    'Accept' => 'application/json',
+                ])->timeout(min(90, $this->timeout))->post($this->chatCompletionsUrl, $payload);
+
+                if (! $response->successful() && $this->isUnsupportedTemperatureError($response) && array_key_exists('temperature', $payload)) {
+                    unset($payload['temperature']);
+                    $response = Http::withHeaders([
+                        'Authorization' => 'Bearer ' . $this->apiKey,
+                        'Content-Type' => 'application/json',
+                        'Accept' => 'application/json',
+                    ])->timeout(min(90, $this->timeout))->post($this->chatCompletionsUrl, $payload);
+                }
+
+                if ($response->successful()) {
+                    $content = data_get($response->json(), 'choices.0.message.content');
+                    if (is_string($content) && trim($content) !== '') {
+                        $content = preg_replace('/^```json\s*/i', '', trim($content));
+                        $content = preg_replace('/```$/', '', trim($content));
+                        $decoded = json_decode(trim($content), true);
+                        if (is_array($decoded)) {
+                            $decoded['_model'] = $model;
+                            return $decoded;
+                        }
+                    }
+                    $lastError = 'Format respons AI tidak valid.';
+                    continue;
+                }
+
+                $errMsg = data_get($response->json(), 'error.message') ?: trim((string) $response->body());
+                $lastError = 'OpenAI API error (' . $response->status() . '): ' . mb_substr((string) $errMsg, 0, 300);
+                Log::warning("OpenAiService extractEventFromBanner failed on model {$model}: {$lastError}");
+
+                // Only retry next fallback model if model error or server error
+                if (! in_array($response->status(), [400, 404, 429, 500, 502, 503], true)) {
+                    break;
+                }
+            } catch (\Throwable $e) {
+                $lastError = 'Koneksi ke OpenAI gagal: ' . $e->getMessage();
+                Log::warning("OpenAiService extractEventFromBanner exception on model {$model}: " . $e->getMessage());
+            }
+        }
+
+        throw new \RuntimeException($lastError);
+    }
 }

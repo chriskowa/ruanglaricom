@@ -9,6 +9,7 @@ use App\Models\EventAudit;
 use App\Models\RaceDistance;
 use App\Models\RaceType;
 use App\Models\User;
+use App\Services\OpenAiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,6 +103,238 @@ class EventController extends Controller
         $raceDistances = RaceDistance::all();
 
         return view('admin.events.create', compact('cities', 'raceTypes', 'raceDistances'));
+    }
+
+    public function parseBannerWithAi(Request $request, OpenAiService $openAi)
+    {
+        $request->validate([
+            'banner_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'banner_url' => ['nullable', 'url', 'max:2000'],
+            'save_as_banner' => ['nullable', 'boolean'],
+        ]);
+
+        if (! $request->hasFile('banner_file') && ! $request->filled('banner_url')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pilih file poster/banner atau masukkan URL gambar terlebih dahulu.',
+            ], 422);
+        }
+
+        try {
+            $rawBinary = null;
+            $mimeType = 'image/jpeg';
+            $savedBannerUrl = null;
+            $saveAsBanner = $request->boolean('save_as_banner', true);
+
+            if ($request->hasFile('banner_file')) {
+                $file = $request->file('banner_file');
+                $mimeType = $file->getMimeType() ?: 'image/jpeg';
+                $rawBinary = file_get_contents($file->getRealPath());
+
+                if ($saveAsBanner) {
+                    $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                        $ext = 'jpg';
+                    }
+                    $filename = 'events/banners/ai-' . now()->format('Ymd-His') . '-' . Str::lower(Str::random(8)) . '.' . $ext;
+                    Storage::disk('public')->put($filename, $rawBinary);
+                    $savedBannerUrl = asset('storage/' . $filename);
+                }
+            } else {
+                $url = trim((string) $request->input('banner_url'));
+                $parsed = parse_url($url);
+                $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+                $host = strtolower((string) ($parsed['host'] ?? ''));
+                if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'URL gambar tidak valid.',
+                    ], 422);
+                }
+
+                // Allow local app storage files directly without loopback HTTP call
+                $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+                $urlPath = (string) ($parsed['path'] ?? '');
+                if (($host === $appHost || in_array($host, ['localhost', '127.0.0.1'], true)) && str_starts_with($urlPath, '/storage/')) {
+                    $relative = ltrim(substr($urlPath, strlen('/storage/')), '/');
+                    if (Storage::disk('public')->exists($relative)) {
+                        $rawBinary = Storage::disk('public')->get($relative);
+                        $mimeType = Storage::disk('public')->mimeType($relative) ?: 'image/jpeg';
+                    }
+                }
+
+                if ($rawBinary === null) {
+                    $resolvedIp = gethostbyname($host);
+                    if (filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'URL gambar mengarah ke alamat jaringan lokal/privat yang tidak diizinkan.',
+                        ], 422);
+                    }
+
+                    $imgRes = Http::timeout(20)->get($url);
+                    if (! $imgRes->successful()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Gagal mengunduh gambar dari URL (HTTP ' . $imgRes->status() . ').',
+                        ], 422);
+                    }
+                    $ct = strtolower((string) $imgRes->header('Content-Type', ''));
+                    if (! str_starts_with($ct, 'image/')) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'URL yang diberikan bukan file gambar yang valid.',
+                        ], 422);
+                    }
+                    $rawBinary = $imgRes->body();
+                    if (strlen($rawBinary) > 10 * 1024 * 1024) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Ukuran gambar dari URL terlalu besar (maks. 10 MB).',
+                        ], 422);
+                    }
+                    $mimeType = trim(explode(';', $ct)[0]) ?: 'image/jpeg';
+                }
+
+                if ($saveAsBanner) {
+                    $savedBannerUrl = $url;
+                }
+            }
+
+            if (empty($rawBinary)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'File gambar kosong atau tidak bisa dibaca.',
+                ], 422);
+            }
+
+            // Downscale large images before sending to OpenAI Vision for faster & cheaper parsing
+            $visionBinary = $rawBinary;
+            $visionMime = $mimeType;
+            try {
+                $manager = new ImageManager(new Driver());
+                $img = $manager->read($rawBinary);
+                if ($img->width() > 1600 || $img->height() > 1600) {
+                    $img->scaleDown(width: 1600, height: 1600);
+                }
+                $visionBinary = (string) $img->toJpeg(85);
+                $visionMime = 'image/jpeg';
+            } catch (\Throwable $imgErr) {
+                // Keep original binary if GD cannot re-encode
+            }
+
+            $base64DataUri = 'data:' . $visionMime . ';base64,' . base64_encode($visionBinary);
+
+            $cities = City::orderBy('name')->get(['id', 'name', 'latitude', 'longitude']);
+            $raceTypes = RaceType::all(['id', 'name']);
+            $raceDistances = RaceDistance::all(['id', 'name', 'slug']);
+
+            $extracted = $openAi->extractEventFromBanner($base64DataUri, [
+                'race_types' => $raceTypes->pluck('name')->all(),
+                'race_distances' => $raceDistances->pluck('name')->all(),
+            ]);
+
+            if (! empty($extracted['error'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => (string) $extracted['error'],
+                ], 422);
+            }
+
+            // Match City
+            $matchedCity = null;
+            $rawCity = trim((string) ($extracted['city_name'] ?? ''));
+            if ($rawCity !== '') {
+                $cleanCity = preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', $rawCity);
+                $needle = Str::lower(trim($cleanCity));
+
+                $matchedCity = $cities->first(fn ($c) => Str::lower(trim($c->name)) === Str::lower($rawCity))
+                    ?: $cities->first(fn ($c) => Str::lower(trim(preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', $c->name))) === $needle)
+                    ?: $cities->first(fn ($c) => str_contains(Str::lower($c->name), $needle) || str_contains($needle, Str::lower(trim(preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', $c->name)))));
+            }
+
+            // Match Race Type
+            $matchedRaceType = null;
+            $rawRaceType = trim((string) ($extracted['race_type_name'] ?? ''));
+            if ($rawRaceType !== '') {
+                $rtNeedle = Str::lower($rawRaceType);
+                $matchedRaceType = $raceTypes->first(fn ($t) => Str::lower(trim($t->name)) === $rtNeedle)
+                    ?: $raceTypes->first(fn ($t) => str_contains(Str::lower($t->name), $rtNeedle) || str_contains($rtNeedle, Str::lower($t->name)));
+            }
+
+            // Match Race Distances vs Custom Distances
+            $matchedDistanceIds = [];
+            $customDistances = [];
+            $rawDistances = is_array($extracted['distances'] ?? null) ? $extracted['distances'] : [];
+            foreach ($rawDistances as $distRaw) {
+                $dStr = trim((string) $distRaw);
+                if ($dStr === '') {
+                    continue;
+                }
+                $dSlug = Str::slug($dStr);
+                $dCompact = preg_replace('/\s+/', '', Str::lower($dStr));
+                $found = $raceDistances->first(function ($rd) use ($dSlug, $dCompact, $dStr) {
+                    $rdCompact = preg_replace('/\s+/', '', Str::lower($rd->name));
+                    return Str::lower($rd->name) === Str::lower($dStr)
+                        || $rd->slug === $dSlug
+                        || $rdCompact === $dCompact
+                        || ($dCompact === '21k' && in_array($rdCompact, ['21k', '21.1k', 'halfmarathon', 'hm'], true))
+                        || ($dCompact === '42k' && in_array($rdCompact, ['42k', '42.2k', 'fullmarathon', 'marathon', 'fm'], true));
+                });
+
+                if ($found) {
+                    $matchedDistanceIds[] = (int) $found->id;
+                } else {
+                    $customDistances[] = $dStr;
+                }
+            }
+            $matchedDistanceIds = array_values(array_unique($matchedDistanceIds));
+            $customDistances = array_values(array_unique($customDistances));
+
+            // Validate date & time formats cleanly
+            $eventDate = null;
+            if (! empty($extracted['event_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) $extracted['event_date']))) {
+                $eventDate = trim((string) $extracted['event_date']);
+            }
+            $startTime = null;
+            if (! empty($extracted['start_time']) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim((string) $extracted['start_time']))) {
+                $startTime = trim((string) $extracted['start_time']);
+            }
+
+            $regLink = $this->normalizeRegistrationUrl($extracted['registration_link'] ?? null);
+            $socLink = $this->normalizeInstagramUrl($extracted['social_media_link'] ?? null);
+
+            return response()->json([
+                'success' => true,
+                'model' => $extracted['_model'] ?? null,
+                'data' => [
+                    'name' => ! empty($extracted['name']) ? trim((string) $extracted['name']) : null,
+                    'event_date' => $eventDate,
+                    'start_time' => $startTime,
+                    'city_id' => $matchedCity?->id,
+                    'city_name' => $matchedCity?->name ?: ($rawCity ?: null),
+                    'city_lat' => $matchedCity?->latitude,
+                    'city_lng' => $matchedCity?->longitude,
+                    'location_name' => ! empty($extracted['location_name']) ? trim((string) $extracted['location_name']) : null,
+                    'location_address' => ! empty($extracted['location_address']) ? trim((string) $extracted['location_address']) : null,
+                    'description_html' => ! empty($extracted['description_html']) ? trim((string) $extracted['description_html']) : null,
+                    'race_type_id' => $matchedRaceType?->id,
+                    'race_type_name' => $matchedRaceType?->name ?: ($rawRaceType ?: null),
+                    'race_distance_ids' => $matchedDistanceIds,
+                    'custom_distances' => implode(', ', $customDistances),
+                    'organizer_name' => ! empty($extracted['organizer_name']) ? trim((string) $extracted['organizer_name']) : null,
+                    'organizer_contact' => ! empty($extracted['organizer_contact']) ? trim((string) $extracted['organizer_contact']) : null,
+                    'registration_link' => $regLink,
+                    'social_media_link' => $socLink,
+                    'banner_url' => $savedBannerUrl,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Gagal memproses banner dengan AI.',
+            ], 500);
+        }
     }
 
     public function store(Request $request)

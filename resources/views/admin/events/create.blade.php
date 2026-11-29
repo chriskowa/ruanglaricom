@@ -26,6 +26,82 @@
             
             <!-- Main Content -->
             <div class="lg:col-span-2 space-y-6">
+                <!-- AI Banner / Poster Auto-Fill -->
+                <div id="ai-banner-scanner-card" class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <div>
+                            <h2 class="text-base font-bold text-white tracking-tight" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
+                                Isi Otomatis dari Poster / Banner (AI ChatGPT)
+                            </h2>
+                            <p class="text-xs text-slate-300 mt-0.5">
+                                Unggah poster event, seret file, atau tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-white">Ctrl+V</kbd> untuk menempel gambar. AI akan membaca nama event, tanggal, lokasi, kategori jarak, kontak, dan menyusun deskripsi otomatis.
+                            </p>
+                        </div>
+                        <span class="self-start sm:self-center px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs font-mono">
+                            OpenAI Vision
+                        </span>
+                    </div>
+
+                    <div id="ai-banner-alert" class="hidden rounded-md p-3 text-xs font-medium" role="alert"></div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                        <!-- Dropzone & Preview -->
+                        <div class="md:col-span-7">
+                            <input type="file" id="ai-banner-file-input" accept="image/jpeg,image/png,image/webp" class="hidden">
+                            <div
+                                id="ai-banner-dropzone"
+                                tabindex="0"
+                                role="button"
+                                aria-label="Pilih atau tempel gambar poster event"
+                                class="h-full min-h-[170px] bg-slate-950 border border-dashed border-slate-700 hover:border-amber-400 rounded-lg p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                            >
+                                <div id="ai-banner-empty-state" class="space-y-1.5 pointer-events-none">
+                                    <p class="text-sm font-semibold text-white">Klik untuk pilih poster atau drag &amp; drop ke sini</p>
+                                    <p class="text-xs text-slate-300">Mendukung JPG, PNG, WebP (maks. 10 MB) atau tempel langsung dari clipboard (Ctrl+V)</p>
+                                </div>
+                                <div id="ai-banner-preview-state" class="hidden w-full flex flex-col sm:flex-row items-center gap-3 text-left">
+                                    <img id="ai-banner-thumb" src="" alt="Preview poster event" width="120" height="90" class="w-28 h-24 object-cover rounded-md border border-slate-800 bg-slate-900 shrink-0">
+                                    <div class="min-w-0 flex-1 space-y-1">
+                                        <p id="ai-banner-filename" class="text-xs font-semibold text-white truncate">poster.jpg</p>
+                                        <p id="ai-banner-filesize" class="text-xs text-slate-400 font-mono">0 KB</p>
+                                        <div class="flex flex-wrap gap-2 pt-1">
+                                            <button type="button" id="btn-ai-change-image" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors duration-150">
+                                                Ganti Gambar
+                                            </button>
+                                            <button type="button" id="btn-ai-clear-image" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-rose-300 transition-colors duration-150">
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions & Options -->
+                        <div class="md:col-span-5 bg-slate-950 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-3">
+                            <div class="space-y-3">
+                                <label for="ai-save-as-banner" class="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input type="checkbox" id="ai-save-as-banner" checked class="mt-0.5 w-4 h-4 rounded bg-slate-900 border-slate-700 text-amber-400 focus:ring-amber-400">
+                                    <span class="text-xs text-slate-200 leading-relaxed">
+                                        Otomatis simpan gambar ini sebagai <strong class="text-white">Banner Event</strong> di sidebar.
+                                    </span>
+                                </label>
+                                <p class="text-xs text-slate-400 leading-relaxed">
+                                    Jika tidak unggah file baru, tombol proses juga bisa membaca URL yang sudah diisi pada kolom Banner Event.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                id="btn-ai-parse-banner"
+                                class="w-full min-h-[42px] px-4 py-2.5 rounded-md bg-amber-400 hover:bg-amber-300 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 text-xs sm:text-sm font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                            >
+                                Proses Poster &amp; Isi Form Otomatis
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Basic Info -->
                 <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-6">
                     <h3 class="text-lg font-bold text-white mb-4">Event Details</h3>
@@ -247,7 +323,7 @@
                             </div>
                         </div>
                         <input type="hidden" name="banner_image" id="banner-input" value="{{ old('banner_image') }}">
-                        <input type="text" value="{{ old('banner_image') }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-400 focus:outline-none focus:border-neon transition-colors" placeholder="Or paste URL here..." oninput="updateBannerPreview(this.value)">
+                        <input type="text" id="banner-url-input" value="{{ old('banner_image') }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-400 focus:outline-none focus:border-neon transition-colors" placeholder="Or paste URL here..." oninput="updateBannerPreview(this.value)">
                     </div>
                 </div>
             </div>
@@ -357,15 +433,18 @@
         const preview = document.getElementById('banner-preview');
         const placeholder = document.getElementById('banner-placeholder');
         const input = document.getElementById('banner-input');
+        const urlInput = document.getElementById('banner-url-input');
         
         if (url) {
             preview.src = url;
             preview.classList.remove('hidden');
             placeholder.classList.add('hidden');
-            input.value = url;
+            if (input) input.value = url;
+            if (urlInput && urlInput.value !== url) urlInput.value = url;
         } else {
             preview.classList.add('hidden');
             placeholder.classList.remove('hidden');
+            if (input) input.value = '';
         }
     }
 
@@ -582,9 +661,358 @@
             });
         }
 
+        window.adminEventMapFocus = function(lat, lng, zoom) {
+            const parsedLat = parseFloat(lat);
+            const parsedLng = parseFloat(lng);
+            if (isNaN(parsedLat) || isNaN(parsedLng)) return;
+            map.setView([parsedLat, parsedLng], zoom || 13);
+            updateMarker(parsedLat, parsedLng, false);
+            setCoordinateInputs(parsedLat, parsedLng, false);
+        };
+
+        window.adminEventGeocodeVenue = function(query) {
+            if (!query || !query.trim()) return;
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query.trim())}&limit=1&countrycodes=id`)
+                .then(res => res.json())
+                .then(results => {
+                    if (Array.isArray(results) && results.length > 0) {
+                        const lat = parseFloat(results[0].lat);
+                        const lng = parseFloat(results[0].lon);
+                        if (!isNaN(lat) && !isNaN(lng)) {
+                            map.setView([lat, lng], 15);
+                            updateMarker(lat, lng, false);
+                            setCoordinateInputs(lat, lng, false);
+                        }
+                    }
+                })
+                .catch(() => {});
+        };
+
         setTimeout(function() {
             map.invalidateSize();
         }, 400);
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const fileInput = document.getElementById('ai-banner-file-input');
+        const dropzone = document.getElementById('ai-banner-dropzone');
+        const emptyState = document.getElementById('ai-banner-empty-state');
+        const previewState = document.getElementById('ai-banner-preview-state');
+        const thumbImg = document.getElementById('ai-banner-thumb');
+        const filenameEl = document.getElementById('ai-banner-filename');
+        const filesizeEl = document.getElementById('ai-banner-filesize');
+        const btnChange = document.getElementById('btn-ai-change-image');
+        const btnClear = document.getElementById('btn-ai-clear-image');
+        const btnParse = document.getElementById('btn-ai-parse-banner');
+        const saveAsBannerCb = document.getElementById('ai-save-as-banner');
+        const alertBox = document.getElementById('ai-banner-alert');
+
+        if (!dropzone || !fileInput || !btnParse) return;
+
+        const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+        const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+        const PARSE_ENDPOINT = @json(route('admin.events.parse-banner'));
+        const CSRF_TOKEN = @json(csrf_token());
+
+        let selectedFile = null;
+        let previewObjectUrl = null;
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function showAlert(type, message) {
+            if (!alertBox) return;
+            const styles = {
+                info: 'bg-slate-800 border border-slate-700 text-slate-100',
+                success: 'bg-emerald-950 border border-emerald-700 text-emerald-100',
+                error: 'bg-rose-950 border border-rose-700 text-rose-100',
+                warning: 'bg-amber-950 border border-amber-700 text-amber-100',
+            };
+            alertBox.className = 'rounded-md p-3 text-xs font-medium leading-relaxed ' + (styles[type] || styles.info);
+            alertBox.textContent = message;
+            alertBox.classList.remove('hidden');
+        }
+
+        function hideAlert() {
+            if (!alertBox) return;
+            alertBox.classList.add('hidden');
+            alertBox.textContent = '';
+        }
+
+        function setSelectedFile(file) {
+            if (!file) return;
+
+            if (!ALLOWED_TYPES.includes(file.type)) {
+                showAlert('warning', 'Format gambar harus JPG, PNG, atau WebP.');
+                return;
+            }
+            if (file.size > MAX_SIZE_BYTES) {
+                showAlert('warning', 'Ukuran file melebihi batas 10 MB. Kompres gambar terlebih dahulu.');
+                return;
+            }
+
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+            }
+
+            selectedFile = file;
+            previewObjectUrl = URL.createObjectURL(file);
+
+            thumbImg.src = previewObjectUrl;
+            filenameEl.textContent = file.name || 'poster-clipboard.png';
+            filesizeEl.textContent = formatBytes(file.size);
+
+            emptyState.classList.add('hidden');
+            previewState.classList.remove('hidden');
+            hideAlert();
+        }
+
+        function clearSelectedFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+                previewObjectUrl = null;
+            }
+            thumbImg.removeAttribute('src');
+            previewState.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+        }
+
+        dropzone.addEventListener('click', function(e) {
+            if (e.target.closest('#btn-ai-change-image') || e.target.closest('#btn-ai-clear-image')) {
+                return;
+            }
+            fileInput.click();
+        });
+
+        dropzone.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+
+        if (btnChange) {
+            btnChange.addEventListener('click', function(e) {
+                e.stopPropagation();
+                fileInput.click();
+            });
+        }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', function(e) {
+                e.stopPropagation();
+                clearSelectedFile();
+                hideAlert();
+            });
+        }
+
+        fileInput.addEventListener('change', function() {
+            if (fileInput.files && fileInput.files[0]) {
+                setSelectedFile(fileInput.files[0]);
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(function(evtName) {
+            dropzone.addEventListener(evtName, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('border-amber-400', 'bg-slate-900');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(function(evtName) {
+            dropzone.addEventListener(evtName, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('border-amber-400', 'bg-slate-900');
+            });
+        });
+
+        dropzone.addEventListener('drop', function(e) {
+            const files = e.dataTransfer ? e.dataTransfer.files : null;
+            if (files && files[0]) {
+                setSelectedFile(files[0]);
+            }
+        });
+
+        document.addEventListener('paste', function(e) {
+            const items = e.clipboardData ? e.clipboardData.items : null;
+            if (!items) return;
+
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.startsWith('image/')) {
+                    const blob = items[i].getAsFile();
+                    if (blob) {
+                        const ext = blob.type === 'image/jpeg' ? 'jpg' : (blob.type === 'image/webp' ? 'webp' : 'png');
+                        const pastedFile = new File([blob], 'poster-paste.' + ext, { type: blob.type });
+                        setSelectedFile(pastedFile);
+                        showAlert('info', 'Gambar berhasil ditempel dari clipboard. Klik "Proses Poster & Isi Form Otomatis" untuk melanjutkan.');
+                        break;
+                    }
+                }
+            }
+        });
+
+        function setInputValue(selector, value) {
+            const el = document.querySelector(selector);
+            if (!el || value === null || value === undefined || value === '') return false;
+            el.value = value;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+        }
+
+        function applyExtractedData(d) {
+            const filled = [];
+
+            if (setInputValue('input[name="name"]', d.name)) filled.push('Nama Event');
+            if (setInputValue('input[name="event_date"]', d.event_date)) filled.push('Tanggal');
+            if (setInputValue('input[name="start_time"]', d.start_time)) filled.push('Jam Mulai');
+
+            if (d.city_id) {
+                const citySelect = document.getElementById('city_id');
+                if (citySelect) {
+                    citySelect.value = String(d.city_id);
+                    filled.push('Kota');
+                }
+            }
+
+            if (setInputValue('#location_name', d.location_name)) filled.push('Lokasi / Venue');
+            if (setInputValue('#location_address', d.location_address)) filled.push('Alamat');
+
+            if (d.description_html) {
+                const descTextarea = document.getElementById('description');
+                if (descTextarea) {
+                    descTextarea.value = d.description_html;
+                }
+                if (window.tinymce && tinymce.get('description')) {
+                    tinymce.get('description').setContent(d.description_html);
+                    tinymce.get('description').save();
+                }
+                filled.push('Deskripsi');
+            }
+
+            if (d.race_type_id) {
+                if (setInputValue('select[name="race_type_id"]', String(d.race_type_id))) {
+                    filled.push('Jenis Lomba');
+                }
+            }
+
+            if (Array.isArray(d.race_distance_ids) && d.race_distance_ids.length > 0) {
+                const idSet = new Set(d.race_distance_ids.map(String));
+                const checkboxes = document.querySelectorAll('input[name="race_distances[]"]');
+                let checkedCount = 0;
+                checkboxes.forEach(function(cb) {
+                    const shouldCheck = idSet.has(String(cb.value));
+                    cb.checked = shouldCheck;
+                    if (shouldCheck) checkedCount++;
+                });
+                if (checkedCount > 0) filled.push('Kategori Jarak');
+            }
+
+            if (d.custom_distances !== undefined && d.custom_distances !== null) {
+                const customInput = document.querySelector('input[name="custom_distances"]');
+                if (customInput) {
+                    customInput.value = d.custom_distances;
+                    if (d.custom_distances !== '') filled.push('Jarak Tambahan');
+                }
+            }
+
+            if (setInputValue('input[name="registration_link"]', d.registration_link)) filled.push('Link Pendaftaran');
+            if (setInputValue('input[name="social_media_link"]', d.social_media_link)) filled.push('Sosmed');
+            if (setInputValue('input[name="organizer_name"]', d.organizer_name)) filled.push('Penyelenggara');
+            if (setInputValue('input[name="organizer_contact"]', d.organizer_contact)) filled.push('Kontak EO');
+
+            if (d.banner_url && typeof updateBannerPreview === 'function') {
+                updateBannerPreview(d.banner_url);
+                filled.push('Banner Event');
+            }
+
+            if (d.city_lat && d.city_lng && typeof window.adminEventMapFocus === 'function') {
+                window.adminEventMapFocus(d.city_lat, d.city_lng, 12);
+            }
+            if (d.location_name && typeof window.adminEventGeocodeVenue === 'function') {
+                const geocodeQuery = d.city_name ? (d.location_name + ', ' + d.city_name) : d.location_name;
+                window.adminEventGeocodeVenue(geocodeQuery);
+            }
+
+            return filled;
+        }
+
+        btnParse.addEventListener('click', async function() {
+            const existingBannerUrl = (
+                (document.getElementById('banner-url-input') && document.getElementById('banner-url-input').value.trim()) ||
+                (document.getElementById('banner-input') && document.getElementById('banner-input').value.trim()) ||
+                ''
+            );
+
+            if (!selectedFile && !existingBannerUrl) {
+                showAlert('warning', 'Pilih atau tempel gambar poster terlebih dahulu, atau isi URL di kolom Banner Event.');
+                return;
+            }
+
+            const formData = new FormData();
+            if (selectedFile) {
+                formData.append('banner_file', selectedFile, selectedFile.name || 'poster.png');
+            } else {
+                formData.append('banner_url', existingBannerUrl);
+            }
+            formData.append('save_as_banner', (saveAsBannerCb && saveAsBannerCb.checked) ? '1' : '0');
+
+            const originalLabel = btnParse.textContent;
+            btnParse.disabled = true;
+            btnParse.textContent = 'Membaca poster dengan AI...';
+            showAlert('info', 'Sedang menganalisis poster menggunakan OpenAI Vision. Mohon tunggu sebentar...');
+
+            try {
+                const response = await fetch(PARSE_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': CSRF_TOKEN,
+                        'Accept': 'application/json',
+                    },
+                    body: formData,
+                });
+
+                const payload = await response.json().catch(function() { return {}; });
+
+                if (!response.ok || !payload.success) {
+                    let errMsg = payload.message || 'Gagal memproses poster dengan AI.';
+                    if (payload.errors && typeof payload.errors === 'object') {
+                        const firstKey = Object.keys(payload.errors)[0];
+                        if (firstKey && Array.isArray(payload.errors[firstKey]) && payload.errors[firstKey][0]) {
+                            errMsg = payload.errors[firstKey][0];
+                        }
+                    }
+                    showAlert('error', errMsg);
+                    return;
+                }
+
+                const filled = applyExtractedData(payload.data || {});
+                const modelNote = payload.model ? ' (Model: ' + payload.model + ')' : '';
+
+                if (filled.length > 0) {
+                    showAlert(
+                        'success',
+                        'Berhasil mengisi otomatis ' + filled.length + ' kolom: ' + filled.join(', ') + '.' + modelNote + ' Silakan cek kembali sebelum klik Save Event.'
+                    );
+                } else {
+                    showAlert('warning', 'Poster berhasil dibaca, tetapi tidak ditemukan informasi event yang jelas. Coba gunakan gambar dengan resolusi lebih tajam.');
+                }
+            } catch (err) {
+                showAlert('error', 'Terjadi gangguan koneksi saat memproses poster: ' + (err && err.message ? err.message : 'Unknown error'));
+            } finally {
+                btnParse.disabled = false;
+                btnParse.textContent = originalLabel;
+            }
+        });
     });
 </script>
 @endpush

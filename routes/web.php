@@ -1059,6 +1059,7 @@ Route::middleware('auth')->group(function () {
         Route::get('events/import', [App\Http\Controllers\Admin\EventController::class, 'import'])->name('events.import');
         Route::post('events/import', [App\Http\Controllers\Admin\EventController::class, 'storeImport'])->name('events.import.store');
         Route::post('events/sync', [App\Http\Controllers\Admin\EventController::class, 'sync'])->name('events.sync');
+        Route::post('events/parse-banner', [App\Http\Controllers\Admin\EventController::class, 'parseBannerWithAi'])->name('events.parse-banner');
         Route::resource('events', App\Http\Controllers\Admin\EventController::class);
         Route::resource('communities', App\Http\Controllers\Admin\CommunityController::class);
 
