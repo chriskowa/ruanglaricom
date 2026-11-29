@@ -625,7 +625,9 @@ class EventController extends Controller
                     $amenity['images'] = array_values(array_filter($amenity['images']));
                 }
             }
+            unset($amenity);
         }
+        $this->normalizeRegistrationPremiumAmenities($validated['premium_amenities']);
 
         // Handle Surat Kuasa / Dokumen Peserta upload
         if ($request->hasFile('surat_kuasa_file')) {
@@ -1071,7 +1073,9 @@ class EventController extends Controller
                     $amenity['images'] = array_values(array_filter($amenity['images']));
                 }
             }
+            unset($amenity);
         }
+        $this->normalizeRegistrationPremiumAmenities($validated['premium_amenities']);
 
         // Handle Surat Kuasa / Dokumen Peserta file upload and deletion
         $existingDoc = $event->premium_amenities['surat_kuasa'] ?? [];
@@ -5272,6 +5276,63 @@ class EventController extends Controller
             'success' => true,
             'message' => "Berhasil mengirim {$count} pesan reminder WhatsApp ke antrean."
         ]);
+    }
+
+    private function normalizeRegistrationPremiumAmenities(array &$amenities): void
+    {
+        $rules = is_array($amenities['registration_rules'] ?? null) ? $amenities['registration_rules'] : [];
+        $uniqueIdCard = ! empty($rules['unique_id_card']);
+        $uniquePhone = ! empty($rules['unique_phone']);
+        $uniqueEmail = ! empty($rules['unique_email']);
+
+        $amenities['registration_rules'] = [
+            'unique_id_card' => $uniqueIdCard ? '1' : '0',
+            'unique_phone' => $uniquePhone ? '1' : '0',
+            'unique_email' => $uniqueEmail ? '1' : '0',
+        ];
+
+        // Normalize dynamic form_fields (show + required) and guarantee no hidden field stays required
+        if (isset($amenities['form_fields']) && is_array($amenities['form_fields'])) {
+            $rawFf = $amenities['form_fields'];
+            $normalizedFf = [
+                '_configured' => '1',
+            ];
+            if (! empty($rawFf['_modes_v2'])) {
+                $normalizedFf['_modes_v2'] = '1';
+            }
+
+            foreach (\App\Models\Event::configurableFormFieldKeys() as $fieldKey) {
+                $show = ! empty($rawFf[$fieldKey]);
+                $required = $show && ! empty($rawFf[$fieldKey . '_required']);
+                $normalizedFf[$fieldKey] = $show ? '1' : '0';
+                $normalizedFf[$fieldKey . '_required'] = $required ? '1' : '0';
+            }
+
+            $amenities['form_fields'] = $normalizedFf;
+        }
+
+        // When Unique NIK is enabled, ensure KTP/SIM field is visible and required on registration forms
+        if ($uniqueIdCard) {
+            if (! isset($amenities['form_fields']) || ! is_array($amenities['form_fields'])) {
+                $amenities['form_fields'] = [];
+            }
+            $amenities['form_fields']['_configured'] = '1';
+            $amenities['form_fields']['id_card'] = '1';
+            $amenities['form_fields']['id_card_required'] = '1';
+        }
+
+        $checklist = is_array($amenities['approval_checklist'] ?? null) ? $amenities['approval_checklist'] : [];
+        $checklistEnabled = ! empty($checklist['enabled']);
+        $rawItems = is_array($checklist['items'] ?? null) ? $checklist['items'] : [];
+        $cleanItems = array_values(array_slice(array_filter(array_map(
+            static fn ($line) => mb_substr(trim((string) $line), 0, 1000),
+            $rawItems
+        ), static fn ($line) => $line !== ''), 0, 20));
+
+        $amenities['approval_checklist'] = [
+            'enabled' => ($checklistEnabled && ! empty($cleanItems)) ? '1' : '0',
+            'items' => $cleanItems,
+        ];
     }
 }
 

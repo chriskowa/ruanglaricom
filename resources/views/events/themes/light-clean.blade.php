@@ -460,12 +460,23 @@
             $countdownLabel = 'Pendaftaran Ditutup Dalam';
         }
 
-        $hasFormFieldsConfig = isset($event->premium_amenities['form_fields']) && is_array($event->premium_amenities['form_fields']);
-        $formFields = $hasFormFieldsConfig ? $event->premium_amenities['form_fields'] : [];
-        $hasStandardFieldsConfig = isset($formFields['id_card']) || isset($formFields['address']) || isset($formFields['date_of_birth']) || isset($formFields['emergency_contact']) || isset($formFields['jersey_size']);
-        $showJersey = $hasStandardFieldsConfig ? !empty($formFields['jersey_size']) : true;
-        $showTargetTime = !empty($formFields['target_time']);
-        $showStravaField = !empty($formFields['strava_activity']) || !empty($formFields['strava_url']);
+        $fieldCfg = $event->getFormFieldConfig('light-clean');
+        $showIdCard = !empty($fieldCfg['id_card']['show']);
+        $idCardRequired = !empty($fieldCfg['id_card']['required']);
+        $showAddress = !empty($fieldCfg['address']['show']);
+        $addressRequired = !empty($fieldCfg['address']['required']);
+        $showDob = !empty($fieldCfg['date_of_birth']['show']);
+        $dobRequired = !empty($fieldCfg['date_of_birth']['required']);
+        $showEmergency = !empty($fieldCfg['emergency_contact']['show']);
+        $emergencyRequired = !empty($fieldCfg['emergency_contact']['required']);
+        $showJersey = !empty($fieldCfg['jersey_size']['show']);
+        $jerseyRequired = !empty($fieldCfg['jersey_size']['required']);
+        $showBloodType = !empty($fieldCfg['blood_type']['show']);
+        $bloodTypeRequired = !empty($fieldCfg['blood_type']['required']);
+        $showTargetTime = !empty($fieldCfg['target_time']['show']);
+        $targetTimeRequired = !empty($fieldCfg['target_time']['required']);
+        $showStravaField = !empty($fieldCfg['strava_activity']['show']);
+        $stravaRequired = !empty($fieldCfg['strava_activity']['required']);
 
         // Precompute Jersey Stock (1 grouped query, skipped when jersey field is disabled)
         $jerseyStockData = [];
@@ -1231,19 +1242,25 @@
                     <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm hover:border-theme-primary transition flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
-                                <span class="px-2.5 py-1 rounded text-xs font-heading bg-slate-900 text-white">
-                                    {{ $cat->distance_km ?? 0 }} KM
-                                </span>
-                                <div class="text-right">
-                                    @if($displayPrice !== $priceRegular && $priceRegular > 0)
-                                        <span class="text-xs text-slate-400 line-through block font-mono">
-                                            Rp {{ number_format($priceRegular, 0, ',', '.') }}
-                                        </span>
-                                    @endif
-                                    <span class="text-lg font-heading text-theme-primary font-mono cat-price">
-                                        Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                                @if(($cat->distance_km ?? 0) > 0)
+                                    <span class="px-2.5 py-1 rounded text-xs font-heading bg-slate-900 text-white">
+                                        {{ $cat->distance_km }} KM
                                     </span>
-                                </div>
+                                @else
+                                    <span></span>
+                                @endif
+                                @if($displayPrice > 0)
+                                    <div class="text-right">
+                                        @if($displayPrice !== $priceRegular && $priceRegular > 0)
+                                            <span class="text-xs text-slate-400 line-through block font-mono">
+                                                Rp {{ number_format($priceRegular, 0, ',', '.') }}
+                                            </span>
+                                        @endif
+                                        <span class="text-lg font-heading text-theme-primary font-mono cat-price">
+                                            Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                                        </span>
+                                    </div>
+                                @endif
                             </div>
 
                             <h3 class="text-xl font-heading text-slate-900 mb-2">{{ $cat->name }}</h3>
@@ -1252,10 +1269,12 @@
                             </p>
 
                             <div class="space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                                @if(($cat->cot_hours ?? 0) > 0)
                                 <div class="flex justify-between">
                                     <span>Cut Off Time (COT)</span>
-                                    <span class="font-bold text-slate-900 font-mono">{{ $cat->cot_hours ?? '-' }} Jam</span>
+                                    <span class="font-bold text-slate-900 font-mono">{{ $cat->cot_hours }} Jam</span>
                                 </div>
+                                @endif
                                 @if($cat->min_age !== null || $cat->max_age !== null)
                                 <div class="flex justify-between">
                                     <span>Syarat Usia</span>
@@ -2191,25 +2210,52 @@
                                                         <label class="cursor-pointer relative block">
                                                             <input type="radio" name="participants[0][category_id]" value="{{ $cat->id }}" class="cat-radio peer sr-only" data-price="{{ $pDisplay }}" data-min-age="{{ $cat->min_age ?? '' }}" data-max-age="{{ $cat->max_age ?? '' }}" data-cat-name="{{ $cat->name }}" required {{ $loop->first ? 'checked' : '' }}>
                                                             <div class="p-3 bg-white border border-slate-300 rounded-md transition hover:border-slate-400">
-                                                                <div class="flex justify-between items-center">
+                                                                <div class="flex justify-between items-center gap-2">
                                                                     <span class="font-bold text-xs text-slate-900">{{ $cat->name }}</span>
-                                                                    <span class="text-xs font-mono font-bold text-theme-primary cat-price">Rp {{ number_format($pDisplay/1000, 0) }}k</span>
+                                                                    @if($pDisplay > 0)
+                                                                        <span class="text-xs font-mono font-bold text-theme-primary cat-price">Rp {{ number_format($pDisplay/1000, 0) }}k</span>
+                                                                    @endif
                                                                 </div>
-                                                                <span class="text-[10px] text-slate-500 block mt-0.5">{{ $cat->distance_km ?? 0 }}K • COT {{ $cat->cot_hours ?? 0 }} Jam @if($cat->min_age !== null && $cat->max_age !== null)• Usia {{ $cat->min_age }}-{{ $cat->max_age }} Thn @elseif($cat->min_age !== null)• Min. {{ $cat->min_age }} Thn @elseif($cat->max_age !== null)• Maks. {{ $cat->max_age }} Thn @endif</span>
+                                                                @php
+                                                                    $catMetaParts = [];
+                                                                    if (($cat->distance_km ?? 0) > 0) $catMetaParts[] = $cat->distance_km . 'K';
+                                                                    if (($cat->cot_hours ?? 0) > 0) $catMetaParts[] = 'COT ' . $cat->cot_hours . ' Jam';
+                                                                    if ($cat->min_age !== null && $cat->max_age !== null) $catMetaParts[] = 'Usia ' . $cat->min_age . '-' . $cat->max_age . ' Thn';
+                                                                    elseif ($cat->min_age !== null) $catMetaParts[] = 'Min. ' . $cat->min_age . ' Thn';
+                                                                    elseif ($cat->max_age !== null) $catMetaParts[] = 'Maks. ' . $cat->max_age . ' Thn';
+                                                                @endphp
+                                                                @if(!empty($catMetaParts))
+                                                                    <span class="text-[10px] text-slate-500 block mt-0.5">{{ implode(' • ', $catMetaParts) }}</span>
+                                                                @endif
                                                             </div>
                                                         </label>
                                                         @endforeach
                                                     </div>
                                                 </div>
 
+                                                <!-- Auto-Fill Identity Card Upload (KTP / KIA / SIM via GPT-4 Vision) -->
+                                                <div class="id-ocr-box bg-white border border-slate-200 rounded-md p-3.5">
+                                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                                        <div class="min-w-0">
+                                                            <div class="text-xs font-bold text-slate-900">Isi Otomatis dari Foto KTP / KIA / SIM</div>
+                                                            <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">Unggah foto kartu identitas untuk mengisi nama, NIK, tanggal lahir, jenis kelamin, dan alamat secara otomatis. Foto tidak disimpan di server.</p>
+                                                        </div>
+                                                        <label class="id-ocr-trigger shrink-0 inline-flex items-center justify-center px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition duration-150 self-start sm:self-center">
+                                                            <span class="id-ocr-btn-label">Upload Foto KTP/KIA/SIM</span>
+                                                            <input type="file" accept="image/*" class="sr-only id-ocr-input" onchange="handleParticipantIdOcr(this)">
+                                                        </label>
+                                                    </div>
+                                                    <div class="id-ocr-status hidden mt-2.5 text-xs rounded-md px-3 py-2"></div>
+                                                </div>
+
                                                 <!-- Names and Gender -->
                                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <div class="sm:col-span-2">
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Peserta (BIB Name)</label>
-                                                        <input type="text" name="participants[0][name]" required class="input-light w-full px-3 py-2 text-sm" placeholder="Nama lengkap">
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Peserta <span class="text-rose-600">*</span></label>
+                                                        <input type="text" name="participants[0][name]" required class="input-light w-full px-3 py-2 text-sm" placeholder="Nama lengkap sesuai identitas">
                                                     </div>
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Jenis Kelamin</label>
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Jenis Kelamin <span class="text-rose-600">*</span></label>
                                                         <select name="participants[0][gender]" required class="input-light w-full px-3 py-2 text-sm">
                                                             <option value="">Pilih</option>
                                                             <option value="male">Laki-laki</option>
@@ -2221,60 +2267,82 @@
                                                 <!-- Contact Info -->
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Email Peserta</label>
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Email Peserta <span class="text-rose-600">*</span></label>
                                                         <input type="email" name="participants[0][email]" required class="input-light w-full px-3 py-2 text-sm participant-email" placeholder="email@peserta.com">
                                                     </div>
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">No. WhatsApp / HP</label>
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">No. WhatsApp / HP <span class="text-rose-600">*</span></label>
                                                         <input type="text" name="participants[0][phone]" required minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2 text-sm" placeholder="0812xxxxxxxx">
                                                     </div>
                                                 </div>
 
-                                                @php
-                                                    $showIdCard = !empty($formFields) ? !empty($formFields['id_card']) : true;
-                                                    $idCardRequired = $showIdCard && !empty($formFields['id_card_required']);
-                                                @endphp
+                                                @if($showIdCard || $showDob)
                                                 <!-- NIK & Date of Birth -->
-                                                <div class="grid grid-cols-1 {{ $showIdCard ? 'sm:grid-cols-2' : '' }} gap-3">
+                                                <div class="grid grid-cols-1 {{ ($showIdCard && $showDob) ? 'sm:grid-cols-2' : '' }} gap-3">
                                                     @if($showIdCard)
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">No. Identitas (KTP / SIM) {{ $idCardRequired ? '' : '(Opsional)' }}</label>
-                                                        <input type="text" name="participants[0][id_card]" {{ $idCardRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm" placeholder="{{ $idCardRequired ? 'NIK / No KTP' : 'NIK / No KTP (Opsional)' }}">
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                            No. Identitas (KTP / KIA / SIM)
+                                                            @if($idCardRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                        </label>
+                                                        <input type="text" name="participants[0][id_card]" {{ $idCardRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm" placeholder="{{ $idCardRequired ? 'NIK / No. KIA / No. SIM' : 'NIK / No. KIA / No. SIM (Opsional)' }}">
                                                     </div>
                                                     @endif
+                                                    @if($showDob)
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tanggal Lahir</label>
-                                                        <input type="date" name="participants[0][date_of_birth]" required class="input-light w-full px-3 py-2 text-sm">
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                            Tanggal Lahir
+                                                            @if($dobRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                        </label>
+                                                        <input type="date" name="participants[0][date_of_birth]" {{ $dobRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm">
                                                     </div>
+                                                    @endif
                                                 </div>
+                                                @endif
 
+                                                @if($showAddress)
                                                 <!-- Address -->
                                                 <div>
-                                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Alamat Lengkap</label>
-                                                    <textarea name="participants[0][address]" required maxlength="500" rows="2" class="input-light w-full px-3 py-2 text-sm" placeholder="Alamat domisili lengkap"></textarea>
+                                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                        Alamat Lengkap
+                                                        @if($addressRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                    </label>
+                                                    <textarea name="participants[0][address]" {{ $addressRequired ? 'required' : '' }} maxlength="500" rows="2" class="input-light w-full px-3 py-2 text-sm" placeholder="{{ $addressRequired ? 'Alamat domisili lengkap' : 'Alamat domisili lengkap (Opsional)' }}"></textarea>
                                                 </div>
+                                                @endif
 
+                                                @if($showEmergency)
                                                 <!-- Emergency Contact -->
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Kontak Darurat</label>
-                                                        <input type="text" name="participants[0][emergency_contact_name]" required class="input-light w-full px-3 py-2 text-sm" placeholder="Nama keluarga/rekan">
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                            Nama Kontak Darurat
+                                                            @if($emergencyRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                        </label>
+                                                        <input type="text" name="participants[0][emergency_contact_name]" {{ $emergencyRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm" placeholder="Nama keluarga/rekan">
                                                     </div>
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">No. Kontak Darurat</label>
-                                                        <input type="text" name="participants[0][emergency_contact_number]" required minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2 text-sm" placeholder="08xxxxxxxxxx">
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                            No. Kontak Darurat
+                                                            @if($emergencyRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                        </label>
+                                                        <input type="text" name="participants[0][emergency_contact_number]" {{ $emergencyRequired ? 'required' : '' }} minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2 text-sm" placeholder="08xxxxxxxxxx">
                                                     </div>
                                                 </div>
+                                                @endif
 
-                                                @include('events.partials.dynamic-extra-fields', ['mode' => 'light'])
+                                                @include('events.partials.dynamic-extra-fields', ['mode' => 'light', 'fieldCfg' => $fieldCfg])
 
-                                                @if($showJersey || $showTargetTime)
-                                                <!-- Jersey Size & Target Time -->
-                                                <div class="grid grid-cols-1 {{ ($showJersey && $showTargetTime) ? 'sm:grid-cols-2' : '' }} gap-3 items-start">
+                                                @if($showJersey || $showBloodType || $showTargetTime)
+                                                <!-- Jersey Size, Blood Type & Target Time -->
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                                                     @if($showJersey)
                                                     <div>
                                                         <div class="flex justify-between items-center mb-1">
-                                                            <label class="text-xs font-bold text-slate-700 uppercase">Ukuran Jersey</label>
+                                                            <label class="text-xs font-bold text-slate-700 uppercase">
+                                                                Ukuran Jersey
+                                                                @if($jerseyRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                            </label>
                                                             <button type="button" onclick="openLightbox('{{ $event->jersey_chart_url }}')" class="text-[11px] font-bold text-theme-primary hover:underline">
                                                                 Panduan Ukuran
                                                             </button>
@@ -2282,7 +2350,7 @@
                                                         @php
                                                             $sizes = $event->jersey_sizes ?? ['XS','S','M','L','XL','2XL','3XL'];
                                                         @endphp
-                                                        <select name="participants[0][jersey_size]" required class="input-light w-full px-3 py-2 text-sm">
+                                                        <select name="participants[0][jersey_size]" {{ $jerseyRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm">
                                                             <option value="">-- Pilih Ukuran Jersey --</option>
                                                             @foreach($sizes as $sz)
                                                                 @php
@@ -2299,10 +2367,29 @@
                                                     </div>
                                                     @endif
 
+                                                    @if($showBloodType)
+                                                    <div>
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                            Golongan Darah
+                                                            @if($bloodTypeRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                        </label>
+                                                        <select name="participants[0][blood_type]" {{ $bloodTypeRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm">
+                                                            <option value="">-- Pilih Golongan Darah --</option>
+                                                            <option value="A">A</option>
+                                                            <option value="B">B</option>
+                                                            <option value="AB">AB</option>
+                                                            <option value="O">O</option>
+                                                        </select>
+                                                    </div>
+                                                    @endif
+
                                                     @if($showTargetTime)
                                                     <div>
-                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Target Waktu (Opsional)</label>
-                                                        <input type="text" name="participants[0][target_time]" placeholder="01:30:00 (JJ:MM:DD)" class="input-light w-full px-3 py-2 text-sm font-mono">
+                                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                            Target Waktu
+                                                            @if($targetTimeRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                        </label>
+                                                        <input type="text" name="participants[0][target_time]" {{ $targetTimeRequired ? 'required' : '' }} placeholder="01:30:00 (JJ:MM:DD)" class="input-light w-full px-3 py-2 text-sm font-mono">
                                                     </div>
                                                     @endif
                                                 </div>
@@ -2310,8 +2397,11 @@
 
                                                 @if($showStravaField)
                                                 <div>
-                                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tautan Aktivitas Strava (Opsional)</label>
-                                                    <input type="url" name="participants[0][strava_url]" placeholder="https://www.strava.com/activities/..." class="input-light w-full px-3 py-2 text-sm">
+                                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                                                        Tautan Aktivitas Strava
+                                                        @if($stravaRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
+                                                    </label>
+                                                    <input type="url" name="participants[0][strava_url]" {{ $stravaRequired ? 'required' : '' }} placeholder="https://www.strava.com/activities/..." class="input-light w-full px-3 py-2 text-sm">
                                                 </div>
                                                 @endif
 
@@ -2384,7 +2474,7 @@
                                     </h3>
 
                                     <!-- Coupon Input -->
-                                    <div id="couponContainer" class="{{ (!$event->hasActiveCoupons() && !request()->filled('coupon') && !request()->filled('code') && !request()->filled('coupon_code')) ? 'hidden' : '' }}">
+                                    <div id="couponContainer" data-can-show="{{ ($event->hasActiveCoupons() || request()->filled('coupon') || request()->filled('code') || request()->filled('coupon_code')) ? '1' : '0' }}" class="{{ (!$event->hasActiveCoupons() && !request()->filled('coupon') && !request()->filled('code') && !request()->filled('coupon_code')) ? 'hidden' : '' }}">
                                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kode Promo</label>
                                         <div class="flex gap-2">
                                             <input type="text" id="coupon_code" value="{{ request('coupon') ?? request('coupon_code') ?? request('code') ?? '' }}" placeholder="KODE..." class="input-light flex-1 px-3 py-2 text-sm uppercase font-mono font-bold">
@@ -2397,17 +2487,17 @@
                                     </div>
 
                                     <!-- Summary Calculation Rows -->
-                                    <div class="space-y-2.5 border-t border-slate-100 pt-4 text-xs">
+                                    <div id="paymentSummarySection" class="space-y-2.5 border-t border-slate-100 pt-4 text-xs">
                                         <div class="flex justify-between text-slate-600">
                                             <span>Subtotal Kategori</span>
                                             <span id="subtotalDisplay" class="font-mono text-slate-900 font-bold">Rp 0</span>
                                         </div>
-                                        <div id="discountRow" class="flex justify-between text-emerald-600 hidden">
+                                        <div id="discountRow" class="flex justify-between text-lime-700 hidden">
                                             <span>Potongan Diskon</span>
                                             <span id="discountDisplay" class="font-mono font-bold">-Rp 0</span>
                                         </div>
                                         @if(($event->platform_fee ?? 0) > 0)
-                                        <div class="flex justify-between text-slate-600">
+                                        <div id="platformFeeRow" class="flex justify-between text-slate-600">
                                             <span>Biaya Layanan</span>
                                             <span id="platformFeeDisplay" class="font-mono text-slate-900 font-bold">Rp 0</span>
                                         </div>
@@ -2470,6 +2560,8 @@
                                             <span class="text-slate-500 text-[11px] leading-relaxed">Kupon diskon 100% atau pendaftaran gratis aktif. Tidak ada biaya pendaftaran maupun biaya layanan yang perlu dibayarkan.</span>
                                         </div>
                                     </div>
+
+                                    @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'light', 'wrapperClass' => 'mt-3'])
 
                                     @if($event->terms_and_conditions)
                                     <div class="border-t border-slate-100 pt-4">
@@ -2572,9 +2664,9 @@
                     <div id="confParticipantsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 </div>
 
-                <div class="bg-theme-light border border-theme-light rounded-md p-3 flex justify-between items-center text-xs">
+                <div id="confTotalRow" class="bg-theme-light border border-theme-light rounded-md p-3 flex justify-between items-center text-xs">
                     <span class="font-bold text-slate-900">Total Pembayaran</span>
-                    <span class="font-mono font-heading text-theme-primary text-lg" id="confTotal">Rp 0</span>
+                    <span class="font-mono font-heading text-theme-primary text-lg" id="confTotal">Gratis</span>
                 </div>
             </div>
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
@@ -2589,30 +2681,62 @@
     </div>
 
     @php
+        $eventRequiresApproval = !empty($event->premium_amenities['requires_approval']);
         $successTicketsData = null;
-        if (isset($successTransaction) && $successTransaction) {
-            $successTicketsData = [
-                'transaction_id' => $successTransaction->id,
-                'ref' => $successTransaction->public_ref ?? $successTransaction->id,
-                'event_id' => $event->id,
-                'event_name' => $event->name,
-                'event_date' => $ticketDate,
-                'event_location' => $ticketLocation,
-                'participants' => $successTransaction->participants->map(function($p) use ($successTransaction) {
-                    $qrCode = 'TICKET-' . $p->id . '-' . $successTransaction->id;
-                    return [
-                        'id' => $p->id,
-                        'participant_name' => $p->name,
-                        'jersey_size_label' => $p->jersey_size ?? '-',
-                        'category_label' => $p->category->name ?? ($p->package->name ?? '-'),
-                        'bib' => $p->bib_number ?? null,
-                        'qr_data' => $qrCode,
-                        'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' . urlencode($qrCode),
-                    ];
-                })->values()->toArray(),
-            ];
+        if (isset($successTransaction) && $successTransaction && in_array((string) $successTransaction->payment_status, ['paid', 'settlement', 'capture'], true)) {
+            $eligibleSuccessParticipants = $eventRequiresApproval
+                ? $successTransaction->participants->filter(fn ($p) => (int) ($p->isApproved ?? 0) === 1)->values()
+                : $successTransaction->participants;
+
+            if ($eligibleSuccessParticipants->isNotEmpty()) {
+                $successTicketsData = [
+                    'transaction_id' => $successTransaction->id,
+                    'ref' => $successTransaction->public_ref ?? $successTransaction->id,
+                    'event_id' => $event->id,
+                    'event_name' => $event->name,
+                    'event_date' => $ticketDate,
+                    'event_location' => $ticketLocation,
+                    'participants' => $eligibleSuccessParticipants->map(function($p) use ($successTransaction) {
+                        $qrCode = 'TICKET-' . $p->id . '-' . $successTransaction->id;
+                        return [
+                            'id' => $p->id,
+                            'participant_name' => $p->name,
+                            'jersey_size_label' => $p->jersey_size ?? '-',
+                            'category_label' => $p->category->name ?? ($p->package->name ?? '-'),
+                            'bib' => $p->bib_number ?? null,
+                            'qr_data' => $qrCode,
+                            'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' . urlencode($qrCode),
+                        ];
+                    })->values()->toArray(),
+                ];
+            }
         }
     @endphp
+
+    <!-- MODAL: Approval Pending (Menunggu Persetujuan EO - Tanpa E-Ticket) -->
+    <div id="registrationApprovalPendingModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="approvalPendingTitle">
+        <div class="fixed inset-0 bg-slate-950/75" onclick="closeApprovalPendingModal()"></div>
+        <div class="relative bg-white rounded-lg w-full max-w-md shadow-xl overflow-hidden z-10 border border-slate-200">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="approvalPendingTitle" class="font-heading text-sm text-slate-900 uppercase">Pendaftaran Menunggu Persetujuan</h3>
+                <button type="button" onclick="closeApprovalPendingModal()" class="w-8 h-8 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center" aria-label="Tutup">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="p-4 rounded-md bg-amber-50 border border-amber-200 text-xs text-slate-800 space-y-1.5 leading-relaxed">
+                    <p class="font-bold text-slate-900 text-sm">Data pendaftaran Anda telah kami terima.</p>
+                    <p>Saat ini pendaftaran sedang menunggu proses verifikasi dan persetujuan (approval) dari panitia EO.</p>
+                    <p><strong>Email konfirmasi dan E-Ticket belum diterbitkan</strong> dan akan dikirim otomatis ke email Anda setelah pendaftaran disetujui panitia.</p>
+                </div>
+                <div id="approvalPendingRefWrap" class="hidden flex items-center justify-between px-3 py-2 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                    <span class="text-slate-500">Kode Registrasi</span>
+                    <span id="approvalPendingRefValue" class="font-mono font-bold text-slate-900">-</span>
+                </div>
+                <button type="button" onclick="closeApprovalPendingModal()" class="w-full py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL: Success E-Ticket Generator -->
     <div id="registrationSuccessModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
@@ -3077,6 +3201,165 @@
             }
         };
 
+        // GPT-4 Vision Auto-Fill from Indonesian KTP / KIA / SIM photo
+        window.handleParticipantIdOcr = async function(inputEl) {
+            if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+
+            const file = inputEl.files[0];
+            const item = inputEl.closest('.participant-item');
+            const box = inputEl.closest('.id-ocr-box');
+            const statusEl = box ? box.querySelector('.id-ocr-status') : null;
+            const btnLabel = box ? box.querySelector('.id-ocr-btn-label') : null;
+            const triggerEl = box ? box.querySelector('.id-ocr-trigger') : null;
+
+            const setStatus = (type, text) => {
+                if (!statusEl) return;
+                statusEl.classList.remove('hidden');
+                if (type === 'loading') {
+                    statusEl.className = 'id-ocr-status mt-2.5 text-xs rounded-md px-3 py-2 bg-slate-100 border border-slate-300 text-slate-800 font-medium flex items-center gap-2';
+                    statusEl.innerHTML = '<i class="fas fa-spinner fa-spin text-slate-700"></i><span>' + text + '</span>';
+                } else if (type === 'success') {
+                    statusEl.className = 'id-ocr-status mt-2.5 text-xs rounded-md px-3 py-2 bg-lime-50 border border-lime-400 text-slate-900 font-medium';
+                    statusEl.textContent = text;
+                } else {
+                    statusEl.className = 'id-ocr-status mt-2.5 text-xs rounded-md px-3 py-2 bg-rose-50 border border-rose-300 text-rose-800 font-medium';
+                    statusEl.textContent = text;
+                }
+            };
+
+            const prepareImageBlob = (rawFile) => new Promise((resolve) => {
+                if (!rawFile.type || !rawFile.type.startsWith('image/')) {
+                    resolve(rawFile);
+                    return;
+                }
+                const img = new Image();
+                const objUrl = URL.createObjectURL(rawFile);
+                img.onload = function() {
+                    URL.revokeObjectURL(objUrl);
+                    const maxSide = 1600;
+                    let w = img.naturalWidth || img.width;
+                    let h = img.naturalHeight || img.height;
+                    if (!w || !h) {
+                        resolve(rawFile);
+                        return;
+                    }
+                    if (w <= maxSide && h <= maxSide && rawFile.size <= 1800000 && /^image\/(jpeg|png|webp)$/i.test(rawFile.type)) {
+                        resolve(rawFile);
+                        return;
+                    }
+                    const scale = Math.min(1, maxSide / Math.max(w, h));
+                    w = Math.round(w * scale);
+                    h = Math.round(h * scale);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        resolve(rawFile);
+                        return;
+                    }
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(function(blob) {
+                        resolve(blob || rawFile);
+                    }, 'image/jpeg', 0.86);
+                };
+                img.onerror = function() {
+                    URL.revokeObjectURL(objUrl);
+                    resolve(rawFile);
+                };
+                img.src = objUrl;
+            });
+
+            if (file.size > 12 * 1024 * 1024) {
+                setStatus('error', 'Ukuran file terlalu besar (maksimal 12 MB). Silakan pilih foto yang lebih kecil.');
+                inputEl.value = '';
+                return;
+            }
+
+            if (btnLabel) btnLabel.textContent = 'Membaca...';
+            if (triggerEl) triggerEl.classList.add('opacity-60', 'pointer-events-none');
+            setStatus('loading', 'AI sedang membaca data KTP / KIA / SIM Anda...');
+
+            try {
+                const preparedBlob = await prepareImageBlob(file);
+                const fd = new FormData();
+                fd.append('image', preparedBlob, 'identity-card.jpg');
+
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    || document.querySelector('input[name="_token"]')?.value
+                    || '';
+
+                const res = await fetch("{{ route('ocr.ktp') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: fd
+                });
+
+                const json = await res.json().catch(() => null);
+                if (!res.ok || !json || !json.success || !json.data) {
+                    const errMsg = (json && json.message)
+                        ? json.message
+                        : (res.status === 429
+                            ? 'Terlalu banyak percobaan pemindaian. Tunggu 1 menit lalu coba lagi.'
+                            : 'Gagal membaca foto identitas. Pastikan foto jelas dan tidak silau, atau isi secara manual.');
+                    setStatus('error', errMsg);
+                    return;
+                }
+
+                const d = json.data;
+                const filledLabels = [];
+
+                const applyVal = (selector, value, label) => {
+                    if (!value || !item) return;
+                    const el = item.querySelector(selector);
+                    if (!el) return;
+                    if (el.tagName === 'SELECT') {
+                        const hasOpt = Array.from(el.options).some(opt => opt.value === value);
+                        if (!hasOpt) return;
+                    }
+                    el.value = value;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.classList.add('ring-2', 'ring-lime-400');
+                    setTimeout(() => el.classList.remove('ring-2', 'ring-lime-400'), 1600);
+                    filledLabels.push(label);
+                };
+
+                applyVal('input[name*="[name]"]', d.name, 'Nama');
+                applyVal('input[name*="[id_card]"]', d.nik, 'NIK/No. Identitas');
+                applyVal('input[name*="[date_of_birth]"]', d.date_of_birth, 'Tanggal Lahir');
+                applyVal('select[name*="[gender]"]', d.gender, 'Jenis Kelamin');
+                applyVal('textarea[name*="[address]"], input[name*="[address]"]', d.address, 'Alamat');
+                applyVal('select[name*="[blood_type]"]', d.blood_type, 'Gol. Darah');
+
+                // Auto-fill PIC name if this is Peserta #1 and PIC name is still blank
+                if (item && item.dataset.index === '0' && d.name) {
+                    const picNameEl = document.querySelector('input[name="pic_name"]');
+                    if (picNameEl && !picNameEl.value.trim()) {
+                        picNameEl.value = d.name;
+                    }
+                }
+
+                const docLabel = d.document_type ? d.document_type : 'kartu identitas';
+                if (filledLabels.length > 0) {
+                    setStatus('success', `Berhasil membaca ${docLabel}: ${filledLabels.join(', ')}. Mohon periksa kembali data sebelum mendaftar.`);
+                } else {
+                    setStatus('error', `Foto ${docLabel} terbaca, namun tidak ada kolom aktif yang cocok untuk diisi otomatis.`);
+                }
+            } catch (err) {
+                console.error('[ID OCR] Error:', err);
+                setStatus('error', 'Koneksi terganggu saat membaca foto. Silakan coba lagi atau isi data secara manual.');
+            } finally {
+                if (btnLabel) btnLabel.textContent = 'Upload Foto KTP/KIA/SIM';
+                if (triggerEl) triggerEl.classList.remove('opacity-60', 'pointer-events-none');
+                inputEl.value = '';
+            }
+        };
+
         // Realtime Mirroring: Data PIC ke Peserta #1
         (function() {
             function initPicMirroring() {
@@ -3279,7 +3562,17 @@
 
                 if (subtotalDisplay) subtotalDisplay.textContent = formatRp(subtotal);
                 if (platformFeeDisplay) platformFeeDisplay.textContent = formatRp(totalFee);
-                if (totalDisplay) totalDisplay.textContent = formatRp(grandTotal);
+                if (totalDisplay) totalDisplay.textContent = grandTotal > 0 ? formatRp(grandTotal) : 'Gratis';
+
+                const summarySec = document.getElementById('paymentSummarySection');
+                const feeRow = document.getElementById('platformFeeRow');
+                const couponContainerEl = document.getElementById('couponContainer');
+                if (feeRow) feeRow.classList.toggle('hidden', totalFee <= 0);
+                if (summarySec) summarySec.classList.toggle('hidden', subtotal <= 0 && grandTotal <= 0);
+                if (couponContainerEl) {
+                    const canShowCoupon = couponContainerEl.dataset.canShow === '1';
+                    couponContainerEl.classList.toggle('hidden', !canShowCoupon || (subtotal <= 0 && !appliedCoupon));
+                }
 
                 if (participantCountBadge) {
                     participantCountBadge.textContent = count + ' Peserta';
@@ -3356,10 +3649,22 @@
                         el.checked = false;
                     } else if (el.tagName === 'SELECT') {
                         el.selectedIndex = 0;
+                    } else if (el.type === 'file') {
+                        el.value = '';
                     } else if (el.type !== 'hidden') {
                         el.value = '';
                     }
                 });
+
+                const ocrStatus = clone.querySelector('.id-ocr-status');
+                if (ocrStatus) {
+                    ocrStatus.className = 'id-ocr-status hidden mt-2.5 text-xs rounded-md px-3 py-2';
+                    ocrStatus.textContent = '';
+                }
+                const ocrBtnLabel = clone.querySelector('.id-ocr-btn-label');
+                if (ocrBtnLabel) {
+                    ocrBtnLabel.textContent = 'Upload Foto KTP/KIA/SIM';
+                }
 
                 removeBtn?.addEventListener('click', function() {
                     clone.remove();
@@ -3537,7 +3842,7 @@
                         container = paymentWrapper;
                         insertAfter = null;
                     }
-                } else if (input.name === 'terms_agreed') {
+                } else if (input.name === 'terms_agreed' || input.classList.contains('approval-checklist-checkbox')) {
                     const lbl = input.closest('label');
                     if (lbl) {
                         container = lbl.parentElement;
@@ -3579,7 +3884,7 @@
                     container = input.closest('.grid')?.parentElement;
                 } else if (input.name === 'payment_method') {
                     container = input.closest('.space-y-2\\.5') || input.closest('div');
-                } else if (input.name === 'terms_agreed') {
+                } else if (input.name === 'terms_agreed' || input.classList.contains('approval-checklist-checkbox')) {
                     container = input.closest('label')?.parentElement;
                 } else {
                     container = input.parentElement;
@@ -3816,13 +4121,48 @@
                         }
                     }
 
+                    // Blood Type
+                    const bloodSelect = item.querySelector('select[name*="[blood_type]"]');
+                    if (bloodSelect && bloodSelect.hasAttribute('required') && !bloodSelect.value.trim()) {
+                        showFieldError(bloodSelect, 'Golongan darah wajib dipilih.', `${labelPrefix}Golongan darah wajib dipilih.`);
+                    }
+
                     // Target Time
                     const targetTimeInput = item.querySelector('input[name*="[target_time]"]');
-                    if (targetTimeInput && targetTimeInput.value.trim()) {
+                    if (targetTimeInput && (targetTimeInput.hasAttribute('required') || targetTimeInput.value.trim())) {
                         const val = targetTimeInput.value.trim();
-                        if (!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(val)) {
+                        if (!val) {
+                            showFieldError(targetTimeInput, 'Target waktu lari wajib diisi.', `${labelPrefix}Target waktu lari wajib diisi.`);
+                        } else if (!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(val)) {
                             showFieldError(targetTimeInput, 'Format target waktu harus JJ:MM:DD (contoh: 01:30:00).', `${labelPrefix}Format target waktu harus JJ:MM:DD.`);
                         }
+                    }
+
+                    // Strava URL
+                    const stravaInput = item.querySelector('input[name*="[strava_url]"]');
+                    if (stravaInput && (stravaInput.hasAttribute('required') || stravaInput.value.trim())) {
+                        const val = stravaInput.value.trim();
+                        if (!val) {
+                            showFieldError(stravaInput, 'Tautan aktivitas Strava wajib diisi.', `${labelPrefix}Tautan aktivitas Strava wajib diisi.`);
+                        } else if (!/^https?:\/\/.+/i.test(val)) {
+                            showFieldError(stravaInput, 'Tautan Strava harus diawali http:// atau https://.', `${labelPrefix}Format tautan Strava tidak valid.`);
+                        }
+                    }
+
+                    // Dynamic Extra Fields (BIB Name, Emergency Relation, Medical History)
+                    const bibNameInput = item.querySelector('input[name*="[bib_name]"]');
+                    if (bibNameInput && bibNameInput.hasAttribute('required') && !bibNameInput.value.trim()) {
+                        showFieldError(bibNameInput, 'Nama di BIB wajib diisi.', `${labelPrefix}Nama di BIB wajib diisi.`);
+                    }
+
+                    const emRelSelect = item.querySelector('select[name*="[emergency_contact_relation]"]');
+                    if (emRelSelect && emRelSelect.hasAttribute('required') && !emRelSelect.value.trim()) {
+                        showFieldError(emRelSelect, 'Hubungan kontak darurat wajib dipilih.', `${labelPrefix}Hubungan kontak darurat wajib dipilih.`);
+                    }
+
+                    const medHistInput = item.querySelector('input[name*="[medical_history]"]');
+                    if (medHistInput && medHistInput.hasAttribute('required') && !medHistInput.value.trim()) {
+                        showFieldError(medHistInput, 'Riwayat penyakit / kondisi medis wajib diisi.', `${labelPrefix}Riwayat penyakit / kondisi medis wajib diisi.`);
                     }
                 });
 
@@ -3837,7 +4177,14 @@
                     }
                 }
 
-                // 4. Terms Agreement
+                // 4. Terms & Approval Checklist Agreement
+                const approvalCheckboxes = form.querySelectorAll('input.approval-checklist-checkbox[required]');
+                approvalCheckboxes.forEach(function(cb) {
+                    if (!cb.checked) {
+                        showFieldError(cb, 'Poin persetujuan ini wajib dicentang.', 'Semua poin persetujuan pendaftaran wajib dicentang.');
+                    }
+                });
+
                 const termsCheckbox = form.querySelector('input[name="terms_agreed"]');
                 if (termsCheckbox && termsCheckbox.hasAttribute('required') && !termsCheckbox.checked) {
                     showFieldError(termsCheckbox, 'Anda harus menyetujui Syarat & Ketentuan lomba.', 'Anda harus menyetujui Syarat & Ketentuan lomba.');
@@ -3935,13 +4282,25 @@
                     listContainer.appendChild(row);
                 });
 
-                document.getElementById('confTotal').textContent = totalDisplay ? totalDisplay.textContent : 'Rp 0';
+                const confTotalEl = document.getElementById('confTotal');
+                const confTotalRow = document.getElementById('confTotalRow');
+                if (confTotalEl) {
+                    confTotalEl.textContent = currentCalculatedGrandTotal > 0 ? formatRp(currentCalculatedGrandTotal) : 'Gratis';
+                }
+                if (confTotalRow) {
+                    confTotalRow.classList.toggle('hidden', currentCalculatedGrandTotal <= 0 && currentCalculatedSubtotal <= 0);
+                }
 
-                // Update confirmation modal text based on grand total
+                // Update confirmation modal text based on grand total & EO approval setting
+                const eventRequiresApproval = {{ !empty($event->premium_amenities['requires_approval']) ? 'true' : 'false' }};
                 const confIntro = document.getElementById('confModalIntro');
                 const confConfirmBtn = document.getElementById('confirmSubmitBtn');
                 if (currentCalculatedGrandTotal <= 0) {
-                    if (confIntro) confIntro.textContent = 'Pendaftaran Anda bebas biaya (kupon 100% / gratis). Data pendaftaran akan langsung disetujui (auto approve) setelah Anda menekan tombol konfirmasi.';
+                    if (eventRequiresApproval && !appliedCoupon) {
+                        if (confIntro) confIntro.textContent = 'Pendaftaran Anda memerlukan verifikasi & persetujuan (approval) panitia EO. Email konfirmasi dan E-Ticket baru akan dikirim setelah pendaftaran disetujui.';
+                    } else {
+                        if (confIntro) confIntro.textContent = 'Pendaftaran Anda bebas biaya (kupon 100% / gratis). Data pendaftaran akan langsung disetujui setelah Anda menekan tombol konfirmasi.';
+                    }
                     if (confConfirmBtn) confConfirmBtn.textContent = 'Konfirmasi Pendaftaran';
                 } else {
                     if (confIntro) confIntro.textContent = 'Mohon periksa data Anda sebelum dialihkan ke sistem pembayaran. Pastikan NIK, gender, dan ukuran jersey telah sesuai.';
@@ -3975,37 +4334,39 @@
                     btn.disabled = true;
                 }
 
-                // Pre-cache participant info from DOM immediately into localStorage before network dispatch
-                try {
-                    const preCached = [];
-                    document.querySelectorAll('.participant-item').forEach(item => {
-                        const n = item.querySelector('input[name*="[name]"]')?.value?.trim();
-                        const sz = item.querySelector('select[name*="[jersey_size]"]')?.value;
-                        const catRadio = item.querySelector('input[type="radio"].cat-radio:checked');
-                        const catLabel = catRadio ? (catRadio.closest('label')?.querySelector('.font-bold')?.textContent?.trim() || '') : '';
-                        const ph = item.querySelector('input[name*="[phone]"]')?.value;
-                        const idc = item.querySelector('input[name*="[id_card]"]')?.value;
-                        if (n) {
-                            preCached.push({
-                                participant_name: n,
-                                jersey_size_label: sz || '-',
-                                category_label: catLabel || '-',
-                                phone: ph || '',
-                                id_card: idc || ''
-                            });
+                // Pre-cache participant info from DOM immediately into localStorage before network dispatch (skip when EO approval is required)
+                if (!{{ !empty($event->premium_amenities['requires_approval']) ? 'true' : 'false' }}) {
+                    try {
+                        const preCached = [];
+                        document.querySelectorAll('.participant-item').forEach(item => {
+                            const n = item.querySelector('input[name*="[name]"]')?.value?.trim();
+                            const sz = item.querySelector('select[name*="[jersey_size]"]')?.value;
+                            const catRadio = item.querySelector('input[type="radio"].cat-radio:checked');
+                            const catLabel = catRadio ? (catRadio.closest('label')?.querySelector('.font-bold')?.textContent?.trim() || '') : '';
+                            const ph = item.querySelector('input[name*="[phone]"]')?.value;
+                            const idc = item.querySelector('input[name*="[id_card]"]')?.value;
+                            if (n) {
+                                preCached.push({
+                                    participant_name: n,
+                                    jersey_size_label: sz || '-',
+                                    category_label: catLabel || '-',
+                                    phone: ph || '',
+                                    id_card: idc || ''
+                                });
+                            }
+                        });
+                        if (preCached.length > 0) {
+                            const prePayload = {
+                                participants: preCached,
+                                event_id: eventId,
+                                pic_phone: form.querySelector('[name="pic_phone"]')?.value || '',
+                                pic_name: form.querySelector('[name="pic_name"]')?.value || '',
+                            };
+                            localStorage.setItem('ruanglari_last_ticket_' + eventId, JSON.stringify(prePayload));
+                            localStorage.setItem('ruanglari_last_ticket_latest', JSON.stringify(prePayload));
                         }
-                    });
-                    if (preCached.length > 0) {
-                        const prePayload = {
-                            participants: preCached,
-                            event_id: eventId,
-                            pic_phone: form.querySelector('[name="pic_phone"]')?.value || '',
-                            pic_name: form.querySelector('[name="pic_name"]')?.value || '',
-                        };
-                        localStorage.setItem('ruanglari_last_ticket_' + eventId, JSON.stringify(prePayload));
-                        localStorage.setItem('ruanglari_last_ticket_latest', JSON.stringify(prePayload));
-                    }
-                } catch(err) {}
+                    } catch(err) {}
+                }
 
                 const executeRequest = () => {
                     const formData = new FormData(form);
@@ -4067,7 +4428,13 @@
                             return;
                         }
 
-                        // Cache participant info for E-ticket
+                        // Cache participant info for E-ticket ONLY if not waiting for EO approval
+                        if (data.requires_approval || data.payment_status === 'pending') {
+                            try {
+                                localStorage.removeItem('ruanglari_last_ticket_' + eventId);
+                                localStorage.removeItem('ruanglari_last_ticket_latest');
+                            } catch(e) {}
+                        } else {
                         try {
                             let participantsData = [];
                             if (Array.isArray(data.participants) && data.participants.length > 0) {
@@ -4110,6 +4477,7 @@
                             localStorage.setItem('ruanglari_last_ticket_' + eventId, JSON.stringify(cachePayload));
                             localStorage.setItem('ruanglari_last_ticket_latest', JSON.stringify(cachePayload));
                         } catch(e) {}
+                        }
 
                         // 1. Midtrans Snap
                         if (data.success && data.snap_token) {
@@ -4667,11 +5035,39 @@
                 }
             });
 
-            // Check URL param payment=success or payment gateway callbacks (Midtrans settlement / 200)
+            window.openApprovalPendingModal = function(refText) {
+                const modalEl = document.getElementById('registrationApprovalPendingModal');
+                if (!modalEl) return;
+                const refWrap = document.getElementById('approvalPendingRefWrap');
+                const refVal = document.getElementById('approvalPendingRefValue');
+                if (refText && refWrap && refVal) {
+                    refVal.textContent = refText;
+                    refWrap.classList.remove('hidden');
+                }
+                modalEl.classList.remove('hidden');
+                modalEl.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+            };
+
+            window.closeApprovalPendingModal = function() {
+                const modalEl = document.getElementById('registrationApprovalPendingModal');
+                if (!modalEl) return;
+                modalEl.classList.add('hidden');
+                modalEl.classList.remove('flex');
+                document.body.classList.remove('overflow-hidden');
+                try {
+                    const cleanUrl = new URL(window.location.href);
+                    ['payment', 'tx', 'ref'].forEach(k => cleanUrl.searchParams.delete(k));
+                    window.history.replaceState({}, '', cleanUrl.toString());
+                } catch(e) {}
+            };
+
+            // Check URL param payment=success or payment=approval_pending
             const urlParams = new URLSearchParams(window.location.search);
             const paymentParam = String(urlParams.get('payment') || '').toLowerCase();
             const statusParam = String(urlParams.get('transaction_status') || '').toLowerCase();
-            const isNonSuccessPayment = ['pending', 'approval_pending', 'failed', 'expired', 'cancel', 'deny'].includes(paymentParam)
+            const isApprovalPendingUrl = paymentParam === 'approval_pending' || paymentParam === 'cod_pending';
+            const isNonSuccessPayment = ['pending', 'approval_pending', 'cod_pending', 'failed', 'expired', 'cancel', 'deny'].includes(paymentParam)
                 || ['pending', 'expire', 'cancel', 'deny', 'failure'].includes(statusParam);
             const isSuccessUrl = !isNonSuccessPayment && (
                 paymentParam === 'success'
@@ -4679,7 +5075,13 @@
                 || urlParams.get('status_code') === '200'
             );
 
-            if (isSuccessUrl) {
+            if (isApprovalPendingUrl) {
+                try {
+                    localStorage.removeItem('ruanglari_last_ticket_' + (container?.dataset.eventId || ''));
+                    localStorage.removeItem('ruanglari_last_ticket_latest');
+                } catch(e) {}
+                window.openApprovalPendingModal(urlParams.get('ref') || '');
+            } else if (isSuccessUrl) {
                 openSuccessModal();
             }
         })();

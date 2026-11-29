@@ -1021,6 +1021,7 @@
                     </div>
                     
                     <div class="p-6 bg-slate-50 border-t border-slate-100">
+                        @if($displayPrice > 0)
                         <div class="flex items-baseline justify-between mb-4">
                             <span class="text-sm text-slate-500 font-bold uppercase">Registrasi</span>
                             <div class="text-right">
@@ -1030,6 +1031,7 @@
                                 <div class="text-3xl font-black text-brand-600">Rp {{ number_format($displayPrice/1000, 0) }}k</div>
                             </div>
                         </div>
+                        @endif
                         @if($isRegOpen)
                         <a href="#register" class="block w-full py-4 px-4 bg-brand-600 text-white font-bold text-center rounded-xl shadow-lg shadow-brand-600/20 hover:bg-brand-700 hover:shadow-brand-600/40 transition-all duration-300">
                             Daftar Sekarang
@@ -1737,6 +1739,18 @@
                             </div>
                         </div>
                     </div>
+                @elseif(request('payment') === 'approval_pending' || request('payment') === 'cod_pending')
+                    <div class="w-full mb-8 bg-amber-50 border border-amber-300 text-amber-950 p-6 rounded-lg reveal">
+                        <div class="flex items-start gap-4">
+                            <div class="shrink-0 text-amber-700 bg-amber-100 p-3 rounded-lg">
+                                <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg mb-1">Pendaftaran Menunggu Persetujuan (Approval EO)</h3>
+                                <p class="text-sm text-slate-700">Data pendaftaran Anda telah diterima dan sedang diverifikasi panitia. Email konfirmasi dan E-Ticket belum diterbitkan dan akan dikirim otomatis setelah pendaftaran disetujui EO.</p>
+                            </div>
+                        </div>
+                    </div>
                 @elseif(request('payment') === 'success')
                     <div class="w-full mb-8 bg-green-50 border border-green-200 text-green-900 p-6 rounded-3xl reveal">
                         <div class="flex items-center gap-5">
@@ -1839,12 +1853,14 @@
                                                                     <span class="block text-[10px] font-normal text-slate-500">@if($cat->min_age !== null && $cat->max_age !== null)Usia {{ $cat->min_age }}-{{ $cat->max_age }} Thn @elseif($cat->min_age !== null)Min. {{ $cat->min_age }} Thn @else Maks. {{ $cat->max_age }} Thn @endif</span>
                                                                 @endif
                                                             </span>
+                                                            @if($displayPrice > 0)
                                                             <span class="text-xs font-bold text-brand-600">
                                                                 @if($displayPrice !== $priceRegular && $priceRegular > 0)
                                                                     <span class="text-slate-400 line-through mr-1">Rp {{ number_format($priceRegular/1000,0) }}k</span>
                                                                 @endif
                                                                 Rp {{ number_format($displayPrice/1000,0) }}k
                                                             </span>
+                                                            @endif
                                                         </div>
                                                     </div>
                                                 </label>
@@ -2042,7 +2058,7 @@
 
                                 <h3 class="text-lg font-bold mb-6 relative z-10">Ringkasan Biaya</h3>
                                 
-                                <div class="space-y-3 mb-6 border-b border-brand-700 pb-6 relative z-10 text-sm">
+                                <div id="summaryBreakdownBox" class="space-y-3 mb-6 border-b border-brand-700 pb-6 relative z-10 text-sm">
                                     <div class="flex justify-between text-slate-300">
                                         <span>Subtotal</span>
                                         <span id="subtotalDisplay" class="font-mono text-white">Rp 0</span>
@@ -2051,13 +2067,13 @@
                                         <span>Diskon</span>
                                         <span id="discountDisplay" class="font-mono">-Rp 0</span>
                                     </div>
-                                    <div class="flex justify-between text-slate-300">
+                                    <div id="platformFeeRow" class="flex justify-between text-slate-300">
                                         <span>Platform Fee</span>
                                         <span id="platformFeeDisplay" class="font-mono text-white">Rp 0</span>
                                     </div>
                                 </div>
 
-                                <div class="mb-6 relative z-10 space-y-3">
+                                <div id="paymentGatewayBox" class="mb-6 relative z-10 space-y-3">
                                     <label class="block text-sm font-bold text-slate-300 mb-2">Metode Pembayaran</label>
                                     
                                     @if($showMidtrans)
@@ -2095,10 +2111,12 @@
                                         <input type="hidden" name="g-recaptcha-response" id="recaptchaToken">
                                     @endif
 
-                                <div class="flex justify-between items-end mb-8 relative z-10">
+                                <div id="totalPayRow" class="flex justify-between items-end mb-8 relative z-10">
                                     <span class="text-slate-300 font-bold text-sm">TOTAL</span>
                                     <span id="totalDisplay" class="text-3xl font-bold text-accent-500 tracking-tight">Rp 0</span>
                                 </div>
+
+                                @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'dark', 'wrapperClass' => 'mb-4 relative z-10'])
 
                                 @if($event->terms_and_conditions)
                                 <div class="mb-6 relative z-10">
@@ -2643,7 +2661,25 @@
 
                 let grandTotal = subtotal + totalFee - discountAmount;
                 if (grandTotal < 0) grandTotal = 0;
-                totalDisplay.textContent = formatCurrency(grandTotal);
+                const isFree = grandTotal <= 0;
+                if (totalDisplay) totalDisplay.textContent = isFree ? 'Gratis' : formatCurrency(grandTotal);
+
+                const breakdownBox = document.getElementById('summaryBreakdownBox');
+                const feeRow = document.getElementById('platformFeeRow');
+                const payBox = document.getElementById('paymentGatewayBox');
+                const totalRow = document.getElementById('totalPayRow');
+                const submitBtnEl = document.getElementById('submitBtn');
+                if (feeRow) feeRow.classList.toggle('hidden', totalFee <= 0);
+                if (breakdownBox) breakdownBox.classList.toggle('hidden', subtotal <= 0 && grandTotal <= 0);
+                if (totalRow) totalRow.classList.toggle('hidden', isFree);
+                if (payBox) payBox.classList.toggle('hidden', isFree);
+                document.querySelectorAll('input[name="payment_method"]').forEach(r => {
+                    if (isFree) r.removeAttribute('required');
+                    else r.setAttribute('required', 'required');
+                });
+                if (submitBtnEl && !submitBtnEl.disabled) {
+                    submitBtnEl.textContent = isFree ? 'Selesaikan Pendaftaran' : 'Lanjut Pembayaran';
+                }
 
 
                 const discountRow = document.getElementById('discountRow');

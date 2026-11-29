@@ -91,7 +91,7 @@
             $countdownClass = 'bg-slate-800 text-neon';
         } elseif ($daysUntil === 0) {
             $countdownLabel = 'Hari ini';
-            $countdownClass = 'bg-emerald-950 text-emerald-200 border border-emerald-800';
+            $countdownClass = 'bg-neon text-slate-950 font-bold';
         } else {
             $countdownLabel = 'Selesai';
             $countdownClass = 'bg-slate-800 text-slate-300';
@@ -836,9 +836,9 @@
 
         function showMessage(text, variant) {
             msgEl.textContent = text;
-            msgEl.classList.remove('hidden', 'text-rose-300', 'text-emerald-300', 'text-slate-300');
+            msgEl.classList.remove('hidden', 'text-rose-300', 'text-neon', 'text-slate-300');
             msgEl.classList.add(
-                variant === 'success' ? 'text-emerald-300' : variant === 'error' ? 'text-rose-300' : 'text-slate-300'
+                variant === 'success' ? 'text-neon' : variant === 'error' ? 'text-rose-300' : 'text-slate-300'
             );
         }
 

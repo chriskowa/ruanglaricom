@@ -407,7 +407,20 @@ class EventPaymentRecoveryController extends Controller
 
         $tx->load(['participants.category']);
 
-        $participants = $tx->participants->map(function ($p) {
+        $requiresApproval = ! empty($event->premium_amenities['requires_approval']) || $paymentGateway === 'cod';
+        if ($requiresApproval && $tx->participants->where('isApproved', 1)->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'pending_approval' => true,
+                'message' => 'E-ticket belum tersedia karena pendaftaran sedang menunggu persetujuan (approval) panitia EO.',
+            ], 409);
+        }
+
+        $eligibleParticipants = $requiresApproval
+            ? $tx->participants->filter(fn ($p) => (int) ($p->isApproved ?? 0) === 1)->values()
+            : $tx->participants;
+
+        $participants = $eligibleParticipants->map(function ($p) {
             return [
                 'participant_name' => (string) ($p->name ?? ''),
                 'jersey_size_label' => (string) ($p->jersey_size ?? ''),

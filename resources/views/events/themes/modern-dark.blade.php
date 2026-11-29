@@ -408,14 +408,16 @@
                                     <span class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 text-slate-200">{{ $tierLabel }}</span>
                                 </div>
 
+                                @if($displayPrice > 0)
                                 <div class="mb-5 pb-5 border-b border-slate-800">
                                     @if($earlyValid && $priceRegular > $displayPrice)
                                         <span class="block text-xs text-slate-400 line-through font-mono-num">Rp {{ number_format($priceRegular, 0, ',', '.') }}</span>
                                     @endif
                                     <p class="text-2xl font-extrabold text-white font-mono-num">
-                                        {{ $displayPrice > 0 ? 'Rp ' . number_format($displayPrice, 0, ',', '.') : 'Gratis' }}
+                                        Rp {{ number_format($displayPrice, 0, ',', '.') }}
                                     </p>
                                 </div>
+                                @endif
 
                                 <dl class="space-y-2.5 text-sm mb-6">
                                     <div class="flex justify-between">
@@ -565,7 +567,12 @@
                     <p class="text-sm text-slate-300 mt-1">Isi data penanggung jawab (PIC) dan peserta. Satu transaksi dapat mendaftarkan lebih dari satu peserta.</p>
                 </div>
 
-                @if(request('payment') === 'pending')
+                @if(request('payment') === 'approval_pending' || request('payment') === 'cod_pending')
+                    <div class="mb-6 bg-slate-900 border border-amber-500/60 rounded-md p-4 text-sm text-slate-200">
+                        <p class="font-bold text-amber-300">Pendaftaran Terkirim &mdash; Menunggu Persetujuan EO</p>
+                        <p class="text-slate-300 text-xs mt-1 leading-relaxed">Data pendaftaran Anda telah kami terima dan sedang menunggu verifikasi panitia. Email konfirmasi dan E-Ticket belum diterbitkan dan akan dikirim otomatis setelah pendaftaran disetujui panitia.</p>
+                    </div>
+                @elseif(request('payment') === 'pending')
                     <div class="mb-6 bg-slate-900 border border-amber-500/50 rounded-md p-4 text-sm text-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <p class="font-bold text-amber-300">Pembayaran Masih Menunggu</p>
@@ -574,8 +581,8 @@
                         <a href="{{ route('events.payments.continue', $event->slug) }}" class="accent-bg px-4 py-2 rounded-md text-xs font-bold shrink-0 text-center">Lanjutkan Pembayaran</a>
                     </div>
                 @elseif(request('payment') === 'success' || request('success') === 'true')
-                    <div class="mb-6 bg-slate-900 border border-emerald-500/50 rounded-md p-4 text-sm text-emerald-200">
-                        <p class="font-bold">Registrasi & Pembayaran Berhasil</p>
+                    <div class="mb-6 bg-slate-900 border border-lime-400 rounded-md p-4 text-sm text-slate-100">
+                        <p class="font-bold text-lime-300">Registrasi & Pembayaran Berhasil</p>
                         <p class="text-xs text-slate-300 mt-0.5">Bukti pendaftaran dan e-Tiket dikirim ke email PIC dan peserta.</p>
                     </div>
                 @endif
@@ -804,9 +811,9 @@
 
                                 <!-- Summary + Payment -->
                                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-6 space-y-5">
-                                    <h3 class="text-base font-bold text-white">Ringkasan Pembayaran</h3>
+                                    <h3 class="text-base font-bold text-white">Ringkasan Pendaftaran</h3>
 
-                                    <dl class="space-y-2.5 text-sm border-b border-slate-800 pb-4">
+                                    <dl id="paymentSummaryList" class="space-y-2.5 text-sm border-b border-slate-800 pb-4">
                                         <div class="flex justify-between text-slate-300">
                                             <dt>Subtotal</dt>
                                             <dd id="subtotal" class="font-mono-num text-white font-semibold">Rp 0</dd>
@@ -815,13 +822,13 @@
                                             <dt>Biaya Layanan</dt>
                                             <dd id="feeAmount" class="font-mono-num text-white font-semibold">Rp 0</dd>
                                         </div>
-                                        <div id="discountRow" class="flex justify-between text-emerald-400 hidden">
+                                        <div id="discountRow" class="flex justify-between text-lime-400 hidden">
                                             <dt>Diskon Kupon</dt>
                                             <dd id="discountAmount" class="font-mono-num font-semibold">-Rp 0</dd>
                                         </div>
                                     </dl>
 
-                                    <div class="space-y-2.5">
+                                    <div id="paymentMethodBox" class="space-y-2.5">
                                         <p class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Metode Pembayaran</p>
                                         @if($showMidtrans)
                                             <label class="flex items-start gap-3 p-3 bg-slate-950 border border-slate-800 hover:border-slate-600 rounded-md">
@@ -861,6 +868,8 @@
                                         @endif
                                     </div>
 
+                                    @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'dark'])
+
                                     @if($event->terms_and_conditions)
                                         <label class="flex items-start gap-2.5 text-xs text-slate-300">
                                             <input type="checkbox" name="terms_agreed" id="terms_agreed" required class="mt-0.5 rounded border-slate-600 bg-slate-950 text-lime-400 focus:ring-lime-400">
@@ -872,7 +881,7 @@
 
                                     <input type="hidden" name="g-recaptcha-response" id="recaptchaToken">
 
-                                    <div class="flex items-baseline justify-between pt-2 border-t border-slate-800">
+                                    <div id="totalPayRow" class="flex items-baseline justify-between pt-2 border-t border-slate-800">
                                         <span class="text-sm font-bold text-slate-200">Total Bayar</span>
                                         <span id="totalAmount" class="text-2xl font-extrabold font-mono-num text-white">Rp 0</span>
                                     </div>
@@ -1250,13 +1259,24 @@
                 const discRow = document.getElementById('discountRow');
                 const discEl = document.getElementById('discountAmount');
                 const totEl = document.getElementById('totalAmount');
+                const summaryList = document.getElementById('paymentSummaryList');
+                const paymentBox = document.getElementById('paymentMethodBox');
+                const totalRow = document.getElementById('totalPayRow');
+                const submitBtnEl = document.getElementById('submitBtn');
 
+                const isFree = total <= 0;
                 if (subEl) subEl.textContent = `Rp ${formatId(subtotal)}`;
                 if (feeEl) feeEl.textContent = `Rp ${formatId(totalFee)}`;
-                if (feeRow) feeRow.classList.toggle('hidden', platformFee <= 0);
+                if (feeRow) feeRow.classList.toggle('hidden', totalFee <= 0);
                 if (discRow) discRow.classList.toggle('hidden', discountAmount <= 0);
                 if (discEl) discEl.textContent = `-Rp ${formatId(discountAmount)}`;
-                if (totEl) totEl.textContent = `Rp ${formatId(total)}`;
+                if (totEl) totEl.textContent = isFree ? 'Gratis' : `Rp ${formatId(total)}`;
+                if (summaryList) summaryList.classList.toggle('hidden', subtotal <= 0 && total <= 0);
+                if (totalRow) totalRow.classList.toggle('hidden', isFree);
+                if (paymentBox) paymentBox.classList.toggle('hidden', isFree);
+                if (submitBtnEl && !submitBtnEl.disabled) {
+                    submitBtnEl.textContent = isFree ? 'Selesaikan Pendaftaran' : 'Lanjutkan Pembayaran';
+                }
             }
 
             function bindParticipantEvents(item) {

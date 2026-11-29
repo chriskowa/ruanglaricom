@@ -1534,6 +1534,8 @@
                                 <input type="hidden" name="pic_email">
                                 <input type="hidden" name="pic_phone">
 
+                                @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'light'])
+
                                 <button id="quickSubmitBtn" type="submit" class="submit-btn w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-theme-primary hover-bg-theme-primary-dark text-white font-bold text-sm shadow transition-colors">
                                     <i class="fa-solid fa-paper-plane text-white"></i>
                                     <span>Proses Pendaftaran</span>

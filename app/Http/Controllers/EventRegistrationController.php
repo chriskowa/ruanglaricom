@@ -257,13 +257,14 @@ class EventRegistrationController extends Controller
                     if ($wantsJson) {
                         return response()->json([
                             'success' => true,
+                            'requires_approval' => true,
                             'message' => 'Pendaftaran berhasil dikirim! Menunggu seleksi dan persetujuan (approval) panitia.',
                             'payment_gateway' => 'free',
                             'payment_status' => 'pending',
                             'final_amount' => 0,
                             'transaction_id' => $transaction->id,
                             'registration_id' => $transaction->public_ref,
-                            'participants' => $participantsData,
+                            'participants' => [],
                             'redirect_url' => route('events.show', $slug).'?payment=approval_pending&tx='.$transaction->id.'&ref='.$transaction->public_ref,
                         ]);
                     }
@@ -330,13 +331,14 @@ class EventRegistrationController extends Controller
                 if ($wantsJson) {
                     return response()->json([
                         'success' => true,
+                        'requires_approval' => true,
                         'message' => 'Registrasi COD berhasil dikirim! Menunggu verifikasi dan persetujuan (approval) panitia.',
                         'payment_gateway' => 'cod',
                         'payment_status' => $transaction->payment_status,
                         'transaction_id' => $transaction->id,
                         'registration_id' => $transaction->public_ref,
-                        'participants' => $participantsData,
-                        'redirect_url' => route('events.show', $slug).'?payment=cod_pending',
+                        'participants' => [],
+                        'redirect_url' => route('events.show', $slug).'?payment=cod_pending&ref='.$transaction->public_ref,
                     ]);
                 }
 

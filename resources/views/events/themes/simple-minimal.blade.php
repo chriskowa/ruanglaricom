@@ -209,10 +209,12 @@
                                     </p>
                                 </div>
                                 <div class="text-right">
-                                    @if($displayPrice !== $priceRegular && $priceRegular > 0)
-                                        <p class="text-xs font-bold text-gray-400 line-through">Rp {{ number_format($priceRegular, 0, ',', '.') }}</p>
+                                    @if($displayPrice > 0)
+                                        @if($displayPrice !== $priceRegular && $priceRegular > 0)
+                                            <p class="text-xs font-bold text-gray-400 line-through">Rp {{ number_format($priceRegular, 0, ',', '.') }}</p>
+                                        @endif
+                                        <p class="font-bold">Rp {{ number_format($displayPrice, 0, ',', '.') }}</p>
                                     @endif
-                                    <p class="font-bold">Rp {{ number_format($displayPrice, 0, ',', '.') }}</p>
                                     @if($cat->quota > 0)
                                         <span class="inline-block mt-1 w-2 h-2 bg-green-500 rounded-full"></span>
                                     @else
@@ -273,6 +275,11 @@
                                         <div class="text-xs text-gray-700 mt-1">Jika popup Midtrans tertutup/refresh, Anda bisa melanjutkan tanpa registrasi ulang.</div>
                                         <a href="{{ route('events.payments.continue', $event->slug) }}" class="inline-block mt-3 bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-4 py-2 rounded-lg">Lanjutkan Pembayaran</a>
                                     </div>
+                                @elseif(request('payment') === 'approval_pending' || request('payment') === 'cod_pending')
+                                    <div class="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">
+                                        <div class="font-bold">Pendaftaran Menunggu Persetujuan (Approval EO)</div>
+                                        <div class="text-xs text-slate-700 mt-1">Data pendaftaran Anda telah diterima dan sedang diverifikasi panitia. Email konfirmasi dan E-Ticket akan dikirim otomatis setelah disetujui EO.</div>
+                                    </div>
                                 @elseif(request('payment') === 'success')
                                     <div class="p-4 rounded-xl bg-green-50 border border-green-200 text-green-900">
                                         <div class="font-bold">Pembayaran berhasil</div>
@@ -331,12 +338,14 @@
                                                             <span class="block text-[11px] font-normal text-gray-500">@if($cat->min_age !== null && $cat->max_age !== null)Usia {{ $cat->min_age }}-{{ $cat->max_age }} Thn @elseif($cat->min_age !== null)Min. {{ $cat->min_age }} Thn @else Maks. {{ $cat->max_age }} Thn @endif</span>
                                                         @endif
                                                     </span>
+                                                    @if($displayPrice > 0)
                                                     <span class="text-sm font-bold">
                                                         @if($displayPrice !== $priceRegular && $priceRegular > 0)
                                                             <span class="text-xs text-gray-400 line-through mr-1">Rp {{ number_format($priceRegular/1000, 0) }}k</span>
                                                         @endif
                                                         Rp {{ number_format($displayPrice/1000, 0) }}k
                                                     </span>
+                                                    @endif
                                                 </div>
                                             </label>
                                             @endforeach
@@ -398,26 +407,30 @@
                                 </div>
 
                                 <div class="bg-gray-50 p-4 rounded-xl space-y-3">
-                                    <div class="flex justify-between items-center text-sm">
-                                        <span class="text-gray-500">Subtotal</span>
-                                        <span class="font-bold text-black" id="subtotalDisplay">Rp 0</span>
-                                    </div>
-                                    
-                                    <div class="flex justify-between items-center text-sm text-green-600 hidden" id="discountRow">
-                                        <span>Diskon</span>
-                                        <span class="font-bold" id="discountDisplay">-Rp 0</span>
-                                    </div>
+                                    <div id="summaryBreakdownBox" class="space-y-3">
+                                        <div class="flex justify-between items-center text-sm">
+                                            <span class="text-gray-500">Subtotal</span>
+                                            <span class="font-bold text-black" id="subtotalDisplay">Rp 0</span>
+                                        </div>
+                                        
+                                        <div class="flex justify-between items-center text-sm text-green-600 hidden" id="discountRow">
+                                            <span>Diskon</span>
+                                            <span class="font-bold" id="discountDisplay">-Rp 0</span>
+                                        </div>
 
-                                    <div class="flex justify-between items-center text-sm {{ $event->platform_fee > 0 ? '' : 'hidden' }}" id="feeRow">
-                                        <span class="text-gray-500">Biaya Admin</span>
-                                        <span class="font-bold text-black" id="feeDisplay">Rp 0</span>
-                                    </div>
-                                    <div class="h-px bg-gray-200 w-full"></div>
-                                    <div class="flex justify-between items-center text-sm">
-                                        <span class="text-gray-500 font-bold">Total Bayar</span>
-                                        <span class="font-bold text-lg text-black" id="totalDisplay">Rp 0</span>
+                                        <div class="flex justify-between items-center text-sm {{ $event->platform_fee > 0 ? '' : 'hidden' }}" id="feeRow">
+                                            <span class="text-gray-500">Biaya Admin</span>
+                                            <span class="font-bold text-black" id="feeDisplay">Rp 0</span>
+                                        </div>
+                                        <div class="h-px bg-gray-200 w-full"></div>
+                                        <div id="totalPayRow" class="flex justify-between items-center text-sm">
+                                            <span class="text-gray-500 font-bold">Total Bayar</span>
+                                            <span class="font-bold text-lg text-black" id="totalDisplay">Rp 0</span>
+                                        </div>
                                     </div>
                                     
+                                    @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'minimal', 'wrapperClass' => 'mb-3'])
+
                                     @if($event->terms_and_conditions)
                                     <label class="flex items-start gap-2 cursor-pointer">
                                         <input type="checkbox" name="terms_agreed" required class="mt-1 w-3.5 h-3.5 rounded border-gray-300 text-black focus:ring-black">
@@ -579,10 +592,18 @@
                 document.getElementById('discountRow').classList.add('hidden');
             }
 
-            if(platformFee > 0) {
-                document.getElementById('feeDisplay').textContent = formatRupiah(fee);
-            }
-            totalDisplay.textContent = formatRupiah(total);
+            const feeRowEl = document.getElementById('feeRow');
+            const feeDisplayEl = document.getElementById('feeDisplay');
+            if (feeDisplayEl) feeDisplayEl.textContent = formatRupiah(fee);
+            if (feeRowEl) feeRowEl.classList.toggle('hidden', fee <= 0);
+
+            const isFree = total <= 0;
+            if (totalDisplay) totalDisplay.textContent = isFree ? 'Gratis' : formatRupiah(total);
+
+            const breakdownBox = document.getElementById('summaryBreakdownBox');
+            const totalRow = document.getElementById('totalPayRow');
+            if (breakdownBox) breakdownBox.classList.toggle('hidden', subtotal <= 0 && total <= 0);
+            if (totalRow) totalRow.classList.toggle('hidden', isFree);
         }
 
         // Event Delegation for Radio Changes (to update price)

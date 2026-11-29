@@ -186,9 +186,16 @@ class PublicEventController extends Controller
     public function resolveSuccessTransaction(Event $event, bool $isApi = false): ?Transaction
     {
         $request = request();
+        $paymentParam = strtolower((string) $request->get('payment'));
         $paymentStatusParam = strtolower((string) $request->get('transaction_status'));
+
+        // Never treat pending / approval_pending / failed redirects as confirmed e-ticket views
+        if (! $isApi && in_array($paymentParam, ['approval_pending', 'cod_pending', 'pending', 'failed', 'expired', 'cancel', 'deny'], true)) {
+            return null;
+        }
+
         $isPaymentSuccess = $isApi
-            || $request->get('payment') === 'success'
+            || $paymentParam === 'success'
             || in_array($paymentStatusParam, ['settlement', 'capture', 'success'], true)
             || (string) $request->get('status_code') === '200'
             || ($request->has('tx') && $request->has('ref'));
@@ -235,7 +242,22 @@ class PublicEventController extends Controller
             return null;
         }
 
-        return $query->with(['participants.category', 'participants.package'])->first();
+        $tx = $query->with(['participants.category', 'participants.package'])->first();
+        if (! $tx) {
+            return null;
+        }
+
+        // Block E-Ticket issuance for unpaid / pending / unapproved EO-review registrations
+        $requiresApproval = ! empty($event->premium_amenities['requires_approval']);
+        $isPaid = in_array((string) $tx->payment_status, ['paid', 'settlement', 'capture'], true);
+        if (! $isPaid) {
+            return null;
+        }
+        if ($requiresApproval && $tx->participants->where('isApproved', 1)->isEmpty()) {
+            return null;
+        }
+
+        return $tx;
     }
 
     /**
@@ -247,13 +269,29 @@ class PublicEventController extends Controller
         $tx = $this->resolveSuccessTransaction($event, true);
 
         if (! $tx) {
+            $requiresApproval = ! empty($event->premium_amenities['requires_approval']);
             return response()->json([
                 'success' => false,
-                'message' => 'Data tiket tidak ditemukan.',
-            ], 404);
+                'pending_approval' => $requiresApproval,
+                'message' => $requiresApproval
+                    ? 'E-Ticket belum tersedia karena pendaftaran menunggu persetujuan (approval) panitia EO.'
+                    : 'Data tiket tidak ditemukan atau belum lunas.',
+            ], $requiresApproval ? 403 : 404);
         }
 
         $tx->loadMissing(['participants.category', 'participants.package']);
+        $requiresApproval = ! empty($event->premium_amenities['requires_approval']);
+        $eligibleParticipants = $requiresApproval
+            ? $tx->participants->filter(fn ($p) => (int) ($p->isApproved ?? 0) === 1)->values()
+            : $tx->participants;
+
+        if ($eligibleParticipants->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'pending_approval' => true,
+                'message' => 'E-Ticket belum tersedia karena pendaftaran menunggu persetujuan (approval) panitia EO.',
+            ], 403);
+        }
 
         $ticketDate = '-';
         if ($event->start_at) {
@@ -262,7 +300,7 @@ class PublicEventController extends Controller
             $ticketDate = \Carbon\Carbon::parse($event->date)->translatedFormat('d M Y') . ($event->start_time ? ', ' . substr($event->start_time, 0, 5) : '');
         }
 
-        $participants = $tx->participants->map(function ($p) use ($tx) {
+        $participants = $eligibleParticipants->map(function ($p) use ($tx) {
             $qrCode = 'TICKET-' . $p->id . '-' . $tx->id;
             return [
                 'id' => $p->id,

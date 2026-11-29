@@ -1326,19 +1326,25 @@
                     <div class="coast-category bg-white border border-slate-200 rounded-lg p-6 shadow-sm hover:border-theme-primary transition flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-4">
-                                <span class="coast-distance px-2.5 py-1 rounded text-xs font-heading bg-slate-900 text-white">
-                                    {{ $cat->distance_km ?? 0 }} KM
-                                </span>
-                                <div class="text-right">
-                                    @if($displayPrice !== $priceRegular && $priceRegular > 0)
-                                        <span class="text-xs text-slate-400 line-through block font-mono">
-                                            Rp {{ number_format($priceRegular, 0, ',', '.') }}
-                                        </span>
-                                    @endif
-                                    <span class="text-lg font-heading text-theme-primary font-mono cat-price">
-                                        Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                                @if(($cat->distance_km ?? 0) > 0)
+                                    <span class="coast-distance px-2.5 py-1 rounded text-xs font-heading bg-slate-900 text-white">
+                                        {{ $cat->distance_km }} KM
                                     </span>
-                                </div>
+                                @else
+                                    <span></span>
+                                @endif
+                                @if($displayPrice > 0)
+                                    <div class="text-right">
+                                        @if($displayPrice !== $priceRegular && $priceRegular > 0)
+                                            <span class="text-xs text-slate-400 line-through block font-mono">
+                                                Rp {{ number_format($priceRegular, 0, ',', '.') }}
+                                            </span>
+                                        @endif
+                                        <span class="text-lg font-heading text-theme-primary font-mono cat-price">
+                                            Rp {{ number_format($displayPrice, 0, ',', '.') }}
+                                        </span>
+                                    </div>
+                                @endif
                             </div>
 
                             <h3 class="text-xl font-heading text-slate-900 mb-2">{{ $cat->name }}</h3>
@@ -1347,10 +1353,12 @@
                             </p>
 
                             <div class="space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                                @if(($cat->cot_hours ?? 0) > 0)
                                 <div class="flex justify-between">
                                     <span>Cut Off Time (COT)</span>
-                                    <span class="font-bold text-slate-900 font-mono">{{ $cat->cot_hours ?? '-' }} Jam</span>
+                                    <span class="font-bold text-slate-900 font-mono">{{ $cat->cot_hours }} Jam</span>
                                 </div>
+                                @endif
                                 @if($cat->min_age !== null || $cat->max_age !== null)
                                 <div class="flex justify-between">
                                     <span>Syarat Usia</span>
@@ -2307,11 +2315,23 @@
                                                         <label class="cursor-pointer relative block">
                                                             <input type="radio" name="participants[0][category_id]" value="{{ $cat->id }}" class="cat-radio peer sr-only" data-price="{{ $pDisplay }}" data-min-age="{{ $cat->min_age ?? '' }}" data-max-age="{{ $cat->max_age ?? '' }}" data-cat-name="{{ $cat->name }}" required {{ $loop->first ? 'checked' : '' }}>
                                                             <div class="p-3 bg-white border border-slate-300 rounded-md transition hover:border-slate-400">
-                                                                <div class="flex justify-between items-center">
+                                                                <div class="flex justify-between items-center gap-2">
                                                                     <span class="font-bold text-xs text-slate-900">{{ $cat->name }}</span>
-                                                                    <span class="text-xs font-mono font-bold text-theme-primary cat-price">Rp {{ number_format($pDisplay/1000, 0) }}k</span>
+                                                                    @if($pDisplay > 0)
+                                                                        <span class="text-xs font-mono font-bold text-theme-primary cat-price">Rp {{ number_format($pDisplay/1000, 0) }}k</span>
+                                                                    @endif
                                                                 </div>
-                                                                <span class="text-[10px] text-slate-500 block mt-0.5">{{ $cat->distance_km ?? 0 }}K • COT {{ $cat->cot_hours ?? 0 }} Jam @if($cat->min_age !== null && $cat->max_age !== null)• Usia {{ $cat->min_age }}-{{ $cat->max_age }} Thn @elseif($cat->min_age !== null)• Min. {{ $cat->min_age }} Thn @elseif($cat->max_age !== null)• Maks. {{ $cat->max_age }} Thn @endif</span>
+                                                                @php
+                                                                    $catMetaParts = [];
+                                                                    if (($cat->distance_km ?? 0) > 0) $catMetaParts[] = $cat->distance_km . 'K';
+                                                                    if (($cat->cot_hours ?? 0) > 0) $catMetaParts[] = 'COT ' . $cat->cot_hours . ' Jam';
+                                                                    if ($cat->min_age !== null && $cat->max_age !== null) $catMetaParts[] = 'Usia ' . $cat->min_age . '-' . $cat->max_age . ' Thn';
+                                                                    elseif ($cat->min_age !== null) $catMetaParts[] = 'Min. ' . $cat->min_age . ' Thn';
+                                                                    elseif ($cat->max_age !== null) $catMetaParts[] = 'Maks. ' . $cat->max_age . ' Thn';
+                                                                @endphp
+                                                                @if(!empty($catMetaParts))
+                                                                    <span class="text-[10px] text-slate-500 block mt-0.5">{{ implode(' • ', $catMetaParts) }}</span>
+                                                                @endif
                                                             </div>
                                                         </label>
                                                         @endforeach
@@ -2497,7 +2517,7 @@
                                     </h3>
 
                                     <!-- Coupon Input -->
-                                    <div id="couponContainer" class="{{ (!$event->hasActiveCoupons() && !request()->filled('coupon') && !request()->filled('code') && !request()->filled('coupon_code')) ? 'hidden' : '' }}">
+                                    <div id="couponContainer" data-can-show="{{ ($event->hasActiveCoupons() || request()->filled('coupon') || request()->filled('code') || request()->filled('coupon_code')) ? '1' : '0' }}" class="{{ (!$event->hasActiveCoupons() && !request()->filled('coupon') && !request()->filled('code') && !request()->filled('coupon_code')) ? 'hidden' : '' }}">
                                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kode Promo</label>
                                         <div class="flex gap-2">
                                             <input type="text" id="coupon_code" value="{{ request('coupon') ?? request('coupon_code') ?? request('code') ?? '' }}" placeholder="KODE..." class="input-light flex-1 px-3 py-2 text-sm uppercase font-mono font-bold">
@@ -2510,17 +2530,17 @@
                                     </div>
 
                                     <!-- Summary Calculation Rows -->
-                                    <div class="space-y-2.5 border-t border-slate-100 pt-4 text-xs">
+                                    <div id="paymentSummarySection" class="space-y-2.5 border-t border-slate-100 pt-4 text-xs">
                                         <div class="flex justify-between text-slate-600">
                                             <span>Subtotal Kategori</span>
                                             <span id="subtotalDisplay" class="font-mono text-slate-900 font-bold">Rp 0</span>
                                         </div>
-                                        <div id="discountRow" class="flex justify-between text-emerald-600 hidden">
+                                        <div id="discountRow" class="flex justify-between text-lime-700 hidden">
                                             <span>Potongan Diskon</span>
                                             <span id="discountDisplay" class="font-mono font-bold">-Rp 0</span>
                                         </div>
                                         @if(($event->platform_fee ?? 0) > 0)
-                                        <div class="flex justify-between text-slate-600">
+                                        <div id="platformFeeRow" class="flex justify-between text-slate-600">
                                             <span>Biaya Layanan</span>
                                             <span id="platformFeeDisplay" class="font-mono text-slate-900 font-bold">Rp 0</span>
                                         </div>
@@ -2583,6 +2603,8 @@
                                             <span class="text-slate-500 text-[11px] leading-relaxed">Kupon diskon 100% atau pendaftaran gratis aktif. Tidak ada biaya pendaftaran maupun biaya layanan yang perlu dibayarkan.</span>
                                         </div>
                                     </div>
+
+                                    @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'light', 'wrapperClass' => 'mt-3'])
 
                                     @if($event->terms_and_conditions)
                                     <div class="border-t border-slate-100 pt-4">
@@ -2685,9 +2707,9 @@
                     <div id="confParticipantsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 </div>
 
-                <div class="bg-theme-light border border-theme-light rounded-md p-3 flex justify-between items-center text-xs">
+                <div id="confTotalRow" class="bg-theme-light border border-theme-light rounded-md p-3 flex justify-between items-center text-xs">
                     <span class="font-bold text-slate-900">Total Pembayaran</span>
-                    <span class="font-mono font-heading text-theme-primary text-lg" id="confTotal">Rp 0</span>
+                    <span class="font-mono font-heading text-theme-primary text-lg" id="confTotal">Gratis</span>
                 </div>
             </div>
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
@@ -2702,30 +2724,62 @@
     </div>
 
     @php
+        $eventRequiresApproval = !empty($event->premium_amenities['requires_approval']);
         $successTicketsData = null;
-        if (isset($successTransaction) && $successTransaction) {
-            $successTicketsData = [
-                'transaction_id' => $successTransaction->id,
-                'ref' => $successTransaction->public_ref ?? $successTransaction->id,
-                'event_id' => $event->id,
-                'event_name' => $event->name,
-                'event_date' => $ticketDate,
-                'event_location' => $ticketLocation,
-                'participants' => $successTransaction->participants->map(function($p) use ($successTransaction) {
-                    $qrCode = 'TICKET-' . $p->id . '-' . $successTransaction->id;
-                    return [
-                        'id' => $p->id,
-                        'participant_name' => $p->name,
-                        'jersey_size_label' => $p->jersey_size ?? '-',
-                        'category_label' => $p->category->name ?? ($p->package->name ?? '-'),
-                        'bib' => $p->bib_number ?? null,
-                        'qr_data' => $qrCode,
-                        'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' . urlencode($qrCode),
-                    ];
-                })->values()->toArray(),
-            ];
+        if (isset($successTransaction) && $successTransaction && in_array((string) $successTransaction->payment_status, ['paid', 'settlement', 'capture'], true)) {
+            $eligibleSuccessParticipants = $eventRequiresApproval
+                ? $successTransaction->participants->filter(fn ($p) => (int) ($p->isApproved ?? 0) === 1)->values()
+                : $successTransaction->participants;
+
+            if ($eligibleSuccessParticipants->isNotEmpty()) {
+                $successTicketsData = [
+                    'transaction_id' => $successTransaction->id,
+                    'ref' => $successTransaction->public_ref ?? $successTransaction->id,
+                    'event_id' => $event->id,
+                    'event_name' => $event->name,
+                    'event_date' => $ticketDate,
+                    'event_location' => $ticketLocation,
+                    'participants' => $eligibleSuccessParticipants->map(function($p) use ($successTransaction) {
+                        $qrCode = 'TICKET-' . $p->id . '-' . $successTransaction->id;
+                        return [
+                            'id' => $p->id,
+                            'participant_name' => $p->name,
+                            'jersey_size_label' => $p->jersey_size ?? '-',
+                            'category_label' => $p->category->name ?? ($p->package->name ?? '-'),
+                            'bib' => $p->bib_number ?? null,
+                            'qr_data' => $qrCode,
+                            'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' . urlencode($qrCode),
+                        ];
+                    })->values()->toArray(),
+                ];
+            }
         }
     @endphp
+
+    <!-- MODAL: Approval Pending (Menunggu Persetujuan EO - Tanpa E-Ticket) -->
+    <div id="registrationApprovalPendingModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="approvalPendingTitle">
+        <div class="fixed inset-0 bg-slate-950/75" onclick="closeApprovalPendingModal()"></div>
+        <div class="relative bg-white rounded-lg w-full max-w-md shadow-xl overflow-hidden z-10 border border-slate-200">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="approvalPendingTitle" class="font-heading text-sm text-slate-900 uppercase">Pendaftaran Menunggu Persetujuan</h3>
+                <button type="button" onclick="closeApprovalPendingModal()" class="w-8 h-8 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center" aria-label="Tutup">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="p-4 rounded-md bg-amber-50 border border-amber-200 text-xs text-slate-800 space-y-1.5 leading-relaxed">
+                    <p class="font-bold text-slate-900 text-sm">Data pendaftaran Anda telah kami terima.</p>
+                    <p>Saat ini pendaftaran sedang menunggu proses verifikasi dan persetujuan (approval) dari panitia EO.</p>
+                    <p><strong>Email konfirmasi dan E-Ticket belum diterbitkan</strong> dan akan dikirim otomatis ke email Anda setelah pendaftaran disetujui panitia.</p>
+                </div>
+                <div id="approvalPendingRefWrap" class="hidden flex items-center justify-between px-3 py-2 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                    <span class="text-slate-500">Kode Registrasi</span>
+                    <span id="approvalPendingRefValue" class="font-mono font-bold text-slate-900">-</span>
+                </div>
+                <button type="button" onclick="closeApprovalPendingModal()" class="w-full py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL: Success E-Ticket Generator -->
     <div id="registrationSuccessModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
@@ -3524,7 +3578,17 @@
 
                 if (subtotalDisplay) subtotalDisplay.textContent = formatRp(subtotal);
                 if (platformFeeDisplay) platformFeeDisplay.textContent = formatRp(totalFee);
-                if (totalDisplay) totalDisplay.textContent = formatRp(grandTotal);
+                if (totalDisplay) totalDisplay.textContent = grandTotal > 0 ? formatRp(grandTotal) : 'Gratis';
+
+                const summarySec = document.getElementById('paymentSummarySection');
+                const feeRow = document.getElementById('platformFeeRow');
+                const couponContainerEl = document.getElementById('couponContainer');
+                if (feeRow) feeRow.classList.toggle('hidden', totalFee <= 0);
+                if (summarySec) summarySec.classList.toggle('hidden', subtotal <= 0 && grandTotal <= 0);
+                if (couponContainerEl) {
+                    const canShowCoupon = couponContainerEl.dataset.canShow === '1';
+                    couponContainerEl.classList.toggle('hidden', !canShowCoupon || (subtotal <= 0 && !appliedCoupon));
+                }
 
                 if (participantCountBadge) {
                     participantCountBadge.textContent = count + ' Peserta';
@@ -3782,7 +3846,7 @@
                         container = paymentWrapper;
                         insertAfter = null;
                     }
-                } else if (input.name === 'terms_agreed') {
+                } else if (input.name === 'terms_agreed' || input.classList.contains('approval-checklist-checkbox')) {
                     const lbl = input.closest('label');
                     if (lbl) {
                         container = lbl.parentElement;
@@ -3824,7 +3888,7 @@
                     container = input.closest('.grid')?.parentElement;
                 } else if (input.name === 'payment_method') {
                     container = input.closest('.space-y-2\\.5') || input.closest('div');
-                } else if (input.name === 'terms_agreed') {
+                } else if (input.name === 'terms_agreed' || input.classList.contains('approval-checklist-checkbox')) {
                     container = input.closest('label')?.parentElement;
                 } else {
                     container = input.parentElement;
@@ -4082,7 +4146,14 @@
                     }
                 }
 
-                // 4. Terms Agreement
+                // 4. Terms & Approval Checklist Agreement
+                const approvalCheckboxes = form.querySelectorAll('input.approval-checklist-checkbox[required]');
+                approvalCheckboxes.forEach(function(cb) {
+                    if (!cb.checked) {
+                        showFieldError(cb, 'Poin persetujuan ini wajib dicentang.', 'Semua poin persetujuan pendaftaran wajib dicentang.');
+                    }
+                });
+
                 const termsCheckbox = form.querySelector('input[name="terms_agreed"]');
                 if (termsCheckbox && termsCheckbox.hasAttribute('required') && !termsCheckbox.checked) {
                     showFieldError(termsCheckbox, 'Anda harus menyetujui Syarat & Ketentuan lomba.', 'Anda harus menyetujui Syarat & Ketentuan lomba.');
@@ -4182,13 +4253,25 @@
                     listContainer.appendChild(row);
                 });
 
-                document.getElementById('confTotal').textContent = totalDisplay ? totalDisplay.textContent : 'Rp 0';
+                const confTotalEl = document.getElementById('confTotal');
+                const confTotalRow = document.getElementById('confTotalRow');
+                if (confTotalEl) {
+                    confTotalEl.textContent = currentCalculatedGrandTotal > 0 ? formatRp(currentCalculatedGrandTotal) : 'Gratis';
+                }
+                if (confTotalRow) {
+                    confTotalRow.classList.toggle('hidden', currentCalculatedGrandTotal <= 0 && currentCalculatedSubtotal <= 0);
+                }
 
-                // Update confirmation modal text based on grand total
+                // Update confirmation modal text based on grand total & EO approval setting
+                const eventRequiresApproval = {{ !empty($event->premium_amenities['requires_approval']) ? 'true' : 'false' }};
                 const confIntro = document.getElementById('confModalIntro');
                 const confConfirmBtn = document.getElementById('confirmSubmitBtn');
                 if (currentCalculatedGrandTotal <= 0) {
-                    if (confIntro) confIntro.textContent = 'Pendaftaran Anda bebas biaya (kupon 100% / gratis). Data pendaftaran akan langsung disetujui (auto approve) setelah Anda menekan tombol konfirmasi.';
+                    if (eventRequiresApproval && !appliedCoupon) {
+                        if (confIntro) confIntro.textContent = 'Pendaftaran Anda memerlukan verifikasi & persetujuan (approval) panitia EO. Email konfirmasi dan E-Ticket baru akan dikirim setelah pendaftaran disetujui.';
+                    } else {
+                        if (confIntro) confIntro.textContent = 'Pendaftaran Anda bebas biaya (kupon 100% / gratis). Data pendaftaran akan langsung disetujui setelah Anda menekan tombol konfirmasi.';
+                    }
                     if (confConfirmBtn) confConfirmBtn.textContent = 'Konfirmasi Pendaftaran';
                 } else {
                     if (confIntro) confIntro.textContent = 'Mohon periksa kembali data peserta, gender, dan ukuran jersey sebelum dialihkan ke sistem pembayaran.';
@@ -4235,37 +4318,39 @@
                     btn.disabled = true;
                 }
 
-                // Pre-cache participant info from DOM immediately into localStorage before network dispatch
-                try {
-                    const preCached = [];
-                    document.querySelectorAll('.participant-item').forEach(item => {
-                        const n = item.querySelector('input[name*="[name]"]')?.value?.trim();
-                        const sz = item.querySelector('select[name*="[jersey_size]"]')?.value;
-                        const catRadio = item.querySelector('input[type="radio"].cat-radio:checked');
-                        const catLabel = catRadio ? (catRadio.closest('label')?.querySelector('.font-bold')?.textContent?.trim() || '') : '';
-                        const ph = item.querySelector('input[name*="[phone]"]')?.value;
-                        const idc = item.querySelector('input[name*="[id_card]"]')?.value;
-                        if (n) {
-                            preCached.push({
-                                participant_name: n,
-                                jersey_size_label: sz || '-',
-                                category_label: catLabel || '-',
-                                phone: ph || '',
-                                id_card: idc || ''
-                            });
+                // Pre-cache participant info from DOM immediately into localStorage before network dispatch (skip when EO approval is required)
+                if (!{{ !empty($event->premium_amenities['requires_approval']) ? 'true' : 'false' }}) {
+                    try {
+                        const preCached = [];
+                        document.querySelectorAll('.participant-item').forEach(item => {
+                            const n = item.querySelector('input[name*="[name]"]')?.value?.trim();
+                            const sz = item.querySelector('select[name*="[jersey_size]"]')?.value;
+                            const catRadio = item.querySelector('input[type="radio"].cat-radio:checked');
+                            const catLabel = catRadio ? (catRadio.closest('label')?.querySelector('.font-bold')?.textContent?.trim() || '') : '';
+                            const ph = item.querySelector('input[name*="[phone]"]')?.value;
+                            const idc = item.querySelector('input[name*="[id_card]"]')?.value;
+                            if (n) {
+                                preCached.push({
+                                    participant_name: n,
+                                    jersey_size_label: sz || '-',
+                                    category_label: catLabel || '-',
+                                    phone: ph || '',
+                                    id_card: idc || ''
+                                });
+                            }
+                        });
+                        if (preCached.length > 0) {
+                            const prePayload = {
+                                participants: preCached,
+                                event_id: eventId,
+                                pic_phone: form.querySelector('[name="pic_phone"]')?.value || '',
+                                pic_name: form.querySelector('[name="pic_name"]')?.value || '',
+                            };
+                            localStorage.setItem('ruanglari_last_ticket_' + eventId, JSON.stringify(prePayload));
+                            localStorage.setItem('ruanglari_last_ticket_latest', JSON.stringify(prePayload));
                         }
-                    });
-                    if (preCached.length > 0) {
-                        const prePayload = {
-                            participants: preCached,
-                            event_id: eventId,
-                            pic_phone: form.querySelector('[name="pic_phone"]')?.value || '',
-                            pic_name: form.querySelector('[name="pic_name"]')?.value || '',
-                        };
-                        localStorage.setItem('ruanglari_last_ticket_' + eventId, JSON.stringify(prePayload));
-                        localStorage.setItem('ruanglari_last_ticket_latest', JSON.stringify(prePayload));
-                    }
-                } catch(err) {}
+                    } catch(err) {}
+                }
 
                 const executeRequest = () => {
                     const formData = new FormData(form);
@@ -4329,7 +4414,13 @@
                             return;
                         }
 
-                        // Cache participant info for E-ticket
+                        // Cache participant info for E-ticket ONLY if not waiting for EO approval
+                        if (data.requires_approval || data.payment_status === 'pending') {
+                            try {
+                                localStorage.removeItem('ruanglari_last_ticket_' + eventId);
+                                localStorage.removeItem('ruanglari_last_ticket_latest');
+                            } catch(e) {}
+                        } else {
                         try {
                             let participantsData = [];
                             if (Array.isArray(data.participants) && data.participants.length > 0) {
@@ -4372,6 +4463,7 @@
                             localStorage.setItem('ruanglari_last_ticket_' + eventId, JSON.stringify(cachePayload));
                             localStorage.setItem('ruanglari_last_ticket_latest', JSON.stringify(cachePayload));
                         } catch(e) {}
+                        }
 
                         // 1. Midtrans Snap
                         if (data.success && data.snap_token) {
@@ -4961,11 +5053,39 @@
                 }
             });
 
-            // Check URL param payment=success or payment gateway callbacks (Midtrans settlement / 200)
+            window.openApprovalPendingModal = function(refText) {
+                const modalEl = document.getElementById('registrationApprovalPendingModal');
+                if (!modalEl) return;
+                const refWrap = document.getElementById('approvalPendingRefWrap');
+                const refVal = document.getElementById('approvalPendingRefValue');
+                if (refText && refWrap && refVal) {
+                    refVal.textContent = refText;
+                    refWrap.classList.remove('hidden');
+                }
+                modalEl.classList.remove('hidden');
+                modalEl.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+            };
+
+            window.closeApprovalPendingModal = function() {
+                const modalEl = document.getElementById('registrationApprovalPendingModal');
+                if (!modalEl) return;
+                modalEl.classList.add('hidden');
+                modalEl.classList.remove('flex');
+                document.body.classList.remove('overflow-hidden');
+                try {
+                    const cleanUrl = new URL(window.location.href);
+                    ['payment', 'tx', 'ref'].forEach(k => cleanUrl.searchParams.delete(k));
+                    window.history.replaceState({}, '', cleanUrl.toString());
+                } catch(e) {}
+            };
+
+            // Check URL param payment=success or payment=approval_pending
             const urlParams = new URLSearchParams(window.location.search);
             const paymentParam = String(urlParams.get('payment') || '').toLowerCase();
             const statusParam = String(urlParams.get('transaction_status') || '').toLowerCase();
-            const isNonSuccessPayment = ['pending', 'approval_pending', 'failed', 'expired', 'cancel', 'deny'].includes(paymentParam)
+            const isApprovalPendingUrl = paymentParam === 'approval_pending' || paymentParam === 'cod_pending';
+            const isNonSuccessPayment = ['pending', 'approval_pending', 'cod_pending', 'failed', 'expired', 'cancel', 'deny'].includes(paymentParam)
                 || ['pending', 'expire', 'cancel', 'deny', 'failure'].includes(statusParam);
             const isSuccessUrl = !isNonSuccessPayment && (
                 paymentParam === 'success'
@@ -4973,7 +5093,13 @@
                 || urlParams.get('status_code') === '200'
             );
 
-            if (isSuccessUrl) {
+            if (isApprovalPendingUrl) {
+                try {
+                    localStorage.removeItem('ruanglari_last_ticket_' + (container?.dataset.eventId || ''));
+                    localStorage.removeItem('ruanglari_last_ticket_latest');
+                } catch(e) {}
+                window.openApprovalPendingModal(urlParams.get('ref') || '');
+            } else if (isSuccessUrl) {
                 openSuccessModal();
             }
         })();

@@ -64,7 +64,7 @@
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <p id="ai-banner-filename" class="text-xs font-semibold text-white truncate">poster.jpg</p>
                                         <p id="ai-banner-filesize" class="text-xs text-slate-400 font-mono">0 KB</p>
-                                        <p id="ai-banner-qr-status" class="hidden text-xs text-emerald-300 font-mono truncate"></p>
+                                        <p id="ai-banner-qr-status" class="hidden text-xs text-lime-300 font-mono truncate"></p>
                                         <div class="flex flex-wrap gap-2 pt-1">
                                             <button type="button" id="btn-ai-change-image" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-colors duration-150">
                                                 Ganti Gambar
@@ -899,7 +899,7 @@
             if (!alertBox) return;
             const styles = {
                 info: 'bg-slate-800 border border-slate-700 text-slate-100',
-                success: 'bg-emerald-950 border border-emerald-700 text-emerald-100',
+                success: 'bg-slate-950 border border-lime-400 text-lime-200',
                 error: 'bg-rose-950 border border-rose-700 text-rose-100',
                 warning: 'bg-amber-950 border border-amber-700 text-amber-100',
             };

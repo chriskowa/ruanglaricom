@@ -132,33 +132,21 @@ class StoreRegistrationAction
 
         $recaptchaSecret = env('RECAPTCHA_SECRET_KEY_v3') ?? env('RECAPTCHA_SECRET_KEY');
 
-        $formFields = $event->premium_amenities['form_fields'] ?? null;
-        $isQuickLight = ($event->theme ?? '') === 'quick-light' || ($event->template ?? '') === 'quick-light';
-        $isLightClean = ($event->theme ?? '') === 'light-clean' || ($event->template ?? '') === 'light-clean';
+        $regRules = $event->getRegistrationRules();
+        $approvalChecklistItems = $event->getApprovalChecklistItems();
+        $fieldCfg = $event->getFormFieldConfig();
 
-        $emergencyRequired = true;
-        $addressRequired = true;
-        $idCardRequired = is_array($formFields) && ! empty($formFields['id_card']) && ! empty($formFields['id_card_required']);
-        $dobRequired = true;
-        $jerseyRequired = true;
-
-        if ($isQuickLight) {
-            $ff = is_array($formFields) ? $formFields : [];
-            $emergencyRequired = ! empty($ff['emergency_contact']);
-            $addressRequired = ! empty($ff['address']);
-            $idCardRequired = ! empty($ff['id_card']) && ! empty($ff['id_card_required']);
-            $dobRequired = ! empty($ff['date_of_birth']);
-            $jerseyRequired = ! empty($ff['jersey_size']);
-        } elseif ($isLightClean && is_array($formFields)) {
-            $hasStandardFieldConfig = isset($formFields['id_card'])
-                || isset($formFields['address'])
-                || isset($formFields['date_of_birth'])
-                || isset($formFields['emergency_contact'])
-                || isset($formFields['jersey_size']);
-            if ($hasStandardFieldConfig) {
-                $jerseyRequired = ! empty($formFields['jersey_size']);
-            }
-        }
+        $idCardRequired = $fieldCfg['id_card']['required'];
+        $addressRequired = $fieldCfg['address']['required'];
+        $dobRequired = $fieldCfg['date_of_birth']['required'];
+        $emergencyRequired = $fieldCfg['emergency_contact']['required'];
+        $emergencyRelationRequired = $fieldCfg['emergency_contact_relation']['required'];
+        $jerseyRequired = $fieldCfg['jersey_size']['required'];
+        $bloodTypeRequired = $fieldCfg['blood_type']['required'];
+        $medicalHistoryRequired = $fieldCfg['medical_history']['required'];
+        $targetTimeRequired = $fieldCfg['target_time']['required'];
+        $stravaRequired = $fieldCfg['strava_activity']['required'];
+        $bibNameRequired = $fieldCfg['bib_name']['required'];
 
         // Validate input
         $rules = [
@@ -167,7 +155,7 @@ class StoreRegistrationAction
             'pic_phone' => 'required|string|min:10|max:15|regex:/^[0-9]+$/',
             'participants' => 'required|array|min:1',
             'participants.*.name' => 'required|string|max:255',
-            'participants.*.bib_name' => 'nullable|string|max:30',
+            'participants.*.bib_name' => $bibNameRequired ? 'required|string|max:30' : 'nullable|string|max:30',
             'participants.*.gender' => 'required|in:male,female',
             'participants.*.email' => 'required|email|max:255',
             'participants.*.phone' => 'required|string|min:10|max:15|regex:/^[0-9]+$/',
@@ -185,14 +173,14 @@ class StoreRegistrationAction
                 },
             ],
             'participants.*.emergency_contact_name' => $emergencyRequired ? 'required|string|max:255' : 'nullable|string|max:255',
-            'participants.*.emergency_contact_relation' => 'nullable|string|max:50',
+            'participants.*.emergency_contact_relation' => $emergencyRelationRequired ? 'required|string|max:50' : 'nullable|string|max:50',
             'participants.*.emergency_contact_number' => $emergencyRequired ? 'required|string|min:10|max:15|regex:/^[0-9]+$/' : 'nullable|string|max:20',
             'participants.*.date_of_birth' => $dobRequired ? 'required|date|before:today' : 'nullable|date|before:today',
-            'participants.*.target_time' => ['nullable', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/'],
+            'participants.*.target_time' => [$targetTimeRequired ? 'required' : 'nullable', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/'],
             'participants.*.jersey_size' => $jerseyRequired ? 'required|string|max:10' : 'nullable|string|max:10',
-            'participants.*.blood_type' => 'nullable|string|in:A,B,AB,O',
-            'participants.*.medical_history' => 'nullable|string|max:500',
-            'participants.*.strava_url' => 'nullable|string|max:500',
+            'participants.*.blood_type' => $bloodTypeRequired ? 'required|string|in:A,B,AB,O' : 'nullable|string|in:A,B,AB,O',
+            'participants.*.medical_history' => $medicalHistoryRequired ? 'required|string|max:500' : 'nullable|string|max:500',
+            'participants.*.strava_url' => $stravaRequired ? 'required|string|max:500' : 'nullable|string|max:500',
             'participants.*.strava_activity' => 'nullable|string|max:500',
             'coupon_code' => 'nullable|string|exists:coupons,code',
             'payment_method' => 'nullable|in:midtrans,cod,moota,manual_transfer',
@@ -239,7 +227,30 @@ class StoreRegistrationAction
             $rules['participants.*.date_of_birth'] = 'nullable|date|before:today';
         }
 
-        $validated = $request->validate($rules);
+        $validationMessages = [
+            'participants.*.id_card.required' => 'Nomor identitas (KTP/KIA/SIM) peserta wajib diisi.',
+            'participants.*.address.required' => 'Alamat lengkap peserta wajib diisi.',
+            'participants.*.date_of_birth.required' => 'Tanggal lahir peserta wajib diisi.',
+            'participants.*.emergency_contact_name.required' => 'Nama kontak darurat wajib diisi.',
+            'participants.*.emergency_contact_number.required' => 'Nomor kontak darurat wajib diisi.',
+            'participants.*.emergency_contact_relation.required' => 'Hubungan kontak darurat wajib dipilih.',
+            'participants.*.jersey_size.required' => 'Ukuran jersey wajib dipilih.',
+            'participants.*.blood_type.required' => 'Golongan darah wajib dipilih.',
+            'participants.*.medical_history.required' => 'Riwayat penyakit / kondisi medis wajib diisi.',
+            'participants.*.target_time.required' => 'Target waktu lari wajib diisi.',
+            'participants.*.strava_url.required' => 'Tautan aktivitas Strava wajib diisi.',
+            'participants.*.bib_name.required' => 'Nama di BIB wajib diisi.',
+        ];
+        if (! empty($approvalChecklistItems)) {
+            $rules['approval_checklist_agreed'] = 'required|array';
+            $validationMessages['approval_checklist_agreed.required'] = 'Semua poin persetujuan pendaftaran wajib dicentang terlebih dahulu.';
+            foreach (array_keys($approvalChecklistItems) as $cIdx) {
+                $rules["approval_checklist_agreed.{$cIdx}"] = 'accepted';
+                $validationMessages["approval_checklist_agreed.{$cIdx}.accepted"] = 'Semua poin persetujuan pendaftaran wajib dicentang terlebih dahulu.';
+            }
+        }
+
+        $validated = $request->validate($rules, $validationMessages);
 
         if (isset($validated['participants']) && is_array($validated['participants'])) {
             foreach ($validated['participants'] as $k => $p) {
@@ -442,6 +453,74 @@ class StoreRegistrationAction
         $now = now();
         $ageReferenceDate = $event->start_at ? $event->start_at->copy()->startOfDay() : $now->copy()->startOfDay();
         $seenIdCards = [];
+        $seenPhones = [];
+        $seenEmails = [];
+
+        $canonicalIdCard = static fn (?string $v): string => preg_replace('/[\s\-]+/', '', strtolower(trim((string) $v)));
+        $canonicalPhone = static function (?string $v): string {
+            $d = preg_replace('/[^0-9]/', '', (string) $v);
+            if ($d === '') {
+                return '';
+            }
+            return str_starts_with($d, '0') ? '62' . substr($d, 1) : $d;
+        };
+        $canonicalEmail = static fn (?string $v): string => strtolower(trim((string) $v));
+
+        // Preload active event participants once if any event-wide uniqueness rule is enabled
+        $existingEventIdCards = [];
+        $existingEventPhones = [];
+        $existingEventEmails = [];
+        if ($regRules['unique_id_card'] || $regRules['unique_phone'] || $regRules['unique_email']) {
+            $existingActive = Participant::query()
+                ->select(['id_card', 'phone', 'email'])
+                ->where(function ($q) {
+                    $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'rejected']);
+                })
+                ->whereHas('transaction', function ($query) use ($event) {
+                    $query->where('event_id', $event->id)
+                        ->where(function ($statusQ) {
+                            $statusQ->whereIn('payment_status', ['paid', 'cod'])
+                                ->orWhere(function ($pendingQ) {
+                                    $pendingQ->where('payment_status', 'pending')
+                                        ->where(function ($validPending) {
+                                            $validPending->where('payment_gateway', 'free')
+                                                ->orWhereNotNull('payment_proof')
+                                                ->orWhere('created_at', '>=', now()->subHours(24));
+                                        });
+                                });
+                        });
+                    if ($event->hardcoded === 'latbarkamis') {
+                        if ($event->registration_open_at) {
+                            $query->where('created_at', '>=', $event->registration_open_at);
+                        }
+                        if ($event->registration_close_at) {
+                            $query->where('created_at', '<=', $event->registration_close_at);
+                        }
+                    }
+                })
+                ->get();
+
+            foreach ($existingActive as $existingP) {
+                if ($regRules['unique_id_card']) {
+                    $k = $canonicalIdCard($existingP->id_card);
+                    if ($k !== '' && $k !== '-') {
+                        $existingEventIdCards[$k] = true;
+                    }
+                }
+                if ($regRules['unique_phone']) {
+                    $k = $canonicalPhone($existingP->phone);
+                    if ($k !== '') {
+                        $existingEventPhones[$k] = true;
+                    }
+                }
+                if ($regRules['unique_email']) {
+                    $k = $canonicalEmail($existingP->email);
+                    if ($k !== '') {
+                        $existingEventEmails[$k] = true;
+                    }
+                }
+            }
+        }
 
         foreach ($validated['participants'] as $index => $participant) {
             $category = RaceCategory::find($participant['category_id']);
@@ -470,38 +549,85 @@ class StoreRegistrationAction
 
             $normalizedIdCard = trim((string) ($participant['id_card'] ?? ''));
             if ($normalizedIdCard !== '' && $normalizedIdCard !== '-') {
-                $idCardKey = strtolower($normalizedIdCard);
+                $idCardKey = $canonicalIdCard($normalizedIdCard);
                 if (isset($seenIdCards[$idCardKey])) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        "participants.{$index}.id_card" => ["ID Card {$normalizedIdCard} duplikat dengan peserta lain dalam pendaftaran ini."],
+                        "participants.{$index}.id_card" => ["NIK / ID Card {$normalizedIdCard} duplikat dengan peserta lain dalam pendaftaran ini."],
                     ]);
                 }
                 $seenIdCards[$idCardKey] = true;
 
-                $activeParticipantExists = Participant::where('race_category_id', $participant['category_id'])
-                    ->where('id_card', $normalizedIdCard)
-                    ->whereHas('transaction', function ($query) use ($event) {
-                        $query->whereIn('payment_status', ['paid', 'cod'])
-                            ->orWhere(function ($sub) {
-                                $sub->where('payment_gateway', 'free')
-                                    ->where('payment_status', 'pending');
-                            });
-                        if ($event->hardcoded === 'latbarkamis') {
-                            if ($event->registration_open_at) {
-                                $query->where('created_at', '>=', $event->registration_open_at);
+                if ($regRules['unique_id_card']) {
+                    if (isset($existingEventIdCards[$idCardKey])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "participants.{$index}.id_card" => ["NIK / ID Card {$normalizedIdCard} sudah terdaftar pada event ini. Satu NIK hanya dapat digunakan untuk satu tiket."],
+                        ]);
+                    }
+                } else {
+                    $activeParticipantExists = Participant::where('race_category_id', $participant['category_id'])
+                        ->where('id_card', $normalizedIdCard)
+                        ->whereHas('transaction', function ($query) use ($event) {
+                            $query->where('event_id', $event->id)
+                                ->where(function ($statusQ) {
+                                    $statusQ->whereIn('payment_status', ['paid', 'cod'])
+                                        ->orWhere(function ($sub) {
+                                            $sub->where('payment_gateway', 'free')
+                                                ->where('payment_status', 'pending');
+                                        });
+                                });
+                            if ($event->hardcoded === 'latbarkamis') {
+                                if ($event->registration_open_at) {
+                                    $query->where('created_at', '>=', $event->registration_open_at);
+                                }
+                                if ($event->registration_close_at) {
+                                    $query->where('created_at', '<=', $event->registration_close_at);
+                                }
                             }
-                            if ($event->registration_close_at) {
-                                $query->where('created_at', '<=', $event->registration_close_at);
-                            }
-                        }
-                    })
-                    ->where('status', '!=', 'cancelled')
-                    ->exists();
+                        })
+                        ->where('status', '!=', 'cancelled')
+                        ->exists();
 
-                if ($activeParticipantExists) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        "participants.{$index}.id_card" => ["Peserta dengan ID Card {$normalizedIdCard} sudah terdaftar (status Pending atau Terkonfirmasi) di kategori ini."],
-                    ]);
+                    if ($activeParticipantExists) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "participants.{$index}.id_card" => ["Peserta dengan ID Card {$normalizedIdCard} sudah terdaftar (status Pending atau Terkonfirmasi) di kategori ini."],
+                        ]);
+                    }
+                }
+            }
+
+            if ($regRules['unique_phone']) {
+                $phoneKey = $canonicalPhone($participant['phone'] ?? '');
+                if ($phoneKey !== '') {
+                    if (isset($seenPhones[$phoneKey])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "participants.{$index}.phone" => ["No. HP {$participant['phone']} duplikat dengan peserta lain dalam pendaftaran ini. Satu nomor HP hanya dapat digunakan untuk satu tiket."],
+                        ]);
+                    }
+                    $seenPhones[$phoneKey] = true;
+
+                    if (isset($existingEventPhones[$phoneKey])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "participants.{$index}.phone" => ["No. HP {$participant['phone']} sudah terdaftar pada event ini. Satu nomor HP hanya dapat digunakan untuk satu tiket."],
+                        ]);
+                    }
+                }
+            }
+
+            if ($regRules['unique_email']) {
+                $emailKey = $canonicalEmail($participant['email'] ?? '');
+                if ($emailKey !== '') {
+                    if (isset($seenEmails[$emailKey])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "participants.{$index}.email" => ["Email {$participant['email']} duplikat dengan peserta lain dalam pendaftaran ini. Satu email hanya dapat digunakan untuk satu tiket."],
+                        ]);
+                    }
+                    $seenEmails[$emailKey] = true;
+
+                    if (isset($existingEventEmails[$emailKey])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "participants.{$index}.email" => ["Email {$participant['email']} sudah terdaftar pada event ini. Satu email hanya dapat digunakan untuk satu tiket."],
+                        ]);
+                    }
                 }
             }
 

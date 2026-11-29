@@ -670,4 +670,151 @@ class Event extends Model
 
         return $result;
     }
+
+    /**
+     * Canonical list of configurable registration form fields.
+     *
+     * @return array<int, string>
+     */
+    public static function configurableFormFieldKeys(): array
+    {
+        return [
+            'id_card',
+            'address',
+            'date_of_birth',
+            'emergency_contact',
+            'emergency_contact_relation',
+            'jersey_size',
+            'blood_type',
+            'medical_history',
+            'target_time',
+            'strava_activity',
+            'bib_name',
+        ];
+    }
+
+    /**
+     * Whether this event has explicitly saved per-field hidden/optional/required modes (v2).
+     */
+    public function hasDynamicFormFieldsV2(): bool
+    {
+        $ff = $this->premium_amenities['form_fields'] ?? null;
+
+        return is_array($ff) && ! empty($ff['_modes_v2']);
+    }
+
+    /**
+     * Resolve effective visibility & required state for every configurable participant form field.
+     * Fully backwards-compatible with legacy events saved before per-field required modes existed.
+     *
+     * @return array<string, array{show: bool, required: bool, mode: string}>
+     */
+    public function getFormFieldConfig(?string $themeOverride = null): array
+    {
+        $ff = is_array($this->premium_amenities['form_fields'] ?? null)
+            ? $this->premium_amenities['form_fields']
+            : [];
+        $regRules = $this->getRegistrationRules();
+        $theme = strtolower((string) ($themeOverride ?? $this->theme ?? $this->template ?? ''));
+        $isV2 = ! empty($ff['_modes_v2']);
+        $hasLegacyConfig = ! empty($ff['_configured']) || ! empty($ff);
+        $hasStandardLegacy = isset($ff['id_card'])
+            || isset($ff['address'])
+            || isset($ff['date_of_birth'])
+            || isset($ff['emergency_contact'])
+            || isset($ff['jersey_size']);
+
+        $standardFields = ['id_card', 'address', 'date_of_birth', 'emergency_contact', 'jersey_size'];
+        $config = [];
+
+        foreach (self::configurableFormFieldKeys() as $key) {
+            if ($isV2) {
+                $show = ! empty($ff[$key]);
+                $required = $show && ! empty($ff[$key . '_required']);
+            } elseif (! $hasLegacyConfig) {
+                // Brand-new or unconfigured legacy event defaults
+                $isStandard = in_array($key, $standardFields, true);
+                $show = $isStandard;
+                $required = $isStandard && $key !== 'id_card';
+            } else {
+                // Legacy checkbox-only config (preserve live behavior per theme)
+                if ($key === 'id_card') {
+                    $show = ! empty($ff['id_card']);
+                    $required = $show && ! empty($ff['id_card_required']);
+                } elseif (in_array($key, ['address', 'date_of_birth', 'emergency_contact'], true)) {
+                    if ($theme === 'quick-light') {
+                        $show = ! empty($ff[$key]);
+                    } else {
+                        // Legacy non-quick-light themes always showed & required these standard fields
+                        $show = true;
+                    }
+                    $required = $show && (array_key_exists($key . '_required', $ff) ? ! empty($ff[$key . '_required']) : true);
+                } elseif ($key === 'jersey_size') {
+                    $show = ($theme === 'quick-light' || $hasStandardLegacy) ? ! empty($ff['jersey_size']) : true;
+                    $required = $show && (array_key_exists('jersey_size_required', $ff) ? ! empty($ff['jersey_size_required']) : true);
+                } elseif ($key === 'strava_activity') {
+                    $show = ! empty($ff['strava_activity']) || ! empty($ff['strava_url']);
+                    $required = $show && ! empty($ff['strava_activity_required']);
+                } else {
+                    $show = ! empty($ff[$key]);
+                    $required = $show && ! empty($ff[$key . '_required']);
+                }
+            }
+
+            if ($key === 'id_card' && $regRules['unique_id_card']) {
+                $show = true;
+                $required = true;
+            }
+
+            $config[$key] = [
+                'show' => $show,
+                'required' => $required,
+                'mode' => ! $show ? 'hidden' : ($required ? 'required' : 'optional'),
+            ];
+        }
+
+        return $config;
+    }
+
+    /**
+     * Per-event participant uniqueness rules configured under premium_amenities.registration_rules.
+     *
+     * @return array{unique_id_card: bool, unique_phone: bool, unique_email: bool}
+     */
+    public function getRegistrationRules(): array
+    {
+        $rules = is_array($this->premium_amenities['registration_rules'] ?? null)
+            ? $this->premium_amenities['registration_rules']
+            : [];
+
+        return [
+            'unique_id_card' => ! empty($rules['unique_id_card']),
+            'unique_phone' => ! empty($rules['unique_phone']),
+            'unique_email' => ! empty($rules['unique_email']),
+        ];
+    }
+
+    /**
+     * Custom approval checklist items shown at registration.
+     * Returns empty array when disabled or empty so existing templates keep their single default terms checkbox.
+     *
+     * @return array<int, string>
+     */
+    public function getApprovalChecklistItems(): array
+    {
+        $cfg = is_array($this->premium_amenities['approval_checklist'] ?? null)
+            ? $this->premium_amenities['approval_checklist']
+            : null;
+
+        if (! $cfg || empty($cfg['enabled'])) {
+            return [];
+        }
+
+        $rawItems = is_array($cfg['items'] ?? null) ? $cfg['items'] : [];
+
+        return array_values(array_filter(array_map(
+            static fn ($item) => trim((string) $item),
+            $rawItems
+        ), static fn ($item) => $item !== ''));
+    }
 }

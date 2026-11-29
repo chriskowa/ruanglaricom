@@ -39,6 +39,7 @@ AI generators default to a predictable formula: dark background + purple-to-blue
 - ❌ Neon glowing outlines (`shadow-[0_0_20px_rgba(168,85,247,0.5)]`)
 - ❌ Rainbow status badges without semantic meaning (using green, yellow, blue, red simultaneously without hierarchy)
 - ❌ Washed-out pastel text on dark background (`text-slate-500` on black)
+- ❌ **Dilarang memakai warna Emerald (`emerald-*`, `#10B981`, `#059669`, `bg-emerald-*`, `text-emerald-*`, `border-emerald-*`)**: Hindari semua variasi warna emerald di tombol, badge, pill, maupun alert. Gunakan palet brand Ruang Lari (`slate-950`/`slate-900`/`slate-800` + `neon` `#CCFF00` / `lime-400`).
 - ❌ **Dilarang memakai arbitrary hex Tailwind classes**: seperti `bg-[#090A0E]`, `bg-[#090A0E]/90`, `bg-[#12161F]`, `from-[#090A0E]`, dll. Utility class arbitrary ini sering tidak ter-compile pada berbagai halaman dan merusak layout.
 
 ### Human-Crafted Color Principles:
@@ -105,7 +106,7 @@ Dilarang mengubah semua elemen menjadi bentuk pil lonjong (`rounded-full`). Guna
 
 | AI Slop Pattern (Before) | Human-Crafted Design (After) |
 |---|---|
-| `bg-gradient-to-r from-purple-600 to-pink-500 rounded-full shadow-lg` | `bg-emerald-600 hover:bg-emerald-500 text-white rounded-md font-semibold text-sm` |
+| `bg-gradient-to-r from-purple-600 to-pink-500 rounded-full shadow-lg` | `bg-neon hover:bg-lime-300 text-slate-950 rounded-md font-bold text-sm` |
 | `backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl` | `bg-slate-900 border border-slate-800 rounded-lg p-6 shadow-sm` |
 | Lucide icon on every heading, label, and list item | Typography scale & negative space to establish hierarchy |
 | `font-sans` default Inter everywhere with all-caps tracking-widest | Intentional font pair (e.g. Oswald headings + Inter body + Mono numbers) |
