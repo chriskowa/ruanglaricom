@@ -39,10 +39,19 @@
 
     function createOpenFreeMapLayer(styleId, extraOptions) {
         if (typeof L !== 'undefined' && typeof L.maplibreGL === 'function' && openFreeMapStyles[styleId]) {
-            return L.maplibreGL(Object.assign({
+            const opts = Object.assign({
                 style: openFreeMapStyles[styleId],
+                maxZoom: 19,
+                minZoom: 0,
                 attribution: '&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-            }, extraOptions || {}));
+            }, extraOptions || {});
+            const layer = L.maplibreGL(opts);
+            layer.on('add', function () {
+                if (this._map && !Number.isFinite(this._map.getMaxZoom())) {
+                    this._map.setMaxZoom(opts.maxZoom || 19);
+                }
+            });
+            return layer;
         }
         return L.tileLayer(osmRasterDef.url, Object.assign({}, osmRasterDef.options, extraOptions || {}));
     }

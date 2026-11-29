@@ -747,7 +747,9 @@
                     if (currentTileLayer) explorerMap.removeLayer(currentTileLayer);
                     currentTileLayer = getMapTileLayer(style);
                     currentTileLayer.addTo(explorerMap);
-                    if (explorerClusterGroup) explorerClusterGroup.bringToFront();
+                    if (explorerClusterGroup && typeof explorerClusterGroup.bringToFront === 'function') {
+                        explorerClusterGroup.bringToFront();
+                    }
                 }
 
                 ['dark', 'satellite', 'outdoors', 'streets'].forEach(s => {
@@ -884,7 +886,9 @@
                 explorerMap = L.map('gpx-explorer-map', {
                     zoomControl: true,
                     attributionControl: false,
-                    scrollWheelZoom: true
+                    scrollWheelZoom: true,
+                    maxZoom: 19,
+                    minZoom: 2
                 }).setView(defaultCenter, defaultZoom);
 
                 currentTileLayer = getMapTileLayer('streets');
@@ -919,7 +923,11 @@
                 updateExplorerMapMarkers(allInitialMapRoutes, true);
             }
 
-            initExplorerMap();
+            try {
+                initExplorerMap();
+            } catch (mapInitErr) {
+                console.error('Explorer map initialization failed:', mapInitErr);
+            }
 
             // Recenter button
             const btnMapRecenter = document.getElementById('btn-map-recenter');
@@ -1580,7 +1588,8 @@
                         if (!previewMap) {
                             previewMap = L.map('modal-gpx-preview-map', {
                                 zoomControl: false,
-                                attributionControl: false
+                                attributionControl: false,
+                                maxZoom: 19
                             }).setView([coords[0][0], coords[0][1]], 13);
                             
                             const previewTileLayer = getMapTileLayer('streets');
