@@ -1638,8 +1638,12 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-medium text-slate-400 mb-1">Nama Lengkap</label>
-                                <input name="name" value="{{ old('name') }}" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none" placeholder="Nama peserta">
+                                <label for="add_name" class="block text-xs font-medium text-slate-300 mb-1">Nama Lengkap</label>
+                                <input id="add_name" name="name" value="{{ old('name') }}" required class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none" placeholder="Nama peserta">
+                            </div>
+                            <div>
+                                <label for="add_bib_name" class="block text-xs font-medium text-slate-300 mb-1">Nama di BIB (Opsional)</label>
+                                <input id="add_bib_name" name="bib_name" value="{{ old('bib_name') }}" maxlength="30" class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white text-sm focus:border-yellow-400 focus:outline-none" placeholder="Kosongkan untuk pakai nama lengkap (maks. 30 karakter)">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-400 mb-1">Gender</label>
