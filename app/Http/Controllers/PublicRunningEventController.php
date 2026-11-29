@@ -37,6 +37,16 @@ class PublicRunningEventController extends Controller
             $query->whereYear('start_at', $request->year);
         }
 
+        if ($request->filled('date_from') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->date_from)) {
+            $hasSpecificTimeFilter = true;
+            $query->whereDate('start_at', '>=', $request->date_from);
+        }
+
+        if ($request->filled('date_to') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->date_to)) {
+            $hasSpecificTimeFilter = true;
+            $query->whereDate('start_at', '<=', $request->date_to);
+        }
+
         // Default to Upcoming (hari ini ke depan) agar event race hari ini tidak hilang dan user hanya melihat event aktif
         if (!$hasSpecificTimeFilter && $request->get('time') !== 'all') {
             $query->whereDate('start_at', '>=', today());
@@ -217,26 +227,8 @@ class PublicRunningEventController extends Controller
 
         $events = $query->paginate(10);
 
-        // Trust statistics (DATA ASLI DB query count, cached 5 menit)
-        $statsTotalEvents = (clone $query)->reorder()->count();
-        $statsData = \Illuminate\Support\Facades\Cache::remember('events.landing.stats', 300, function () {
-            return [
-                'all' => Event::whereIn('event_kind', ['directory', 'managed'])->published()->count(),
-                'cities' => Event::whereIn('event_kind', ['directory', 'managed'])
-                    ->published()
-                    ->whereNotNull('city_id')
-                    ->distinct('city_id')
-                    ->count('city_id'),
-                'submissions' => \App\Models\EventSubmission::count(),
-            ];
-        });
-        $statsTotalEventsAll = $statsData['all'];
-        $statsTotalCities = $statsData['cities'];
-        $statsTotalEventSubmissions = $statsData['submissions'];
-
         return view('events.landing', compact(
-            'events', 'cities', 'raceTypes', 'raceDistances', 'featuredEvents', 'mapEvents',
-            'statsTotalEvents', 'statsTotalEventsAll', 'statsTotalCities', 'statsTotalEventSubmissions'
+            'events', 'cities', 'raceTypes', 'raceDistances', 'featuredEvents', 'mapEvents'
         ));
     }
 
