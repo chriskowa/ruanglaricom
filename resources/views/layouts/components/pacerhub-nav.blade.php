@@ -137,7 +137,7 @@
                 <button
                     type="button"
                     id="nav-quick-search-btn"
-                    class="rl-search-btn group inline-flex items-center justify-center rounded-md bg-slate-900 border border-slate-800 text-slate-200 hover:text-white cursor-pointer shrink-0"
+                    class="rl-search-btn group inline-flex items-center justify-center rounded-md bg-transparent border border-transparent hover:bg-slate-900 md:bg-slate-900 md:border-slate-800 text-slate-200 hover:text-white cursor-pointer shrink-0"
                     title="Cari Tools, Event, Program, Blog (Ctrl+K)"
                     aria-label="Cari Tools, Event, Program, Blog"
                 >

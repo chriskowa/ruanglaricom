@@ -247,42 +247,6 @@
     </header>
 
     {{-- =========================================================
-        FACTUAL PLATFORM STATS BAR (REAL-TIME DATABASE METRICS)
-    ========================================================== --}}
-    @if(!empty($factualStats) && (!empty($factualStats['events_count']) || !empty($factualStats['communities_count']) || !empty($factualStats['runners_count'])))
-    <section class="rl-editorial-stats-bar" aria-label="Statistik Ruang Lari">
-        <div class="rl-shell">
-            <div class="rl-stats-track">
-                @if(!empty($factualStats['events_count']))
-                <div class="rl-stat-col">
-                    <span class="rl-stat-number font-mono">{{ number_format($factualStats['events_count']) }}</span>
-                    <span class="rl-stat-desc">Event Lari Terdaftar</span>
-                </div>
-                @endif
-                @if(!empty($factualStats['events_count']) && !empty($factualStats['communities_count']))
-                <div class="rl-stat-divider" aria-hidden="true"></div>
-                @endif
-                @if(!empty($factualStats['communities_count']))
-                <div class="rl-stat-col">
-                    <span class="rl-stat-number font-mono">{{ number_format($factualStats['communities_count']) }}</span>
-                    <span class="rl-stat-desc">Komunitas Terhubung</span>
-                </div>
-                @endif
-                @if((!empty($factualStats['events_count']) || !empty($factualStats['communities_count'])) && !empty($factualStats['runners_count']))
-                <div class="rl-stat-divider" aria-hidden="true"></div>
-                @endif
-                @if(!empty($factualStats['runners_count']))
-                <div class="rl-stat-col">
-                    <span class="rl-stat-number font-mono">{{ number_format($factualStats['runners_count']) }}</span>
-                    <span class="rl-stat-desc">Pelari Bergabung</span>
-                </div>
-                @endif
-            </div>
-        </div>
-    </section>
-    @endif
-
-    {{-- =========================================================
         01 / TRAINING LAB — VDOT
     ========================================================== --}}
     <section id="vdot-section" class="rl-section rl-training">
@@ -1238,13 +1202,10 @@
         background: var(--rl-lime);
         color: #050A14;
         border: 1px solid var(--rl-lime);
-        box-shadow: 0 4px 20px rgba(199, 255, 0, 0.22);
     }
     .rl-btn-primary:hover {
         background: var(--rl-lime-hover);
         border-color: var(--rl-lime-hover);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(199, 255, 0, 0.32);
     }
 
     .rl-btn-outline {
@@ -1268,52 +1229,6 @@
     }
 
     .rl-btn-block { width: 100%; }
-
-    /* Editorial Stats Bar (Separated from Hero) */
-    .rl-editorial-stats-bar {
-        background: #0B1628;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 1.5rem 0;
-        position: relative;
-        z-index: 10;
-    }
-
-    .rl-stats-track {
-        display: flex;
-        align-items: center;
-        justify-content: space-around;
-        gap: 1.5rem;
-    }
-
-    .rl-stat-col {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 0.25rem;
-    }
-
-    .rl-stat-number {
-        color: #FFFFFF;
-        font-size: clamp(1.4rem, 3.5vw, 1.85rem);
-        font-weight: 800;
-        line-height: 1;
-        letter-spacing: -0.02em;
-    }
-
-    .rl-stat-desc {
-        color: #94A3B8;
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
-
-    .rl-stat-divider {
-        width: 1px;
-        height: 2.2rem;
-        background: rgba(255, 255, 255, 0.1);
-    }
 
     /* ----------------------------------------------------
        RIGHT COLUMN: INTERACTIVE STORY-DRIVEN ATHLETE VISUAL
@@ -1776,25 +1691,33 @@
         align-items: center;
         gap: 0.35rem;
         font-family: var(--rl-font, inherit);
-        font-size: 0.65rem;
-        color: #94A3B8;
-        white-space: nowrap;
+        font-size: 0.68rem;
+        color: #CBD5E1;
+        min-width: 0;
         overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .rl-meta-location {
         font-weight: 600;
-        color: #CBD5E1;
+        color: #E2E8F0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 0 1 auto;
     }
 
     .rl-meta-sep {
         color: #64748B;
         font-size: 0.6rem;
+        flex-shrink: 0;
     }
 
     .rl-meta-date {
-        color: #94A3B8;
+        color: #CBD5E1;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+        white-space: nowrap;
     }
 
     .rl-strip-card-title {
@@ -3029,18 +2952,17 @@
         }
 
         /* ----------------------------------------------------
-           MOBILE HERO: CINEMATIC DARK SPORTS EDITORIAL
-           Layer 1: Dark navy gradient
-           Layer 2: Lower-right dynamic runner visual
+           MOBILE HERO: COMPACT ATHLETIC EDITORIAL
+           Top: Tight H1 + high-contrast lead + symmetrical 2-col CTAs
+           Bottom: Centered runner cutout anchored above Warta Pilihan
         ---------------------------------------------------- */
         .rl-hero-stage {
-            min-height: 86vh;
-            min-height: 86dvh;
-            background: radial-gradient(ellipse 95% 85% at 92% 70%, #0B1628 0%, #050A14 65%), #050A14;
-            padding: 5.5rem 0 1.25rem;
+            min-height: auto;
+            background: radial-gradient(ellipse 95% 85% at 50% 80%, #0B1628 0%, #050A14 68%), #050A14;
+            padding: 4.5rem 0 0 !important;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: flex-start;
             position: relative;
             overflow: hidden;
             width: 100%;
@@ -3066,141 +2988,120 @@
 
         .rl-hero-track-lines svg {
             position: absolute;
-            right: -22%;
-            bottom: -6%;
-            width: 130%;
-            max-width: 600px;
+            right: -24%;
+            bottom: 4%;
+            width: 120%;
+            max-width: 480px;
             height: auto;
             aspect-ratio: 1 / 1;
-            mask-image: linear-gradient(to top left, black 50%, transparent 95%);
-            -webkit-mask-image: linear-gradient(to top left, black 50%, transparent 95%);
+            mask-image: linear-gradient(to top left, black 45%, transparent 92%);
+            -webkit-mask-image: linear-gradient(to top left, black 45%, transparent 92%);
             pointer-events: none;
         }
 
-        /* Ambient subtle light depth on mobile */
+        /* Remove distracting glow orb on mobile */
         .rl-stage-glow {
-            top: 20%;
-            right: 5%;
-            width: 280px;
-            height: 280px;
-            background: radial-gradient(circle, rgba(199, 255, 0, 0.08) 0%, rgba(11, 22, 40, 0) 70%);
-            filter: blur(50px);
+            display: none !important;
         }
 
         .rl-hero-stage > .rl-shell {
             position: relative;
             z-index: 5;
-            height: 100%;
+            padding-top: 0 !important;
             display: flex;
             flex-direction: column;
-            justify-content: center;
         }
 
         .rl-hero-grid {
-            display: block !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0.75rem !important;
             position: relative;
             width: 100% !important;
-            min-height: 480px;
-            padding-bottom: 1.5rem;
+            min-height: 0;
+            padding-bottom: 0;
         }
 
-        /* Text Area: Top-Left / Center-Left with strong hierarchy */
+        /* Text Area: Full-width top block with zero runner collision */
         .rl-hero-copy {
             position: relative;
             z-index: 6;
-            max-width: 84%;
-            animation: rl-hero-fadein 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        .rl-kicker {
-            padding: 0.3rem 0.65rem;
-            margin-bottom: 0.65rem;
-            background: rgba(11, 22, 40, 0.75);
-            border: 1px solid rgba(199, 255, 0, 0.25);
-        }
-
-        .rl-kicker-dot {
-            width: 5px;
-            height: 5px;
-        }
-
-        .rl-kicker-text {
-            font-size: 0.6rem;
-            letter-spacing: 0.1em;
+            max-width: 100%;
         }
 
         .rl-hero-title {
-            font-size: clamp(2.1rem, 8.8vw, 2.75rem);
-            line-height: 1.05;
-            letter-spacing: -0.035em;
+            font-size: clamp(2rem, 8.6vw, 2.55rem);
+            line-height: 1.06;
+            letter-spacing: -0.03em;
             word-break: break-word;
-            margin: 0.5rem 0 0;
+            margin: 0;
             color: #FFFFFF;
         }
 
         .rl-title-accent {
-            color: var(--rl-lime, #C7FF00);
+            color: var(--rl-lime, #CCFF00);
         }
 
         .rl-hero-lead {
-            margin-top: 0.95rem;
-            font-size: 0.88rem;
+            margin-top: 0.7rem;
+            font-size: 0.875rem;
             line-height: 1.55;
-            color: #94A3B8;
-            max-width: 18rem;
+            color: #CBD5E1;
+            max-width: 100%;
         }
 
-        /* Compact Horizontal CTA Buttons on Mobile */
+        /* Symmetrical 2-Column CTA Buttons on Mobile (44px tap targets, zero neon blur) */
         .rl-hero-actions {
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: center !important;
-            flex-wrap: wrap !important;
-            gap: 0.65rem !important;
-            margin-top: 1.5rem !important;
-            width: auto !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            align-items: stretch !important;
+            gap: 0.625rem !important;
+            margin-top: 1.15rem !important;
+            width: 100% !important;
         }
 
         .rl-hero-actions .rl-btn {
-            width: auto !important;
-            min-height: 2.65rem;
-            padding: 0 1.15rem;
-            font-size: 0.72rem;
+            width: 100% !important;
+            min-height: 2.75rem;
+            padding: 0 0.65rem;
+            font-size: 0.7rem;
+            letter-spacing: 0.04em;
             border-radius: 6px;
             white-space: nowrap;
+            text-align: center;
         }
 
         .rl-hero-actions .rl-btn-primary {
-            background: var(--rl-lime, #C7FF00);
-            color: #050A14;
+            background: var(--rl-lime, #CCFF00);
+            color: #020617;
             font-weight: 800;
-            border: 1px solid var(--rl-lime, #C7FF00);
+            border: 1px solid var(--rl-lime, #CCFF00);
+            box-shadow: none !important;
         }
 
         .rl-hero-actions .rl-btn-outline {
-            background: transparent;
+            background: #0F172A;
             color: #FFFFFF;
-            border: 1px solid rgba(255, 255, 255, 0.25);
+            border: 1px solid #334155;
             font-weight: 700;
         }
 
-        /* Runner Visual: Anchored to lower right */
+        /* Runner Visual: Centered cleanly below CTAs in normal flow (zero overlap, zero filler stats) */
         .rl-stage-athlete-wrap {
-            position: absolute !important;
-            right: -6% !important;
-            bottom: 0 !important;
-            width: 66% !important;
-            max-width: 320px !important;
-            height: 75% !important;
-            max-height: 520px !important;
+            position: relative !important;
+            right: auto !important;
+            bottom: auto !important;
+            width: 100% !important;
+            max-width: 260px !important;
+            height: 200px !important;
+            max-height: 200px !important;
             min-height: auto !important;
             z-index: 2 !important;
-            margin: 0 !important;
+            margin: 0.25rem auto 0 !important;
             pointer-events: none !important;
             display: flex !important;
             align-items: flex-end !important;
-            justify-content: flex-end !important;
-            animation: rl-runner-enter 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            justify-content: center !important;
         }
 
         .rl-athlete-viewport {
@@ -3208,7 +3109,7 @@
             height: 100% !important;
             display: flex;
             align-items: flex-end;
-            justify-content: flex-end;
+            justify-content: center;
             position: relative;
         }
 
@@ -3216,34 +3117,30 @@
             max-height: 100% !important;
             width: auto !important;
             object-fit: contain !important;
-            object-position: bottom right !important;
-            filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 25px rgba(199, 255, 0, 0.12));
+            object-position: bottom center !important;
+            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.75));
         }
 
         .rl-athlete-stage-aura {
-            right: 0 !important;
-            bottom: 5% !important;
-            width: 260px !important;
-            height: 260px !important;
-            background: radial-gradient(circle, rgba(199, 255, 0, 0.14) 0%, rgba(11, 22, 40, 0) 70%) !important;
-            filter: blur(40px) !important;
+            display: none !important;
         }
 
         .rl-athlete-ground-shadow {
             position: absolute;
             bottom: 0;
-            right: 0;
-            width: 90%;
-            height: 22px;
-            background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.85) 0%, transparent 75%);
-            filter: blur(6px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 16px;
+            background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.8) 0%, transparent 75%);
+            filter: blur(5px);
         }
 
         /* Subtle Motion Trail 1 on Mobile */
         .rl-trail-1 {
-            opacity: 0.22 !important;
+            opacity: 0.16 !important;
             filter: blur(2px) !important;
-            transform: translate3d(-10px, -4px, 0) scale(0.98) !important;
+            transform: translate3d(-8px, -2px, 0) scale(0.98) !important;
         }
 
         /* Remove cluttering HUD / pill badges on mobile */
@@ -3252,29 +3149,8 @@
             display: none !important;
         }
 
-        /* Editorial Stats Bar on Mobile */
-        .rl-editorial-stats-bar {
-            padding: 1.25rem 0;
-        }
-
-        .rl-stats-track {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr auto 1fr;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .rl-stat-number {
-            font-size: 1.25rem;
-        }
-
-        .rl-stat-desc {
-            font-size: 0.62rem;
-            line-height: 1.2;
-        }
-
-        .rl-stat-divider {
-            height: 1.8rem;
+        .rl-hero-strip {
+            margin-top: 0 !important;
         }
 
         .rl-hud-cadence {
