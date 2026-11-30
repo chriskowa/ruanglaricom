@@ -569,5 +569,122 @@
                 </div>
             </div>
         </div>
+
+        <!-- Dynamic Category Section Labels (Non-Hardcoded per Event) -->
+        @php
+            $savedLabels = is_array($event->premium_amenities['labels'] ?? null) ? $event->premium_amenities['labels'] : [];
+            $lblTerm = old('premium_amenities.labels.category_term', $savedLabels['category_term'] ?? '');
+            $lblEyebrow = old('premium_amenities.labels.category_eyebrow', $savedLabels['category_eyebrow'] ?? '');
+            $lblHeading = old('premium_amenities.labels.category_heading', $savedLabels['category_heading'] ?? '');
+            $lblSubtitle = old('premium_amenities.labels.category_subtitle', $savedLabels['category_subtitle'] ?? '');
+        @endphp
+        <div
+            class="mt-6 bg-slate-900 border border-slate-800 p-5 rounded-lg space-y-4"
+            x-data="{
+                term: @js((string) $lblTerm),
+                eyebrow: @js((string) $lblEyebrow),
+                heading: @js((string) $lblHeading),
+                subtitle: @js((string) $lblSubtitle),
+                showAdvanced: @js($lblEyebrow !== '' || $lblHeading !== '' || $lblSubtitle !== ''),
+                presets: ['Lomba', 'Fun Run', 'Race', 'Trail Run', 'Fun Walk', 'Event'],
+                effectiveTerm() { return (this.term || '').trim() || 'Lomba'; },
+                previewEyebrow() { return (this.eyebrow || '').trim() || ('Pilihan Jarak ' + this.effectiveTerm()); },
+                previewHeading() { return (this.heading || '').trim() || ('Kategori ' + this.effectiveTerm()); },
+                applyPreset(val) {
+                    this.term = val === 'Lomba' ? '' : val;
+                    this.eyebrow = '';
+                    this.heading = '';
+                }
+            }"
+        >
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div>
+                    <h4 class="text-sm font-bold text-white">Label Seksi Kategori Event</h4>
+                    <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                        Sesuaikan penyebutan kategori di halaman publik event (misal ubah <strong>Lomba</strong> menjadi <strong>Fun Run</strong>). Kosongkan untuk tetap memakai default <strong>Lomba</strong>.
+                    </p>
+                </div>
+                <div class="shrink-0 rounded-md bg-slate-950 border border-slate-800 px-3 py-2 text-xs">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-lime-400" x-text="previewEyebrow()"></div>
+                    <div class="text-sm font-bold text-white mt-0.5" x-text="previewHeading()"></div>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-medium text-slate-300 mr-1">Preset cepat:</span>
+                    <template x-for="preset in presets" :key="preset">
+                        <button
+                            type="button"
+                            @click="applyPreset(preset)"
+                            class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer"
+                            :class="(effectiveTerm().toLowerCase() === preset.toLowerCase()) ? 'bg-lime-400 text-slate-950 border-lime-400' : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-slate-500'"
+                            x-text="preset"
+                        ></button>
+                    </template>
+                </div>
+
+                <div>
+                    <label for="eo_label_category_term" class="block text-xs font-semibold text-slate-200 mb-1">Istilah Kegiatan</label>
+                    <input
+                        id="eo_label_category_term"
+                        type="text"
+                        name="premium_amenities[labels][category_term]"
+                        x-model="term"
+                        maxlength="40"
+                        placeholder="Default: Lomba (contoh: Fun Run, Race, Trail Run)"
+                        class="w-full sm:max-w-md bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
+                    >
+                </div>
+
+                <div>
+                    <button
+                        type="button"
+                        @click="showAdvanced = !showAdvanced"
+                        class="text-xs font-semibold text-slate-300 hover:text-lime-400 transition cursor-pointer"
+                        x-text="showAdvanced ? 'Sembunyikan kustomisasi judul & deskripsi' : '+ Kustomisasi teks subjudul, judul & deskripsi (opsional)'"
+                    ></button>
+                </div>
+
+                <div x-show="showAdvanced" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                    <div>
+                        <label for="eo_label_category_eyebrow" class="block text-xs font-semibold text-slate-200 mb-1">Subjudul Seksi (Opsional)</label>
+                        <input
+                            id="eo_label_category_eyebrow"
+                            type="text"
+                            name="premium_amenities[labels][category_eyebrow]"
+                            x-model="eyebrow"
+                            maxlength="80"
+                            :placeholder="'Otomatis: Pilihan Jarak ' + effectiveTerm()"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label for="eo_label_category_heading" class="block text-xs font-semibold text-slate-200 mb-1">Judul Seksi (Opsional)</label>
+                        <input
+                            id="eo_label_category_heading"
+                            type="text"
+                            name="premium_amenities[labels][category_heading]"
+                            x-model="heading"
+                            maxlength="80"
+                            :placeholder="'Otomatis: Kategori ' + effectiveTerm()"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
+                        >
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="eo_label_category_subtitle" class="block text-xs font-semibold text-slate-200 mb-1">Deskripsi Seksi (Opsional)</label>
+                        <input
+                            id="eo_label_category_subtitle"
+                            type="text"
+                            name="premium_amenities[labels][category_subtitle]"
+                            x-model="subtitle"
+                            maxlength="220"
+                            placeholder="Kosongkan untuk memakai deskripsi bawaan tema"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
+                        >
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

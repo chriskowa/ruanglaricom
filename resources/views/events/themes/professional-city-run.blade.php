@@ -350,10 +350,12 @@
         @if($categories->count() > 0)
         <section id="categories" class="py-16 bg-slate-50 border-b border-slate-200">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                @php $categoryLabels = $event->getCategorySectionLabels(); @endphp
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
                     <div>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Kategori & Biaya Pendaftaran</h2>
-                        <p class="text-sm text-slate-700 mt-1">Pilih jarak lomba sesuai target lari Anda. Klik kategori untuk langsung mengisi formulir.</p>
+                        <span class="block text-xs font-bold uppercase tracking-wider brand-text mb-1">{{ $categoryLabels['eyebrow'] }}</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $categoryLabels['heading'] }} & Biaya Pendaftaran</h2>
+                        <p class="text-sm text-slate-700 mt-1">{{ !empty($event->premium_amenities['labels']['category_subtitle']) ? $categoryLabels['subtitle'] : 'Pilih jarak sesuai target lari Anda. Klik kategori untuk langsung mengisi formulir.' }}</p>
                     </div>
                     @if((int)($event->promo_buy_x ?? 0) > 0)
                         <div class="bg-white border border-slate-200 rounded-md px-4 py-2 text-xs text-slate-800">
@@ -615,7 +617,7 @@
                                         </div>
 
                                         <div>
-                                            <span class="block text-xs font-semibold text-slate-700 mb-2">Pilih Kategori Lomba <span class="text-rose-600">*</span></span>
+                                            <span class="block text-xs font-semibold text-slate-700 mb-2">{{ ($categoryLabels ?? $event->getCategorySectionLabels())['form_label'] }} <span class="text-rose-600">*</span></span>
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                 @foreach($categories as $cat)
                                                     @php
@@ -1422,7 +1424,7 @@
 
                     if (firstInvalid) {
                         const msg = missingCat
-                            ? 'Pilih kategori lomba untuk setiap peserta.'
+                            ? ('Pilih ' + @js(strtolower($event->getCategorySectionLabels()['heading'])) + ' untuk setiap peserta.')
                             : (ageErrorMsg || 'Mohon lengkapi semua kolom wajib yang ditandai merah.');
                         showFormBanner('error', msg);
                         if (typeof firstInvalid.focus === 'function') firstInvalid.focus();

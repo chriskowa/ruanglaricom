@@ -502,10 +502,11 @@
     <!-- Categories Section -->
     <section id="categories" class="py-24 bg-slate-900">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            @php $categoryLabels = $event->getCategorySectionLabels(); @endphp
             <div class="text-center mb-16 reveal">
-                <span class="text-neon-light font-bold uppercase tracking-widest text-sm">Kategori Lomba</span>
-                <h2 class="text-3xl font-extrabold text-white sm:text-4xl mt-2">Pilih Tantanganmu</h2>
-                <p class="mt-4 text-lg text-slate-400 max-w-2xl mx-auto">Tersedia berbagai kategori jarak yang sesuai dengan target latihanmu.</p>
+                <span class="text-neon-light font-bold uppercase tracking-widest text-sm">{{ $categoryLabels['eyebrow'] }}</span>
+                <h2 class="text-3xl font-extrabold text-white sm:text-4xl mt-2">{{ $categoryLabels['heading'] }}</h2>
+                <p class="mt-4 text-lg text-slate-400 max-w-2xl mx-auto">{{ !empty($event->premium_amenities['labels']['category_subtitle']) ? $categoryLabels['subtitle'] : 'Tersedia berbagai kategori jarak yang sesuai dengan target latihanmu.' }}</p>
             </div>
 
             @php
@@ -963,7 +964,7 @@
 
                                     <div class="space-y-4">
                                         <div>
-                                            <label class="block text-sm font-semibold text-slate-300 mb-1">Kategori Lomba</label>
+                                            <label class="block text-sm font-semibold text-slate-300 mb-1">{{ $event->getCategorySectionLabels()['heading'] }}</label>
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                 @foreach($categories as $cat)
                                                 @php

@@ -106,7 +106,25 @@ class StoreManualParticipantAction
                     }
                 }
 
-                $finalAmount = max(0, $amount - $discountAmount);
+                $paymentMode = (string) ($validated['payment_mode'] ?? 'manual');
+                $baseAfterDiscount = max(0, $amount - $discountAmount);
+                $isMidtransPayment = $paymentMode === 'midtrans_qris' && $baseAfterDiscount > 0;
+
+                if ($isMidtransPayment) {
+                    $adminFee = (int) ($event->platform_fee ?? 0);
+                    $finalAmount = $baseAfterDiscount + $adminFee;
+                    $paymentStatus = 'pending';
+                    $paidAt = null;
+                    $paymentGateway = 'midtrans';
+                    $paymentChannel = 'qris';
+                } else {
+                    $adminFee = $baseAfterDiscount > 0 ? (int) ($event->platform_fee ?? 0) : 0;
+                    $finalAmount = $baseAfterDiscount;
+                    $paymentStatus = 'paid';
+                    $paidAt = now();
+                    $paymentGateway = 'manual';
+                    $paymentChannel = null;
+                }
 
                 $transaction = Transaction::create([
                     'event_id' => $event->id,
@@ -116,16 +134,18 @@ class StoreManualParticipantAction
                         'email' => $picEmail,
                         'phone' => $validated['pic_phone'] ?? $validated['phone'],
                         'manual_entry' => true,
+                        'offline_payment_mode' => $isMidtransPayment ? 'midtrans_qris' : 'manual',
                         'send_whatsapp' => $validated['send_whatsapp'] ?? true,
                     ],
                     'total_original' => $amount,
                     'coupon_id' => $coupon?->id,
                     'discount_amount' => $discountAmount,
-                    'admin_fee' => $event->platform_fee ?? 0,
+                    'admin_fee' => $adminFee,
                     'final_amount' => $finalAmount,
-                    'payment_status' => 'paid',
-                    'paid_at' => now(),
-                    'payment_gateway' => 'manual',
+                    'payment_status' => $paymentStatus,
+                    'paid_at' => $paidAt,
+                    'payment_gateway' => $paymentGateway,
+                    'payment_channel' => $paymentChannel,
                     'unique_code' => 0,
                 ]);
 

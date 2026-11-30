@@ -1523,6 +1523,8 @@ Route::middleware('auth')->group(function () {
         Route::post('events/{event}/participants/resend-email-bulk', [App\Http\Controllers\EO\EventController::class, 'resendEmailBulk'])->name('events.participants.resend-email-bulk');
         Route::post('events/{event}/participants/bulk-status', [App\Http\Controllers\EO\EventController::class, 'bulkUpdateStatus'])->name('events.participants.bulk-status');
         Route::post('events/{event}/transactions/{transaction_id}/payment-status', [App\Http\Controllers\EO\EventController::class, 'updatePaymentStatus'])->name('events.transactions.payment-status');
+        Route::post('events/{event}/transactions/{transaction}/midtrans-payment', [App\Http\Controllers\EO\EventController::class, 'generateOfflineMidtransPayment'])->name('events.transactions.midtrans-payment');
+        Route::get('events/{event}/transactions/{transaction}/midtrans-status', [App\Http\Controllers\EO\EventController::class, 'checkOfflineMidtransStatus'])->name('events.transactions.midtrans-status');
         Route::post('events/{event}/packages', [App\Http\Controllers\EO\EventPackageController::class, 'store'])->name('events.packages.store');
         Route::put('events/packages/{package}', [App\Http\Controllers\EO\EventPackageController::class, 'update'])->name('events.packages.update');
         Route::delete('events/packages/{package}', [App\Http\Controllers\EO\EventPackageController::class, 'destroy'])->name('events.packages.destroy');

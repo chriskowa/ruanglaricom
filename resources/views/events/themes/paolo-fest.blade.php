@@ -562,7 +562,7 @@
                 <!-- Categories -->
                 <div class="bg-slate-800/30 border border-white/5 rounded-3xl p-6 backdrop-blur-sm">
                     <h3 class="text-white font-bold text-lg mb-4 flex items-center gap-2">
-                        <i class="fas fa-running text-brand-500"></i> Kategori Lomba
+                        <i class="fas fa-running text-brand-500"></i> {{ $event->getCategorySectionLabels()['heading'] }}
                     </h3>
                     <div class="space-y-3">
                         @foreach($categories as $cat)
@@ -936,10 +936,11 @@
     <!-- Categories Section -->
     <section id="categories" class="py-24 bg-white w-full overflow-hidden max-w-full">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            @php $categoryLabels = $event->getCategorySectionLabels(); @endphp
             <div class="text-center mb-16 reveal">
-                <span class="text-brand-600 font-bold uppercase tracking-widest text-sm">Kategori Lomba</span>
-                <h2 class="text-3xl font-extrabold text-slate-900 sm:text-4xl mt-2">Pilih Tantanganmu</h2>
-                <p class="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">Tersedia berbagai kategori jarak yang sesuai dengan target latihanmu.</p>
+                <span class="text-brand-600 font-bold uppercase tracking-widest text-sm">{{ $categoryLabels['eyebrow'] }}</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 sm:text-4xl mt-2">{{ $categoryLabels['heading'] }}</h2>
+                <p class="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">{{ !empty($event->premium_amenities['labels']['category_subtitle']) ? $categoryLabels['subtitle'] : 'Tersedia berbagai kategori jarak yang sesuai dengan target latihanmu.' }}</p>
             </div>
 
             @php
@@ -1827,7 +1828,7 @@
 
                                     <div class="space-y-4">
                                         <div>
-                                            <label class="block text-sm font-semibold text-slate-700 mb-1">Kategori Lomba</label>
+                                            <label class="block text-sm font-semibold text-slate-700 mb-1">{{ $event->getCategorySectionLabels()['heading'] }}</label>
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                 @foreach($categories as $cat)
                                                 @php

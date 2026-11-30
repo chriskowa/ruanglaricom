@@ -373,10 +373,12 @@
         @if($categories->count() > 0)
         <section id="kategori" class="py-16 bg-slate-950 border-b border-slate-800">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                @php $categoryLabels = $event->getCategorySectionLabels(); @endphp
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
                     <div>
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Kategori Lomba & Biaya Pendaftaran</h2>
-                        <p class="text-sm text-slate-300 mt-1">Pilih jarak lomba sesuai target Anda. Harga menyesuaikan periode Early Bird atau Reguler yang sedang berlaku.</p>
+                        <span class="block text-xs font-bold uppercase tracking-wider accent-text mb-1">{{ $categoryLabels['eyebrow'] }}</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">{{ $categoryLabels['heading'] }} & Biaya Pendaftaran</h2>
+                        <p class="text-sm text-slate-300 mt-1">{{ !empty($event->premium_amenities['labels']['category_subtitle']) ? $categoryLabels['subtitle'] : 'Pilih jarak sesuai target Anda. Harga menyesuaikan periode Early Bird atau Reguler yang sedang berlaku.' }}</p>
                     </div>
                     @if((int)($event->promo_buy_x ?? 0) > 0)
                         <div class="bg-slate-900 border border-slate-800 rounded-md px-4 py-2 text-xs text-slate-200">
@@ -657,7 +659,7 @@
 
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div class="sm:col-span-2">
-                                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kategori Lomba <span class="text-rose-400">*</span></label>
+                                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">{{ ($categoryLabels ?? $event->getCategorySectionLabels())['heading'] }} <span class="text-rose-400">*</span></label>
                                                 <select data-field="category_id" name="participants[0][category_id]" class="category-select w-full bg-slate-950 border border-slate-700 rounded-md px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400" required>
                                                     <option value="">-- Pilih Kategori --</option>
                                                     @foreach($categories as $cat)

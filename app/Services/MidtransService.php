@@ -8,7 +8,9 @@ use App\Models\Transaction as EventTransaction;
 use App\Models\User;
 use App\Models\WalletTopup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Midtrans\Config as MidtransConfig;
+use Midtrans\CoreApi;
 use Midtrans\Snap;
 use Midtrans\Transaction;
 
@@ -51,7 +53,16 @@ class MidtransService
 
         $demo = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
 
-        return $demo ? 'sandbox' : 'production';
+        if ($demo || ! config('midtrans.is_production')) {
+            return 'sandbox';
+        }
+
+        $serverKey = (string) config('midtrans.server_key');
+        if (str_starts_with($serverKey, 'SB-Mid-')) {
+            return 'sandbox';
+        }
+
+        return 'production';
     }
 
     /**
@@ -414,6 +425,203 @@ class MidtransService
                 'midtrans_mode' => $mode,
             ];
         } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        } finally {
+            MidtransConfig::$serverKey = $prevServerKey;
+            MidtransConfig::$isProduction = $prevIsProduction;
+        }
+    }
+
+    /**
+     * Create hybrid offline payment for EO manual participant registration.
+     * Preferred modes:
+     * - 'hybrid': Try Midtrans Core API QRIS directly, fallback to Midtrans Snap if QRIS channel is unavailable.
+     * - 'qris': Force Core API QRIS only.
+     * - 'snap': Force Midtrans Snap (QRIS, VA, e-wallet payment link + popup).
+     */
+    public function createEventOfflinePayment(EventTransaction $transaction, string $preferredMode = 'hybrid'): array
+    {
+        $grossAmount = (int) round((float) $transaction->final_amount);
+        if ($grossAmount < 1) {
+            return [
+                'success' => false,
+                'message' => 'Total tagihan harus minimal Rp 1 untuk pembayaran Midtrans.',
+            ];
+        }
+
+        $transaction->loadMissing(['event', 'participants.category']);
+        $picData = is_array($transaction->pic_data) ? $transaction->pic_data : [];
+        $firstParticipant = $transaction->participants->first();
+        $categoryName = $firstParticipant?->category?->name ?? 'Registrasi Event';
+        $participantName = $firstParticipant?->name ?? ($picData['name'] ?? 'Peserta');
+
+        $baseAmount = (int) round((float) $transaction->total_original);
+        $discountAmount = (int) round((float) $transaction->discount_amount);
+        $adminFee = (int) round((float) $transaction->admin_fee);
+
+        $itemDetails = [];
+        if ($baseAmount > 0) {
+            $itemDetails[] = [
+                'id' => 'TICKET-'.$transaction->id,
+                'price' => $baseAmount,
+                'quantity' => 1,
+                'name' => mb_substr($categoryName.' - '.$participantName, 0, 50),
+            ];
+        }
+        if ($discountAmount > 0) {
+            $itemDetails[] = [
+                'id' => 'DISCOUNT',
+                'price' => -$discountAmount,
+                'quantity' => 1,
+                'name' => 'Diskon Kupon',
+            ];
+        }
+        if ($adminFee > 0) {
+            $itemDetails[] = [
+                'id' => 'ADMIN-FEE',
+                'price' => $adminFee,
+                'quantity' => 1,
+                'name' => 'Biaya Platform',
+            ];
+        }
+
+        $itemsSum = array_reduce($itemDetails, fn ($carry, $item) => $carry + ((int) $item['price'] * (int) $item['quantity']), 0);
+        if (empty($itemDetails) || $itemsSum !== $grossAmount) {
+            $itemDetails = [[
+                'id' => 'EVENT-REG-'.$transaction->id,
+                'price' => $grossAmount,
+                'quantity' => 1,
+                'name' => mb_substr($categoryName.' - '.$participantName, 0, 50),
+            ]];
+        }
+
+        $mode = $this->resolveEventMode($transaction);
+        $orderPrefix = $mode === 'sandbox' ? 'EVENT-SBX-' : 'EVENT-PRD-';
+        $customerDetails = [
+            'first_name' => mb_substr((string) ($picData['name'] ?? $participantName), 0, 50),
+            'email' => (string) ($picData['email'] ?? ($firstParticipant?->email ?? '')),
+            'phone' => (string) ($picData['phone'] ?? ($firstParticipant?->phone ?? '')),
+        ];
+
+        $prevServerKey = MidtransConfig::$serverKey;
+        $prevIsProduction = MidtransConfig::$isProduction;
+        $qrisFallbackReason = null;
+
+        try {
+            $this->configureForMode($mode);
+
+            // 1. Try direct Core API QRIS first when hybrid or qris
+            if ($preferredMode === 'hybrid' || $preferredMode === 'qris') {
+                $qrisOrderId = $orderPrefix.$transaction->id.'-'.time();
+                $chargeParams = [
+                    'payment_type' => 'qris',
+                    'transaction_details' => [
+                        'order_id' => $qrisOrderId,
+                        'gross_amount' => $grossAmount,
+                    ],
+                    'customer_details' => $customerDetails,
+                    'item_details' => $itemDetails,
+                    'custom_expiry' => [
+                        'expiry_duration' => 60,
+                        'unit' => 'minute',
+                    ],
+                ];
+
+                try {
+                    $chargeResponse = CoreApi::charge($chargeParams);
+                    $qrUrl = null;
+                    $actions = is_object($chargeResponse) ? ($chargeResponse->actions ?? []) : ($chargeResponse['actions'] ?? []);
+
+                    if (is_array($actions)) {
+                        foreach ($actions as $action) {
+                            $actionName = is_object($action) ? ($action->name ?? '') : ($action['name'] ?? '');
+                            $actionUrl = is_object($action) ? ($action->url ?? null) : ($action['url'] ?? null);
+                            if (in_array($actionName, ['generate-qr-code-v2', 'generate-qr-code'], true) && $actionUrl) {
+                                $qrUrl = $actionUrl;
+                                if ($actionName === 'generate-qr-code-v2') {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    $qrString = is_object($chargeResponse) ? ($chargeResponse->qr_string ?? null) : ($chargeResponse['qr_string'] ?? null);
+                    $expiryTime = is_object($chargeResponse) ? ($chargeResponse->expiry_time ?? null) : ($chargeResponse['expiry_time'] ?? null);
+
+                    if ($qrUrl || $qrString) {
+                        return [
+                            'success' => true,
+                            'channel' => 'qris',
+                            'order_id' => $qrisOrderId,
+                            'qr_url' => $qrUrl,
+                            'qr_string' => $qrString,
+                            'snap_token' => null,
+                            'redirect_url' => null,
+                            'expiry_time' => $expiryTime,
+                            'midtrans_mode' => $mode,
+                            'fallback_reason' => null,
+                        ];
+                    }
+
+                    $qrisFallbackReason = 'Response Core API QRIS tidak menyertakan kode QR.';
+                } catch (\Throwable $qrisEx) {
+                    $qrisFallbackReason = $qrisEx->getMessage();
+                    Log::warning('Midtrans Core API QRIS failed, checking fallback', [
+                        'transaction_id' => $transaction->id,
+                        'preferred_mode' => $preferredMode,
+                        'mode' => $mode,
+                        'error' => $qrisFallbackReason,
+                    ]);
+
+                    if ($preferredMode === 'qris') {
+                        return [
+                            'success' => false,
+                            'message' => 'Gagal membuat QRIS langsung: '.$qrisFallbackReason,
+                        ];
+                    }
+                }
+            }
+
+            // 2. Snap fallback (or explicit Snap mode for VA/E-Wallet + QRIS link)
+            $snapOrderId = $orderPrefix.$transaction->id.'-'.time().'S';
+            $snapParams = [
+                'transaction_details' => [
+                    'order_id' => $snapOrderId,
+                    'gross_amount' => $grossAmount,
+                ],
+                'customer_details' => $customerDetails,
+                'item_details' => $itemDetails,
+                'expiry' => [
+                    'unit' => 'hour',
+                    'duration' => 24,
+                ],
+            ];
+
+            $snapResponse = Snap::createTransaction($snapParams);
+            $snapToken = is_object($snapResponse) ? ($snapResponse->token ?? null) : (is_array($snapResponse) ? ($snapResponse['token'] ?? null) : null);
+            $redirectUrl = is_object($snapResponse) ? ($snapResponse->redirect_url ?? null) : (is_array($snapResponse) ? ($snapResponse['redirect_url'] ?? null) : null);
+
+            if (! $redirectUrl && $snapToken) {
+                $baseUrl = $mode === 'sandbox' ? 'https://app.sandbox.midtrans.com' : 'https://app.midtrans.com';
+                $redirectUrl = $baseUrl.'/snap/v2/vtweb/'.$snapToken;
+            }
+
+            return [
+                'success' => true,
+                'channel' => 'snap',
+                'order_id' => $snapOrderId,
+                'qr_url' => null,
+                'qr_string' => null,
+                'snap_token' => $snapToken,
+                'redirect_url' => $redirectUrl,
+                'expiry_time' => now()->addHours(24)->format('Y-m-d H:i:s'),
+                'midtrans_mode' => $mode,
+                'fallback_reason' => $qrisFallbackReason,
+            ];
+        } catch (\Throwable $e) {
             return [
                 'success' => false,
                 'message' => $e->getMessage(),

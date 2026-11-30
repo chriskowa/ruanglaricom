@@ -178,8 +178,9 @@
 
                 @include('events.partials.prizes-section', ['categories' => $categories])
 
+                @php $categoryLabels = $event->getCategorySectionLabels(); @endphp
                 <div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-4 border-l-4 border-black pl-3">Kategori & Harga</h3>
+                    <h3 class="text-lg font-bold text-gray-900 mb-4 border-l-4 border-black pl-3">{{ $categoryLabels['heading'] }} & Harga</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @foreach($categories as $cat)
                         @php
@@ -315,7 +316,7 @@
                                         </div>
                                         
                                         <div class="grid grid-cols-1 gap-2">
-                                            <p class="text-xs text-gray-500 mb-1">Pilih Kategori:</p>
+                                            <p class="text-xs text-gray-500 mb-1">{{ ($categoryLabels ?? $event->getCategorySectionLabels())['form_label'] }}:</p>
                                             @foreach($categories as $cat)
                                             @php
                                                 $priceRegular = (int) ($cat->price_regular ?? 0);

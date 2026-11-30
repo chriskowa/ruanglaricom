@@ -830,4 +830,35 @@ class Event extends Model
             $rawItems
         ), static fn ($item) => $item !== ''));
     }
+
+    /**
+     * Dynamic labels for the event category section & registration form.
+     * Stored under premium_amenities.labels so events can customize "Lomba" -> "Fun Run", "Race", "Trail Run", etc.
+     *
+     * @return array{term: string, eyebrow: string, heading: string, form_label: string, nav_label: string, subtitle: string}
+     */
+    public function getCategorySectionLabels(): array
+    {
+        $labels = is_array($this->premium_amenities['labels'] ?? null)
+            ? $this->premium_amenities['labels']
+            : [];
+
+        $term = trim((string) ($labels['category_term'] ?? ''));
+        if ($term === '') {
+            $term = 'Lomba';
+        }
+
+        $eyebrow = trim((string) ($labels['category_eyebrow'] ?? ''));
+        $heading = trim((string) ($labels['category_heading'] ?? ''));
+        $subtitle = trim((string) ($labels['category_subtitle'] ?? ''));
+
+        return [
+            'term' => $term,
+            'eyebrow' => $eyebrow !== '' ? $eyebrow : "Pilihan Jarak {$term}",
+            'heading' => $heading !== '' ? $heading : "Kategori {$term}",
+            'form_label' => "Pilih Kategori {$term}",
+            'nav_label' => "Kategori {$term}",
+            'subtitle' => $subtitle !== '' ? $subtitle : 'Pilih tantangan yang sesuai dengan target kecepatan dan jarak Anda.',
+        ];
+    }
 }

@@ -2105,6 +2105,8 @@ class EventController extends Controller
                 'payment_status' => $p->transaction->payment_status ?? 'pending',
                 'payment_update_url' => route('eo.events.participants.payment-update', ['event' => $event->slug, 'participant' => $p->id]),
                 'payment_method' => $p->transaction->payment_channel ?? $p->transaction->payment_gateway ?? '-',
+                'payment_gateway' => $p->transaction->payment_gateway ?? '',
+                'final_amount' => (float) ($p->transaction->final_amount ?? 0),
                 'transaction_id' => $p->transaction->id,
                 'transaction_date' => $p->transaction->created_at ? $p->transaction->created_at->format('Y-m-d H:i:s') : '-',
                 'is_picked_up' => $p->is_picked_up,
@@ -2165,6 +2167,7 @@ class EventController extends Controller
             'bib_number' => ['nullable', 'string', 'max:20', Rule::unique('participants', 'bib_number')],
             'send_whatsapp' => 'nullable|boolean',
             'use_queue' => 'nullable|boolean',
+            'payment_mode' => 'nullable|in:manual,midtrans_qris',
             'coupon_id' => [
                 'nullable',
                 'exists:coupons,id',
@@ -2178,6 +2181,49 @@ class EventController extends Controller
         ]);
 
         $transaction = $action->execute($event, $validated, $request->user());
+
+        // Offline registration with Midtrans Hybrid QRIS / Snap Payment
+        if ($transaction->payment_gateway === 'midtrans' && $transaction->payment_status === 'pending') {
+            $midtransService = app(\App\Services\MidtransService::class);
+            $result = $midtransService->createEventOfflinePayment($transaction, 'hybrid');
+
+            if (! ($result['success'] ?? false)) {
+                $errorMessage = $result['message'] ?? 'Gagal membuat transaksi Midtrans.';
+                // Rollback orphan pending manual transaction so EO can retry cleanly
+                $transaction->participants()->delete();
+                $transaction->delete();
+
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $errorMessage,
+                    ], 422);
+                }
+
+                return redirect()
+                    ->route('eo.events.participants', $event)
+                    ->with('error', $errorMessage);
+            }
+
+            $this->persistOfflineMidtransResult($transaction, $result);
+            $paymentPayload = $this->buildOfflinePaymentPayload($event, $transaction->fresh(['participants.category']));
+
+            if ($request->wantsJson() || $request->ajax()) {
+                $participant = $transaction->participants->first();
+
+                return response()->json([
+                    'success' => true,
+                    'transaction_id' => $transaction->id,
+                    'participant_id' => $participant?->id,
+                    'payment' => $paymentPayload,
+                ], 201);
+            }
+
+            return redirect()
+                ->route('eo.events.participants', $event)
+                ->with('success', 'Peserta berhasil didaftarkan. Silakan scan QRIS atau kirim link pembayaran ke peserta.')
+                ->with('offline_payment_payload', $paymentPayload);
+        }
 
         if ($request->boolean('use_queue')) {
             \App\Jobs\SendEventRegistrationNotification::dispatch($transaction);
@@ -2198,6 +2244,235 @@ class EventController extends Controller
         return redirect()
             ->route('eo.events.participants', $event)
             ->with('success', 'Peserta berhasil ditambahkan dan email konfirmasi dikirim.');
+    }
+
+    public function generateOfflineMidtransPayment(Request $request, Event $event, Transaction $transaction, \App\Services\MidtransService $midtransService)
+    {
+        $this->authorizeEvent($event);
+
+        if ((int) $transaction->event_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $transaction->load(['participants.category']);
+
+        if ($transaction->payment_status === 'paid') {
+            return response()->json([
+                'success' => true,
+                'already_paid' => true,
+                'payment' => $this->buildOfflinePaymentPayload($event, $transaction),
+            ]);
+        }
+
+        if ((float) $transaction->final_amount < 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Transaksi ini bernilai Rp 0 dan tidak membutuhkan pembayaran Midtrans.',
+            ], 422);
+        }
+
+        $preferredMode = (string) $request->input('preferred_mode', 'hybrid');
+        if (! in_array($preferredMode, ['hybrid', 'qris', 'snap'], true)) {
+            $preferredMode = 'hybrid';
+        }
+        $forceNew = $request->boolean('force_new', false);
+
+        $picData = is_array($transaction->pic_data) ? $transaction->pic_data : [];
+        $existing = is_array($picData['offline_payment'] ?? null) ? $picData['offline_payment'] : [];
+        $hasReusable = ! $forceNew
+            && $transaction->payment_gateway === 'midtrans'
+            && $transaction->payment_status === 'pending'
+            && ! empty($transaction->midtrans_order_id)
+            && (! empty($existing['qr_url']) || ! empty($existing['qr_string']) || ! empty($existing['redirect_url']) || ! empty($transaction->snap_token));
+
+        $matchesMode = $preferredMode === 'hybrid'
+            || ($preferredMode === 'snap' && ($existing['channel'] ?? '') === 'snap')
+            || ($preferredMode === 'qris' && ($existing['channel'] ?? '') === 'qris');
+
+        if ($hasReusable && $matchesMode) {
+            $notExpired = true;
+            if (! empty($existing['expiry_time'])) {
+                try {
+                    $notExpired = \Carbon\Carbon::parse($existing['expiry_time'])->isFuture();
+                } catch (\Throwable $e) {
+                    $notExpired = true;
+                }
+            }
+
+            if ($notExpired) {
+                return response()->json([
+                    'success' => true,
+                    'reused' => true,
+                    'payment' => $this->buildOfflinePaymentPayload($event, $transaction),
+                ]);
+            }
+        }
+
+        // Ensure platform fee is included if converting an unpaid non-midtrans pending tx
+        if ($transaction->payment_gateway !== 'midtrans') {
+            $baseAfterDiscount = max(0, (int) round((float) $transaction->total_original) - (int) round((float) $transaction->discount_amount));
+            $adminFee = $baseAfterDiscount > 0 ? (int) ($event->platform_fee ?? 0) : 0;
+            $transaction->update([
+                'admin_fee' => $adminFee,
+                'final_amount' => $baseAfterDiscount + $adminFee,
+                'payment_gateway' => 'midtrans',
+                'payment_status' => 'pending',
+            ]);
+            $transaction->refresh();
+        } elseif ($transaction->payment_status !== 'pending') {
+            $transaction->update(['payment_status' => 'pending']);
+            $transaction->refresh();
+        }
+
+        $result = $midtransService->createEventOfflinePayment($transaction, $preferredMode);
+        if (! ($result['success'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?? 'Gagal membuat pembayaran Midtrans.',
+            ], 422);
+        }
+
+        $this->persistOfflineMidtransResult($transaction, $result);
+
+        return response()->json([
+            'success' => true,
+            'reused' => false,
+            'payment' => $this->buildOfflinePaymentPayload($event, $transaction->fresh(['participants.category'])),
+        ]);
+    }
+
+    public function checkOfflineMidtransStatus(Request $request, Event $event, Transaction $transaction, \App\Services\MidtransService $midtransService)
+    {
+        $this->authorizeEvent($event);
+
+        if ((int) $transaction->event_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $transaction->refresh();
+        $transaction->load(['participants.category']);
+
+        if ($transaction->payment_status === 'paid') {
+            return response()->json([
+                'success' => true,
+                'payment_status' => 'paid',
+                'payment' => $this->buildOfflinePaymentPayload($event, $transaction),
+            ]);
+        }
+
+        if (! empty($transaction->midtrans_order_id)) {
+            $mode = (string) ($transaction->midtrans_mode ?: 'production');
+            $statusResult = $midtransService->checkTransactionStatus($transaction->midtrans_order_id, $mode);
+
+            if ($statusResult['success'] ?? false) {
+                $statusObj = $statusResult['status'];
+                $txStatus = is_object($statusObj) ? ($statusObj->transaction_status ?? null) : ($statusObj['transaction_status'] ?? null);
+                $fraudStatus = is_object($statusObj) ? ($statusObj->fraud_status ?? null) : ($statusObj['fraud_status'] ?? null);
+                $paymentType = is_object($statusObj) ? ($statusObj->payment_type ?? null) : ($statusObj['payment_type'] ?? null);
+
+                if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === 'accept' || empty($fraudStatus)))) {
+                    $shouldDispatch = false;
+
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($transaction, $txStatus, $paymentType, &$shouldDispatch) {
+                        $lockedTx = Transaction::where('id', $transaction->id)->lockForUpdate()->first();
+                        if (! $lockedTx || $lockedTx->payment_status === 'paid') {
+                            return;
+                        }
+                        if ($paymentType) {
+                            $lockedTx->payment_channel = $paymentType;
+                        }
+                        $lockedTx->markAsPaid($lockedTx->midtrans_order_id, $txStatus);
+                        $shouldDispatch = true;
+                    });
+
+                    if ($shouldDispatch) {
+                        \App\Jobs\ProcessPaidEventTransaction::dispatch($transaction->fresh());
+                    }
+                } elseif (in_array($txStatus, ['expire', 'cancel', 'deny'], true)) {
+                    $targetStatus = $txStatus === 'expire' ? 'expired' : 'failed';
+                    $transaction->markAsFailed($transaction->midtrans_order_id, $txStatus, $targetStatus);
+                } elseif ($txStatus) {
+                    $transaction->update(['midtrans_transaction_status' => $txStatus]);
+                }
+
+                $transaction->refresh();
+                $transaction->load(['participants.category']);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'payment_status' => $transaction->payment_status,
+            'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+            'payment' => $this->buildOfflinePaymentPayload($event, $transaction),
+        ]);
+    }
+
+    private function persistOfflineMidtransResult(Transaction $transaction, array $result): void
+    {
+        $picData = is_array($transaction->pic_data) ? $transaction->pic_data : [];
+        $picData['offline_payment'] = [
+            'channel' => $result['channel'] ?? 'qris',
+            'qr_url' => $result['qr_url'] ?? null,
+            'qr_string' => $result['qr_string'] ?? null,
+            'redirect_url' => $result['redirect_url'] ?? null,
+            'expiry_time' => $result['expiry_time'] ?? null,
+            'fallback_reason' => $result['fallback_reason'] ?? null,
+            'updated_at' => now()->toDateTimeString(),
+        ];
+
+        $transaction->update([
+            'payment_gateway' => 'midtrans',
+            'payment_channel' => ($result['channel'] ?? 'qris') === 'qris' ? 'qris' : 'snap',
+            'midtrans_order_id' => $result['order_id'] ?? $transaction->midtrans_order_id,
+            'midtrans_mode' => $result['midtrans_mode'] ?? 'production',
+            'snap_token' => $result['snap_token'] ?? null,
+            'midtrans_transaction_status' => 'pending',
+            'pic_data' => $picData,
+        ]);
+    }
+
+    private function buildOfflinePaymentPayload(Event $event, Transaction $transaction): array
+    {
+        $picData = is_array($transaction->pic_data) ? $transaction->pic_data : [];
+        $offline = is_array($picData['offline_payment'] ?? null) ? $picData['offline_payment'] : [];
+        $participant = $transaction->participants->first();
+        $mode = (string) ($transaction->midtrans_mode ?: (config('midtrans.is_production') ? 'production' : 'sandbox'));
+        $clientKey = $mode === 'sandbox'
+            ? (string) config('midtrans.client_key_sandbox')
+            : (string) config('midtrans.client_key');
+
+        return [
+            'transaction_id' => $transaction->id,
+            'public_ref' => $transaction->public_ref,
+            'event_name' => $event->name,
+            'participant_id' => $participant?->id,
+            'participant_name' => $participant?->name ?? ($picData['name'] ?? 'Peserta'),
+            'participant_phone' => $participant?->phone ?? ($picData['phone'] ?? ''),
+            'participant_email' => $participant?->email ?? ($picData['email'] ?? ''),
+            'category_name' => $participant?->category?->name ?? '-',
+            'total_original' => (int) round((float) $transaction->total_original),
+            'discount_amount' => (int) round((float) $transaction->discount_amount),
+            'admin_fee' => (int) round((float) $transaction->admin_fee),
+            'final_amount' => (int) round((float) $transaction->final_amount),
+            'payment_status' => $transaction->payment_status,
+            'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+            'channel' => $offline['channel'] ?? ($transaction->snap_token ? 'snap' : 'qris'),
+            'order_id' => $transaction->midtrans_order_id,
+            'qr_url' => $offline['qr_url'] ?? null,
+            'qr_string' => $offline['qr_string'] ?? null,
+            'snap_token' => $transaction->snap_token,
+            'redirect_url' => $offline['redirect_url'] ?? null,
+            'expiry_time' => $offline['expiry_time'] ?? null,
+            'fallback_reason' => $offline['fallback_reason'] ?? null,
+            'midtrans_mode' => $mode,
+            'client_key' => $clientKey,
+            'snap_js_url' => $mode === 'sandbox'
+                ? 'https://app.sandbox.midtrans.com/snap/snap.js'
+                : 'https://app.midtrans.com/snap/snap.js',
+            'status_url' => route('eo.events.transactions.midtrans-status', ['event' => $event->slug, 'transaction' => $transaction->id]),
+            'generate_url' => route('eo.events.transactions.midtrans-payment', ['event' => $event->slug, 'transaction' => $transaction->id]),
+        ];
     }
 
     public function downloadParticipantsImportTemplate(Event $event)
@@ -5342,6 +5617,19 @@ class EventController extends Controller
         $amenities['approval_checklist'] = [
             'enabled' => ($checklistEnabled && ! empty($cleanItems)) ? '1' : '0',
             'items' => $cleanItems,
+        ];
+
+        $rawLabels = is_array($amenities['labels'] ?? null) ? $amenities['labels'] : [];
+        $cleanTerm = mb_substr(trim((string) ($rawLabels['category_term'] ?? '')), 0, 40);
+        $cleanEyebrow = mb_substr(trim((string) ($rawLabels['category_eyebrow'] ?? '')), 0, 80);
+        $cleanHeading = mb_substr(trim((string) ($rawLabels['category_heading'] ?? '')), 0, 80);
+        $cleanSubtitle = mb_substr(trim((string) ($rawLabels['category_subtitle'] ?? '')), 0, 220);
+
+        $amenities['labels'] = [
+            'category_term' => $cleanTerm,
+            'category_eyebrow' => $cleanEyebrow,
+            'category_heading' => $cleanHeading,
+            'category_subtitle' => $cleanSubtitle,
         ];
     }
 }

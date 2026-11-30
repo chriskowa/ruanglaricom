@@ -914,7 +914,7 @@
                                             <!-- Categories -->
                                             @if($categories && $categories->count() > 0)
                                                 <div>
-                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kategori Lomba <span class="text-orange-600">*</span></label>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">{{ $event->getCategorySectionLabels()['heading'] }} <span class="text-orange-600">*</span></label>
                                                     <div class="mt-2 grid gap-2">
                                                         @foreach($categories as $cat)
                                                             @php
@@ -1193,7 +1193,7 @@
 
                                             @if($categories && $categories->count() > 0)
                                                 <div>
-                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kategori Lomba</label>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">{{ $event->getCategorySectionLabels()['heading'] }}</label>
                                                     <div class="mt-2 grid gap-2">
                                                         @foreach($categories as $cat)
                                                             @php

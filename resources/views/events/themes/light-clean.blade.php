@@ -25,6 +25,7 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     @php
+        $categoryLabels = $event->getCategorySectionLabels();
         $seoTitle = isset($seo['title']) && $seo['title'] ? $seo['title'] : $event->name . ' - ' . ($event->location_name ?? 'Official Event');
         $seoDesc = isset($seo['description']) && $seo['description'] ? $seo['description'] : Str::limit(strip_tags($event->short_description ?: $event->full_description), 155);
         $seoKeywords = isset($seo['keywords']) && $seo['keywords'] ? $seo['keywords'] : 'lari, event lari, ' . $event->name . ', ' . ($event->location_name ?? '') . ', pendaftaran lari, ruanglari';
@@ -910,7 +911,7 @@
         <!-- Mobile Drawer -->
         <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-lg">
             <a href="#about" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Tentang Event</a>
-            <a href="#categories" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Kategori Lomba</a>
+            <a href="#categories" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">{{ $categoryLabels['nav_label'] }}</a>
             @if($showBenefitsSection)
                 <a href="#benefits" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Benefit Peserta</a>
             @endif
@@ -1308,16 +1309,16 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 @if(count($categories) === 1)
                 <div class="text-center mb-10 max-w-2xl mx-auto">
-                    <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Pilihan Jarak Lomba</span>
-                    <h2 class="text-3xl sm:text-4xl font-heading text-slate-900 mt-1">Kategori Lomba</h2>
-                    <p class="text-slate-600 text-sm mt-2">Pilih tantangan yang sesuai dengan target kecepatan dan jarak Anda.</p>
+                    <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">{{ $categoryLabels['eyebrow'] }}</span>
+                    <h2 class="text-3xl sm:text-4xl font-heading text-slate-900 mt-1">{{ $categoryLabels['heading'] }}</h2>
+                    <p class="text-slate-600 text-sm mt-2">{{ $categoryLabels['subtitle'] }}</p>
                 </div>
                 @else
                 <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
                     <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Pilihan Jarak Lomba</span>
-                        <h2 class="text-3xl sm:text-4xl font-heading text-slate-900 mt-1">Kategori Lomba</h2>
-                        <p class="text-slate-600 text-sm mt-2">Pilih tantangan yang sesuai dengan target kecepatan dan jarak Anda.</p>
+                        <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">{{ $categoryLabels['eyebrow'] }}</span>
+                        <h2 class="text-3xl sm:text-4xl font-heading text-slate-900 mt-1">{{ $categoryLabels['heading'] }}</h2>
+                        <p class="text-slate-600 text-sm mt-2">{{ $categoryLabels['subtitle'] }}</p>
                     </div>
                     @if($isRegOpen)
                     <a href="#register" class="text-xs font-bold text-theme-primary hover-text-theme-primary transition">
@@ -2261,7 +2262,7 @@
                                             <div class="space-y-4">
                                                 <!-- Category Selection -->
                                                 <div>
-                                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Pilih Kategori Lomba</label>
+                                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">{{ $categoryLabels['form_label'] }}</label>
                                                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                                                         @foreach($categories as $cat)
                                                         @php
@@ -4089,7 +4090,7 @@
                     const catChecked = item.querySelector('input[type="radio"].cat-radio:checked');
                     if (!catChecked) {
                         const firstCatRadio = item.querySelector('input[type="radio"].cat-radio');
-                        showFieldError(firstCatRadio, 'Silakan pilih salah satu kategori lomba.', `${labelPrefix}Pilih salah satu kategori lomba.`);
+                        showFieldError(firstCatRadio, 'Silakan pilih salah satu ' + @js(strtolower($categoryLabels['heading'])) + '.', `${labelPrefix}Pilih salah satu ` + @js(strtolower($categoryLabels['heading'])) + '.');
                     }
 
                     // Name
