@@ -470,9 +470,18 @@
 
                 <!-- Compact Action & Export Toolbar -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-staff-identity" onclick="openStaffIdentityModal()" class="px-3 py-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition" title="Atur nama petugas dan meja aktif untuk pencatatan pickup dari tabel maupun Scan QR">
+                        <i class="fa-solid fa-user-tag text-xs" aria-hidden="true"></i>
+                        <span id="toolbar-staff-label">Set Petugas</span>
+                    </button>
                     <button type="button" onclick="refreshReportFull()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition" title="Sinkronkan ulang statistik global dan daftar peserta">
                         <i class="fa-solid fa-rotate text-xs text-slate-300" aria-hidden="true"></i>
                         <span>Refresh</span>
+                    </button>
+                    <button type="button" id="btn-offline-mode" onclick="toggleOfflineMode()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition" title="Unduh data peserta ke perangkat agar pencarian dan scan QR tetap jalan saat internet mati">
+                        <i id="offline-mode-icon" class="fa-solid fa-cloud-arrow-down text-xs text-slate-300" aria-hidden="true"></i>
+                        <span id="offline-mode-label">Mode Offline</span>
+                        <span id="offline-pending-badge" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-mono font-bold">0</span>
                     </button>
                     <button type="button" onclick="openQrScanModal()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-qrcode text-xs text-slate-300" aria-hidden="true"></i>
@@ -495,7 +504,32 @@
                         <i class="fa-solid fa-file-excel text-xs" aria-hidden="true"></i>
                         <span>XLSX</span>
                     </a>
+                    <button type="button" id="btn-download-json" onclick="downloadOfflineJsonBackup()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition" title="Download backup snapshot peserta dan antrean pickup dalam format JSON">
+                        <i class="fa-solid fa-file-code text-xs text-slate-300" aria-hidden="true"></i>
+                        <span>JSON</span>
+                    </button>
                 </div>
+            </div>
+
+            <!-- Offline Mode & Auto-Sync Status Bar -->
+            <div id="offline-status-bar" class="hidden mt-3 bg-slate-950 border border-slate-800 rounded-md px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span id="offline-status-pill" class="px-2 py-0.5 rounded bg-lime-400 text-slate-950 font-bold uppercase tracking-wide text-[10px]">Offline Siap</span>
+                    <span id="offline-snapshot-meta" class="text-slate-200 font-medium">Memuat data lokal...</span>
+                    <span id="offline-outbox-meta" class="text-slate-300 font-mono">Antrean sync: 0</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-offline-sync-now" onclick="syncOfflineOutbox(false)" class="px-2.5 py-1 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition">
+                        Sync Sekarang
+                    </button>
+                    <button type="button" id="btn-offline-refresh-snap" onclick="refreshOfflineSnapshot()" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 font-semibold text-xs transition">
+                        Update Data Lokal
+                    </button>
+                    <button type="button" onclick="downloadOfflineJsonBackup()" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 font-semibold text-xs transition">
+                        Download JSON
+                    </button>
+                </div>
+                <div id="offline-sync-notice" class="hidden w-full pt-2 mt-0.5 border-t border-slate-800 text-amber-300 font-medium leading-relaxed"></div>
             </div>
 
             <!-- Sticky Quick Search, Filter Toggle & View Mode Switcher -->
@@ -785,9 +819,10 @@
                                     <div class="cell-value text-right md:text-center">
                                         <button type="button" 
                                             onclick="togglePickup(this, {{ $p->id }}, {{ $p->is_picked_up ? 'true' : 'false' }})"
-                                            class="px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 {{ $p->is_picked_up ? 'bg-emerald-950/40 text-emerald-400 border-emerald-500/30 hover:bg-emerald-900/50' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700' }}">
+                                            class="px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 {{ $p->is_picked_up ? 'bg-lime-950/50 text-lime-300 border-lime-500/40 hover:bg-lime-900/50' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700' }}">
                                             {{ $p->is_picked_up ? 'Picked Up' : 'Not Picked' }}
                                         </button>
+                                        <div class="pickup-by-label mt-0.5 text-[10px] text-slate-400 truncate max-w-[140px] ml-auto md:mx-auto {{ ($p->is_picked_up && !empty($p->picked_up_by)) ? '' : 'hidden' }}" title="{{ $p->picked_up_by ?? '' }}">{{ $p->is_picked_up ? ($p->picked_up_by ?? '') : '' }}</div>
                                     </div>
                                 </td>
                                 <td class="px-3 py-2 no-click">
@@ -1214,6 +1249,50 @@
     </div>
 </div>
 
+<!-- Global Staff Identity Modal -->
+<div id="staffIdentityModal" class="fixed inset-0 z-[105] hidden overflow-y-auto" aria-labelledby="staff-modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 py-8">
+        <div class="fixed inset-0 bg-slate-950/80" onclick="closeStaffIdentityModal()"></div>
+        <div class="relative z-10 w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg p-5 shadow-xl">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+                <div>
+                    <h3 id="staff-modal-title" class="font-brand-heading text-base font-bold text-white">Identitas Petugas &amp; Meja</h3>
+                    <p id="staff-modal-desc" class="text-xs text-slate-300 mt-1 leading-relaxed">Nama petugas dan meja otomatis dicatat setiap kali Anda menandai pengambilan racepack lewat tabel, detail peserta, maupun Scan QR.</p>
+                </div>
+                <button type="button" onclick="closeStaffIdentityModal()" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <form id="staff-identity-form" onsubmit="submitStaffIdentityForm(event)" class="mt-4 space-y-3.5">
+                <div>
+                    <label for="global-staff-desk-input" class="block text-xs font-semibold text-slate-200 mb-1.5">Meja / Loket</label>
+                    <input type="text" id="global-staff-desk-input" autocomplete="off" placeholder="Contoh: Meja 1, Loket VIP, atau Gate A"
+                        class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
+                </div>
+                <div>
+                    <label for="global-staff-name-input" class="block text-xs font-semibold text-slate-200 mb-1.5">Nama Petugas</label>
+                    <input type="text" id="global-staff-name-input" autocomplete="off" placeholder="Contoh: Budi, Rina"
+                        class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">Tersimpan di perangkat ini. Anda cukup mengisi satu kali dan bisa mengubahnya kapan saja lewat tombol Petugas di atas tabel.</p>
+
+                <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" id="btn-skip-staff-identity" onclick="skipStaffIdentityOnce()" class="hidden px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                        Lewati (Admin)
+                    </button>
+                    <button type="button" onclick="closeStaffIdentityModal()" class="px-3 py-2 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btn-save-staff-identity" class="px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">
+                        Simpan Identitas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- QR Scan Modal -->
 <div id="qrScanModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
     <div class="fixed inset-0 bg-slate-950/80 transition-opacity" onclick="closeQrScanModal()"></div>
@@ -1235,11 +1314,11 @@
                     <div class="mt-3 p-3 rounded-md bg-slate-950 border border-slate-800">
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <span class="text-[11px] font-semibold text-slate-300">Identitas Meja &amp; Petugas (Tercatat di Database)</span>
-                            <span id="staff-identity-badge" class="text-[11px] font-mono text-emerald-400"></span>
+                            <span id="staff-identity-badge" class="text-[11px] font-mono text-lime-300"></span>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
-                            <input type="text" id="staff-desk-input" oninput="saveStaffIdentity()" placeholder="Meja / Loket (cth: Meja 1)" class="w-full bg-slate-900 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-slate-600">
-                            <input type="text" id="staff-name-input" oninput="saveStaffIdentity()" placeholder="Nama Petugas (cth: Budi)" class="w-full bg-slate-900 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-slate-600">
+                            <input type="text" id="staff-desk-input" oninput="saveStaffIdentity('qr')" placeholder="Meja / Loket (cth: Meja 1)" class="w-full bg-slate-900 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-slate-600">
+                            <input type="text" id="staff-name-input" oninput="saveStaffIdentity('qr')" placeholder="Nama Petugas (cth: Budi)" class="w-full bg-slate-900 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-slate-600">
                         </div>
                     </div>
 
@@ -1884,48 +1963,166 @@
     }
 
     const staffStorageKey = 'ruanglari_report_staff_' + '{{ $event->id }}';
+    const staffSkipSessionKey = 'ruanglari_report_staff_skip_' + '{{ $event->id }}';
+    let pendingStaffActionCallback = null;
 
-    function loadStaffIdentity() {
+    function readStoredStaffIdentity() {
         try {
             const raw = localStorage.getItem(staffStorageKey);
             const parsed = raw ? JSON.parse(raw) : {};
-            const deskEl = document.getElementById('staff-desk-input');
-            const nameEl = document.getElementById('staff-name-input');
-            if (deskEl && parsed.desk) deskEl.value = parsed.desk;
-            if (nameEl && parsed.name) nameEl.value = parsed.name;
-        } catch (e) {}
+            return {
+                desk: (parsed.desk || '').trim(),
+                name: (parsed.name || '').trim(),
+            };
+        } catch (e) {
+            return { desk: '', name: '' };
+        }
+    }
+
+    function hasStaffIdentity() {
+        const current = readStoredStaffIdentity();
+        return !!(current.desk || current.name);
+    }
+
+    function loadStaffIdentity() {
+        const stored = readStoredStaffIdentity();
+        const qrDeskEl = document.getElementById('staff-desk-input');
+        const qrNameEl = document.getElementById('staff-name-input');
+        const globalDeskEl = document.getElementById('global-staff-desk-input');
+        const globalNameEl = document.getElementById('global-staff-name-input');
+
+        if (qrDeskEl) qrDeskEl.value = stored.desk;
+        if (qrNameEl) qrNameEl.value = stored.name;
+        if (globalDeskEl) globalDeskEl.value = stored.desk;
+        if (globalNameEl) globalNameEl.value = stored.name;
+
         updateStaffIdentityBadge();
     }
 
-    function saveStaffIdentity() {
-        const desk = (document.getElementById('staff-desk-input')?.value || '').trim();
-        const name = (document.getElementById('staff-name-input')?.value || '').trim();
+    function saveStaffIdentity(source) {
+        let desk = '';
+        let name = '';
+        if (source === 'global') {
+            desk = (document.getElementById('global-staff-desk-input')?.value || '').trim();
+            name = (document.getElementById('global-staff-name-input')?.value || '').trim();
+        } else {
+            desk = (document.getElementById('staff-desk-input')?.value || '').trim();
+            name = (document.getElementById('staff-name-input')?.value || '').trim();
+        }
+
         try {
             localStorage.setItem(staffStorageKey, JSON.stringify({ desk, name }));
         } catch (e) {}
+
+        const qrDeskEl = document.getElementById('staff-desk-input');
+        const qrNameEl = document.getElementById('staff-name-input');
+        const globalDeskEl = document.getElementById('global-staff-desk-input');
+        const globalNameEl = document.getElementById('global-staff-name-input');
+
+        if (source !== 'qr') {
+            if (qrDeskEl) qrDeskEl.value = desk;
+            if (qrNameEl) qrNameEl.value = name;
+        }
+        if (source !== 'global') {
+            if (globalDeskEl) globalDeskEl.value = desk;
+            if (globalNameEl) globalNameEl.value = name;
+        }
+
         updateStaffIdentityBadge();
     }
 
     function getActiveStaffLabel() {
-        let desk = (document.getElementById('staff-desk-input')?.value || '').trim();
-        let name = (document.getElementById('staff-name-input')?.value || '').trim();
+        let desk = (document.getElementById('global-staff-desk-input')?.value || document.getElementById('staff-desk-input')?.value || '').trim();
+        let name = (document.getElementById('global-staff-name-input')?.value || document.getElementById('staff-name-input')?.value || '').trim();
         if (!desk && !name) {
-            try {
-                const raw = localStorage.getItem(staffStorageKey);
-                const parsed = raw ? JSON.parse(raw) : {};
-                desk = (parsed.desk || '').trim();
-                name = (parsed.name || '').trim();
-            } catch (e) {}
+            const stored = readStoredStaffIdentity();
+            desk = stored.desk;
+            name = stored.name;
         }
         if (desk && name) return `${desk} - ${name}`;
         if (desk) return desk;
         if (name) return name;
-        return 'Public Report Scanner';
+        return 'Admin / Petugas';
     }
 
     function updateStaffIdentityBadge() {
-        const badge = document.getElementById('staff-identity-badge');
-        if (badge) badge.textContent = getActiveStaffLabel();
+        const hasId = hasStaffIdentity();
+        const label = getActiveStaffLabel();
+
+        const qrBadge = document.getElementById('staff-identity-badge');
+        if (qrBadge) qrBadge.textContent = hasId ? label : 'Belum diatur (' + label + ')';
+
+        const toolbarBtn = document.getElementById('btn-staff-identity');
+        const toolbarLabel = document.getElementById('toolbar-staff-label');
+        if (toolbarBtn && toolbarLabel) {
+            if (hasId) {
+                toolbarBtn.className = 'px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition';
+                toolbarLabel.innerHTML = 'Petugas: <span class="text-lime-300 font-bold"></span>';
+                const inner = toolbarLabel.querySelector('span');
+                if (inner) inner.textContent = label;
+            } else {
+                toolbarBtn.className = 'px-3 py-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition';
+                toolbarLabel.textContent = 'Set Petugas';
+            }
+        }
+    }
+
+    window.openStaffIdentityModal = function(onComplete) {
+        pendingStaffActionCallback = typeof onComplete === 'function' ? onComplete : null;
+        loadStaffIdentity();
+
+        const modal = document.getElementById('staffIdentityModal');
+        const skipBtn = document.getElementById('btn-skip-staff-identity');
+        const saveBtn = document.getElementById('btn-save-staff-identity');
+        if (skipBtn) skipBtn.classList.toggle('hidden', !pendingStaffActionCallback);
+        if (saveBtn) saveBtn.textContent = pendingStaffActionCallback ? 'Simpan & Lanjutkan' : 'Simpan Identitas';
+
+        if (modal) {
+            modal.classList.remove('hidden');
+            const deskEl = document.getElementById('global-staff-desk-input');
+            const nameEl = document.getElementById('global-staff-name-input');
+            if (deskEl && !deskEl.value) deskEl.focus();
+            else if (nameEl) nameEl.focus();
+        }
+    };
+
+    window.closeStaffIdentityModal = function() {
+        const modal = document.getElementById('staffIdentityModal');
+        if (modal) modal.classList.add('hidden');
+        pendingStaffActionCallback = null;
+    };
+
+    window.submitStaffIdentityForm = function(e) {
+        if (e) e.preventDefault();
+        saveStaffIdentity('global');
+        const cb = pendingStaffActionCallback;
+        closeStaffIdentityModal();
+        if (typeof cb === 'function') {
+            cb();
+        }
+    };
+
+    window.skipStaffIdentityOnce = function() {
+        try { sessionStorage.setItem(staffSkipSessionKey, '1'); } catch (e) {}
+        const cb = pendingStaffActionCallback;
+        closeStaffIdentityModal();
+        if (typeof cb === 'function') {
+            cb();
+        }
+    };
+
+    function ensureStaffIdentityBeforeAction(proceedFn) {
+        if (hasStaffIdentity()) {
+            proceedFn();
+            return;
+        }
+        let skipped = false;
+        try { skipped = sessionStorage.getItem(staffSkipSessionKey) === '1'; } catch (e) {}
+        if (skipped) {
+            proceedFn();
+            return;
+        }
+        window.openStaffIdentityModal(proceedFn);
     }
 
     document.addEventListener('DOMContentLoaded', loadStaffIdentity);
@@ -1935,8 +2132,38 @@
         const now = Date.now();
         if (now - qrLastOkAt < 1200) return;
 
+        const handleLocalQrScan = function() {
+            const localRes = window.ReportOffline.verifyQrLocally(code, getActiveStaffLabel());
+            qrBusy = false;
+            if (localRes.success) {
+                qrLastOkAt = Date.now();
+                setQrResult(localRes, false, localRes.message);
+                if (typeof addActivityLog === 'function' && localRes.participant) {
+                    addActivityLog('qr_scan', localRes.participant, (localRes.participant.picked_up_by || getActiveStaffLabel()) + ' (Offline)');
+                }
+                if (typeof adjustPickupStats === 'function') {
+                    adjustPickupStats(true);
+                }
+                if (localRes.participant && typeof syncParticipantRowPickupInDom === 'function') {
+                    syncParticipantRowPickupInDom(localRes.participant.id, true, localRes.participant);
+                }
+            } else {
+                if (localRes.already_picked_up && localRes.participant && typeof syncParticipantRowPickupInDom === 'function') {
+                    syncParticipantRowPickupInDom(localRes.participant.id, true, localRes.participant);
+                }
+                setQrResult(localRes, true, localRes.message || 'Verifikasi offline gagal');
+            }
+        };
+
         qrBusy = true;
         const msgEl = document.getElementById('qrScanMsg');
+
+        if (window.ReportOffline && window.ReportOffline.shouldUseLocal()) {
+            if (msgEl) msgEl.textContent = 'Memverifikasi lokal (Mode Offline) #' + code + '…';
+            handleLocalQrScan();
+            return;
+        }
+
         if (msgEl) msgEl.textContent = 'Memverifikasi data tiket #' + code + '…';
 
         fetch(scanQrEndpoint, {
@@ -1966,6 +2193,13 @@
                 if (res.participant && typeof syncParticipantRowPickupInDom === 'function') {
                     syncParticipantRowPickupInDom(res.participant.id, true, res.participant);
                 }
+                if (res.participant && window.ReportOffline && window.ReportOffline.hasSnapshot()) {
+                    window.ReportOffline.patchLocalParticipant(res.participant.id, {
+                        is_picked_up: true,
+                        picked_up_at: res.participant.picked_up_at || null,
+                        picked_up_by: res.participant.picked_up_by || getActiveStaffLabel(),
+                    });
+                }
             } else {
                 if (res.already_picked_up && res.participant && typeof syncParticipantRowPickupInDom === 'function') {
                     syncParticipantRowPickupInDom(res.participant.id, true, res.participant);
@@ -1974,8 +2208,13 @@
             }
         })
         .catch(err => {
+            if (window.ReportOffline && window.ReportOffline.hasSnapshot()) {
+                window.ReportOffline.notifyNetworkFallback();
+                handleLocalQrScan();
+                return;
+            }
             qrBusy = false;
-            setQrResult(null, true, err.message || 'Terjadi kesalahan jaringan atau sesi scanner kedaluwarsa.');
+            setQrResult(null, true, err.message || 'Terjadi kesalahan jaringan. Aktifkan Mode Offline saat masih ada internet agar tetap bisa scan.');
         });
     }
 
@@ -2260,6 +2499,29 @@
         const eventId = "{{ $event->id }}";
         const url = `/reports/${eventId}/participants/${participantId}/status`;
         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const staffLabel = nextStatus && typeof getActiveStaffLabel === 'function' ? getActiveStaffLabel() : null;
+
+        const handleLocalToggle = function() {
+            const localRes = window.ReportOffline.togglePickupLocally(participantId, nextStatus, staffLabel);
+            if (!localRes.success) {
+                if (callback) callback(localRes);
+                return;
+            }
+            adjustPickupStats(nextStatus);
+            if (typeof addActivityLog === 'function') {
+                addActivityLog(
+                    nextStatus ? 'pickup_on' : 'pickup_off',
+                    localRes.participant || { id: participantId, name: 'Participant #' + participantId, bib: '-' },
+                    (nextStatus ? 'Racepack Picked Up' : 'Pickup Cancelled') + ' (Offline)'
+                );
+            }
+            if (callback) callback(null, localRes);
+        };
+
+        if (window.ReportOffline && window.ReportOffline.shouldUseLocal()) {
+            handleLocalToggle();
+            return;
+        }
 
         fetch(url, {
             method: 'POST',
@@ -2270,16 +2532,23 @@
             },
             body: JSON.stringify({
                 is_picked_up: nextStatus ? 1 : 0,
-                picked_up_by: nextStatus && typeof getActiveStaffLabel === 'function' ? getActiveStaffLabel() : null
+                picked_up_by: staffLabel
             })
         })
         .then(r => {
-            if (!r.ok) return r.json().then(err => { throw err; });
+            if (!r.ok) return r.json().then(err => { err._httpStatus = r.status; throw err; });
             return r.json();
         })
         .then(data => {
             if (data.success) {
                 adjustPickupStats(nextStatus);
+                if (window.ReportOffline && window.ReportOffline.hasSnapshot()) {
+                    window.ReportOffline.patchLocalParticipant(participantId, {
+                        is_picked_up: nextStatus,
+                        picked_up_at: data.participant ? data.participant.picked_up_at : null,
+                        picked_up_by: data.participant ? data.participant.picked_up_by : staffLabel,
+                    });
+                }
                 if (typeof addActivityLog === 'function') {
                     const row = document.querySelector(`tr[data-json*='"id":${participantId}']`) ||
                                 document.querySelector(`tr[data-json*='"id":"${participantId}"']`);
@@ -2295,6 +2564,12 @@
             }
         })
         .catch(err => {
+            const isNetworkErr = !err || (!err._httpStatus && (err.name === 'TypeError' || !navigator.onLine));
+            if (isNetworkErr && window.ReportOffline && window.ReportOffline.hasSnapshot()) {
+                window.ReportOffline.notifyNetworkFallback();
+                handleLocalToggle();
+                return;
+            }
             if (callback) callback(err);
         });
     }
@@ -2314,6 +2589,19 @@
                     btnInRow.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700";
                     btnInRow.textContent = 'Not Picked';
                     btnInRow.setAttribute('onclick', `togglePickup(this, ${participantId}, false)`);
+                }
+            }
+            const pickupByEl = row.querySelector('.pickup-by-label');
+            if (pickupByEl) {
+                const staffTxt = isPickedUp && extra && extra.picked_up_by ? String(extra.picked_up_by) : '';
+                if (staffTxt) {
+                    pickupByEl.textContent = staffTxt;
+                    pickupByEl.title = staffTxt;
+                    pickupByEl.classList.remove('hidden');
+                } else {
+                    pickupByEl.textContent = '';
+                    pickupByEl.title = '';
+                    pickupByEl.classList.add('hidden');
                 }
             }
             if (row.dataset.json) {
@@ -2344,20 +2632,28 @@
 
     function togglePickup(btn, participantId, isPickedUp) {
         const nextStatus = !isPickedUp;
-        btn.disabled = true;
+        const executeToggle = function() {
+            btn.disabled = true;
 
-        performPickupToggle(participantId, nextStatus, function(err, data) {
-            btn.disabled = false;
-            if (err) {
-                if (err.already_picked_up) {
-                    syncParticipantRowPickupInDom(participantId, true, err.participant || null);
+            performPickupToggle(participantId, nextStatus, function(err, data) {
+                btn.disabled = false;
+                if (err) {
+                    if (err.already_picked_up) {
+                        syncParticipantRowPickupInDom(participantId, true, err.participant || null);
+                    }
+                    alert(err.message || 'Gagal mengubah status pengambilan.');
+                    return;
                 }
-                alert(err.message || 'Gagal mengubah status pengambilan.');
-                return;
-            }
 
-            syncParticipantRowPickupInDom(participantId, nextStatus, data && data.participant ? data.participant : null);
-        });
+                syncParticipantRowPickupInDom(participantId, nextStatus, data && data.participant ? data.participant : null);
+            });
+        };
+
+        if (nextStatus) {
+            ensureStaffIdentityBeforeAction(executeToggle);
+        } else {
+            executeToggle();
+        }
     }
 
     const dmPickupToggleBtn = document.getElementById('dm-pickup-toggle-btn');
@@ -2370,21 +2666,29 @@
             const isCurrentlyPicked = statusContainer.dataset.isPickedUp === 'true';
             const nextStatus = !isCurrentlyPicked;
 
-            dmPickupToggleBtn.disabled = true;
-            performPickupToggle(participantId, nextStatus, function(err, data) {
-                dmPickupToggleBtn.disabled = false;
-                if (err) {
-                    if (err.already_picked_up) {
-                        updateModalPickupUi({ id: participantId, is_picked_up: true });
-                        syncParticipantRowPickupInDom(participantId, true, err.participant || null);
+            const executeModalToggle = function() {
+                dmPickupToggleBtn.disabled = true;
+                performPickupToggle(participantId, nextStatus, function(err, data) {
+                    dmPickupToggleBtn.disabled = false;
+                    if (err) {
+                        if (err.already_picked_up) {
+                            updateModalPickupUi({ id: participantId, is_picked_up: true });
+                            syncParticipantRowPickupInDom(participantId, true, err.participant || null);
+                        }
+                        alert(err.message || 'Gagal mengubah status.');
+                        return;
                     }
-                    alert(err.message || 'Gagal mengubah status.');
-                    return;
-                }
 
-                updateModalPickupUi({ id: participantId, is_picked_up: nextStatus });
-                syncParticipantRowPickupInDom(participantId, nextStatus, data && data.participant ? data.participant : null);
-            });
+                    updateModalPickupUi({ id: participantId, is_picked_up: nextStatus });
+                    syncParticipantRowPickupInDom(participantId, nextStatus, data && data.participant ? data.participant : null);
+                });
+            };
+
+            if (nextStatus) {
+                ensureStaffIdentityBeforeAction(executeModalToggle);
+            } else {
+                executeModalToggle();
+            }
         });
     }
 
@@ -2703,9 +3007,10 @@
                                 <div class="cell-value text-right md:text-center">
                                     <button type="button" 
                                         onclick="togglePickup(this, ${p.id}, ${p.is_picked_up ? 'true' : 'false'})"
-                                        class="px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 ${p.is_picked_up ? 'bg-emerald-950/40 text-emerald-400 border-emerald-500/30 hover:bg-emerald-900/50' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
+                                        class="px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 ${p.is_picked_up ? 'bg-lime-950/50 text-lime-300 border-lime-500/40 hover:bg-lime-900/50' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
                                         ${p.is_picked_up ? 'Picked Up' : 'Not Picked'}
                                     </button>
+                                    <div class="pickup-by-label mt-0.5 text-[10px] text-slate-400 truncate max-w-[140px] ml-auto md:mx-auto ${p.is_picked_up && p.picked_up_by ? '' : 'hidden'}" title="${String(p.picked_up_by || '').replace(/"/g, '&quot;')}">${p.is_picked_up && p.picked_up_by ? String(p.picked_up_by).replace(/</g, '&lt;') : ''}</div>
                                 </div>
                             </td>
                             <td class="px-3 py-2 no-click">
@@ -2851,6 +3156,13 @@
             const participantsOnly = !!opts.participantsOnly;
             const forceRefresh = !!opts.refresh;
 
+            if (!forceRefresh && window.ReportOffline && window.ReportOffline.shouldUseLocal()) {
+                const localPaginator = window.ReportOffline.queryParticipantsLocally(payload);
+                renderParticipants(localPaginator);
+                renderPagination(localPaginator, payload);
+                return;
+            }
+
             if (activeReportAbortController) {
                 activeReportAbortController.abort();
             }
@@ -2901,7 +3213,14 @@
                 if (e && e.name === 'AbortError') {
                     return;
                 }
-                console.error(e);
+                if (window.ReportOffline && window.ReportOffline.hasSnapshot()) {
+                    window.ReportOffline.notifyNetworkFallback();
+                    const localPaginator = window.ReportOffline.queryParticipantsLocally(payload);
+                    renderParticipants(localPaginator);
+                    renderPagination(localPaginator, payload);
+                } else {
+                    console.error(e);
+                }
             } finally {
                 if (activeReportAbortController === controller) {
                     activeReportAbortController = null;
@@ -2913,8 +3232,820 @@
         window.refreshReportFull = function() {
             const payload = serializeAll();
             payload.page = 1;
+            if (!navigator.onLine && window.ReportOffline && window.ReportOffline.hasSnapshot()) {
+                const localPaginator = window.ReportOffline.queryParticipantsLocally(payload);
+                renderParticipants(localPaginator);
+                renderPagination(localPaginator, payload);
+                return;
+            }
             fetchReport(payload, { participantsOnly: false, refresh: true });
         };
+
+        // =========================================================================
+        // Offline Mode, IndexedDB Snapshot, JSON Backup & Event-Driven Auto-Sync
+        // (Zero idle heartbeat: sync triggers on browser 'online' event + outbox-only retry)
+        // =========================================================================
+        (function initOfflineEngine() {
+            const eventId = "{{ $event->id }}";
+            const eventSlug = "{{ $event->slug }}";
+            const eventName = @json($event->name);
+            const snapshotEndpoint = "{{ route('report.offline-snapshot', $event->id) }}" + window.location.search;
+            const syncEndpoint = "{{ route('report.offline-sync', $event->id) }}" + window.location.search;
+
+            const ENABLED_KEY = 'rl_report_offline_enabled_' + eventId;
+            const OUTBOX_KEY = 'rl_report_offline_outbox_' + eventId;
+            const META_KEY = 'rl_report_offline_meta_' + eventId;
+            const IDB_NAME = 'rl_report_offline_db_v1';
+            const IDB_STORE = 'snapshots';
+            const IDB_KEY = 'event_' + eventId;
+
+            let offlineEnabled = false;
+            try { offlineEnabled = localStorage.getItem(ENABLED_KEY) === '1'; } catch (e) {}
+
+            let snapshotParticipants = [];
+            let snapshotMeta = null;
+            let syncInProgress = false;
+            let lastNoticeText = '';
+            let lastNoticeIsWarning = false;
+
+            function openIdb() {
+                return new Promise((resolve, reject) => {
+                    if (!('indexedDB' in window)) {
+                        reject(new Error('IndexedDB tidak didukung'));
+                        return;
+                    }
+                    const req = indexedDB.open(IDB_NAME, 1);
+                    req.onupgradeneeded = (ev) => {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error || new Error('Gagal membuka IndexedDB'));
+                });
+            }
+
+            async function idbSave(data) {
+                try {
+                    const db = await openIdb();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(IDB_STORE, 'readwrite');
+                        tx.objectStore(IDB_STORE).put(data, IDB_KEY);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                    db.close();
+                } catch (e) {
+                    console.warn('IndexedDB save fallback (in-memory):', e);
+                }
+            }
+
+            async function idbLoad() {
+                try {
+                    const db = await openIdb();
+                    const res = await new Promise((resolve, reject) => {
+                        const tx = db.transaction(IDB_STORE, 'readonly');
+                        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => reject(req.error);
+                    });
+                    db.close();
+                    return res;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function getOutbox() {
+                try {
+                    const raw = localStorage.getItem(OUTBOX_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveOutbox(items) {
+                try {
+                    localStorage.setItem(OUTBOX_KEY, JSON.stringify(items || []));
+                } catch (e) {}
+                updateOfflineUi();
+            }
+
+            function saveMeta(meta) {
+                snapshotMeta = meta;
+                try {
+                    localStorage.setItem(META_KEY, JSON.stringify(meta));
+                } catch (e) {}
+            }
+
+            function loadMeta() {
+                try {
+                    const raw = localStorage.getItem(META_KEY);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function overlayOutboxOnParticipants(list) {
+                const outbox = getOutbox();
+                if (!outbox.length || !Array.isArray(list)) return list;
+                const map = new Map();
+                outbox.forEach((op) => map.set(Number(op.participant_id), op));
+                list.forEach((p) => {
+                    const op = map.get(Number(p.id));
+                    if (op) {
+                        p.is_picked_up = !!op.is_picked_up;
+                        p.picked_up_at = op.is_picked_up ? op.picked_up_at : null;
+                        p.picked_up_by = op.is_picked_up ? op.picked_up_by : null;
+                    }
+                });
+                return list;
+            }
+
+            function formatLocalTime(iso) {
+                if (!iso) return '-';
+                const d = new Date(iso);
+                if (isNaN(d.getTime())) return String(iso);
+                return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function setNotice(msg, isWarning) {
+                lastNoticeText = msg || '';
+                lastNoticeIsWarning = !!isWarning;
+                updateOfflineUi();
+            }
+
+            function updateOfflineUi() {
+                const btn = document.getElementById('btn-offline-mode');
+                const icon = document.getElementById('offline-mode-icon');
+                const label = document.getElementById('offline-mode-label');
+                const badge = document.getElementById('offline-pending-badge');
+                const bar = document.getElementById('offline-status-bar');
+                const pill = document.getElementById('offline-status-pill');
+                const snapMetaEl = document.getElementById('offline-snapshot-meta');
+                const outboxMetaEl = document.getElementById('offline-outbox-meta');
+                const noticeEl = document.getElementById('offline-sync-notice');
+                const syncBtn = document.getElementById('btn-offline-sync-now');
+                const refreshSnapBtn = document.getElementById('btn-offline-refresh-snap');
+
+                const isOnline = navigator.onLine;
+                const outbox = getOutbox();
+                const pendingCount = outbox.length;
+                const hasSnap = snapshotParticipants.length > 0;
+
+                if (btn && label && icon) {
+                    if (offlineEnabled || !isOnline) {
+                        btn.className = 'px-3 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 border border-lime-400 text-xs font-bold flex items-center gap-1.5 transition';
+                        icon.className = 'fa-solid fa-wifi text-xs text-slate-950';
+                        label.textContent = !isOnline ? 'Offline (No Net)' : 'Offline Aktif';
+                    } else {
+                        btn.className = 'px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition';
+                        icon.className = 'fa-solid fa-cloud-arrow-down text-xs text-slate-300';
+                        label.textContent = 'Mode Offline';
+                    }
+                }
+
+                if (badge) {
+                    if (pendingCount > 0) {
+                        badge.textContent = String(pendingCount);
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+
+                const showBar = offlineEnabled || !isOnline || pendingCount > 0 || !!lastNoticeText;
+                if (bar) {
+                    bar.classList.toggle('hidden', !showBar);
+                }
+
+                if (pill) {
+                    if (!isOnline) {
+                        pill.className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold uppercase tracking-wide text-[10px]';
+                        pill.textContent = 'Koneksi Terputus';
+                    } else if (syncInProgress) {
+                        pill.className = 'px-2 py-0.5 rounded bg-slate-700 text-white font-bold uppercase tracking-wide text-[10px]';
+                        pill.textContent = 'Menyinkronkan...';
+                    } else if (pendingCount > 0) {
+                        pill.className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold uppercase tracking-wide text-[10px]';
+                        pill.textContent = 'Menunggu Sync';
+                    } else if (offlineEnabled) {
+                        pill.className = 'px-2 py-0.5 rounded bg-lime-400 text-slate-950 font-bold uppercase tracking-wide text-[10px]';
+                        pill.textContent = 'Mode Offline Aktif';
+                    } else {
+                        pill.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-bold uppercase tracking-wide text-[10px]';
+                        pill.textContent = 'Online Tersinkron';
+                    }
+                }
+
+                if (snapMetaEl) {
+                    if (hasSnap) {
+                        const savedAtStr = snapshotMeta && snapshotMeta.saved_at ? formatLocalTime(snapshotMeta.saved_at) : '-';
+                        snapMetaEl.textContent = `Data lokal: ${formatNumber(snapshotParticipants.length)} peserta (diunduh ${savedAtStr})`;
+                    } else {
+                        snapMetaEl.textContent = 'Data lokal belum diunduh. Klik Mode Offline saat masih ada internet.';
+                    }
+                }
+
+                if (outboxMetaEl) {
+                    outboxMetaEl.textContent = `Antrean sync: ${pendingCount}`;
+                    outboxMetaEl.className = pendingCount > 0
+                        ? 'text-amber-300 font-mono font-bold'
+                        : 'text-slate-300 font-mono';
+                }
+
+                if (syncBtn) {
+                    syncBtn.disabled = syncInProgress || !isOnline;
+                    syncBtn.classList.toggle('opacity-50', syncBtn.disabled);
+                }
+                if (refreshSnapBtn) {
+                    refreshSnapBtn.disabled = !isOnline;
+                    refreshSnapBtn.classList.toggle('opacity-50', !isOnline);
+                }
+
+                if (noticeEl) {
+                    if (lastNoticeText) {
+                        noticeEl.textContent = lastNoticeText;
+                        noticeEl.className = 'w-full pt-2 mt-0.5 border-t border-slate-800 font-medium leading-relaxed ' + (lastNoticeIsWarning ? 'text-amber-300' : 'text-lime-300');
+                        noticeEl.classList.remove('hidden');
+                    } else {
+                        noticeEl.classList.add('hidden');
+                    }
+                }
+            }
+
+            async function fetchAndStoreSnapshot(fresh) {
+                const sep = snapshotEndpoint.includes('?') ? '&' : '?';
+                const url = fresh ? (snapshotEndpoint + sep + 'fresh=1') : snapshotEndpoint;
+                const res = await fetch(url, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    }
+                });
+                if (!res.ok) {
+                    throw new Error('Gagal mengunduh snapshot data peserta (HTTP ' + res.status + ').');
+                }
+                const data = await res.json();
+                if (!data || !Array.isArray(data.participants)) {
+                    throw new Error('Format snapshot peserta tidak valid.');
+                }
+
+                snapshotParticipants = overlayOutboxOnParticipants(data.participants);
+                const meta = {
+                    event_id: eventId,
+                    event_slug: eventSlug,
+                    event_name: eventName,
+                    generated_at: data.generated_at || new Date().toISOString(),
+                    saved_at: new Date().toISOString(),
+                    total: snapshotParticipants.length,
+                };
+                saveMeta(meta);
+                await idbSave({ meta, participants: snapshotParticipants });
+                updateOfflineUi();
+                return data;
+            }
+
+            function queuePickupOperation(participant, nextStatus, staffLabel) {
+                const nowIso = new Date().toISOString();
+                const pid = Number(participant.id);
+                const outbox = getOutbox();
+                const existingIdx = outbox.findIndex((op) => Number(op.participant_id) === pid);
+                const entry = {
+                    op_id: 'op_' + pid + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    participant_id: pid,
+                    name: participant.name || '-',
+                    bib_number: participant.bib_number || '-',
+                    is_picked_up: !!nextStatus,
+                    picked_up_by: nextStatus ? (staffLabel || 'Offline Staff') : null,
+                    picked_up_at: nextStatus ? nowIso : null,
+                };
+                if (existingIdx >= 0) {
+                    outbox[existingIdx] = entry;
+                } else {
+                    outbox.push(entry);
+                }
+                saveOutbox(outbox);
+
+                patchLocalParticipant(pid, {
+                    is_picked_up: !!nextStatus,
+                    picked_up_by: entry.picked_up_by,
+                    picked_up_at: entry.picked_up_at,
+                });
+                return entry;
+            }
+
+            function patchLocalParticipant(participantId, patch) {
+                const pid = Number(participantId);
+                const found = snapshotParticipants.find((p) => Number(p.id) === pid);
+                if (found) {
+                    Object.assign(found, patch);
+                    idbSave({ meta: snapshotMeta || loadMeta(), participants: snapshotParticipants });
+                }
+            }
+
+            function verifyQrLocally(rawCode, staffLabel) {
+                const code = String(rawCode || '').trim();
+                if (!code) {
+                    return { success: false, message: 'Kode QR kosong.' };
+                }
+                if (!snapshotParticipants.length) {
+                    return { success: false, message: 'Data lokal belum diunduh. Aktifkan Mode Offline saat masih terhubung internet.' };
+                }
+
+                let matched = null;
+                const ticketMatch = code.match(/ticket-(\d+)(?:-(\d+))?/i);
+                const bibMatch = code.match(/bib[:\s-]?([a-z0-9\-]+)/i);
+
+                if (ticketMatch) {
+                    const pid = Number(ticketMatch[1]);
+                    matched = snapshotParticipants.find((p) => Number(p.id) === pid) || null;
+                } else if (bibMatch) {
+                    const bib = bibMatch[1].trim().toLowerCase();
+                    matched = snapshotParticipants.find((p) => String(p.bib_number || '').trim().toLowerCase() === bib) || null;
+                } else if (/^\d+$/.test(code) && Number(code) > 0) {
+                    const num = Number(code);
+                    matched = snapshotParticipants.find((p) => Number(p.id) === num)
+                        || snapshotParticipants.find((p) => String(p.bib_number || '').trim().toLowerCase() === code.toLowerCase())
+                        || null;
+                } else {
+                    const q = code.toLowerCase();
+                    matched = snapshotParticipants.find((p) =>
+                        String(p.phone || '').toLowerCase() === q
+                        || String(p.id_card || '').toLowerCase() === q
+                        || String(p.email || '').toLowerCase() === q
+                        || String(p.name || '').toLowerCase().includes(q)
+                    ) || null;
+                }
+
+                if (!matched) {
+                    return {
+                        success: false,
+                        message: `Peserta dengan kode/BIB/identitas '${code}' tidak ditemukan di data lokal.`,
+                    };
+                }
+
+                const paymentStatus = String(matched.payment_status || 'pending').toLowerCase();
+                if (paymentStatus !== 'paid' && paymentStatus !== 'cod') {
+                    return {
+                        success: false,
+                        message: `Tidak bisa pickup: pembayaran atas nama ${matched.name} belum lunas (Status: ${paymentStatus.toUpperCase()}).`,
+                        participant: {
+                            id: matched.id,
+                            name: matched.name,
+                            bib_number: matched.bib_number || '-',
+                            payment_status: paymentStatus,
+                        },
+                    };
+                }
+
+                if (matched.is_picked_up) {
+                    const originalStaff = matched.picked_up_by || 'Staff';
+                    return {
+                        success: false,
+                        already_picked_up: true,
+                        message: `SUDAH DIAMBIL (Lokal): ${matched.name} (BIB: ${matched.bib_number || '-'}) sudah diambil oleh ${originalStaff}.`,
+                        participant: {
+                            id: matched.id,
+                            name: matched.name,
+                            bib_number: matched.bib_number || '-',
+                            jersey_size: matched.jersey_size || '-',
+                            is_picked_up: true,
+                            picked_up_at: matched.picked_up_at || null,
+                            picked_up_by: originalStaff,
+                            payment_status: paymentStatus,
+                            age_group: matched.age_group || '-',
+                            addons: Array.isArray(matched.addons) ? matched.addons.map((a) => (a && a.name) ? a.name : String(a)) : [],
+                        },
+                    };
+                }
+
+                const op = queuePickupOperation(matched, true, staffLabel || 'Offline Scanner');
+                setNotice('Scan disimpan di antrean lokal. Akan otomatis sinkron saat internet online.', false);
+
+                return {
+                    success: true,
+                    already_picked_up: false,
+                    offline_queued: true,
+                    message: `Verifikasi OFFLINE berhasil untuk ${matched.name} (BIB: ${matched.bib_number || '-'}) — menunggu sinkronisasi.`,
+                    participant: {
+                        id: matched.id,
+                        name: matched.name,
+                        bib_number: matched.bib_number || '-',
+                        jersey_size: matched.jersey_size || '-',
+                        is_picked_up: true,
+                        picked_up_at: op.picked_up_at,
+                        picked_up_by: op.picked_up_by,
+                        payment_status: paymentStatus,
+                        age_group: matched.age_group || '-',
+                        addons: Array.isArray(matched.addons) ? matched.addons.map((a) => (a && a.name) ? a.name : String(a)) : [],
+                    },
+                };
+            }
+
+            function togglePickupLocally(participantId, nextStatus, staffLabel) {
+                const pid = Number(participantId);
+                let matched = snapshotParticipants.find((p) => Number(p.id) === pid) || null;
+                if (!matched) {
+                    const row = document.querySelector(`tr[data-json*='"id":${pid}']`) ||
+                                document.querySelector(`tr[data-json*='"id":"${pid}"']`);
+                    if (row && row.dataset.json) {
+                        try { matched = JSON.parse(row.dataset.json); } catch (e) {}
+                    }
+                }
+
+                if (!matched) {
+                    return { success: false, message: 'Data peserta tidak ditemukan di cache lokal.' };
+                }
+
+                const paymentStatus = String(matched.payment_status || 'pending').toLowerCase();
+                if (nextStatus && paymentStatus !== 'paid' && paymentStatus !== 'cod') {
+                    return { success: false, message: 'Tidak bisa pickup: status pembayaran belum paid/cod.' };
+                }
+
+                const op = queuePickupOperation(matched, nextStatus, staffLabel || 'Offline Report');
+                setNotice('Perubahan status pickup disimpan di antrean lokal. Akan otomatis sinkron saat online.', false);
+
+                return {
+                    success: true,
+                    offline_queued: true,
+                    message: 'Status pickup disimpan lokal (menunggu sinkronisasi).',
+                    participant: {
+                        id: pid,
+                        name: matched.name || '-',
+                        bib_number: matched.bib_number || '-',
+                        is_picked_up: !!nextStatus,
+                        picked_up_at: op.picked_up_at,
+                        picked_up_by: op.picked_up_by,
+                    },
+                };
+            }
+
+            function queryParticipantsLocally(payload) {
+                const p = payload || {};
+                const search = String(p.search || '').trim().toLowerCase();
+                const categoryId = p.category_id ? String(p.category_id) : '';
+                const isPickedUp = (p.is_picked_up !== undefined && p.is_picked_up !== null && String(p.is_picked_up) !== '') ? String(p.is_picked_up) : '';
+                const gender = String(p.gender || '').trim().toLowerCase();
+                const jerseySize = String(p.jersey_size || '').trim().toUpperCase();
+                const ageGroup = String(p.age_group || '').trim().toLowerCase();
+                const paymentStatus = String(p.payment_status || '').trim().toLowerCase();
+                const couponId = String(p.coupon_id || '').trim();
+                const addon = String(p.addon || '').trim();
+
+                const filtered = snapshotParticipants.filter((item) => {
+                    if (categoryId && String(item.race_category_id || '') !== categoryId) return false;
+                    if (isPickedUp !== '' && Boolean(item.is_picked_up) !== (isPickedUp === '1')) return false;
+                    if (gender && String(item.gender || '').toLowerCase() !== gender) return false;
+                    if (paymentStatus && paymentStatus !== 'all' && String(item.payment_status || '').toLowerCase() !== paymentStatus) return false;
+
+                    if (couponId) {
+                        if (couponId === 'with' && !item.coupon_id) return false;
+                        if (couponId === 'without' && item.coupon_id) return false;
+                        if (couponId !== 'with' && couponId !== 'without' && String(item.coupon_id || '') !== couponId) return false;
+                    }
+
+                    if (addon) {
+                        const addonsArr = Array.isArray(item.addons) ? item.addons : [];
+                        if (addon === 'with' && addonsArr.length === 0) return false;
+                        if (addon === 'without' && addonsArr.length > 0) return false;
+                        if (addon !== 'with' && addon !== 'without') {
+                            const hasAddon = addonsArr.some((a) => String((a && a.name) || a || '').toLowerCase() === addon.toLowerCase());
+                            if (!hasAddon) return false;
+                        }
+                    }
+
+                    if (jerseySize) {
+                        const sz = String(item.jersey_size || '').trim().toUpperCase();
+                        if (jerseySize === '2XL' || jerseySize === 'XXL') {
+                            if (sz !== '2XL' && sz !== 'XXL') return false;
+                        } else if (jerseySize === '3XL' || jerseySize === 'XXXL') {
+                            if (sz !== '3XL' && sz !== 'XXXL') return false;
+                        } else if (sz !== jerseySize) {
+                            return false;
+                        }
+                    }
+
+                    if (ageGroup && String(item.age_group || '').toLowerCase() !== ageGroup) return false;
+
+                    if (search) {
+                        const hay = [
+                            item.name,
+                            item.email,
+                            item.phone,
+                            item.bib_number,
+                            item.id_card,
+                            item.category_name,
+                        ].join(' ').toLowerCase();
+                        if (!hay.includes(search)) return false;
+                    }
+
+                    return true;
+                });
+
+                const perPage = Math.max(10, Math.min(200, Number(p.per_page || 25)));
+                const total = filtered.length;
+                const lastPage = Math.max(1, Math.ceil(total / perPage));
+                const page = Math.max(1, Math.min(lastPage, Number(p.page || 1)));
+                const start = (page - 1) * perPage;
+                const slice = filtered.slice(start, start + perPage);
+
+                return {
+                    data: slice,
+                    current_page: page,
+                    last_page: lastPage,
+                    from: total ? start + 1 : 0,
+                    to: start + slice.length,
+                    total: total,
+                };
+            }
+
+            async function syncOfflineOutbox(isAuto) {
+                if (syncInProgress) return;
+                if (!navigator.onLine) {
+                    if (!isAuto) {
+                        setNotice('Perangkat masih offline. Antrean akan otomatis sinkron begitu internet kembali aktif.', true);
+                    }
+                    updateOfflineUi();
+                    return;
+                }
+
+                const outbox = getOutbox();
+                if (!outbox.length) {
+                    if (!isAuto) {
+                        try {
+                            setNotice('Tidak ada antrean pending. Memperbarui data lokal dari server...', false);
+                            await fetchAndStoreSnapshot(true);
+                            setNotice('Data lokal berhasil diperbarui dari server.', false);
+                        } catch (e) {
+                            setNotice(e.message || 'Gagal memperbarui data lokal.', true);
+                        }
+                    }
+                    return;
+                }
+
+                syncInProgress = true;
+                updateOfflineUi();
+
+                try {
+                    const res = await fetch(syncEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfTokenVal,
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: JSON.stringify({ items: outbox }),
+                    });
+
+                    if (res.status === 419 || res.status === 403) {
+                        setNotice('Sesi kedaluwarsa (HTTP ' + res.status + '). Antrean tetap aman di perangkat. Klik Download JSON untuk backup, lalu muat ulang halaman dan klik Sync Sekarang.', true);
+                        return;
+                    }
+
+                    if (!res.ok) {
+                        throw new Error('Gagal sinkronisasi (HTTP ' + res.status + ').');
+                    }
+
+                    const data = await res.json();
+                    const results = Array.isArray(data.results) ? data.results : [];
+                    const resultMap = new Map();
+                    results.forEach((r) => resultMap.set(String(r.op_id), r));
+
+                    const remaining = [];
+                    const conflictMessages = [];
+                    const errorMessages = [];
+
+                    outbox.forEach((op) => {
+                        const r = resultMap.get(String(op.op_id));
+                        if (!r) {
+                            remaining.push(op);
+                            return;
+                        }
+                        if (r.status === 'synced' || r.status === 'already_synced') {
+                            patchLocalParticipant(op.participant_id, {
+                                is_picked_up: !!r.is_picked_up,
+                                picked_up_by: r.picked_up_by || null,
+                                picked_up_at: r.picked_up_at || null,
+                            });
+                            if (typeof syncParticipantRowPickupInDom === 'function') {
+                                syncParticipantRowPickupInDom(op.participant_id, !!r.is_picked_up, r);
+                            }
+                        } else if (r.status === 'conflict') {
+                            conflictMessages.push(r.message || ('Konflik peserta #' + op.participant_id));
+                            patchLocalParticipant(op.participant_id, {
+                                is_picked_up: true,
+                                picked_up_by: r.picked_up_by || null,
+                                picked_up_at: r.picked_up_at || null,
+                            });
+                            if (typeof syncParticipantRowPickupInDom === 'function') {
+                                syncParticipantRowPickupInDom(op.participant_id, true, r);
+                            }
+                            if (typeof addActivityLog === 'function') {
+                                addActivityLog('pickup_conflict', { id: op.participant_id, name: r.name || op.name, bib: r.bib_number || op.bib_number }, r.message || 'Konflik Sync');
+                            }
+                        } else {
+                            errorMessages.push((r.name || op.name || ('#' + op.participant_id)) + ': ' + (r.message || 'Error'));
+                        }
+                    });
+
+                    saveOutbox(remaining);
+
+                    if (conflictMessages.length || errorMessages.length) {
+                        const parts = [];
+                        if (data.synced_count > 0) parts.push(`${data.synced_count} berhasil disinkronkan.`);
+                        if (conflictMessages.length) parts.push(`KONFLIK (${conflictMessages.length}): ` + conflictMessages.slice(0, 3).join(' | '));
+                        if (errorMessages.length) parts.push(`Gagal (${errorMessages.length}): ` + errorMessages.slice(0, 2).join(' | '));
+                        setNotice(parts.join(' '), true);
+                    } else {
+                        const syncedTotal = (data.synced_count || 0) + (data.already_synced_count || 0);
+                        setNotice(`Sinkronisasi selesai (${syncedTotal} data masuk ke server pada ${formatLocalTime(data.server_time)}).`, false);
+                    }
+
+                    if (!offlineEnabled) {
+                        const payload = serializeAll();
+                        fetchReport(payload, { participantsOnly: false, refresh: true });
+                    } else {
+                        await fetchAndStoreSnapshot(false).catch(() => {});
+                    }
+                } catch (e) {
+                    if (!isAuto) {
+                        setNotice('Sinkronisasi tertunda (jaringan belum stabil). Antrean aman dan akan dicoba ulang otomatis.', true);
+                    }
+                } finally {
+                    syncInProgress = false;
+                    updateOfflineUi();
+                }
+            }
+
+            async function toggleOfflineMode() {
+                const btn = document.getElementById('btn-offline-mode');
+                if (!offlineEnabled) {
+                    if (btn) btn.disabled = true;
+                    try {
+                        if (navigator.onLine) {
+                            setNotice('Mengunduh data peserta untuk Mode Offline...', false);
+                            await fetchAndStoreSnapshot(false);
+                        } else if (!snapshotParticipants.length) {
+                            alert('Internet sedang terputus dan data lokal belum pernah diunduh. Hubungkan internet sebentar lalu klik Mode Offline.');
+                            return;
+                        }
+                        offlineEnabled = true;
+                        try { localStorage.setItem(ENABLED_KEY, '1'); } catch (e) {}
+                        setNotice(`Mode Offline aktif (${formatNumber(snapshotParticipants.length)} peserta tersimpan lokal). Pencarian & scan QR berjalan tanpa internet dan otomatis sync saat online.`, false);
+                        updateOfflineUi();
+                    } catch (e) {
+                        setNotice(e.message || 'Gagal mengaktifkan Mode Offline.', true);
+                    } finally {
+                        if (btn) btn.disabled = false;
+                    }
+                } else {
+                    const outbox = getOutbox();
+                    if (outbox.length > 0 && navigator.onLine) {
+                        await syncOfflineOutbox(false);
+                    }
+                    offlineEnabled = false;
+                    try { localStorage.setItem(ENABLED_KEY, '0'); } catch (e) {}
+                    if (getOutbox().length === 0) {
+                        setNotice('', false);
+                    }
+                    updateOfflineUi();
+                    if (navigator.onLine) {
+                        const payload = serializeAll();
+                        fetchReport(payload, { participantsOnly: false, refresh: true });
+                    }
+                }
+            }
+
+            async function refreshOfflineSnapshot() {
+                if (!navigator.onLine) {
+                    setNotice('Tidak bisa memperbarui data lokal saat internet mati.', true);
+                    return;
+                }
+                try {
+                    if (getOutbox().length > 0) {
+                        await syncOfflineOutbox(false);
+                    }
+                    setNotice('Mengunduh snapshot terbaru dari server...', false);
+                    await fetchAndStoreSnapshot(true);
+                    setNotice(`Data lokal diperbarui (${formatNumber(snapshotParticipants.length)} peserta).`, false);
+                    if (offlineEnabled) {
+                        const payload = serializeAll();
+                        const localPaginator = queryParticipantsLocally(payload);
+                        renderParticipants(localPaginator);
+                        renderPagination(localPaginator, payload);
+                    }
+                } catch (e) {
+                    setNotice(e.message || 'Gagal memperbarui data lokal.', true);
+                }
+            }
+
+            async function downloadOfflineJsonBackup() {
+                const btn = document.getElementById('btn-download-json');
+                if (btn) btn.disabled = true;
+                try {
+                    if (!snapshotParticipants.length && navigator.onLine) {
+                        await fetchAndStoreSnapshot(false);
+                    }
+                    if (!snapshotParticipants.length) {
+                        alert('Belum ada data lokal yang tersimpan dan perangkat sedang offline.');
+                        return;
+                    }
+
+                    const outbox = getOutbox();
+                    const backupObj = {
+                        exported_at: new Date().toISOString(),
+                        event: {
+                            id: Number(eventId),
+                            name: eventName,
+                            slug: eventSlug,
+                        },
+                        offline_mode: offlineEnabled,
+                        snapshot_generated_at: snapshotMeta ? snapshotMeta.generated_at : null,
+                        total_participants: snapshotParticipants.length,
+                        pending_outbox_count: outbox.length,
+                        pending_outbox: outbox,
+                        participants: snapshotParticipants,
+                    };
+
+                    const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
+                    a.href = url;
+                    a.download = `ruanglari-offline-${eventSlug}-${stamp}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch (e) {
+                    alert(e.message || 'Gagal mengunduh file JSON.');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
+            window.ReportOffline = {
+                hasSnapshot: () => snapshotParticipants.length > 0,
+                shouldUseLocal: () => (offlineEnabled || !navigator.onLine) && snapshotParticipants.length > 0,
+                verifyQrLocally,
+                togglePickupLocally,
+                queryParticipantsLocally,
+                patchLocalParticipant,
+                notifyNetworkFallback: () => {
+                    setNotice('Koneksi ke server terputus — beralih otomatis ke data lokal. Perubahan akan sinkron otomatis saat online.', true);
+                    updateOfflineUi();
+                },
+            };
+
+            window.toggleOfflineMode = toggleOfflineMode;
+            window.syncOfflineOutbox = syncOfflineOutbox;
+            window.refreshOfflineSnapshot = refreshOfflineSnapshot;
+            window.downloadOfflineJsonBackup = downloadOfflineJsonBackup;
+
+            // Event-driven network listeners (zero idle heartbeat)
+            window.addEventListener('online', () => {
+                updateOfflineUi();
+                if (getOutbox().length > 0) {
+                    syncOfflineOutbox(true);
+                }
+            });
+            window.addEventListener('offline', () => {
+                setNotice(
+                    snapshotParticipants.length > 0
+                        ? 'Internet terputus. Pencarian dan scan QR tetap jalan memakai data lokal.'
+                        : 'Internet terputus dan data lokal belum diunduh.',
+                    true
+                );
+                updateOfflineUi();
+            });
+
+            // Outbox-only safety retry (0 network calls when outbox is empty)
+            setInterval(() => {
+                if (navigator.onLine && !syncInProgress && getOutbox().length > 0) {
+                    syncOfflineOutbox(true);
+                }
+            }, 25000);
+
+            // Restore IndexedDB snapshot on page load
+            (async function restoreSnapshotOnLoad() {
+                snapshotMeta = loadMeta();
+                const stored = await idbLoad();
+                if (stored && Array.isArray(stored.participants) && stored.participants.length > 0) {
+                    snapshotParticipants = overlayOutboxOnParticipants(stored.participants);
+                    if (stored.meta) snapshotMeta = stored.meta;
+                }
+                updateOfflineUi();
+                if (navigator.onLine && getOutbox().length > 0) {
+                    syncOfflineOutbox(true);
+                }
+            })();
+        })();
 
         if (form) {
             form.addEventListener('submit', (e) => {

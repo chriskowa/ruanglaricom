@@ -513,6 +513,7 @@ class PublicEventReportController extends Controller
 
         $participant->save();
         $this->bustReportSummaryCache((int) $eventModel->id);
+        $this->bustOfflineSnapshotCache((int) $eventModel->id);
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true, 'message' => 'Peserta berhasil diperbarui.']);
@@ -977,6 +978,7 @@ class PublicEventReportController extends Controller
         if ($request->filled('payment_status')) {
             $this->bustReportSummaryCache((int) $eventModel->id);
         }
+        $this->bustOfflineSnapshotCache((int) $eventModel->id);
 
         $participant->refresh();
         $participant->load(['transaction']);
@@ -1150,6 +1152,10 @@ class PublicEventReportController extends Controller
             ]];
         });
 
+        if (($scanResult['status'] ?? 0) === 200) {
+            $this->bustOfflineSnapshotCache((int) $eventModel->id);
+        }
+
         return response()->json($scanResult['payload'], $scanResult['status']);
     }
 
@@ -1207,9 +1213,332 @@ class PublicEventReportController extends Controller
         ]);
     }
 
+    public function offlineSnapshot(Request $request, $event)
+    {
+        if (! $this->validateReportAccess($request, $event)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi kedaluwarsa atau signature tidak valid. Silakan muat ulang halaman laporan.',
+            ], 403);
+        }
+
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            return response()->json(['success' => false, 'message' => 'Event tidak ditemukan.'], 404);
+        }
+
+        $snapVer = (int) Cache::get('public_event_offline_ver_'.$eventModel->id, 1);
+        $cacheKey = 'public_event_offline_snapshot_'.$eventModel->id.'_v'.$snapVer;
+
+        if ($request->boolean('fresh')) {
+            Cache::forget($cacheKey);
+        }
+
+        $snapshot = Cache::remember($cacheKey, 20, function () use ($eventModel) {
+            $rows = Participant::query()
+                ->with(['category:id,name', 'transaction.user:id,name,email,phone'])
+                ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
+                ->leftJoin('coupons', 'coupons.id', '=', 'transactions.coupon_id')
+                ->where('transactions.event_id', $eventModel->id)
+                ->orderByDesc('participants.created_at')
+                ->select([
+                    'participants.id',
+                    'participants.transaction_id',
+                    'participants.race_category_id',
+                    'participants.name',
+                    'participants.bib_name',
+                    'participants.email',
+                    'participants.phone',
+                    'participants.id_card',
+                    'participants.gender',
+                    'participants.date_of_birth',
+                    'participants.bib_number',
+                    'participants.jersey_size',
+                    'participants.address',
+                    'participants.city',
+                    'participants.province',
+                    'participants.blood_type',
+                    'participants.medical_history',
+                    'participants.emergency_contact_name',
+                    'participants.emergency_contact_number',
+                    'participants.emergency_contact_relation',
+                    'participants.target_time',
+                    'participants.addons',
+                    'participants.isApproved',
+                    'participants.is_picked_up',
+                    'participants.picked_up_at',
+                    'participants.picked_up_by',
+                    'participants.photo',
+                    'participants.created_at',
+                    'transactions.payment_status',
+                    'transactions.final_amount',
+                    'transactions.discount_amount',
+                    'transactions.payment_gateway',
+                    'transactions.payment_proof',
+                    'transactions.proof_notes',
+                    'transactions.created_at as transaction_created_at',
+                    'transactions.pic_data',
+                    'transactions.public_ref',
+                    'transactions.coupon_id',
+                    DB::raw('COALESCE(coupons.code, "") as coupon_code'),
+                ])
+                ->get()
+                ->map(function ($p) use ($eventModel) {
+                    $picData = is_array($p->pic_data) ? $p->pic_data : (json_decode((string) $p->pic_data, true) ?: []);
+                    $txUser = $p->transaction?->user;
+
+                    return [
+                        'id' => (int) $p->id,
+                        'race_category_id' => $p->race_category_id ? (int) $p->race_category_id : null,
+                        'category_name' => $p->category?->name ?? '-',
+                        'name' => (string) ($p->name ?? ''),
+                        'bib_name' => $p->bib_name,
+                        'email' => (string) ($p->email ?? ''),
+                        'phone' => (string) ($p->phone ?? ''),
+                        'id_card' => (string) ($p->id_card ?? ''),
+                        'gender' => $p->gender,
+                        'date_of_birth' => $p->date_of_birth ? $p->date_of_birth->format('Y-m-d') : null,
+                        'age_group' => $p->getAgeGroup($eventModel->start_at),
+                        'bib_number' => $p->bib_number,
+                        'jersey_size' => $p->jersey_size,
+                        'address' => $p->address,
+                        'city' => $p->city,
+                        'province' => $p->province,
+                        'blood_type' => $p->blood_type,
+                        'medical_history' => $p->medical_history,
+                        'emergency_contact_name' => $p->emergency_contact_name,
+                        'emergency_contact_number' => $p->emergency_contact_number,
+                        'emergency_contact_relation' => $p->emergency_contact_relation,
+                        'target_time' => $p->target_time,
+                        'addons' => is_array($p->addons) ? $p->addons : [],
+                        'isApproved' => (bool) $p->isApproved,
+                        'is_picked_up' => (bool) $p->is_picked_up,
+                        'picked_up_at' => $p->picked_up_at ? $p->picked_up_at->format('Y-m-d H:i:s') : null,
+                        'picked_up_by' => $p->picked_up_by,
+                        'photo' => $p->photo,
+                        'photo_url' => $p->photo ? asset('storage/' . $p->photo) : null,
+                        'created_at' => $p->created_at ? $p->created_at->toIso8601String() : null,
+                        'payment_status' => (string) ($p->payment_status ?? 'pending'),
+                        'final_amount' => (float) ($p->final_amount ?? 0),
+                        'discount_amount' => (float) ($p->discount_amount ?? 0),
+                        'payment_method' => $p->payment_gateway ?? '-',
+                        'payment_proof' => $p->payment_proof,
+                        'proof_notes' => $p->proof_notes,
+                        'transaction_date' => $p->transaction_created_at ? \Carbon\Carbon::parse($p->transaction_created_at)->format('d M Y H:i') : '-',
+                        'pic_name' => $picData['name'] ?? ($txUser->name ?? '-'),
+                        'pic_phone' => $picData['phone'] ?? ($txUser->phone ?? '-'),
+                        'pic_email' => $picData['email'] ?? ($txUser->email ?? '-'),
+                        'public_ref' => $p->public_ref,
+                        'coupon_id' => $p->coupon_id ? (int) $p->coupon_id : null,
+                        'coupon_code' => (string) ($p->coupon_code ?? ''),
+                    ];
+                })
+                ->values()
+                ->all();
+
+            return [
+                'success' => true,
+                'event' => [
+                    'id' => $eventModel->id,
+                    'name' => $eventModel->name,
+                    'slug' => $eventModel->slug,
+                ],
+                'generated_at' => now()->toIso8601String(),
+                'total' => count($rows),
+                'participants' => $rows,
+            ];
+        });
+
+        $response = response()
+            ->json($snapshot)
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        if ($request->boolean('download')) {
+            $filename = 'offline_report_' . $eventModel->slug . '_' . now()->format('Ymd_His') . '.json';
+            $response->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        }
+
+        return $response;
+    }
+
+    public function offlineSync(Request $request, $event)
+    {
+        if (! $this->validateReportAccess($request, $event)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi sinkronisasi kedaluwarsa atau signature tidak valid. Silakan muat ulang halaman laporan.',
+            ], 403);
+        }
+
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            return response()->json(['success' => false, 'message' => 'Event tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'items' => 'required|array|min:1|max:500',
+            'items.*.op_id' => 'required|string|max:120',
+            'items.*.participant_id' => 'required|integer|min:1',
+            'items.*.is_picked_up' => 'required|boolean',
+            'items.*.picked_up_by' => 'nullable|string|max:120',
+            'items.*.picked_up_at' => 'nullable|string|max:40',
+        ]);
+
+        $results = [];
+        $syncedCount = 0;
+        $alreadySyncedCount = 0;
+        $conflictCount = 0;
+        $errorCount = 0;
+        $mutated = false;
+
+        foreach ($validated['items'] as $item) {
+            $opId = (string) $item['op_id'];
+            $participantId = (int) $item['participant_id'];
+            $targetPickedUp = (bool) $item['is_picked_up'];
+            $staffLabel = trim((string) ($item['picked_up_by'] ?? ''));
+            if ($staffLabel === '') {
+                $staffLabel = 'Offline Sync';
+            }
+
+            $pickedAt = now();
+            if (! empty($item['picked_up_at'])) {
+                try {
+                    $pickedAt = \Carbon\Carbon::parse($item['picked_up_at']);
+                } catch (\Throwable $e) {
+                    $pickedAt = now();
+                }
+            }
+
+            $itemResult = DB::transaction(function () use ($eventModel, $opId, $participantId, $targetPickedUp, $staffLabel, $pickedAt) {
+                $locked = Participant::query()
+                    ->with('transaction')
+                    ->whereKey($participantId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked || (int) ($locked->transaction?->event_id ?? 0) !== (int) $eventModel->id) {
+                    return [
+                        'op_id' => $opId,
+                        'participant_id' => $participantId,
+                        'status' => 'error',
+                        'message' => 'Peserta tidak ditemukan pada event ini.',
+                    ];
+                }
+
+                $paymentStatus = (string) ($locked->transaction?->payment_status ?? 'pending');
+                if ($targetPickedUp && ! in_array($paymentStatus, ['paid', 'cod'], true)) {
+                    return [
+                        'op_id' => $opId,
+                        'participant_id' => $participantId,
+                        'name' => $locked->name,
+                        'bib_number' => $locked->bib_number ?: '-',
+                        'status' => 'error',
+                        'message' => 'Pembayaran belum lunas (' . strtoupper($paymentStatus) . ').',
+                    ];
+                }
+
+                if ($targetPickedUp && (bool) $locked->is_picked_up) {
+                    $existingStaff = (string) ($locked->picked_up_by ?: 'Staff');
+                    $existingAt = $locked->picked_up_at ? $locked->picked_up_at->format('d/m/Y H:i') : '-';
+
+                    if (strcasecmp($existingStaff, $staffLabel) === 0) {
+                        return [
+                            'op_id' => $opId,
+                            'participant_id' => $participantId,
+                            'name' => $locked->name,
+                            'bib_number' => $locked->bib_number ?: '-',
+                            'status' => 'already_synced',
+                            'message' => 'Sudah tersinkron sebelumnya.',
+                            'is_picked_up' => true,
+                            'picked_up_by' => $existingStaff,
+                            'picked_up_at' => $locked->picked_up_at ? $locked->picked_up_at->format('Y-m-d H:i:s') : null,
+                        ];
+                    }
+
+                    return [
+                        'op_id' => $opId,
+                        'participant_id' => $participantId,
+                        'name' => $locked->name,
+                        'bib_number' => $locked->bib_number ?: '-',
+                        'status' => 'conflict',
+                        'message' => "KONFLIK: {$locked->name} (BIB: {$locked->bib_number}) sudah diambil pada {$existingAt} oleh {$existingStaff}.",
+                        'is_picked_up' => true,
+                        'picked_up_by' => $existingStaff,
+                        'picked_up_at' => $locked->picked_up_at ? $locked->picked_up_at->format('Y-m-d H:i:s') : null,
+                    ];
+                }
+
+                $changed = (bool) $locked->is_picked_up !== $targetPickedUp;
+                if ($changed) {
+                    $locked->update([
+                        'is_picked_up' => $targetPickedUp,
+                        'picked_up_at' => $targetPickedUp ? $pickedAt : null,
+                        'picked_up_by' => $targetPickedUp ? $staffLabel : null,
+                    ]);
+                }
+
+                return [
+                    'op_id' => $opId,
+                    'participant_id' => $participantId,
+                    'name' => $locked->name,
+                    'bib_number' => $locked->bib_number ?: '-',
+                    'status' => $changed ? 'synced' : 'already_synced',
+                    'mutated' => $changed,
+                    'is_picked_up' => $targetPickedUp,
+                    'picked_up_by' => $targetPickedUp ? $staffLabel : null,
+                    'picked_up_at' => $targetPickedUp ? $pickedAt->format('Y-m-d H:i:s') : null,
+                ];
+            });
+
+            if (! empty($itemResult['mutated'])) {
+                $mutated = true;
+            }
+            unset($itemResult['mutated']);
+
+            switch ($itemResult['status']) {
+                case 'synced':
+                    $syncedCount++;
+                    break;
+                case 'already_synced':
+                    $alreadySyncedCount++;
+                    break;
+                case 'conflict':
+                    $conflictCount++;
+                    break;
+                default:
+                    $errorCount++;
+                    break;
+            }
+
+            $results[] = $itemResult;
+        }
+
+        if ($mutated) {
+            $this->bustReportSummaryCache((int) $eventModel->id);
+            $this->bustOfflineSnapshotCache((int) $eventModel->id);
+        }
+
+        return response()->json([
+            'success' => true,
+            'synced_count' => $syncedCount,
+            'already_synced_count' => $alreadySyncedCount,
+            'conflict_count' => $conflictCount,
+            'error_count' => $errorCount,
+            'results' => $results,
+            'server_time' => now()->toIso8601String(),
+        ]);
+    }
+
     protected function bustReportSummaryCache(int $eventId): void
     {
         $verKey = 'public_event_report_ver_'.$eventId;
+        $nextVer = ((int) Cache::get($verKey, 1)) + 1;
+        Cache::put($verKey, $nextVer, 86400);
+    }
+
+    protected function bustOfflineSnapshotCache(int $eventId): void
+    {
+        $verKey = 'public_event_offline_ver_'.$eventId;
         $nextVer = ((int) Cache::get($verKey, 1)) + 1;
         Cache::put($verKey, $nextVer, 86400);
     }

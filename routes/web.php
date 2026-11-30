@@ -535,6 +535,8 @@ Route::get('/reports/{event}/export-xlsx', [App\Http\Controllers\PublicEventRepo
 Route::post('/reports/{event}/participants/{participant}/status', [App\Http\Controllers\PublicEventReportController::class, 'updateParticipantStatus'])->name('report.participant.status');
 Route::post('/reports/{event}/scan-qr', [App\Http\Controllers\PublicEventReportController::class, 'scanQr'])->name('report.scan-qr');
 Route::get('/reports/{event}/recent-scans', [App\Http\Controllers\PublicEventReportController::class, 'recentScans'])->name('report.recent-scans');
+Route::get('/reports/{event}/offline-snapshot', [App\Http\Controllers\PublicEventReportController::class, 'offlineSnapshot'])->name('report.offline-snapshot');
+Route::post('/reports/{event}/offline-sync', [App\Http\Controllers\PublicEventReportController::class, 'offlineSync'])->name('report.offline-sync');
 Route::get('/reports/{event}/doorprize-list', [App\Http\Controllers\PublicEventReportController::class, 'doorprizeList'])->name('report.doorprize-list');
 
 
