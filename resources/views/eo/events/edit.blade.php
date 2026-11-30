@@ -293,43 +293,73 @@
                     <!-- Theme Color Customization -->
                     <div class="md:col-span-2 space-y-3 pt-4 border-t border-slate-700/60">
                         <div>
-                            <label class="block text-sm font-bold text-white mb-0.5">Warna Aksen Tema (Theme Color)</label>
-                            <p class="text-xs text-slate-400">Pilih warna aksen utama untuk tombol pendaftaran, highlight kategori, dan elemen tema event (khususnya tema Quick Light & landing page).</p>
+                            <label class="block text-sm font-bold text-white mb-0.5">Warna Tema Event (Utama &amp; Aksen Sekunder)</label>
+                            <p class="text-xs text-slate-300">Atur warna utama (tombol pendaftaran &amp; elemen utama) dan warna aksen 2 (status, countdown, highlight kategori). Kosongkan aksen 2 jika ingin mengikuti warna utama.</p>
                         </div>
                         
-                        <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                            <div class="flex items-center gap-3">
-                                <div class="relative w-12 h-12 rounded-xl overflow-hidden border-2 border-slate-600 shadow-sm shrink-0 cursor-pointer">
-                                    <input type="color" id="primaryColorPicker" value="{{ old('theme_colors.primary', $event->theme_colors['primary'] ?? '#f1631e') }}" class="absolute -top-4 -left-4 w-20 h-20 cursor-pointer border-0 p-0" oninput="updatePrimaryColor(this.value)">
+                        @php
+                            $primaryHexVal = old('theme_colors.primary', $event->theme_colors['primary'] ?? '#f1631e');
+                            $accentHexVal = old('theme_colors.accent', $event->theme_colors['accent'] ?? '');
+                            $presets = [
+                                ['name' => 'RuangLari Orange', 'hex' => '#f1631e'],
+                                ['name' => 'Royal Blue', 'hex' => '#2563eb'],
+                                ['name' => 'Forest Green', 'hex' => '#16a34a'],
+                                ['name' => 'Lime', 'hex' => '#84cc16'],
+                                ['name' => 'Amber Gold', 'hex' => '#f59e0b'],
+                                ['name' => 'Crimson Red', 'hex' => '#ef4444'],
+                                ['name' => 'Indigo', 'hex' => '#6366f1'],
+                                ['name' => 'Cyan Sky', 'hex' => '#06b6d4'],
+                            ];
+                        @endphp
+
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-4">
+                            <!-- Warna Utama (Primary) -->
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                                <div class="flex items-center gap-3 shrink-0">
+                                    <div class="relative w-12 h-12 rounded-md overflow-hidden border border-slate-700 shrink-0 cursor-pointer">
+                                        <input type="color" id="primaryColorPicker" value="{{ $primaryHexVal ?: '#f1631e' }}" class="absolute -top-4 -left-4 w-20 h-20 cursor-pointer border-0 p-0" oninput="updatePrimaryColor(this.value)">
+                                    </div>
+                                    <div>
+                                        <label for="primaryColorHex" class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Warna Utama</label>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <input type="text" id="primaryColorHex" name="theme_colors[primary]" value="{{ $primaryHexVal }}" placeholder="#f1631e" maxlength="7" class="w-28 bg-slate-950 border border-slate-700 rounded-md px-3 py-1.5 text-sm font-mono font-bold text-white focus:border-lime-400 focus:outline-none uppercase" oninput="updatePrimaryColorFromText(this.value)">
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hex Code</label>
-                                    <div class="flex items-center gap-2 mt-1">
-                                        <input type="text" id="primaryColorHex" name="theme_colors[primary]" value="{{ old('theme_colors.primary', $event->theme_colors['primary'] ?? '#f1631e') }}" placeholder="#f1631e" maxlength="7" class="w-28 bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-mono font-bold text-white focus:border-yellow-400 focus:outline-none uppercase" oninput="updatePrimaryColorFromText(this.value)">
+
+                                <div class="border-t sm:border-t-0 sm:border-l border-slate-800 pt-3 sm:pt-0 sm:pl-4 flex-1">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Preset Warna Utama:</span>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        @foreach($presets as $preset)
+                                            <button type="button" class="w-7 h-7 rounded-md border border-slate-700 transition cursor-pointer" style="background-color: {{ $preset['hex'] }}" onclick="updatePrimaryColor('{{ $preset['hex'] }}')" title="{{ $preset['name'] }} ({{ $preset['hex'] }})"></button>
+                                        @endforeach
+                                        <button type="button" onclick="updatePrimaryColor('#f1631e')" class="text-xs text-slate-300 hover:text-white underline ml-1 transition-colors cursor-pointer">Reset</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="border-t sm:border-t-0 sm:border-l border-slate-700 pt-3 sm:pt-0 sm:pl-4 flex-1">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Preset Warna Populer:</span>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    @php
-                                        $presets = [
-                                            ['name' => 'RuangLari Orange', 'hex' => '#f1631e'],
-                                            ['name' => 'Royal Blue', 'hex' => '#2563eb'],
-                                            ['name' => 'Emerald Green', 'hex' => '#10b981'],
-                                            ['name' => 'Neon Lime', 'hex' => '#84cc16'],
-                                            ['name' => 'Amber Gold', 'hex' => '#f59e0b'],
-                                            ['name' => 'Crimson Red', 'hex' => '#ef4444'],
-                                            ['name' => 'Purple Violet', 'hex' => '#8b5cf6'],
-                                            ['name' => 'Cyan Sky', 'hex' => '#06b6d4'],
-                                        ];
-                                    @endphp
-                                    @foreach($presets as $preset)
-                                        <button type="button" class="w-7 h-7 rounded-lg border border-slate-600 hover:scale-110 transition-transform shadow-sm relative group" style="background-color: {{ $preset['hex'] }}" onclick="updatePrimaryColor('{{ $preset['hex'] }}')" title="{{ $preset['name'] }} ({{ $preset['hex'] }})">
-                                        </button>
-                                    @endforeach
-                                    <button type="button" onclick="updatePrimaryColor('#f1631e')" class="text-xs text-slate-400 hover:text-white underline ml-2 transition-colors">Reset Default</button>
+                            <!-- Warna Aksen 2 (Secondary / Highlight) -->
+                            <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center gap-4">
+                                <div class="flex items-center gap-3 shrink-0">
+                                    <div class="relative w-12 h-12 rounded-md overflow-hidden border border-slate-700 shrink-0 cursor-pointer">
+                                        <input type="color" id="accentColorPicker" value="{{ $accentHexVal ?: ($primaryHexVal ?: '#f1631e') }}" class="absolute -top-4 -left-4 w-20 h-20 cursor-pointer border-0 p-0" oninput="updateAccentColor(this.value)">
+                                    </div>
+                                    <div>
+                                        <label for="accentColorHex" class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Warna Aksen 2 <span class="text-slate-400 font-normal normal-case">(Opsional)</span></label>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <input type="text" id="accentColorHex" name="theme_colors[accent]" value="{{ $accentHexVal }}" placeholder="Ikuti Utama" maxlength="7" class="w-28 bg-slate-950 border border-slate-700 rounded-md px-3 py-1.5 text-sm font-mono font-bold text-white placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs focus:border-lime-400 focus:outline-none uppercase" oninput="updateAccentColorFromText(this.value)">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="border-t sm:border-t-0 sm:border-l border-slate-800 pt-3 sm:pt-0 sm:pl-4 flex-1">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Preset Aksen 2 (Status, Countdown, Highlight):</span>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        @foreach($presets as $preset)
+                                            <button type="button" class="w-7 h-7 rounded-md border border-slate-700 transition cursor-pointer" style="background-color: {{ $preset['hex'] }}" onclick="updateAccentColor('{{ $preset['hex'] }}')" title="{{ $preset['name'] }} ({{ $preset['hex'] }})"></button>
+                                        @endforeach
+                                        <button type="button" onclick="clearAccentColor()" class="text-xs text-slate-300 hover:text-white underline ml-1 transition-colors cursor-pointer">Ikuti Warna Utama</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1175,6 +1205,35 @@
         if (/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/.test(val)) {
             const picker = document.getElementById('primaryColorPicker');
             if (picker) picker.value = val;
+        }
+    }
+
+    function updateAccentColor(hex) {
+        if (!hex) return;
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        const picker = document.getElementById('accentColorPicker');
+        const input = document.getElementById('accentColorHex');
+        if (picker) picker.value = hex;
+        if (input) input.value = hex.toUpperCase();
+    }
+
+    function updateAccentColorFromText(val) {
+        if (!val || !val.trim()) return;
+        val = val.trim();
+        if (!val.startsWith('#')) val = '#' + val;
+        if (/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/.test(val)) {
+            const picker = document.getElementById('accentColorPicker');
+            if (picker) picker.value = val;
+        }
+    }
+
+    function clearAccentColor() {
+        const input = document.getElementById('accentColorHex');
+        const picker = document.getElementById('accentColorPicker');
+        const primaryInput = document.getElementById('primaryColorHex');
+        if (input) input.value = '';
+        if (picker && primaryInput && /^#([a-fA-F0-9]{6})$/.test(primaryInput.value)) {
+            picker.value = primaryInput.value;
         }
     }
 

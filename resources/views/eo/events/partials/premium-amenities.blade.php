@@ -570,6 +570,33 @@
             </div>
         </div>
 
+        <!-- Hero Layout Option (Light Clean theme) -->
+        @php $heroLayoutVal = old('premium_amenities.hero_layout', $event->premium_amenities['hero_layout'] ?? 'split'); @endphp
+        <div class="mt-6 bg-slate-900 border border-slate-800 p-5 rounded-lg space-y-3">
+            <div>
+                <h4 class="text-sm font-bold text-white">Tampilan Hero Halaman Event</h4>
+                <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                    Berlaku untuk tema <strong>Light Clean</strong>. Mode latar penuh memakai foto hero sebagai background dengan lapisan gelap otomatis agar teks tetap kontras dan terbaca.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="flex items-start gap-3 p-3 rounded-md bg-slate-950 border border-slate-700 hover:border-slate-500 cursor-pointer transition">
+                    <input type="radio" name="premium_amenities[hero_layout]" value="split" {{ $heroLayoutVal !== 'background' ? 'checked' : '' }} class="mt-0.5 accent-lime-400 cursor-pointer">
+                    <span>
+                        <span class="block text-sm font-semibold text-white">Teks &amp; Foto Terpisah</span>
+                        <span class="block text-xs text-slate-300 mt-0.5">Teks di kiri, kartu foto di kanan (default).</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 p-3 rounded-md bg-slate-950 border border-slate-700 hover:border-slate-500 cursor-pointer transition">
+                    <input type="radio" name="premium_amenities[hero_layout]" value="background" {{ $heroLayoutVal === 'background' ? 'checked' : '' }} class="mt-0.5 accent-lime-400 cursor-pointer">
+                    <span>
+                        <span class="block text-sm font-semibold text-white">Foto Jadi Background</span>
+                        <span class="block text-xs text-slate-300 mt-0.5">Foto hero full-width, teks putih di atas lapisan gelap.</span>
+                    </span>
+                </label>
+            </div>
+        </div>
+
         <!-- Dynamic Category Section Labels (Non-Hardcoded per Event) -->
         @php
             $savedLabels = is_array($event->premium_amenities['labels'] ?? null) ? $event->premium_amenities['labels'] : [];

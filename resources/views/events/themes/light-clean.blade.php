@@ -74,6 +74,9 @@
         $heroSliderImages = $hasMultipleHeroImages ? $heroImages : array_slice(array_values(array_unique(array_merge($heroImages, $galleryUrls))), 0, 5);
         $useHeroSlider = count($heroSliderImages) > 1;
 
+        // Hero layout option (premium_amenities.hero_layout): 'split' (default) or 'background' (full-bleed image with dark scrim)
+        $heroBgImages = $useHeroSlider ? $heroSliderImages : $heroImages;
+        $heroBgMode = (($event->premium_amenities['hero_layout'] ?? 'split') === 'background') && !empty($heroBgImages);
         $now = now();
         $isComingSoon = ($event->registration_open_at && $now < $event->registration_open_at);
         $isNaturallyClosed = ($event->registration_close_at && $now > $event->registration_close_at);
@@ -400,7 +403,7 @@
 
         $primaryColor = !empty($themeColors['primary']) ? $themeColors['primary'] : '#f1631e';
         $primaryDark = !empty($themeColors['primary_dark']) ? $themeColors['primary_dark'] : null;
-        $accentColor = !empty($themeColors['accent']) ? $themeColors['accent'] : (!empty($themeColors['secondary']) ? $themeColors['secondary'] : '#f97316');
+        $accentColor = !empty($themeColors['accent']) ? $themeColors['accent'] : (!empty($themeColors['secondary']) ? $themeColors['secondary'] : $primaryColor);
         $darkColor = !empty($themeColors['dark']) ? $themeColors['dark'] : '#0f172a';
 
         // Calculate RGB & Dark Fallbacks
@@ -419,6 +422,19 @@
         $rgb = $hexToRgb($primaryColor);
         $primaryRgb = implode(',', $rgb);
         $primaryDarkCalculated = sprintf('#%02x%02x%02x', max(0, (int)($rgb[0] * 0.8)), max(0, (int)($rgb[1] * 0.8)), max(0, (int)($rgb[2] * 0.8)));
+
+        $accentRgbArr = $hexToRgb($accentColor);
+        $accentRgb = implode(',', $accentRgbArr);
+        $accentLum = (0.299 * $accentRgbArr[0] + 0.587 * $accentRgbArr[1] + 0.114 * $accentRgbArr[2]) / 255;
+        // Lift dark accent colors slightly when rendered on dark hero background to preserve WCAG contrast & hue
+        $accentBrightColor = $accentLum < 0.55
+            ? sprintf(
+                '#%02x%02x%02x',
+                min(255, (int) round($accentRgbArr[0] + (255 - $accentRgbArr[0]) * 0.42)),
+                min(255, (int) round($accentRgbArr[1] + (255 - $accentRgbArr[1]) * 0.42)),
+                min(255, (int) round($accentRgbArr[2] + (255 - $accentRgbArr[2]) * 0.42))
+            )
+            : $accentColor;
 
         $paymentConfig = $event->payment_config ?? [];
         if (isset($paymentConfig['allowed_methods']) && is_array($paymentConfig['allowed_methods'])) {
@@ -610,6 +626,8 @@
             --theme-primary-border: rgba({{ $primaryRgb }}, 0.22);
             --theme-primary-ring: rgba({{ $primaryRgb }}, 0.2);
             --theme-accent: {{ $accentColor }};
+            --theme-accent-rgb: {{ $accentRgb }};
+            --theme-accent-bright: {{ $accentBrightColor }};
             --theme-dark: {{ $darkColor }};
         }
 
@@ -762,6 +780,146 @@
         @if(config('services.recaptcha.site_key'))
         .grecaptcha-badge { visibility: hidden !important; }
         @endif
+
+        /* Light Clean: Hero Full-Background Mode (Self-contained CSS — zero uncompiled Tailwind dependency) */
+        #heroSection.lc-hero-bg {
+            background-color: #020617 !important;
+            border-bottom: 1px solid #1e293b !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-bg-scrim {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: rgba(2, 6, 23, 0.80);
+        }
+        @media (min-width: 1024px) {
+            #heroSection.lc-hero-bg .lc-hero-bg-scrim {
+                background: linear-gradient(
+                    90deg,
+                    rgba(2, 6, 23, 0.92) 0%,
+                    rgba(2, 6, 23, 0.82) 52%,
+                    rgba(2, 6, 23, 0.50) 100%
+                );
+            }
+        }
+        #heroSection.lc-hero-bg .lc-hero-bg-content {
+            max-width: 48rem;
+            width: 100%;
+        }
+        #heroSection.lc-hero-bg .lc-hero-title {
+            color: #ffffff !important;
+            text-shadow: 0 2px 14px rgba(2, 6, 23, 0.65);
+        }
+        #heroSection.lc-hero-bg .lc-hero-desc,
+        #heroSection.lc-hero-bg .lc-hero-desc * {
+            color: #f1f5f9 !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-facts {
+            background-color: #0f172a !important;
+            border: 1px solid #334155 !important;
+            box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+        }
+        #heroSection.lc-hero-bg .lc-fact-label {
+            color: #cbd5e1 !important;
+        }
+        #heroSection.lc-hero-bg .lc-fact-val {
+            color: #ffffff !important;
+        }
+        #heroSection.lc-hero-bg .lc-fact-accent {
+            color: var(--theme-accent-bright) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-btn-secondary {
+            background-color: #0f172a !important;
+            border-color: #475569 !important;
+            color: #ffffff !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-btn-secondary:hover {
+            background-color: #1e293b !important;
+            border-color: #64748b !important;
+        }
+        #heroSection .lc-hero-status.is-open {
+            background-color: rgba(var(--theme-accent-rgb), 0.12);
+            border-color: rgba(var(--theme-accent-rgb), 0.45);
+            color: var(--theme-accent);
+        }
+        #heroSection.lc-hero-bg .lc-hero-status {
+            background-color: #0f172a !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-status.is-open {
+            border-color: var(--theme-accent-bright) !important;
+            color: var(--theme-accent-bright) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-status.is-soon {
+            border-color: #f59e0b !important;
+            color: #fcd34d !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-countdown-wrap {
+            border-top-color: rgba(148, 163, 184, 0.28) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-countdown-label {
+            color: #e2e8f0 !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-countdown-box {
+            background-color: #0f172a !important;
+            border-color: #334155 !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-countdown-num {
+            color: #ffffff !important;
+        }
+        #heroSection .lc-hero-countdown-sec {
+            color: var(--theme-accent) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-countdown-sec {
+            color: var(--theme-accent-bright) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-countdown-unit {
+            color: #cbd5e1 !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-quota-strip {
+            background-color: #0f172a !important;
+            border-color: #334155 !important;
+        }
+        #heroSection .lc-hero-quota-dot {
+            background-color: var(--theme-accent) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-quota-dot {
+            background-color: var(--theme-accent-bright) !important;
+        }
+        #heroSection .lc-fact-accent {
+            color: var(--theme-accent) !important;
+        }
+        #heroSection.lc-hero-bg .lc-hero-quota-text {
+            color: #f8fafc !important;
+        }
+
+        /* Light Clean: Centered Benefit Cards Grid (Self-contained responsive CSS) */
+        .lc-benefits-flex {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.25rem;
+        }
+        .lc-benefit-card {
+            width: 100%;
+        }
+        @media (min-width: 640px) {
+            .lc-benefit-card {
+                width: calc(50% - 0.625rem);
+            }
+        }
+        @media (min-width: 1024px) {
+            .lc-benefit-card {
+                width: calc(33.3333% - 0.8334rem);
+            }
+        }
+        @media (min-width: 1280px) {
+            .lc-benefit-card {
+                width: calc(25% - 0.9375rem);
+            }
+        }
     </style>
 </head>
 <body class="antialiased flex flex-col min-h-screen overflow-x-hidden max-w-full">
@@ -953,8 +1111,19 @@
 
     <main id="top" class="flex-grow pt-0">
         <!-- Hero Section -->
-        <section id="heroSection" class="relative pt-24 pb-16 md:pt-32 md:pb-24 bg-white border-b border-slate-200 overflow-hidden">
-            @if($useHeroSlider)
+        <section id="heroSection" class="relative pt-24 pb-16 md:pt-32 md:pb-24 {{ $heroBgMode ? 'lc-hero-bg' : 'bg-white border-b border-slate-200' }} overflow-hidden">
+            @if($heroBgMode)
+                <!-- Hero Full Background Image (Option: hero_layout = background) -->
+                <div class="absolute inset-0 overflow-hidden pointer-events-none select-none z-0" id="heroSliderTrack" aria-hidden="true">
+                    @foreach($heroBgImages as $sIdx => $sImg)
+                        <div class="hero-slide-item absolute inset-0 transition-opacity duration-1000 ease-in-out {{ $sIdx === 0 ? 'opacity-100 z-1' : 'opacity-0 z-0' }}" data-hero-slide-index="{{ $sIdx }}">
+                            <img src="{{ $sImg }}" alt="{{ $event->name }}" class="w-full h-full object-cover object-center {{ $sIdx === 0 ? 'scale-100' : 'scale-105' }} transition-transform duration-7000 ease-out" @if($sIdx === 0) fetchpriority="high" @else loading="lazy" @endif>
+                        </div>
+                    @endforeach
+                </div>
+                <!-- High-contrast dark scrim overlay -->
+                <div class="lc-hero-bg-scrim" aria-hidden="true"></div>
+            @elseif($useHeroSlider)
                 <!-- Hero Background Slider (Active when hero images > 1) -->
                 <div class="absolute inset-0 overflow-hidden pointer-events-none select-none z-0" id="heroSliderTrack" aria-hidden="true">
                     @foreach($heroSliderImages as $sIdx => $sImg)
@@ -970,37 +1139,37 @@
             @endif
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div class="{{ $heroBgMode ? 'block' : 'grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center' }}">
                     
                     <!-- Left Hero Details -->
-                    <div class="lg:col-span-7 space-y-5">
+                    <div class="{{ $heroBgMode ? 'lc-hero-bg-content' : 'lg:col-span-7' }} space-y-5">
                         <!-- H1 Heading: Direct, Bold, Clean (No Pill Chips Above) -->
-                        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-heading text-slate-900 tracking-tight leading-[1.08] font-extrabold">
+                        <h1 class="lc-hero-title text-3xl sm:text-5xl lg:text-6xl font-heading text-slate-900 tracking-tight leading-[1.08] font-extrabold">
                             {{ strtoupper($event->name) }}
                         </h1>
 
                         <!-- Description -->
-                        <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                        <div class="lc-hero-desc text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
                             {!! $event->short_description ?: 'Bergabunglah dalam event lari resmi yang kompetitif dan aman di rute terbaik.' !!}
-                        </p>
+                        </div>
 
                         <!-- Structured Event Facts Bar (Anti-AI Slop, No Pills) -->
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 py-3.5 border-y border-slate-200/90 my-5 bg-white/75 backdrop-blur-xs rounded-lg px-4 shadow-2xs">
+                        <div class="lc-hero-facts grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 py-3.5 border-y border-slate-200/90 my-5 bg-white/75 rounded-lg px-4 shadow-2xs">
                             <div>
-                                <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Tanggal</span>
-                                <span class="text-xs sm:text-sm font-bold text-slate-900">{{ $event->start_at ? $event->start_at->translatedFormat('d F Y') : 'Segera Diumumkan' }}</span>
+                                <span class="lc-fact-label block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Tanggal</span>
+                                <span class="lc-fact-val text-xs sm:text-sm font-bold text-slate-900">{{ $event->start_at ? $event->start_at->translatedFormat('d F Y') : 'Segera Diumumkan' }}</span>
                             </div>
                             <div>
-                                <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Lokasi</span>
-                                <span class="text-xs sm:text-sm font-bold text-slate-900 truncate block" title="{{ $event->location_name }}">{{ $event->location_name ?: 'Indonesia' }}</span>
+                                <span class="lc-fact-label block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Lokasi</span>
+                                <span class="lc-fact-val text-xs sm:text-sm font-bold text-slate-900 truncate block" title="{{ $event->location_name }}">{{ $event->location_name ?: 'Indonesia' }}</span>
                             </div>
                             <div>
-                                <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Flag Off</span>
-                                <span class="text-xs sm:text-sm font-bold text-slate-900">{{ $event->start_at ? $event->start_at->format('H:i') . ' WIB' : 'TBA' }}</span>
+                                <span class="lc-fact-label block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Flag Off</span>
+                                <span class="lc-fact-val text-xs sm:text-sm font-bold text-slate-900">{{ $event->start_at ? $event->start_at->format('H:i') . ' WIB' : 'TBA' }}</span>
                             </div>
                             <div>
-                                <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kategori</span>
-                                <span class="text-xs sm:text-sm font-bold text-theme-primary">{{ $categories->count() }} Pilihan Jarak</span>
+                                <span class="lc-fact-label block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kategori</span>
+                                <span class="lc-fact-accent text-xs sm:text-sm font-bold text-theme-primary">{{ $categories->count() }} Pilihan Jarak</span>
                             </div>
                         </div>
 
@@ -1021,46 +1190,46 @@
                                 </button>
                             @endif
                          
-                            <a href="#about" class="px-5 py-3.5 rounded-md border border-slate-200 bg-white/80 hover:bg-white text-slate-700 hover:text-slate-900 font-semibold text-sm transition shadow-2xs">
+                            <a href="#about" class="lc-hero-btn-secondary px-5 py-3.5 rounded-md border border-slate-200 bg-white/80 hover:bg-white text-slate-700 hover:text-slate-900 font-semibold text-sm transition shadow-2xs">
                                 Pelajari Acara
                             </a>
 
-                            <span class="text-xs font-semibold px-2.5 py-1.5 rounded-md border {{ $isRegOpen ? 'bg-lime-50 text-slate-900 border-lime-400' : ($isComingSoon ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200') }}">
+                            <span class="lc-hero-status {{ $isRegOpen ? 'is-open' : ($isComingSoon ? 'is-soon bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200') }} text-xs font-semibold px-2.5 py-1.5 rounded-md border">
                                 {{ $isRegOpen ? 'Pendaftaran Dibuka' : ($isComingSoon ? 'Segera Dibuka' : 'Pendaftaran Ditutup') }}
                             </span>
                         </div>
 
                         <!-- Countdown Timer Container + Optional Quota Closure Strip (Opsi A) -->
                         @if($countdownTarget || $showQuotaCloseNotice)
-                        <div class="pt-5 border-t border-slate-200/80">
+                        <div class="lc-hero-countdown-wrap pt-5 border-t border-slate-200/80">
                             @if($countdownTarget)
-                            <span class="block text-xs font-bold uppercase text-slate-500 tracking-wider mb-2.5">
+                            <span class="lc-hero-countdown-label block text-xs font-bold uppercase text-slate-500 tracking-wider mb-2.5">
                                 {{ $countdownLabel }}
                             </span>
                             <div class="grid grid-cols-4 gap-2 sm:gap-4 max-w-md">
-                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-days">00</span>
-                                    <span class="text-[11px] font-semibold text-slate-500 uppercase">Hari</span>
+                                <div class="lc-hero-countdown-box bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="lc-hero-countdown-num block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-days">00</span>
+                                    <span class="lc-hero-countdown-unit text-[11px] font-semibold text-slate-500 uppercase">Hari</span>
                                 </div>
-                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-hours">00</span>
-                                    <span class="text-[11px] font-semibold text-slate-500 uppercase">Jam</span>
+                                <div class="lc-hero-countdown-box bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="lc-hero-countdown-num block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-hours">00</span>
+                                    <span class="lc-hero-countdown-unit text-[11px] font-semibold text-slate-500 uppercase">Jam</span>
                                 </div>
-                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-minutes">00</span>
-                                    <span class="text-[11px] font-semibold text-slate-500 uppercase">Menit</span>
+                                <div class="lc-hero-countdown-box bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="lc-hero-countdown-num block text-2xl sm:text-3xl font-heading text-slate-900 font-mono tabular-nums" id="cd-minutes">00</span>
+                                    <span class="lc-hero-countdown-unit text-[11px] font-semibold text-slate-500 uppercase">Menit</span>
                                 </div>
-                                <div class="bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
-                                    <span class="block text-2xl sm:text-3xl font-heading text-theme-primary font-mono tabular-nums" id="cd-seconds">00</span>
-                                    <span class="text-[11px] font-semibold text-slate-500 uppercase">Detik</span>
+                                <div class="lc-hero-countdown-box bg-white border border-slate-200 rounded-lg p-3 text-center shadow-sm">
+                                    <span class="lc-hero-countdown-sec block text-2xl sm:text-3xl font-heading text-theme-primary font-mono tabular-nums" id="cd-seconds">00</span>
+                                    <span class="lc-hero-countdown-unit text-[11px] font-semibold text-slate-500 uppercase">Detik</span>
                                 </div>
                             </div>
                             @endif
 
                             @if($showQuotaCloseNotice)
-                            <div class="{{ $countdownTarget ? 'mt-3' : '' }} flex items-center gap-2.5 rounded-md bg-slate-100 border border-slate-200 px-3.5 py-2.5 max-w-md">
-                                <span class="w-2 h-2 rounded-full bg-theme-primary shrink-0"></span>
-                                <p class="text-xs font-semibold text-slate-700 leading-snug">
+                            <div class="lc-hero-quota-strip {{ $countdownTarget ? 'mt-3' : '' }} flex items-center gap-2.5 rounded-md bg-slate-100 border border-slate-200 px-3.5 py-2.5 max-w-md">
+                                <span class="lc-hero-quota-dot w-2 h-2 rounded-full bg-theme-primary shrink-0"></span>
+                                <p class="lc-hero-quota-text text-xs font-semibold text-slate-700 leading-snug">
                                     Pendaftaran ditutup sewaktu-waktu jika kuota sudah terpenuhi / habis.
                                 </p>
                             </div>
@@ -1069,7 +1238,8 @@
                         @endif
                     </div>
 
-                    <!-- Right Hero Visual Card -->
+                    <!-- Right Hero Visual Card (hidden when image is used as full background) -->
+                    @unless($heroBgMode)
                     <div class="lg:col-span-5">
                         @if($useHeroSlider)
                             <!-- Slider Interactive Showcase & Controls -->
@@ -1156,6 +1326,7 @@
                             </div>
                         @endif
                     </div>
+                    @endunless
 
                 </div>
             </div>
@@ -1165,7 +1336,7 @@
         <section id="about" class="py-20 bg-slate-50 border-b border-slate-200">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 @if(count($galleryUrls) > 0)
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start mb-12">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                     <!-- Left: Profil & Visi Event -->
                     <div class="lg:col-span-7 space-y-4">
                         <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Profil & Visi Event</span>
@@ -1241,66 +1412,14 @@
                     </div>
                 </div>
                 @else
-                <div class="max-w-3xl mb-12">
+                <div class="max-w-3xl">
                     <span class="text-xs font-bold uppercase tracking-wider text-theme-primary">Profil & Visi Event</span>
                     <h2 class="text-3xl sm:text-4xl font-heading text-slate-900 mt-1">Tentang {{ $event->name }}</h2>
-                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mt-4">
+                    <div class="text-slate-600 text-sm sm:text-base leading-relaxed mt-4 prose prose-slate max-w-none">
                         {!! $event->full_description ?: $event->short_description ?: 'Event lari ini didesain untuk menghadirkan pengalaman kompetisi yang adil, jalur aman terarah, serta fasilitas pelari yang lengkap dan berkualitas tinggi.' !!}
-                    </p>
+                    </div>
                 </div>
                 @endif
-
-                <!-- Highlight Cards -->
-                @php $showMedalPackCard = $medalAmenityEnabled || $rpcAmenityEnabled; @endphp
-                <div class="grid grid-cols-1 sm:grid-cols-2 {{ $showMedalPackCard ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }} gap-6">
-                    <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
-                        <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-4">
-                            <i class="fas fa-tint text-base"></i>
-                        </div>
-                        <h3 class="text-base font-heading text-slate-900 mb-1">Water Station Berkala</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Pos hidrasi terjamin di setiap kilometer utama dengan air mineral segar dan tim marshall siaga.
-                        </p>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
-                        <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-4">
-                            <i class="fas fa-heartbeat text-base"></i>
-                        </div>
-                        <h3 class="text-base font-heading text-slate-900 mb-1">Dukungan Medis Siaga</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Ambulans, paramedis profesional, dan tim pertolongan pertama di rute serta area garis finish.
-                        </p>
-                    </div>
-
-                    <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
-                        <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-4">
-                            <i class="fas fa-stopwatch text-base"></i>
-                        </div>
-                        <h3 class="text-base font-heading text-slate-900 mb-1">Pencatatan Waktu Akurat</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Hasil waktu resmi yang diverifikasi transparan oleh juri kompetisi dan panitia teknis.
-                        </p>
-                    </div>
-
-                    @if($showMedalPackCard)
-                    <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
-                        <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-4">
-                            <i class="fas fa-award text-base"></i>
-                        </div>
-                        <h3 class="text-base font-heading text-slate-900 mb-1">{{ ($medalAmenityEnabled && $rpcAmenityEnabled) ? 'Medali & Finisher Pack' : ($medalAmenityEnabled ? 'Medali Finisher' : 'Race Pack Resmi') }}</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            @if($medalAmenityEnabled && $rpcAmenityEnabled)
-                                Medali finisher logam cetak timbul dan race pack lengkap bagi peserta yang menyelesaikan lomba.
-                            @elseif($medalAmenityEnabled)
-                                Medali finisher resmi bagi peserta yang menyelesaikan rute lomba dalam batas waktu Cut Off Time.
-                            @else
-                                Paket perlengkapan race pack resmi untuk seluruh peserta terdaftar.
-                            @endif
-                        </p>
-                    </div>
-                    @endif
-                </div>
             </div>
         </section>
 
@@ -1426,8 +1545,8 @@
                     elseif ($benefitCount === 5) $gridColClass = 'xl:grid-cols-5';
                 @endphp
 
-                <!-- Highlight Benefit Cards (Dinamis dari Master Event) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 {{ $gridColClass }} gap-5 {{ ($jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard) ? 'mb-10' : '' }}">
+                <!-- Highlight Benefit Cards (Dinamis dari Master Event) - centered, orphan rows stay centered -->
+                <div class="lc-benefits-flex {{ ($jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard) ? 'mb-10' : '' }}">
                     @foreach($benefitItems as $bItem)
                         @php
                             $bIcon = !empty($bItem['icon']) ? $bItem['icon'] : 'fas fa-award';
@@ -1436,9 +1555,9 @@
                             $bTag = $bItem['tag'] ?? '';
                             $isMedalBenefit = stripos($bTitle, 'medali') !== false || stripos($bIcon, 'medal') !== false;
                         @endphp
-                        <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:border-theme-primary transition duration-150 flex flex-col justify-between">
+                        <div class="lc-benefit-card bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:border-theme-primary transition duration-150 flex flex-col justify-between text-center">
                             <div>
-                                <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-3.5">
+                                <div class="w-10 h-10 rounded-md bg-theme-light text-theme-primary flex items-center justify-center mb-3.5 mx-auto">
                                     <i class="{{ $bIcon }} text-base"></i>
                                 </div>
                                 <h3 class="text-base font-heading text-slate-900 mb-1.5">{{ $bTitle }}</h3>
@@ -1449,7 +1568,7 @@
                                 @endif
                             </div>
                             @if($bTag || ($isMedalBenefit && $showMedalSection))
-                            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div class="pt-4 mt-4 border-t border-slate-100 flex flex-col items-center justify-center gap-1.5">
                                 <span class="text-[11px] font-bold text-theme-primary uppercase">{{ $bTag ?: 'Benefit Resmi' }}</span>
                                 @if($isMedalBenefit && $showMedalSection)
                                     <a href="#medal" class="text-[11px] font-bold text-slate-500 hover:text-theme-primary transition flex items-center gap-1">

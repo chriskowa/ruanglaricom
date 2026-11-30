@@ -5620,6 +5620,7 @@ class EventController extends Controller
         ];
 
         $rawLabels = is_array($amenities['labels'] ?? null) ? $amenities['labels'] : [];
+        $amenities['hero_layout'] = (($amenities['hero_layout'] ?? 'split') === 'background') ? 'background' : 'split';
         $cleanTerm = mb_substr(trim((string) ($rawLabels['category_term'] ?? '')), 0, 40);
         $cleanEyebrow = mb_substr(trim((string) ($rawLabels['category_eyebrow'] ?? '')), 0, 80);
         $cleanHeading = mb_substr(trim((string) ($rawLabels['category_heading'] ?? '')), 0, 80);
