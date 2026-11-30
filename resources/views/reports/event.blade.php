@@ -470,6 +470,10 @@
 
                 <!-- Compact Action & Export Toolbar -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="refreshReportFull()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition" title="Sinkronkan ulang statistik global dan daftar peserta">
+                        <i class="fa-solid fa-rotate text-xs text-slate-300" aria-hidden="true"></i>
+                        <span>Refresh</span>
+                    </button>
                     <button type="button" onclick="openQrScanModal()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-qrcode text-xs text-slate-300" aria-hidden="true"></i>
                         <span>Scan QR</span>
@@ -1956,17 +1960,16 @@
                 if (typeof addActivityLog === 'function' && res.participant) {
                     addActivityLog('qr_scan', res.participant, res.participant.picked_up_by || getActiveStaffLabel());
                 }
-                const filterForm = document.getElementById('report-filters');
-                if (filterForm && typeof fetchReport === 'function') {
-                    const fd = new FormData(filterForm);
-                    const payloadObj = {};
-                    for (const [k, v] of fd.entries()) {
-                        payloadObj[k] = typeof v === 'string' ? v.trim() : v;
-                    }
-                    payloadObj.page = 1;
-                    fetchReport(payloadObj);
+                if (typeof adjustPickupStats === 'function') {
+                    adjustPickupStats(true);
+                }
+                if (res.participant && typeof syncParticipantRowPickupInDom === 'function') {
+                    syncParticipantRowPickupInDom(res.participant.id, true, res.participant);
                 }
             } else {
+                if (res.already_picked_up && res.participant && typeof syncParticipantRowPickupInDom === 'function') {
+                    syncParticipantRowPickupInDom(res.participant.id, true, res.participant);
+                }
                 setQrResult(res, true, res.message || 'Verifikasi gagal');
             }
         })
@@ -2296,6 +2299,35 @@
         });
     }
 
+    function syncParticipantRowPickupInDom(participantId, isPickedUp, extra) {
+        if (!participantId) return;
+        const row = document.querySelector(`tr[data-json*='"id":${participantId}']`) ||
+                    document.querySelector(`tr[data-json*='"id":"${participantId}"']`);
+        if (row) {
+            const btnInRow = row.querySelector('button[onclick*="togglePickup"]');
+            if (btnInRow) {
+                if (isPickedUp) {
+                    btnInRow.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-lime-950/50 text-lime-300 border-lime-500/40 hover:bg-lime-900/50";
+                    btnInRow.textContent = 'Picked Up';
+                    btnInRow.setAttribute('onclick', `togglePickup(this, ${participantId}, true)`);
+                } else {
+                    btnInRow.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700";
+                    btnInRow.textContent = 'Not Picked';
+                    btnInRow.setAttribute('onclick', `togglePickup(this, ${participantId}, false)`);
+                }
+            }
+            if (row.dataset.json) {
+                try {
+                    let obj = JSON.parse(row.dataset.json);
+                    obj.is_picked_up = !!isPickedUp;
+                    if (extra && extra.picked_up_at !== undefined) obj.picked_up_at = extra.picked_up_at;
+                    if (extra && extra.picked_up_by !== undefined) obj.picked_up_by = extra.picked_up_by;
+                    row.dataset.json = JSON.stringify(obj);
+                } catch (e) {}
+            }
+        }
+    }
+
     function adjustPickupStats(isPickedUp) {
         const pickedEl = document.getElementById('stat-picked');
         const unpickedEl = document.getElementById('stat-unpicked');
@@ -2317,28 +2349,14 @@
         performPickupToggle(participantId, nextStatus, function(err, data) {
             btn.disabled = false;
             if (err) {
+                if (err.already_picked_up) {
+                    syncParticipantRowPickupInDom(participantId, true, err.participant || null);
+                }
                 alert(err.message || 'Gagal mengubah status pengambilan.');
                 return;
             }
 
-            if (nextStatus) {
-                btn.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-emerald-950/40 text-emerald-400 border-emerald-500/30 hover:bg-emerald-900/50";
-                btn.textContent = 'Picked Up';
-                btn.setAttribute('onclick', `togglePickup(this, ${participantId}, true)`);
-            } else {
-                btn.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700";
-                btn.textContent = 'Not Picked';
-                btn.setAttribute('onclick', `togglePickup(this, ${participantId}, false)`);
-            }
-
-            const row = btn.closest('tr');
-            if (row && row.dataset.json) {
-                try {
-                    let obj = JSON.parse(row.dataset.json);
-                    obj.is_picked_up = nextStatus;
-                    row.dataset.json = JSON.stringify(obj);
-                } catch(e) {}
-            }
+            syncParticipantRowPickupInDom(participantId, nextStatus, data && data.participant ? data.participant : null);
         });
     }
 
@@ -2356,33 +2374,16 @@
             performPickupToggle(participantId, nextStatus, function(err, data) {
                 dmPickupToggleBtn.disabled = false;
                 if (err) {
+                    if (err.already_picked_up) {
+                        updateModalPickupUi({ id: participantId, is_picked_up: true });
+                        syncParticipantRowPickupInDom(participantId, true, err.participant || null);
+                    }
                     alert(err.message || 'Gagal mengubah status.');
                     return;
                 }
 
                 updateModalPickupUi({ id: participantId, is_picked_up: nextStatus });
-
-                const row = document.querySelector(`tr[data-json*='"id":${participantId}']`) ||
-                            document.querySelector(`tr[data-json*='"id":"${participantId}"']`);
-                if (row) {
-                    const btnInRow = row.querySelector('button[onclick*="togglePickup"]');
-                    if (btnInRow) {
-                        if (nextStatus) {
-                            btnInRow.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-emerald-950/40 text-emerald-400 border-emerald-500/30 hover:bg-emerald-900/50";
-                            btnInRow.textContent = 'Picked Up';
-                            btnInRow.setAttribute('onclick', `togglePickup(this, ${participantId}, true)`);
-                        } else {
-                            btnInRow.className = "px-2 py-1 text-xs rounded-md font-semibold border transition duration-150 bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700";
-                            btnInRow.textContent = 'Not Picked';
-                            btnInRow.setAttribute('onclick', `togglePickup(this, ${participantId}, false)`);
-                        }
-                    }
-                    try {
-                        let obj = JSON.parse(row.dataset.json);
-                        obj.is_picked_up = nextStatus;
-                        row.dataset.json = JSON.stringify(obj);
-                    } catch(e) {}
-                }
+                syncParticipantRowPickupInDom(participantId, nextStatus, data && data.participant ? data.participant : null);
             });
         });
     }
@@ -2756,7 +2757,7 @@
                     const page = Number(btn.getAttribute('data-page'));
                     if (!page || page === current) return;
                     const payload = Object.assign({}, currentPayload, { page });
-                    fetchReport(payload);
+                    fetchReport(payload, { participantsOnly: true });
                 });
             });
         }
@@ -2844,7 +2845,18 @@
             }
         }
 
-        async function fetchReport(payload) {
+        let activeReportAbortController = null;
+
+        async function fetchReport(payload, opts = {}) {
+            const participantsOnly = !!opts.participantsOnly;
+            const forceRefresh = !!opts.refresh;
+
+            if (activeReportAbortController) {
+                activeReportAbortController.abort();
+            }
+            const controller = new AbortController();
+            activeReportAbortController = controller;
+
             setLoading(true);
             const params = new URLSearchParams();
             Object.keys(payload || {}).forEach((k) => {
@@ -2853,9 +2865,16 @@
                     params.set(k, String(v));
                 }
             });
+            if (participantsOnly) {
+                params.set('participants_only', '1');
+            }
+            if (forceRefresh) {
+                params.set('refresh', '1');
+            }
 
             try {
                 const res = await fetch("{{ route('report.show', $event) }}?" + params.toString(), {
+                    signal: controller.signal,
                     headers: {
                         'Accept': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest',
@@ -2863,11 +2882,13 @@
                 });
                 if (!res.ok) throw new Error('Gagal memuat laporan');
                 const data = await res.json();
-                renderStats(data.report);
+                if (!data.participants_only) {
+                    if (data.report) renderStats(data.report);
+                    if (data.coupon_usage !== undefined) renderCoupons(data.coupon_usage);
+                    if (data.sales) renderSalesChart(data.sales);
+                }
                 renderParticipants(data.participants);
                 renderPagination(data.participants, payload);
-                renderCoupons(data.coupon_usage);
-                renderSalesChart(data.sales);
 
                 if (data.coupon_report) {
                     window.currentCouponReport = data.coupon_report;
@@ -2877,18 +2898,32 @@
                     }
                 }
             } catch (e) {
+                if (e && e.name === 'AbortError') {
+                    return;
+                }
                 console.error(e);
             } finally {
-                setLoading(false);
+                if (activeReportAbortController === controller) {
+                    activeReportAbortController = null;
+                    setLoading(false);
+                }
             }
         }
+
+        window.refreshReportFull = function() {
+            const payload = serializeAll();
+            payload.page = 1;
+            fetchReport(payload, { participantsOnly: false, refresh: true });
+        };
 
         if (form) {
             form.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const payload = serializeAll();
                 payload.page = 1;
-                fetchReport(payload);
+                const forceRefresh = form.dataset.forceRefresh === '1';
+                delete form.dataset.forceRefresh;
+                fetchReport(payload, { participantsOnly: false, refresh: forceRefresh });
             });
 
             form.querySelectorAll('select, input[type="date"], input[type="number"]').forEach((el) => {
@@ -2918,7 +2953,8 @@
 
                     const payload = serializeAll();
                     payload.page = 1;
-                    fetchReport(payload);
+                    const affectsSummary = el.name === 'start_date' || el.name === 'end_date';
+                    fetchReport(payload, { participantsOnly: !affectsSummary });
                 });
             });
 
@@ -2927,8 +2963,8 @@
                 searchInp.addEventListener('input', debounce(() => {
                     const payload = serializeAll();
                     payload.page = 1;
-                    fetchReport(payload);
-                }, 350));
+                    fetchReport(payload, { participantsOnly: true });
+                }, 450));
             }
         }
 
@@ -2954,7 +2990,7 @@
                 }
                 const payload = serializeAll();
                 payload.page = 1;
-                fetchReport(payload);
+                fetchReport(payload, { participantsOnly: false });
             });
         }
 
@@ -2962,7 +2998,7 @@
             salesForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const payload = serializeAll();
-                fetchReport(payload);
+                fetchReport(payload, { participantsOnly: false });
             });
         }
 
@@ -2972,7 +3008,7 @@
                 if (salesStartEl) salesStartEl.value = '';
                 if (salesEndEl) salesEndEl.value = '';
                 const payload = serializeAll();
-                fetchReport(payload);
+                fetchReport(payload, { participantsOnly: false });
             });
         }
 
@@ -2988,7 +3024,7 @@
                     currentCouponText = text;
                     const payload = serializeAll();
                     payload.page = 1;
-                    fetchReport(payload);
+                    fetchReport(payload, { participantsOnly: true });
                 }
             }
         };
@@ -3488,6 +3524,7 @@
                     }
                     const filterForm = document.getElementById('report-filters');
                     if (filterForm) {
+                        filterForm.dataset.forceRefresh = '1';
                         filterForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
                     }
                 } else {
@@ -3527,8 +3564,8 @@
         const triggerSearchFetch = debounce(() => {
             const payload = serializeAll();
             payload.page = 1;
-            fetchReport(payload);
-        }, 350);
+            fetchReport(payload, { participantsOnly: true });
+        }, 450);
 
         [quickSearchInp, floatingSearchInp].forEach((inp) => {
             if (!inp) return;
@@ -3541,7 +3578,7 @@
                     e.preventDefault();
                     const payload = serializeAll();
                     payload.page = 1;
-                    fetchReport(payload);
+                    fetchReport(payload, { participantsOnly: true });
                     if (inp === floatingSearchInp) {
                         const tableWrap = document.getElementById('participants-table-wrapper');
                         if (tableWrap) {
@@ -3557,7 +3594,7 @@
             syncSearchInputs('', null);
             const payload = serializeAll();
             payload.page = 1;
-            fetchReport(payload);
+            fetchReport(payload, { participantsOnly: true });
         };
 
         // Floating Mobile Search visibility via IntersectionObserver

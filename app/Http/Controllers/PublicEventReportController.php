@@ -123,65 +123,155 @@ class PublicEventReportController extends Controller
         $filters['sales_start_date'] = $salesStart;
         $filters['sales_end_date'] = $salesEnd;
 
-        $cacheKey = 'public_event_report_'.$eventModel->id.'_'.md5(json_encode($filters));
+        $participantsOnly = $request->expectsJson() && $request->boolean('participants_only');
+        $forceRefresh = $request->boolean('refresh');
 
-        $payload = Cache::remember($cacheKey, 30, function () use ($eventModel, $filters, $reportService) {
-            $participantsQuery = Participant::query()
-                ->with(['category', 'transaction.user'])
+        $participantsQuery = Participant::query()
+            ->with(['category', 'transaction.user'])
+            ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
+            ->leftJoin('coupons', 'coupons.id', '=', 'transactions.coupon_id')
+            ->where('transactions.event_id', $eventModel->id)
+            ->select([
+                'participants.*',
+                'transactions.payment_status',
+                'transactions.final_amount',
+                'transactions.discount_amount',
+                'transactions.payment_gateway',
+                'transactions.payment_proof',
+                'transactions.payment_proof_uploaded_at',
+                'transactions.proof_notes',
+                'transactions.created_at as transaction_created_at',
+                'transactions.pic_data',
+                'transactions.public_ref',
+                DB::raw('COALESCE(coupons.code, "") as coupon_code'),
+            ]);
+
+        if (! empty($filters['category_id'])) {
+            $participantsQuery->where('participants.race_category_id', $filters['category_id']);
+        }
+
+        if (isset($filters['is_picked_up']) && $filters['is_picked_up'] !== '') {
+            $participantsQuery->where('participants.is_picked_up', $filters['is_picked_up'] == '1');
+        }
+
+        if (! empty($filters['gender'])) {
+            $participantsQuery->where('participants.gender', $filters['gender']);
+        }
+
+        if (! empty($filters['coupon_id'])) {
+            $couponFilter = $filters['coupon_id'];
+            if ($couponFilter === 'with') {
+                $participantsQuery->whereNotNull('transactions.coupon_id');
+            } elseif ($couponFilter === 'without') {
+                $participantsQuery->whereNull('transactions.coupon_id');
+            } else {
+                $participantsQuery->where('transactions.coupon_id', $couponFilter);
+            }
+        }
+
+        if (! empty($filters['addon'])) {
+            $addonFilter = $filters['addon'];
+            if ($addonFilter === 'with') {
+                $participantsQuery->whereNotNull('participants.addons')->whereJsonLength('participants.addons', '>', 0);
+            } elseif ($addonFilter === 'without') {
+                $participantsQuery->where(function ($q) {
+                    $q->whereNull('participants.addons')->orWhereJsonLength('participants.addons', 0);
+                });
+            } else {
+                $participantsQuery->whereJsonContains('participants.addons', ['name' => $addonFilter]);
+            }
+        }
+
+        if (! empty($filters['jersey_size'])) {
+            $jerseySizeFilter = $filters['jersey_size'];
+            $matchSizes = [strtoupper($jerseySizeFilter)];
+            if (in_array(strtoupper($jerseySizeFilter), ['2XL', 'XXL'])) {
+                $matchSizes = ['2XL', 'XXL'];
+            } elseif (in_array(strtoupper($jerseySizeFilter), ['3XL', 'XXXL'])) {
+                $matchSizes = ['3XL', 'XXXL'];
+            }
+            $participantsQuery->whereNotNull('participants.jersey_size')
+                ->whereIn(\DB::raw('UPPER(TRIM(participants.jersey_size))'), $matchSizes);
+        }
+
+        if (! empty($filters['age_group'])) {
+            $participantsQuery->filterAgeGroup($filters['age_group'], $eventModel->start_at, 'participants.date_of_birth');
+        }
+
+        if ($filters['min_age'] !== null) {
+            $minAge = (int) $filters['min_age'];
+            $eventDate = $eventModel->start_at ?: now();
+            $participantsQuery->whereDate('participants.date_of_birth', '<=', $eventDate->copy()->subYears($minAge));
+        }
+
+        if ($filters['max_age'] !== null) {
+            $maxAge = (int) $filters['max_age'];
+            $eventDate = $eventModel->start_at ?: now();
+            $participantsQuery->whereDate('participants.date_of_birth', '>', $eventDate->copy()->subYears($maxAge + 1));
+        }
+
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $participantsQuery->where(function ($qq) use ($search) {
+                $qq->where('participants.name', 'like', "%{$search}%")
+                    ->orWhere('participants.email', 'like', "%{$search}%")
+                    ->orWhere('participants.phone', 'like', "%{$search}%")
+                    ->orWhere('participants.bib_number', 'like', "%{$search}%")
+                    ->orWhere('participants.id_card', 'like', "%{$search}%")
+                    ->orWhereHas('category', function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if (! empty($filters['start_date'])) {
+            $participantsQuery->whereDate('participants.created_at', '>=', $filters['start_date']);
+        }
+
+        if (! empty($filters['end_date'])) {
+            $participantsQuery->whereDate('participants.created_at', '<=', $filters['end_date']);
+        }
+
+        if (! empty($filters['payment_status']) && $filters['payment_status'] !== 'all') {
+            $participantsQuery->where('transactions.payment_status', $filters['payment_status']);
+        }
+
+        $participants = $participantsQuery
+            ->orderByDesc('participants.created_at')
+            ->paginate($filters['per_page'])
+            ->withQueryString();
+
+        $participants->getCollection()->each(function ($p) use ($eventModel) {
+            $p->setAttribute('age_group', $p->getAgeGroup($eventModel->start_at));
+            $p->setAttribute('category_name', $p->category ? $p->category->name : '-');
+            $p->setAttribute('pic_name', $p->transaction->pic_data['name'] ?? ($p->transaction->user->name ?? '-'));
+            $p->setAttribute('pic_phone', $p->transaction->pic_data['phone'] ?? ($p->transaction->user->phone ?? '-'));
+            $p->setAttribute('pic_email', $p->transaction->pic_data['email'] ?? ($p->transaction->user->email ?? '-'));
+            $p->setAttribute('transaction_date', $p->transaction_created_at ? \Carbon\Carbon::parse($p->transaction_created_at)->format('d M Y H:i') : '-');
+            $p->setAttribute('payment_method', $p->payment_gateway ?? '-');
+            $p->setAttribute('photo_url', $p->photo ? asset('storage/' . $p->photo) : null);
+        });
+
+        $couponReport = null;
+        if (! empty($filters['coupon_id']) && $filters['coupon_id'] !== 'without') {
+            $couponReportQuery = \App\Models\Participant::query()
                 ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
-                ->leftJoin('coupons', 'coupons.id', '=', 'transactions.coupon_id')
                 ->where('transactions.event_id', $eventModel->id)
-                ->select([
-                    'participants.*',
-                    'transactions.payment_status',
-                    'transactions.final_amount',
-                    'transactions.discount_amount',
-                    'transactions.payment_gateway',
-                    'transactions.payment_proof',
-                    'transactions.payment_proof_uploaded_at',
-                    'transactions.proof_notes',
-                    'transactions.created_at as transaction_created_at',
-                    'transactions.pic_data',
-                    'transactions.public_ref',
-                    DB::raw('COALESCE(coupons.code, "") as coupon_code'),
-                ]);
+                ->whereIn('transactions.payment_status', ['paid', 'settlement', 'capture', 'cod']);
+
+            $couponFilter = $filters['coupon_id'];
+            if ($couponFilter === 'with') {
+                $couponReportQuery->whereNotNull('transactions.coupon_id');
+            } else {
+                $couponReportQuery->where('transactions.coupon_id', $couponFilter);
+            }
 
             if (! empty($filters['category_id'])) {
-                $participantsQuery->where('participants.race_category_id', $filters['category_id']);
+                $couponReportQuery->where('participants.race_category_id', $filters['category_id']);
             }
-
             if (isset($filters['is_picked_up']) && $filters['is_picked_up'] !== '') {
-                $participantsQuery->where('participants.is_picked_up', $filters['is_picked_up'] == '1');
+                $couponReportQuery->where('participants.is_picked_up', $filters['is_picked_up'] == '1');
             }
-
-            if (! empty($filters['gender'])) {
-                $participantsQuery->where('participants.gender', $filters['gender']);
-            }
-
-            if (! empty($filters['coupon_id'])) {
-                $couponFilter = $filters['coupon_id'];
-                if ($couponFilter === 'with') {
-                    $participantsQuery->whereNotNull('transactions.coupon_id');
-                } elseif ($couponFilter === 'without') {
-                    $participantsQuery->whereNull('transactions.coupon_id');
-                } else {
-                    $participantsQuery->where('transactions.coupon_id', $couponFilter);
-                }
-            }
-
-            if (! empty($filters['addon'])) {
-                $addonFilter = $filters['addon'];
-                if ($addonFilter === 'with') {
-                    $participantsQuery->whereNotNull('participants.addons')->whereJsonLength('participants.addons', '>', 0);
-                } elseif ($addonFilter === 'without') {
-                    $participantsQuery->where(function ($q) {
-                        $q->whereNull('participants.addons')->orWhereJsonLength('participants.addons', 0);
-                    });
-                } else {
-                    $participantsQuery->whereJsonContains('participants.addons', ['name' => $addonFilter]);
-                }
-            }
-
             if (! empty($filters['jersey_size'])) {
                 $jerseySizeFilter = $filters['jersey_size'];
                 $matchSizes = [strtoupper($jerseySizeFilter)];
@@ -190,68 +280,130 @@ class PublicEventReportController extends Controller
                 } elseif (in_array(strtoupper($jerseySizeFilter), ['3XL', 'XXXL'])) {
                     $matchSizes = ['3XL', 'XXXL'];
                 }
-                $participantsQuery->whereNotNull('participants.jersey_size')
+                $couponReportQuery->whereNotNull('participants.jersey_size')
                     ->whereIn(\DB::raw('UPPER(TRIM(participants.jersey_size))'), $matchSizes);
             }
-
-            if (! empty($filters['age_group'])) {
-                $participantsQuery->filterAgeGroup($filters['age_group'], $eventModel->start_at, 'participants.date_of_birth');
+            if (! empty($filters['gender'])) {
+                $couponReportQuery->where('participants.gender', $filters['gender']);
             }
-
-            if ($filters['min_age'] !== null) {
-                $minAge = (int) $filters['min_age'];
-                $eventDate = $eventModel->start_at ?: now();
-                $participantsQuery->whereDate('participants.date_of_birth', '<=', $eventDate->copy()->subYears($minAge));
-            }
-
-            if ($filters['max_age'] !== null) {
-                $maxAge = (int) $filters['max_age'];
-                $eventDate = $eventModel->start_at ?: now();
-                $participantsQuery->whereDate('participants.date_of_birth', '>', $eventDate->copy()->subYears($maxAge + 1));
-            }
-
             if (! empty($filters['search'])) {
                 $search = $filters['search'];
-                $participantsQuery->where(function ($qq) use ($search) {
+                $couponReportQuery->where(function ($qq) use ($search) {
                     $qq->where('participants.name', 'like', "%{$search}%")
                         ->orWhere('participants.email', 'like', "%{$search}%")
                         ->orWhere('participants.phone', 'like', "%{$search}%")
                         ->orWhere('participants.bib_number', 'like', "%{$search}%")
-                        ->orWhere('participants.id_card', 'like', "%{$search}%")
-                        ->orWhereHas('category', function ($q) use ($search) {
-                            $q->where('name', 'like', "%{$search}%");
-                        });
+                        ->orWhere('participants.id_card', 'like', "%{$search}%");
                 });
             }
 
-            if (! empty($filters['start_date'])) {
-                $participantsQuery->whereDate('participants.created_at', '>=', $filters['start_date']);
+            $couponParticipants = $couponReportQuery
+                ->select([
+                    'participants.id',
+                    'participants.name',
+                    'participants.bib_number',
+                    'participants.jersey_size',
+                    'participants.is_picked_up',
+                ])
+                ->orderBy('participants.name', 'asc')
+                ->get();
+
+            $jerseyCounts = [];
+            foreach ($couponParticipants as $cp) {
+                $size = strtoupper(trim((string) $cp->jersey_size));
+                if ($size === '') {
+                    $size = 'NO SIZE';
+                }
+                if ($size === 'XXL') {
+                    $size = '2XL';
+                } elseif ($size === 'XXXL') {
+                    $size = '3XL';
+                }
+                $jerseyCounts[$size] = ($jerseyCounts[$size] ?? 0) + 1;
             }
 
-            if (! empty($filters['end_date'])) {
-                $participantsQuery->whereDate('participants.created_at', '<=', $filters['end_date']);
-            }
-
-            if (! empty($filters['payment_status']) && $filters['payment_status'] !== 'all') {
-                $participantsQuery->where('transactions.payment_status', $filters['payment_status']);
-            }
-
-            $participants = $participantsQuery
-                ->orderByDesc('participants.created_at')
-                ->paginate($filters['per_page'])
-                ->withQueryString();
-
-            $participants->getCollection()->each(function ($p) use ($eventModel) {
-                $p->setAttribute('age_group', $p->getAgeGroup($eventModel->start_at));
-                $p->setAttribute('category_name', $p->category ? $p->category->name : '-');
-                $p->setAttribute('pic_name', $p->transaction->pic_data['name'] ?? ($p->transaction->user->name ?? '-'));
-                $p->setAttribute('pic_phone', $p->transaction->pic_data['phone'] ?? ($p->transaction->user->phone ?? '-'));
-                $p->setAttribute('pic_email', $p->transaction->pic_data['email'] ?? ($p->transaction->user->email ?? '-'));
-                $p->setAttribute('transaction_date', $p->transaction_created_at ? \Carbon\Carbon::parse($p->transaction_created_at)->format('d M Y H:i') : '-');
-                $p->setAttribute('payment_method', $p->payment_gateway ?? '-');
-                $p->setAttribute('photo_url', $p->photo ? asset('storage/' . $p->photo) : null);
+            $standardOrder = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'NO SIZE'];
+            uksort($jerseyCounts, function ($a, $b) use ($standardOrder) {
+                $posA = array_search($a, $standardOrder);
+                $posB = array_search($b, $standardOrder);
+                $posA = $posA === false ? 999 : $posA;
+                $posB = $posB === false ? 999 : $posB;
+                return $posA <=> $posB;
             });
 
+            $couponReport = [
+                'jersey_totals' => $jerseyCounts,
+                'participants' => $couponParticipants->map(function ($cp) {
+                    $bib = $cp->bib_number;
+                    if ($bib && strpos($bib, '-') !== false) {
+                        $parts = explode('-', $bib);
+                        $bib = end($parts);
+                    }
+                    return [
+                        'id' => $cp->id,
+                        'name' => $cp->name,
+                        'bib' => $bib ?: '-',
+                        'jersey_size' => $cp->jersey_size ?: '-',
+                        'is_picked_up' => (bool) $cp->is_picked_up,
+                    ];
+                })->toArray(),
+            ];
+        }
+
+        $noIndexHeader = 'noindex, nofollow, noarchive';
+
+        $responseFilters = [
+            'payment_status' => $filters['payment_status'],
+            'is_picked_up' => $filters['is_picked_up'],
+            'gender' => $filters['gender'] ?: null,
+            'coupon_id' => $filters['coupon_id'] ?: null,
+            'addon' => $filters['addon'] ?: null,
+            'jersey_size' => $filters['jersey_size'] ?: null,
+            'age_group' => $filters['age_group'] ?: null,
+            'min_age' => $filters['min_age'],
+            'max_age' => $filters['max_age'],
+            'start_date' => $filters['start_date'] ?: null,
+            'end_date' => $filters['end_date'] ?: null,
+            'category_id' => $filters['category_id'],
+            'search' => $filters['search'] ?: null,
+            'per_page' => $filters['per_page'],
+            'sales_group' => $filters['sales_group'],
+            'sales_start_date' => $filters['sales_start_date'] ?: null,
+            'sales_end_date' => $filters['sales_end_date'] ?: null,
+        ];
+
+        if ($participantsOnly) {
+            return response()
+                ->json([
+                    'participants_only' => true,
+                    'event' => [
+                        'id' => $eventModel->id,
+                        'name' => $eventModel->name,
+                        'slug' => $eventModel->slug,
+                    ],
+                    'participants' => $participants,
+                    'coupon_report' => $couponReport,
+                    'filters' => $responseFilters,
+                ])
+                ->header('X-Robots-Tag', $noIndexHeader);
+        }
+
+        // Summary stats & sales chart depend only on date/sales filters — share one Redis cache across all staff desks
+        $summaryFilterKey = [
+            'start_date' => $filters['start_date'] ?: null,
+            'end_date' => $filters['end_date'] ?: null,
+            'sales_group' => $filters['sales_group'],
+            'sales_start_date' => $filters['sales_start_date'] ?: null,
+            'sales_end_date' => $filters['sales_end_date'] ?: null,
+        ];
+        $summaryVer = (int) Cache::get('public_event_report_ver_'.$eventModel->id, 1);
+        $summaryCacheKey = 'public_event_report_summary_'.$eventModel->id.'_v'.$summaryVer.'_'.md5(json_encode($summaryFilterKey));
+
+        if ($forceRefresh) {
+            Cache::forget($summaryCacheKey);
+        }
+
+        $summary = Cache::remember($summaryCacheKey, 60, function () use ($eventModel, $filters, $reportService) {
             $reportFilters = [
                 'start_date' => $filters['start_date'] ?: null,
                 'end_date' => $filters['end_date'] ?: null,
@@ -279,149 +431,28 @@ class PublicEventReportController extends Controller
                 $couponUsageQuery->whereDate('transactions.created_at', '<=', $filters['end_date']);
             }
 
-            $couponUsage = $couponUsageQuery->get();
-
-            $couponReport = null;
-            if (! empty($filters['coupon_id']) && $filters['coupon_id'] !== 'without') {
-                $couponReportQuery = \App\Models\Participant::query()
-                    ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
-                    ->where('transactions.event_id', $eventModel->id)
-                    ->whereIn('transactions.payment_status', ['paid', 'settlement', 'capture', 'cod']);
-
-                $couponFilter = $filters['coupon_id'];
-                if ($couponFilter === 'with') {
-                    $couponReportQuery->whereNotNull('transactions.coupon_id');
-                } else {
-                    $couponReportQuery->where('transactions.coupon_id', $couponFilter);
-                }
-
-                if (! empty($filters['category_id'])) {
-                    $couponReportQuery->where('participants.race_category_id', $filters['category_id']);
-                }
-                if (isset($filters['is_picked_up']) && $filters['is_picked_up'] !== '') {
-                    $couponReportQuery->where('participants.is_picked_up', $filters['is_picked_up'] == '1');
-                }
-                if (! empty($filters['jersey_size'])) {
-                    $jerseySizeFilter = $filters['jersey_size'];
-                    $matchSizes = [strtoupper($jerseySizeFilter)];
-                    if (in_array(strtoupper($jerseySizeFilter), ['2XL', 'XXL'])) {
-                        $matchSizes = ['2XL', 'XXL'];
-                    } elseif (in_array(strtoupper($jerseySizeFilter), ['3XL', 'XXXL'])) {
-                        $matchSizes = ['3XL', 'XXXL'];
-                    }
-                    $couponReportQuery->whereNotNull('participants.jersey_size')
-                        ->whereIn(\DB::raw('UPPER(TRIM(participants.jersey_size))'), $matchSizes);
-                }
-                if (! empty($filters['gender'])) {
-                    $couponReportQuery->where('participants.gender', $filters['gender']);
-                }
-                if (! empty($filters['search'])) {
-                    $search = $filters['search'];
-                    $couponReportQuery->where(function ($qq) use ($search) {
-                        $qq->where('participants.name', 'like', "%{$search}%")
-                            ->orWhere('participants.email', 'like', "%{$search}%")
-                            ->orWhere('participants.phone', 'like', "%{$search}%")
-                            ->orWhere('participants.bib_number', 'like', "%{$search}%")
-                            ->orWhere('participants.id_card', 'like', "%{$search}%");
-                    });
-                }
-
-                $couponParticipants = $couponReportQuery
-                    ->select([
-                        'participants.id',
-                        'participants.name',
-                        'participants.bib_number',
-                        'participants.jersey_size',
-                        'participants.is_picked_up',
-                    ])
-                    ->orderBy('participants.name', 'asc')
-                    ->get();
-
-                $jerseyCounts = [];
-                foreach ($couponParticipants as $cp) {
-                    $size = strtoupper(trim((string) $cp->jersey_size));
-                    if ($size === '') {
-                        $size = 'NO SIZE';
-                    }
-                    if ($size === 'XXL') {
-                        $size = '2XL';
-                    } elseif ($size === 'XXXL') {
-                        $size = '3XL';
-                    }
-                    $jerseyCounts[$size] = ($jerseyCounts[$size] ?? 0) + 1;
-                }
-
-                $standardOrder = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'NO SIZE'];
-                uksort($jerseyCounts, function ($a, $b) use ($standardOrder) {
-                    $posA = array_search($a, $standardOrder);
-                    $posB = array_search($b, $standardOrder);
-                    $posA = $posA === false ? 999 : $posA;
-                    $posB = $posB === false ? 999 : $posB;
-                    return $posA <=> $posB;
-                });
-
-                $couponReport = [
-                    'jersey_totals' => $jerseyCounts,
-                    'participants' => $couponParticipants->map(function ($cp) {
-                        $bib = $cp->bib_number;
-                        if ($bib && strpos($bib, '-') !== false) {
-                            $parts = explode('-', $bib);
-                            $bib = end($parts);
-                        }
-                        return [
-                            'id' => $cp->id,
-                            'name' => $cp->name,
-                            'bib' => $bib ?: '-',
-                            'jersey_size' => $cp->jersey_size ?: '-',
-                            'is_picked_up' => (bool) $cp->is_picked_up,
-                        ];
-                    })->toArray(),
-                ];
-            }
-
             return [
                 'report' => $report,
-                'coupon_usage' => $couponUsage,
-                'participants' => $participants,
+                'coupon_usage' => $couponUsageQuery->get(),
                 'sales' => $this->buildSalesSeries($eventModel->id, $filters),
-                'coupon_report' => $couponReport,
             ];
         });
-
-        $noIndexHeader = 'noindex, nofollow, noarchive';
 
         if ($request->expectsJson()) {
             return response()
                 ->json([
+                    'participants_only' => false,
                     'event' => [
                         'id' => $eventModel->id,
                         'name' => $eventModel->name,
                         'slug' => $eventModel->slug,
                     ],
-                    'report' => $payload['report'],
-                    'coupon_usage' => $payload['coupon_usage'],
-                    'participants' => $payload['participants'],
-                    'sales' => $payload['sales'],
-                    'coupon_report' => $payload['coupon_report'] ?? null,
-                    'filters' => [
-                        'payment_status' => $filters['payment_status'],
-                        'is_picked_up' => $filters['is_picked_up'],
-                        'gender' => $filters['gender'] ?: null,
-                        'coupon_id' => $filters['coupon_id'] ?: null,
-                        'addon' => $filters['addon'] ?: null,
-                        'jersey_size' => $filters['jersey_size'] ?: null,
-                        'age_group' => $filters['age_group'] ?: null,
-                        'min_age' => $filters['min_age'],
-                        'max_age' => $filters['max_age'],
-                        'start_date' => $filters['start_date'] ?: null,
-                        'end_date' => $filters['end_date'] ?: null,
-                        'category_id' => $filters['category_id'],
-                        'search' => $filters['search'] ?: null,
-                        'per_page' => $filters['per_page'],
-                        'sales_group' => $filters['sales_group'],
-                        'sales_start_date' => $filters['sales_start_date'] ?: null,
-                        'sales_end_date' => $filters['sales_end_date'] ?: null,
-                    ],
+                    'report' => $summary['report'],
+                    'coupon_usage' => $summary['coupon_usage'],
+                    'participants' => $participants,
+                    'sales' => $summary['sales'],
+                    'coupon_report' => $couponReport,
+                    'filters' => $responseFilters,
                 ])
                 ->header('X-Robots-Tag', $noIndexHeader);
         }
@@ -434,13 +465,13 @@ class PublicEventReportController extends Controller
         return response()
             ->view('reports.event', [
                 'event' => $eventModel,
-                'report' => $payload['report'],
-                'couponUsage' => $payload['coupon_usage'],
-                'participants' => $payload['participants'],
-                'sales' => $payload['sales'],
+                'report' => $summary['report'],
+                'couponUsage' => $summary['coupon_usage'],
+                'participants' => $participants,
+                'sales' => $summary['sales'],
                 'filters' => $filters,
                 'coupons' => $coupons,
-                'couponReport' => $payload['coupon_report'] ?? null,
+                'couponReport' => $couponReport,
             ])
             ->header('X-Robots-Tag', $noIndexHeader);
     }
@@ -481,6 +512,7 @@ class PublicEventReportController extends Controller
         }
 
         $participant->save();
+        $this->bustReportSummaryCache((int) $eventModel->id);
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true, 'message' => 'Peserta berhasil diperbarui.']);
@@ -897,17 +929,53 @@ class PublicEventReportController extends Controller
             }
         }
 
-        if (isset($validated['is_picked_up']) && $isPickedUp !== $wasPickedUp) {
-            DB::transaction(function () use ($participant, $isPickedUp, $validated) {
+        if (isset($validated['is_picked_up'])) {
+            $conflictPayload = DB::transaction(function () use ($participant, $isPickedUp, $validated) {
                 $locked = Participant::whereKey($participant->id)->lockForUpdate()->first();
-                if ($locked) {
+                if (! $locked) {
+                    return null;
+                }
+
+                // Prevent double-pickup when two staff desks click "Not Picked" on the same participant
+                if ($isPickedUp && (bool) $locked->is_picked_up) {
+                    $pickedAtStr = $locked->picked_up_at ? $locked->picked_up_at->format('d/m/Y H:i') : '-';
+                    $originalStaff = $locked->picked_up_by ?: 'Staff';
+                    return [
+                        'success' => false,
+                        'already_picked_up' => true,
+                        'message' => "SUDAH DIAMBIL: {$locked->name} sudah diambil pada {$pickedAtStr} oleh {$originalStaff}.",
+                        'participant' => [
+                            'id' => $locked->id,
+                            'name' => $locked->name,
+                            'bib_number' => $locked->bib_number ?: '-',
+                            'is_picked_up' => true,
+                            'picked_up_at' => $locked->picked_up_at ? $locked->picked_up_at->format('Y-m-d H:i:s') : null,
+                            'picked_up_by' => $originalStaff,
+                        ],
+                    ];
+                }
+
+                if ((bool) $locked->is_picked_up !== $isPickedUp) {
                     $locked->update([
                         'is_picked_up' => $isPickedUp,
                         'picked_up_at' => $isPickedUp ? now() : null,
                         'picked_up_by' => $isPickedUp ? (($validated['picked_up_by'] ?? null) ?: 'Public Report') : null,
                     ]);
                 }
+
+                return null;
             });
+
+            if ($conflictPayload !== null) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json($conflictPayload, 409);
+                }
+                return back()->with('error', $conflictPayload['message']);
+            }
+        }
+
+        if ($request->filled('payment_status')) {
+            $this->bustReportSummaryCache((int) $eventModel->id);
         }
 
         $participant->refresh();
@@ -930,7 +998,6 @@ class PublicEventReportController extends Controller
                     'age_group' => $participant->getAgeGroup($eventModel->start_at),
                     'addons' => $participant->addons ?? [],
                 ],
-                'jersey_sizes_pending_pickup' => $this->getJerseyPendingPickupCounts($eventModel),
             ]);
         }
 
@@ -965,45 +1032,50 @@ class PublicEventReportController extends Controller
             return response()->json(['success' => false, 'message' => 'Kode QR kosong.'], 422);
         }
 
-        // Try match TICKET-{participantId}-{txId} or TICKET-{participantId}
-        $participantId = null;
-        $bib = null;
+        // Resolve matching participant ID outside transaction via lightweight indexed JOIN
+        // so the InnoDB row lock only ever touches 1 primary key row.
+        $lookupQuery = Participant::query()
+            ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
+            ->where('transactions.event_id', $eventModel->id);
 
         if (preg_match('/ticket-(\d+)(?:-(\d+))?/i', $code, $matches)) {
-            $participantId = (int) $matches[1];
+            $lookupQuery->where('participants.id', (int) $matches[1]);
         } elseif (preg_match('/bib[:\s-]?([a-z0-9\-]+)/i', $code, $matches)) {
-            $bib = trim($matches[1]);
+            $lookupQuery->where('participants.bib_number', trim($matches[1]));
         } elseif (is_numeric($code) && (int) $code > 0) {
             $numericVal = (int) $code;
-            $checkPart = Participant::where('id', $numericVal)
-                ->whereHas('transaction', fn($q) => $q->where('event_id', $eventModel->id))
-                ->first();
-            if ($checkPart) {
-                $participantId = $checkPart->id;
-            } else {
-                $bib = $code;
-            }
+            $lookupQuery
+                ->where(function ($q) use ($numericVal, $code) {
+                    $q->where('participants.id', $numericVal)
+                        ->orWhere('participants.bib_number', $code);
+                })
+                ->orderByRaw('CASE WHEN participants.id = ? THEN 0 ELSE 1 END', [$numericVal]);
+        } else {
+            $lookupQuery->where(function ($q) use ($code) {
+                $q->where('participants.phone', $code)
+                    ->orWhere('participants.id_card', $code)
+                    ->orWhere('participants.email', $code)
+                    ->orWhere('participants.name', 'like', "%{$code}%");
+            });
         }
 
-        $scanResult = DB::transaction(function () use ($eventModel, $participantId, $bib, $code, $request) {
-            $query = Participant::query()
-                ->whereHas('transaction', fn($q) => $q->where('event_id', $eventModel->id))
-                ->lockForUpdate();
+        $matchedParticipantId = $lookupQuery->value('participants.id');
 
-            if ($participantId) {
-                $participant = $query->where('id', $participantId)->first();
-            } elseif ($bib) {
-                $participant = $query->where('bib_number', $bib)->first();
-            } else {
-                $participant = $query->where(function ($q) use ($code) {
-                    $q->where('phone', $code)
-                        ->orWhere('id_card', $code)
-                        ->orWhere('email', $code)
-                        ->orWhere('name', 'like', "%{$code}%");
-                })->first();
-            }
+        if (! $matchedParticipantId) {
+            return response()->json([
+                'success' => false,
+                'message' => "Peserta dengan kode/BIB/identitas '{$code}' tidak ditemukan pada event ini.",
+            ], 404);
+        }
 
-            if (! $participant) {
+        $scanResult = DB::transaction(function () use ($eventModel, $matchedParticipantId, $code, $request) {
+            $participant = Participant::query()
+                ->with('transaction')
+                ->whereKey($matchedParticipantId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $participant || (int) ($participant->transaction?->event_id ?? 0) !== (int) $eventModel->id) {
                 return ['status' => 404, 'payload' => [
                     'success' => false,
                     'message' => "Peserta dengan kode/BIB/identitas '{$code}' tidak ditemukan pada event ini.",
@@ -1075,7 +1147,6 @@ class PublicEventReportController extends Controller
                     'age_group' => $participant->getAgeGroup($eventModel->start_at),
                     'addons' => $participant->addons ?? [],
                 ],
-                'jersey_sizes_pending_pickup' => $this->getJerseyPendingPickupCounts($eventModel),
             ]];
         });
 
@@ -1134,6 +1205,13 @@ class PublicEventReportController extends Controller
             'success' => true,
             'scans' => $scans,
         ]);
+    }
+
+    protected function bustReportSummaryCache(int $eventId): void
+    {
+        $verKey = 'public_event_report_ver_'.$eventId;
+        $nextVer = ((int) Cache::get($verKey, 1)) + 1;
+        Cache::put($verKey, $nextVer, 86400);
     }
 
     protected function resolveReportEventModel($event): ?Event
