@@ -721,6 +721,49 @@
         #events-page .ep-btn { width: 100%; }
         #events-page .ep-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    /* THE STARTING LINE — scoped, no extra runtime dependencies */
+    #events-page .rl-start { border-bottom:1px solid var(--ep-line); overflow:hidden; }
+    #events-page .rl-start-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:2rem; padding-top:48px; padding-bottom:42px; }
+    #events-page .rl-start-copy { position:relative; z-index:1; }
+    #events-page .rl-kicker { display:flex; align-items:center; gap:9px; color:#cbd5e1; font:600 11px/1.5 monospace; text-transform:uppercase; letter-spacing:.1em; }
+    #events-page .rl-kicker span { width:18px; height:3px; background:var(--ep-accent); }
+    #events-page #rl-start-title { font-size:clamp(52px,6.5vw,96px); line-height:.94; letter-spacing:-.065em; font-weight:900; margin:18px 0; color:#f8fafc; }
+    #events-page #rl-start-title em { color:var(--ep-accent); font-style:normal; }
+    #events-page .rl-intro { max-width:440px; color:#cbd5e1; font-size:15px; line-height:1.65; }
+    #events-page .rl-start-actions { display:flex; align-items:center; gap:20px; margin-top:24px; }
+    #events-page .rl-text-btn { color:#e2e8f0; font-size:13px; font-weight:600; min-height:44px; background:none; border:0; cursor:pointer; }
+    #events-page .rl-text-btn:hover { color:var(--ep-accent); }
+    #events-page .rl-start-visual { position:relative; min-height:310px; display:flex; flex-direction:column; justify-content:flex-end; padding:24px 0; isolation:isolate; }
+    #events-page .rl-track { position:absolute; inset:0; width:100%; height:100%; color:#334155; z-index:-1; pointer-events:none; }
+    #events-page .rl-track-caption { position:absolute; top:0; right:0; font:11px monospace; letter-spacing:.1em; color:#94a3b8; }
+    #events-page .rl-track-motion { transition:stroke-dashoffset .9s ease; }
+    #events-page .rl-start-visual:hover .rl-track-motion, #events-page .rl-start-visual:focus-within .rl-track-motion { stroke-dashoffset:-420; }
+    #events-page .rl-spotlight { background:var(--ep-bg); border-top:2px solid var(--ep-accent); border-bottom:1px solid var(--ep-line-strong); padding:12px 0; }
+    #events-page .rl-spot-head { display:flex; justify-content:space-between; align-items:center; min-height:44px; color:#cbd5e1; font:600 11px monospace; text-transform:uppercase; letter-spacing:.08em; }
+    #events-page .rl-spot-nav { display:flex; align-items:center; gap:8px; }
+    #events-page .rl-spot-nav button { width:44px; height:44px; color:#f8fafc; border:1px solid var(--ep-line); background:transparent; cursor:pointer; }
+    #events-page .rl-race { display:flex; align-items:center; gap:16px; text-decoration:none; color:#f8fafc; min-height:112px; }
+    #events-page .rl-race img { width:112px; height:112px; object-fit:cover; flex-shrink:0; }
+    #events-page .rl-race-info { display:grid; gap:6px; flex:1; min-width:0; }
+    #events-page .rl-race-info strong { font-size:clamp(17px,2vw,25px); line-height:1.2; overflow-wrap:anywhere; }
+    #events-page .rl-race-date { color:var(--ep-accent); font:600 12px monospace; }
+    #events-page .rl-race-location { color:#cbd5e1; font-size:12px; }
+    #events-page .rl-race-arrow { font-size:24px; color:var(--ep-accent); padding-right:8px; }
+    #events-page .rl-race:hover strong { color:var(--ep-accent); }
+    #events-page .rl-start :focus-visible { outline:2px solid var(--ep-accent); outline-offset:4px; }
+    #events-page #filter-search-input { padding-left:2.5rem; padding-right:2.5rem; }
+    @media(max-width:767px) {
+        #events-page .rl-start-grid { grid-template-columns:1fr; gap:16px; padding-top:28px; padding-bottom:16px; }
+        #events-page #rl-start-title { font-size:clamp(48px,12vw,68px); }
+        #events-page .rl-start-actions .ep-btn { width:auto; }
+        #events-page .rl-start-visual { min-height:0; padding:0; }
+        #events-page .rl-track, #events-page .rl-track-caption { display:none; }
+        #events-page .rl-race { min-height:72px; gap:12px; }
+        #events-page .rl-race img { width:72px; height:72px; }
+    }
+    @media(prefers-reduced-motion:reduce) { #events-page .rl-track-motion { transition:none; } }
+
 </style>
 @endpush
 
@@ -749,172 +792,52 @@
         }
     @endphp
 
-    <!-- Hero Section: Compact, Solid, Zero Vanity Metrics -->
-    <section class="bg-slate-950 border-b border-slate-800">
-        <div class="ep-shell py-6 sm:py-8 lg:py-10">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start lg:items-center">
-
-                <!-- Left Column: Direct Headline & Actions -->
-                <div class="lg:col-span-7 max-w-2xl">
-                    <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight">
-                        Jadwal Lari Indonesia
-                        <span class="block text-lime-400 mt-1">Kalender Race Terbaru</span>
-                    </h1>
-
-                    <p class="mt-3 sm:mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-                        Temukan jadwal fun run, 5K, 10K, half marathon, marathon, hingga trail run di seluruh Indonesia lengkap dengan tanggal, lokasi, kategori jarak, dan link pendaftaran resmi.
-                    </p>
-
-                    <div class="mt-5 sm:mt-6 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
-                        <button type="button"
-                                id="btn-hero-focus-search"
-                                class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold px-4 sm:px-5 text-xs sm:text-sm transition duration-150 focus:outline-none focus:ring-2 focus:ring-lime-400 focus:ring-offset-2 focus:ring-offset-slate-950 cursor-pointer">
-                            Cari Event
-                        </button>
-
-                        <button type="button"
-                                id="btn-open-submit-event"
-                                class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-md bg-slate-900 border border-slate-700 hover:bg-slate-800 hover:border-slate-600 text-white font-semibold px-4 sm:px-5 text-xs sm:text-sm transition duration-150 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-950 cursor-pointer">
-                            <span class="text-lime-400 font-bold leading-none">+</span>
-                            <span>Submit Event</span>
-                        </button>
-                    </div>
-
-                    @if($upcomingRaceList->isNotEmpty())
-                        @php $mobileLeadRace = $upcomingRaceList->first(); @endphp
-                        <!-- Compact Upcoming Race Strip on Mobile (keeps search & results above the fold) -->
-                        <a href="{{ $mobileLeadRace->public_url }}"
-                           class="mt-5 flex lg:hidden items-center gap-3 p-2.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 transition duration-150">
-                            <img src="{{ $mobileLeadRace->getHeroImageUrl() ?: $heroFallbackImg }}"
-                                 alt="{{ $mobileLeadRace->name }}"
-                                 loading="lazy"
-                                 class="w-14 h-14 rounded-md object-cover shrink-0 bg-slate-950 border border-slate-800">
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[11px] font-semibold text-lime-400 uppercase tracking-wide">Race Terdekat</div>
-                                <div class="text-sm font-bold text-white truncate mt-0.5">{{ $mobileLeadRace->name }}</div>
-                                <div class="text-xs text-slate-300 truncate mt-0.5">
-                                    {{ $mobileLeadRace->start_at ? $mobileLeadRace->start_at->translatedFormat('d M Y') : 'Segera' }}
-                                    &bull;
-                                    {{ $mobileLeadRace->city?->name ?: ($mobileLeadRace->location_name ?: 'Indonesia') }}
-                                </div>
-                            </div>
-                            <span class="shrink-0 px-2.5 py-1.5 rounded-md bg-slate-800 text-xs font-semibold text-white">Lihat</span>
-                        </a>
-                    @endif
+    <!-- RuangLari / The Starting Line -->
+    <section class="rl-start" aria-labelledby="rl-start-title">
+        <div class="ep-shell rl-start-grid">
+            <div class="rl-start-copy">
+                <p class="rl-kicker"><span></span> Jadwal Lari Indonesia / {{ now()->year }}</p>
+                <h1 id="rl-start-title"><span class="sr-only">Jadwal Lari Indonesia: </span>Lari ke mana<br><em>lagi?</em></h1>
+                <p class="rl-intro">Dari 5K pertama hingga marathon berikutnya. Temukan jadwal race, lokasi, dan pendaftaran event lari di Indonesia.</p>
+                <div class="rl-start-actions">
+                    <button type="button" id="btn-hero-focus-search" class="ep-btn ep-btn--primary">Cari event <span aria-hidden="true">↘</span></button>
+                    <button type="button" id="btn-open-submit-event" class="rl-text-btn">+ Submit event</button>
                 </div>
-
-                <!-- Right Column: Upcoming Race Card (Desktop Only so Mobile Jumps Straight to Filter & Results) -->
-                <div class="hidden lg:flex lg:col-span-5 justify-end">
-                    @if($upcomingRaceList->isNotEmpty())
-                        <div class="w-full max-w-[450px]"
-                             x-data="{
-                                 currentIndex: 0,
-                                 total: {{ $upcomingRaceList->count() }},
-                                 next() { this.currentIndex = (this.currentIndex + 1) % this.total; },
-                                 prev() { this.currentIndex = (this.currentIndex - 1 + this.total) % this.total; }
-                             }">
-
-                            <div class="relative bg-slate-900 border border-slate-800 rounded-lg p-5">
-                                <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-800">
-                                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wider">
-                                        Race Mendatang
-                                    </span>
-
-                                    @if($upcomingRaceList->count() > 1)
-                                        <div class="flex items-center gap-1">
-                                            <button type="button" @click="prev()" aria-label="Race sebelumnya"
-                                                    class="w-8 h-8 rounded-md bg-slate-950 border border-slate-700 hover:border-slate-500 text-slate-200 hover:text-white flex items-center justify-center text-xs transition cursor-pointer">
-                                                <i class="fas fa-chevron-left"></i>
-                                            </button>
-                                            <span class="text-xs font-semibold text-slate-300 px-2 font-mono tabular-nums"
-                                                  x-text="(currentIndex + 1) + '/' + total"></span>
-                                            <button type="button" @click="next()" aria-label="Race selanjutnya"
-                                                    class="w-8 h-8 rounded-md bg-slate-950 border border-slate-700 hover:border-slate-500 text-slate-200 hover:text-white flex items-center justify-center text-xs transition cursor-pointer">
-                                                <i class="fas fa-chevron-right"></i>
-                                            </button>
-                                        </div>
-                                    @endif
-                                </div>
-
-                                <div class="relative overflow-hidden mt-4">
-                                    @foreach($upcomingRaceList as $idx => $race)
-                                        @php
-                                            $raceCover = $race->getHeroImageUrl() ?: $heroFallbackImg;
-                                            $daysUntil = $race->start_at ? (int) now()->startOfDay()->diffInDays($race->start_at->copy()->startOfDay(), false) : null;
-                                        @endphp
-                                        <div x-show="currentIndex === {{ $idx }}"
-                                             x-cloak
-                                             class="space-y-3.5">
-
-                                            <a href="{{ $race->public_url }}"
-                                               class="block relative aspect-[16/9] w-full rounded-md overflow-hidden bg-slate-950 border border-slate-800">
-                                                <img src="{{ $raceCover }}"
-                                                     alt="{{ $race->name }}"
-                                                     loading="lazy"
-                                                     class="w-full h-full object-cover">
-                                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
-
-                                                @if($race->raceDistances && $race->raceDistances->isNotEmpty())
-                                                    <div class="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1.5 z-10">
-                                                        @foreach($race->raceDistances->take(4) as $d)
-                                                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-950 border border-slate-700 text-white">
-                                                                {{ $d->name }}
-                                                            </span>
-                                                        @endforeach
-                                                    </div>
-                                                @endif
-
-                                                @if($daysUntil !== null && $daysUntil >= 0)
-                                                    <div class="absolute top-2.5 right-2.5 z-10">
-                                                        @if($daysUntil > 0)
-                                                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-950 border border-slate-700 text-lime-400">
-                                                                H-{{ $daysUntil }}
-                                                            </span>
-                                                        @else
-                                                            <span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-700 text-rose-200 text-[11px] font-bold">
-                                                                HARI INI
-                                                            </span>
-                                                        @endif
-                                                    </div>
-                                                @endif
-                                            </a>
-
-                                            <div>
-                                                <a href="{{ $race->public_url }}"
-                                                   class="block text-base font-bold text-white hover:text-lime-400 transition line-clamp-1">
-                                                    {{ $race->name }}
-                                                </a>
-
-                                                <div class="mt-2.5 space-y-1 text-sm">
-                                                    <div class="flex gap-3">
-                                                        <span class="w-16 text-slate-400 font-medium shrink-0">Tanggal</span>
-                                                        <span class="text-slate-200">
-                                                            {{ $race->start_at ? $race->start_at->translatedFormat('l, d F Y') : 'Segera diumumkan' }}
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex gap-3">
-                                                        <span class="w-16 text-slate-400 font-medium shrink-0">Lokasi</span>
-                                                        <span class="text-slate-200 line-clamp-1">
-                                                            {{ $race->city?->name ?: ($race->location_name ?: 'Indonesia') }}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="pt-1">
-                                                <a href="{{ $race->public_url }}"
-                                                   class="w-full min-h-[42px] inline-flex items-center justify-center rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold px-4 text-sm transition duration-150">
-                                                    Lihat Detail Race
-                                                </a>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
+            </div>
+            <div class="rl-start-visual">
+                <svg class="rl-track" viewBox="0 0 620 340" fill="none" aria-hidden="true">
+                    @for($lane = 0; $lane < 6; $lane++)
+                    <path d="M -40 {{ 260 + $lane * 19 }} H 280 A {{ 115 + $lane * 19 }} {{ 115 + $lane * 19 }} 0 0 0 280 {{ 30 - $lane * 19 }} H 100" stroke="currentColor" stroke-width="1.3" />
+                    @endfor
+                    <path class="rl-track-motion" d="M -40 298 H 280 A 153 153 0 0 0 280 -8 H 100" stroke="#a3e635" stroke-width="3" stroke-dasharray="22 950" />
+                </svg>
+                <div class="rl-track-caption" aria-hidden="true">RUANGLARI / RACE INDEX</div>
+                @if($upcomingRaceList->isNotEmpty())
+                    <div class="rl-spotlight" x-data="{ currentIndex: 0, total: {{ $upcomingRaceList->count() }} }">
+                        <div class="rl-spot-head"><span>Race mendatang</span>
+                            @if($upcomingRaceList->count() > 1)
+                            <div class="rl-spot-nav">
+                                <button type="button" @click="currentIndex = (currentIndex + total - 1) % total" aria-label="Race sebelumnya">←</button>
+                                <span x-text="(currentIndex + 1) + '/' + total"></span>
+                                <button type="button" @click="currentIndex = (currentIndex + 1) % total" aria-label="Race selanjutnya">→</button>
                             </div>
+                            @endif
                         </div>
-                    @endif
-                </div>
-
+                        @foreach($upcomingRaceList as $idx => $race)
+                            @php
+                                $daysUntil = $race->start_at ? (int) now()->startOfDay()->diffInDays($race->start_at->copy()->startOfDay(), false) : null;
+                            @endphp
+                            <a href="{{ $race->public_url }}" class="rl-race" x-show="currentIndex === {{ $idx }}" @if($idx !== 0) style="display:none" @endif>
+                                <img src="{{ $race->getHeroImageUrl() ?: $heroFallbackImg }}" alt="" width="112" height="112" loading="{{ $idx === 0 ? 'eager' : 'lazy' }}" decoding="async">
+                                <div class="rl-race-info">
+                                    <span class="rl-race-date">{{ $race->start_at ? $race->start_at->format('d') . ' ' . $monthsId[(int) $race->start_at->format('n')] : 'Segera' }} @if($daysUntil !== null && $daysUntil >= 0) · {{ $daysUntil === 0 ? 'Hari ini' : 'H-' . $daysUntil }} @endif</span>
+                                    <strong>{{ $race->name }}</strong>
+                                    <span class="rl-race-location">{{ $race->city?->name ?: ($race->location_name ?: 'Indonesia') }}</span>
+                                </div><span class="rl-race-arrow" aria-hidden="true">↗</span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
     </section>
