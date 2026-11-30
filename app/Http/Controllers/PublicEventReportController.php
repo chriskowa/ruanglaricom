@@ -1606,6 +1606,15 @@ class PublicEventReportController extends Controller
             session($data);
         };
 
+        $checkSignedBaseUrl = static function (string $baseUrl, array $filteredParams): bool {
+            if (empty($filteredParams['signature'])) {
+                return false;
+            }
+            $checkUrl = $baseUrl . '?' . http_build_query($filteredParams);
+            $tempRequest = Request::create($checkUrl);
+            return $tempRequest->hasValidSignature();
+        };
+
         if ($request->has('signature') || $request->has('token')) {
             if (! $tokenMatches($request->query('token'))) {
                 return false;
@@ -1621,19 +1630,27 @@ class PublicEventReportController extends Controller
                 $allowedParams = ['token', 'signature', 'expires'];
                 $filteredParams = array_intersect_key($queryParams, array_flip($allowedParams));
 
-                $checkUrl = $request->url();
-                if (! empty($filteredParams)) {
-                    $checkUrl .= '?' . http_build_query($filteredParams);
-                }
+                // Check current URL (stripped of extra query params like ?fresh=1 or ?search=...)
+                // AND also check the canonical report.show URL when sub-endpoints (/offline-snapshot, /offline-sync, /scan-qr)
+                // forward window.location.search from the signed report page.
+                $schemeHost = $request->getSchemeAndHttpHost();
+                $candidateBaseUrls = array_unique(array_filter([
+                    $request->url(),
+                    $schemeHost . '/reports/' . $event,
+                    $eventModel ? ($schemeHost . '/reports/' . $eventModel->id) : null,
+                    $eventModel && $eventModel->slug ? ($schemeHost . '/reports/' . $eventModel->slug) : null,
+                    route('report.show', ['event' => $event]),
+                    $eventModel ? route('report.show', ['event' => $eventModel->id]) : null,
+                    $eventModel && $eventModel->slug ? route('report.show', ['event' => $eventModel->slug]) : null,
+                ]));
 
-                $tempRequest = Request::create($checkUrl);
-                if ($tempRequest->hasValidSignature()) {
-                    $grantSession();
-                    return true;
+                foreach ($candidateBaseUrls as $baseUrl) {
+                    if ($checkSignedBaseUrl($baseUrl, $filteredParams)) {
+                        $grantSession();
+                        return true;
+                    }
                 }
             }
-
-            return false;
         }
 
         if ($this->hasValidReportSession($event)) {

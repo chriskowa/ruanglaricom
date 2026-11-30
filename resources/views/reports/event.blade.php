@@ -1250,7 +1250,7 @@
 </div>
 
 <!-- Global Staff Identity Modal -->
-<div id="staffIdentityModal" class="fixed inset-0 z-[105] hidden overflow-y-auto" aria-labelledby="staff-modal-title" role="dialog" aria-modal="true">
+<div id="staffIdentityModal" class="fixed inset-0 z-50 hidden overflow-y-auto" style="z-index: 9999;" aria-labelledby="staff-modal-title" role="dialog" aria-modal="true">
     <div class="flex items-center justify-center min-h-screen px-4 py-8">
         <div class="fixed inset-0 bg-slate-950/80" onclick="closeStaffIdentityModal()"></div>
         <div class="relative z-10 w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg p-5 shadow-xl">
