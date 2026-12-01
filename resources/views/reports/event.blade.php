@@ -369,88 +369,210 @@
             </div>
         </div>
 
-        <!-- Jersey Breakdown Card -->
-        <div class="bg-card border border-slate-800 rounded-lg p-5">
-            <div class="pb-3 border-b border-slate-800">
-                <h2 class="font-brand-heading text-base font-bold text-white">Jersey Breakdown</h2>
-                <p class="text-xs text-slate-400 mt-0.5">Stok, terpakai (paid only), dan sisa per ukuran</p>
-            </div>
-            @php
-                $jerseyCounts = $report['jersey_sizes'] ?? [];
-                $jerseyStockQuotas = $report['jersey_stock_quotas'] ?? [];
-                $jerseySizes = ['XXS','XS','S','M','L','XL','2XL','3XL','4XL','5XL'];
-                $jerseyActiveSizes = array_filter($jerseySizes, function($s) use ($jerseyCounts, $jerseyStockQuotas) {
-                    $used = (int) ($jerseyCounts[$s] ?? $jerseyCounts[strtolower($s)] ?? $jerseyCounts[strtoupper($s)] ?? 0);
-                    if ($s === '2XL') {
-                        $used += (int) ($jerseyCounts['XXL'] ?? $jerseyCounts['xxl'] ?? 0);
-                    } elseif ($s === '3XL') {
-                        $used += (int) ($jerseyCounts['XXXL'] ?? $jerseyCounts['xxxl'] ?? 0);
-                    }
-                    return $used > 0 || isset($jerseyStockQuotas[$s]);
-                });
-                if (empty($jerseyActiveSizes)) $jerseyActiveSizes = ['XS','S','M','L','XL','2XL','3XL'];
-            @endphp
+        @php
+            $rpc = is_array($rpcSummary ?? null) ? $rpcSummary : [];
+            $rpcTotals = $rpc['totals'] ?? [
+                'total_paid' => (int) (($report['pickup']['picked_up'] ?? 0) + ($report['pickup']['not_picked_up'] ?? 0)),
+                'picked_up' => (int) ($report['pickup']['picked_up'] ?? 0),
+                'remaining_unpicked' => (int) ($report['pickup']['not_picked_up'] ?? 0),
+                'picked_today' => 0,
+                'pickup_percent' => 0,
+            ];
+            $rpcJerseyList = $rpc['jersey_pickup'] ?? [];
+            $rpcJerseyTotals = $rpc['jersey_totals'] ?? ['total_paid' => 0, 'picked_up' => 0, 'remaining_unpicked' => 0, 'quota' => null];
+            $rpcStaffList = $rpc['staff_breakdown'] ?? [];
+            $rpcCategoryList = $rpc['category_pickup'] ?? [];
+            $rpcAddonsList = $rpc['addons_pickup'] ?? [];
+            $rpcByDate = $rpc['by_date'] ?? [];
+        @endphp
 
-            <div class="mt-3 hidden sm:grid grid-cols-4 gap-2 px-3 mb-1">
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Ukuran</span>
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">Stok</span>
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">Terpakai</span>
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">Sisa</span>
+        <!-- Laporan Operasional Race Pack (RPC) & Stok Sisa Jersey -->
+        <div id="rpc-report-section" class="space-y-4">
+            <!-- Header & Global RPC Progress Bar -->
+            <div class="bg-card border border-slate-800 rounded-lg p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                    <div>
+                        <h2 class="font-brand-heading text-base font-bold text-white">Laporan Operasional Race Pack (RPC)</h2>
+                        <p class="text-xs text-slate-300 mt-0.5">Sisa jersey di meja berkurang otomatis saat pickup, rekap per petugas, kategori, dan addons</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" onclick="refreshReportFull()" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold transition">
+                            Refresh Rekap
+                        </button>
+                        <button type="button" onclick="downloadRpcCsvReport()" class="px-3 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">
+                            Export Rekap RPC (CSV)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Global Pickup Progress Strip -->
+                <div class="mt-4 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-200">
+                            <span>Sudah Diambil: <strong id="rpc-total-picked" class="font-mono text-lime-300">{{ number_format($rpcTotals['picked_up']) }}</strong> / <span id="rpc-total-paid" class="font-mono text-white">{{ number_format($rpcTotals['total_paid']) }}</span></span>
+                            <span>Sisa Belum Diambil: <strong id="rpc-total-remaining" class="font-mono text-amber-300">{{ number_format($rpcTotals['remaining_unpicked']) }}</strong></span>
+                            <span>Hari Ini: <strong id="rpc-total-today" class="font-mono text-white">{{ number_format($rpcTotals['picked_today']) }}</strong></span>
+                        </div>
+                        <span id="rpc-total-percent" class="font-mono font-bold text-white">{{ number_format((float) $rpcTotals['pickup_percent'], 1) }}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-sm overflow-hidden">
+                        <div id="rpc-total-progress-bar" class="h-full bg-lime-400 rounded-sm transition-all duration-300" style="width: {{ min(100, (float) $rpcTotals['pickup_percent']) }}%"></div>
+                    </div>
+                </div>
             </div>
-            <div class="mt-1 grid grid-cols-2 sm:grid-cols-1 gap-2">
-                @foreach($jerseyActiveSizes as $size)
-                    @php
-                        $used  = (int) ($jerseyCounts[$size] ?? $jerseyCounts[strtolower($size)] ?? $jerseyCounts[strtoupper($size)] ?? 0);
-                        if ($size === '2XL') {
-                            $used += (int) ($jerseyCounts['XXL'] ?? $jerseyCounts['xxl'] ?? 0);
-                        } elseif ($size === '3XL') {
-                            $used += (int) ($jerseyCounts['XXXL'] ?? $jerseyCounts['xxxl'] ?? 0);
-                        }
-                        $quota = isset($jerseyStockQuotas[$size]) ? (int) $jerseyStockQuotas[$size] : null;
-                        $sisa  = $quota !== null ? max(0, $quota - $used) : null;
-                    @endphp
-                    <div class="rounded-md border {{ $sisa !== null && $sisa == 0 ? 'border-rose-500/30 bg-rose-950/20' : ($sisa !== null && $sisa <= 5 ? 'border-amber-500/30 bg-amber-950/20' : 'border-slate-800 bg-slate-950/30') }} px-3 py-2">
-                        <div class="sm:hidden text-xs text-slate-400 font-bold mb-1">{{ $size }}</div>
-                        <div class="sm:grid sm:grid-cols-4 sm:gap-2 sm:items-center flex items-center justify-between">
-                            <div class="hidden sm:block text-xs font-bold text-slate-200">{{ $size }}</div>
-                            <div class="text-right">
-                                <div class="text-[10px] text-slate-400 sm:hidden">Stok</div>
-                                <div class="text-xs font-mono text-slate-400" id="stat-jersey-quota-{{ $size }}">{{ $quota !== null ? number_format($quota) : '∞' }}</div>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-[10px] text-slate-400 sm:hidden">Terpakai</div>
-                                <div class="text-xs font-mono font-bold text-white" id="stat-jersey-{{ $size }}">{{ number_format($used) }}</div>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-[10px] text-slate-400 sm:hidden">Sisa</div>
-                                <div class="text-xs font-mono font-bold {{ $sisa !== null && $sisa == 0 ? 'text-rose-400' : ($sisa !== null && $sisa <= 5 ? 'text-amber-400' : 'text-emerald-400') }}" id="stat-jersey-sisa-{{ $size }}">
-                                    {{ $sisa !== null ? $sisa : '∞' }}
-                                </div>
-                            </div>
+
+            <!-- Jersey Breakdown (Live Sisa di Meja) + Staff Breakdown -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Jersey Stok & Sisa Pickup -->
+                <div class="lg:col-span-7 bg-card border border-slate-800 rounded-lg p-5">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <div>
+                            <h3 class="font-brand-heading text-base font-bold text-white">Stok &amp; Sisa Jersey (Live Pickup)</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Kolom Sisa di Meja berkurang otomatis setiap peserta mengambil race pack</p>
                         </div>
                     </div>
-                @endforeach
+
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                                    <th class="py-2 pr-2 font-semibold">Ukuran</th>
+                                    <th class="py-2 px-2 font-semibold text-right">Total Paid</th>
+                                    <th class="py-2 px-2 font-semibold text-right">Diambil</th>
+                                    <th class="py-2 px-2 font-semibold text-right">Sisa di Meja</th>
+                                    <th class="py-2 pl-2 font-semibold text-right">Kuota</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rpc-jersey-tbody" class="divide-y divide-slate-800/80">
+                                @forelse($rpcJerseyList as $j)
+                                    <tr>
+                                        <td class="py-2 pr-2 font-bold text-white">{{ $j['size'] }}</td>
+                                        <td class="py-2 px-2 text-right font-mono text-slate-200">{{ number_format($j['total_paid']) }}</td>
+                                        <td class="py-2 px-2 text-right font-mono text-slate-300">{{ number_format($j['picked_up']) }}</td>
+                                        <td class="py-2 px-2 text-right font-mono font-bold {{ $j['remaining_unpicked'] === 0 ? 'text-slate-400' : ($j['remaining_unpicked'] <= 5 ? 'text-amber-300' : 'text-lime-300') }}">{{ number_format($j['remaining_unpicked']) }}</td>
+                                        <td class="py-2 pl-2 text-right font-mono text-slate-400">{{ $j['quota'] !== null ? number_format($j['quota']) : '∞' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="py-4 text-center text-slate-400">Belum ada data ukuran jersey peserta paid.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t border-slate-700 font-bold">
+                                    <td class="pt-2.5 pr-2 text-slate-300 uppercase">TOTAL</td>
+                                    <td id="rpc-jersey-total-paid" class="pt-2.5 px-2 text-right font-mono text-white">{{ number_format($rpcJerseyTotals['total_paid']) }}</td>
+                                    <td id="rpc-jersey-total-picked" class="pt-2.5 px-2 text-right font-mono text-slate-200">{{ number_format($rpcJerseyTotals['picked_up']) }}</td>
+                                    <td id="rpc-jersey-total-remaining" class="pt-2.5 px-2 text-right font-mono text-lime-300">{{ number_format($rpcJerseyTotals['remaining_unpicked']) }}</td>
+                                    <td id="rpc-jersey-total-quota" class="pt-2.5 pl-2 text-right font-mono text-slate-300">{{ $rpcJerseyTotals['quota'] !== null ? number_format($rpcJerseyTotals['quota']) : '∞' }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Rekap Pengambilan per Petugas / Meja -->
+                <div class="lg:col-span-5 bg-card border border-slate-800 rounded-lg p-5 flex flex-col">
+                    <div class="pb-3 border-b border-slate-800">
+                        <h3 class="font-brand-heading text-base font-bold text-white">Rekap per Petugas / Meja</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Jumlah peserta yang sudah dilayani masing-masing petugas</p>
+                    </div>
+                    <div id="rpc-staff-list" class="mt-3 space-y-2.5 flex-1 max-h-[300px] overflow-y-auto pr-1">
+                        @forelse($rpcStaffList as $st)
+                            <div class="p-2.5 rounded-md bg-slate-950 border border-slate-800 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-semibold text-white truncate" title="{{ $st['staff_name'] }}">{{ $st['staff_name'] }}</span>
+                                    <span class="font-mono font-bold text-lime-300 shrink-0">{{ number_format($st['total']) }} org</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-800 rounded-sm overflow-hidden">
+                                    <div class="h-full bg-lime-400 rounded-sm" style="width: {{ min(100, (float) $st['percent']) }}%"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                                    <span>Hari ini: {{ number_format($st['today_total']) }} · {{ $st['percent'] }}%</span>
+                                    <span>Terakhir: {{ $st['last_picked_at'] }}</span>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="py-8 text-center text-xs text-slate-400">Belum ada peserta yang melakukan pengambilan race pack.</div>
+                        @endforelse
+                    </div>
+                </div>
             </div>
 
-            @php
-                $totalUsed = 0;
-                foreach ($jerseyActiveSizes as $s) {
-                    $cnt = (int) ($jerseyCounts[$s] ?? $jerseyCounts[strtolower($s)] ?? $jerseyCounts[strtoupper($s)] ?? 0);
-                    if ($s === '2XL') {
-                        $cnt += (int) ($jerseyCounts['XXL'] ?? $jerseyCounts['xxl'] ?? 0);
-                    } elseif ($s === '3XL') {
-                        $cnt += (int) ($jerseyCounts['XXXL'] ?? $jerseyCounts['xxxl'] ?? 0);
-                    }
-                    $totalUsed += $cnt;
-                }
-                $totalQuota = !empty($jerseyStockQuotas) ? array_sum($jerseyStockQuotas) : null;
-                $totalSisa  = $totalQuota !== null ? max(0, $totalQuota - $totalUsed) : null;
-            @endphp
-            <div class="mt-3 pt-3 border-t border-slate-800 grid grid-cols-4 gap-2 px-3 items-center">
-                <span class="text-xs font-bold text-slate-400 uppercase">TOTAL</span>
-                <span id="stat-jersey-total-quota" class="text-right text-xs font-mono font-bold text-slate-300">{{ $totalQuota !== null ? number_format($totalQuota) : '∞' }}</span>
-                <span id="stat-jersey-total-used" class="text-right text-xs font-mono font-bold text-white">{{ number_format($totalUsed) }}</span>
-                <span id="stat-jersey-total-sisa" class="text-right text-xs font-mono font-bold text-emerald-400">{{ $totalSisa !== null ? $totalSisa : '∞' }}</span>
+            <!-- Progres per Kategori + Addons + Harian RPC -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Progres per Kategori Lomba -->
+                <div class="lg:col-span-6 bg-card border border-slate-800 rounded-lg p-5">
+                    <div class="pb-3 border-b border-slate-800">
+                        <h3 class="font-brand-heading text-base font-bold text-white">Progres Pickup per Kategori</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Pantau sisa BIB &amp; race pack tiap kategori lomba</p>
+                    </div>
+                    <div id="rpc-category-list" class="mt-3 space-y-2.5">
+                        @forelse($rpcCategoryList as $cat)
+                            <div class="p-3 rounded-md bg-slate-950 border border-slate-800 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-semibold text-white">{{ $cat['category_name'] }}</span>
+                                    <span class="font-mono text-slate-200">
+                                        <strong class="text-lime-300">{{ number_format($cat['picked_up']) }}</strong> / {{ number_format($cat['total_paid']) }}
+                                        <span class="text-slate-400">(Sisa {{ number_format($cat['remaining_unpicked']) }})</span>
+                                    </span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-800 rounded-sm overflow-hidden">
+                                    <div class="h-full bg-lime-400 rounded-sm" style="width: {{ min(100, (float) $cat['percent']) }}%"></div>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="py-6 text-center text-xs text-slate-400">Belum ada data kategori.</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <!-- Rekap Harian RPC & Addons -->
+                <div class="lg:col-span-6 bg-card border border-slate-800 rounded-lg p-5 space-y-4">
+                    <div>
+                        <div class="pb-2.5 border-b border-slate-800">
+                            <h3 class="font-brand-heading text-base font-bold text-white">Rekap Pickup Harian &amp; Addons</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Total serah terima per hari RPC dan sisa item tambahan (addon)</p>
+                        </div>
+
+                        <div id="rpc-daily-list" class="mt-3 flex flex-wrap gap-2">
+                            @forelse($rpcByDate as $d)
+                                <div class="px-3 py-1.5 rounded-md bg-slate-950 border border-slate-800 text-xs">
+                                    <span class="text-slate-300">{{ $d['date_label'] }}:</span>
+                                    <strong class="font-mono text-lime-300 ml-1">{{ number_format($d['total']) }}</strong>
+                                </div>
+                            @empty
+                                <span class="text-xs text-slate-400">Belum ada catatan pengambilan harian.</span>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div id="rpc-addons-section" class="{{ empty($rpcAddonsList) ? 'hidden' : '' }} pt-3 border-t border-slate-800">
+                        <div class="text-xs font-semibold text-slate-200 uppercase tracking-wide mb-2">Stok &amp; Sisa Addons</div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 text-[11px] uppercase">
+                                        <th class="py-1.5 pr-2 font-semibold">Addon</th>
+                                        <th class="py-1.5 px-2 font-semibold text-right">Paid</th>
+                                        <th class="py-1.5 px-2 font-semibold text-right">Diambil</th>
+                                        <th class="py-1.5 pl-2 font-semibold text-right">Sisa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rpc-addons-tbody" class="divide-y divide-slate-800/80">
+                                    @foreach($rpcAddonsList as $ad)
+                                        <tr>
+                                            <td class="py-1.5 pr-2 text-slate-200 font-medium">{{ $ad['addon_name'] }}</td>
+                                            <td class="py-1.5 px-2 text-right font-mono text-slate-300">{{ number_format($ad['total_paid']) }}</td>
+                                            <td class="py-1.5 px-2 text-right font-mono text-slate-300">{{ number_format($ad['picked_up']) }}</td>
+                                            <td class="py-1.5 pl-2 text-right font-mono font-bold {{ $ad['remaining_unpicked'] === 0 ? 'text-slate-400' : 'text-lime-300' }}">{{ number_format($ad['remaining_unpicked']) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -2378,6 +2500,9 @@
                 if (typeof adjustPickupStats === 'function') {
                     adjustPickupStats(true);
                 }
+                if (localRes.participant && typeof adjustRpcOnPickup === 'function') {
+                    adjustRpcOnPickup(localRes.participant, true, localRes.participant.picked_up_by || getActiveStaffLabel());
+                }
                 if (localRes.participant && typeof syncParticipantRowPickupInDom === 'function') {
                     syncParticipantRowPickupInDom(localRes.participant.id, true, localRes.participant);
                 }
@@ -2423,6 +2548,9 @@
                 }
                 if (typeof adjustPickupStats === 'function') {
                     adjustPickupStats(true);
+                }
+                if (res.participant && typeof adjustRpcOnPickup === 'function') {
+                    adjustRpcOnPickup(res.participant, true, res.participant.picked_up_by || getActiveStaffLabel());
                 }
                 if (res.participant && typeof syncParticipantRowPickupInDom === 'function') {
                     syncParticipantRowPickupInDom(res.participant.id, true, res.participant);
@@ -2928,6 +3056,12 @@
                 return;
             }
             adjustPickupStats(nextStatus);
+            if (typeof adjustRpcOnPickup === 'function') {
+                const rpcStaff = nextStatus
+                    ? ((localRes.participant && localRes.participant.picked_up_by) || staffLabel || 'Offline Report')
+                    : ((localRes.participant && localRes.participant.previous_picked_up_by) || (localRes.participant && localRes.participant.picked_up_by) || staffLabel || 'Offline Report');
+                adjustRpcOnPickup(localRes.participant || { id: participantId }, nextStatus, rpcStaff);
+            }
             if (typeof addActivityLog === 'function') {
                 addActivityLog(
                     nextStatus ? 'pickup_on' : 'pickup_off',
@@ -2962,6 +3096,12 @@
         .then(data => {
             if (data.success) {
                 adjustPickupStats(nextStatus);
+                if (typeof adjustRpcOnPickup === 'function' && data.pickup_changed !== false) {
+                    const rpcStaff = nextStatus
+                        ? ((data.participant && data.participant.picked_up_by) || staffLabel || 'Public Report')
+                        : ((data.participant && data.participant.previous_picked_up_by) || staffLabel || 'Public Report');
+                    adjustRpcOnPickup(data.participant || { id: participantId }, nextStatus, rpcStaff);
+                }
                 if (window.ReportOffline && window.ReportOffline.hasSnapshot()) {
                     window.ReportOffline.patchLocalParticipant(participantId, {
                         is_picked_up: nextStatus,
@@ -3050,6 +3190,305 @@
         }
     }
 
+    window.currentRpcSummary = @json($rpcSummary ?? null);
+
+    function rpcEscHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function rpcFormatNum(val) {
+        return (Number(val) || 0).toLocaleString('id-ID');
+    }
+
+    function normalizeRpcJerseyKey(rawSize) {
+        let key = String(rawSize ?? '').trim().toUpperCase();
+        if (!key || key === '-') return 'NO SIZE';
+        if (key === 'XXL') return '2XL';
+        if (key === 'XXXL') return '3XL';
+        return key;
+    }
+
+    window.downloadRpcCsvReport = function() {
+        const params = new URLSearchParams(window.location.search);
+        const form = document.getElementById('report-filters');
+        if (form) {
+            const fd = new FormData(form);
+            const sd = String(fd.get('start_date') || '').trim();
+            const ed = String(fd.get('end_date') || '').trim();
+            if (sd) params.set('start_date', sd);
+            else params.delete('start_date');
+            if (ed) params.set('end_date', ed);
+            else params.delete('end_date');
+        }
+        const qs = params.toString();
+        const url = "{{ route('report.rpc-export', $event->id) }}" + (qs ? '?' + qs : '');
+        window.location.href = url;
+    };
+
+    window.renderRpcSummary = function(rpc) {
+        if (!rpc || typeof rpc !== 'object') return;
+        window.currentRpcSummary = rpc;
+
+        const totals = rpc.totals || {};
+        const elPicked = document.getElementById('rpc-total-picked');
+        const elPaid = document.getElementById('rpc-total-paid');
+        const elRem = document.getElementById('rpc-total-remaining');
+        const elToday = document.getElementById('rpc-total-today');
+        const elPct = document.getElementById('rpc-total-percent');
+        const elBar = document.getElementById('rpc-total-progress-bar');
+
+        const pct = Math.min(100, Math.max(0, Number(totals.pickup_percent) || 0));
+        if (elPicked) elPicked.textContent = rpcFormatNum(totals.picked_up);
+        if (elPaid) elPaid.textContent = rpcFormatNum(totals.total_paid);
+        if (elRem) elRem.textContent = rpcFormatNum(totals.remaining_unpicked);
+        if (elToday) elToday.textContent = rpcFormatNum(totals.picked_today);
+        if (elPct) elPct.textContent = pct.toFixed(1) + '%';
+        if (elBar) elBar.style.width = pct + '%';
+
+        // 1. Jersey table (Live Sisa di Meja)
+        const jerseyTbody = document.getElementById('rpc-jersey-tbody');
+        const jerseyList = Array.isArray(rpc.jersey_pickup) ? rpc.jersey_pickup : [];
+        if (jerseyTbody) {
+            if (jerseyList.length === 0) {
+                jerseyTbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada data ukuran jersey peserta paid.</td></tr>';
+            } else {
+                jerseyTbody.innerHTML = jerseyList.map(function(j) {
+                    const rem = Number(j.remaining_unpicked) || 0;
+                    const remCls = rem === 0 ? 'text-slate-400' : (rem <= 5 ? 'text-amber-300' : 'text-lime-300');
+                    const quotaTxt = (j.quota !== null && j.quota !== undefined) ? rpcFormatNum(j.quota) : '∞';
+                    return '<tr>'
+                        + '<td class="py-2 pr-2 font-bold text-white">' + rpcEscHtml(j.size) + '</td>'
+                        + '<td class="py-2 px-2 text-right font-mono text-slate-200">' + rpcFormatNum(j.total_paid) + '</td>'
+                        + '<td class="py-2 px-2 text-right font-mono text-slate-300">' + rpcFormatNum(j.picked_up) + '</td>'
+                        + '<td class="py-2 px-2 text-right font-mono font-bold ' + remCls + '">' + rpcFormatNum(rem) + '</td>'
+                        + '<td class="py-2 pl-2 text-right font-mono text-slate-400">' + quotaTxt + '</td>'
+                        + '</tr>';
+                }).join('');
+            }
+        }
+        const jt = rpc.jersey_totals || {};
+        const elJtPaid = document.getElementById('rpc-jersey-total-paid');
+        const elJtPicked = document.getElementById('rpc-jersey-total-picked');
+        const elJtRem = document.getElementById('rpc-jersey-total-remaining');
+        const elJtQuota = document.getElementById('rpc-jersey-total-quota');
+        if (elJtPaid) elJtPaid.textContent = rpcFormatNum(jt.total_paid);
+        if (elJtPicked) elJtPicked.textContent = rpcFormatNum(jt.picked_up);
+        if (elJtRem) elJtRem.textContent = rpcFormatNum(jt.remaining_unpicked);
+        if (elJtQuota) elJtQuota.textContent = (jt.quota !== null && jt.quota !== undefined) ? rpcFormatNum(jt.quota) : '∞';
+
+        // 2. Staff breakdown
+        const staffEl = document.getElementById('rpc-staff-list');
+        const staffList = Array.isArray(rpc.staff_breakdown) ? rpc.staff_breakdown : [];
+        if (staffEl) {
+            if (staffList.length === 0) {
+                staffEl.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">Belum ada peserta yang melakukan pengambilan race pack.</div>';
+            } else {
+                staffEl.innerHTML = staffList.map(function(st) {
+                    const stPct = Math.min(100, Math.max(0, Number(st.percent) || 0));
+                    return '<div class="p-2.5 rounded-md bg-slate-950 border border-slate-800 space-y-1.5">'
+                        + '<div class="flex items-center justify-between gap-2 text-xs">'
+                        + '<span class="font-semibold text-white truncate" title="' + rpcEscHtml(st.staff_name) + '">' + rpcEscHtml(st.staff_name) + '</span>'
+                        + '<span class="font-mono font-bold text-lime-300 shrink-0">' + rpcFormatNum(st.total) + ' org</span>'
+                        + '</div>'
+                        + '<div class="w-full h-1.5 bg-slate-800 rounded-sm overflow-hidden">'
+                        + '<div class="h-full bg-lime-400 rounded-sm" style="width: ' + stPct + '%"></div>'
+                        + '</div>'
+                        + '<div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">'
+                        + '<span>Hari ini: ' + rpcFormatNum(st.today_total) + ' · ' + stPct + '%</span>'
+                        + '<span>Terakhir: ' + rpcEscHtml(st.last_picked_at || '-') + '</span>'
+                        + '</div>'
+                        + '</div>';
+                }).join('');
+            }
+        }
+
+        // 3. Category progress
+        const catEl = document.getElementById('rpc-category-list');
+        const catList = Array.isArray(rpc.category_pickup) ? rpc.category_pickup : [];
+        if (catEl) {
+            if (catList.length === 0) {
+                catEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Belum ada data kategori.</div>';
+            } else {
+                catEl.innerHTML = catList.map(function(cat) {
+                    const cPct = Math.min(100, Math.max(0, Number(cat.percent) || 0));
+                    return '<div class="p-3 rounded-md bg-slate-950 border border-slate-800 space-y-1.5">'
+                        + '<div class="flex items-center justify-between gap-2 text-xs">'
+                        + '<span class="font-semibold text-white">' + rpcEscHtml(cat.category_name) + '</span>'
+                        + '<span class="font-mono text-slate-200">'
+                        + '<strong class="text-lime-300">' + rpcFormatNum(cat.picked_up) + '</strong> / ' + rpcFormatNum(cat.total_paid)
+                        + ' <span class="text-slate-400">(Sisa ' + rpcFormatNum(cat.remaining_unpicked) + ')</span>'
+                        + '</span>'
+                        + '</div>'
+                        + '<div class="w-full h-1.5 bg-slate-800 rounded-sm overflow-hidden">'
+                        + '<div class="h-full bg-lime-400 rounded-sm" style="width: ' + cPct + '%"></div>'
+                        + '</div>'
+                        + '</div>';
+                }).join('');
+            }
+        }
+
+        // 4. Daily breakdown
+        const dailyEl = document.getElementById('rpc-daily-list');
+        const dailyList = Array.isArray(rpc.by_date) ? rpc.by_date : [];
+        if (dailyEl) {
+            if (dailyList.length === 0) {
+                dailyEl.innerHTML = '<span class="text-xs text-slate-400">Belum ada catatan pengambilan harian.</span>';
+            } else {
+                dailyEl.innerHTML = dailyList.map(function(d) {
+                    return '<div class="px-3 py-1.5 rounded-md bg-slate-950 border border-slate-800 text-xs">'
+                        + '<span class="text-slate-300">' + rpcEscHtml(d.date_label) + ':</span>'
+                        + '<strong class="font-mono text-lime-300 ml-1">' + rpcFormatNum(d.total) + '</strong>'
+                        + '</div>';
+                }).join('');
+            }
+        }
+
+        // 5. Addons breakdown
+        const addonsSec = document.getElementById('rpc-addons-section');
+        const addonsTbody = document.getElementById('rpc-addons-tbody');
+        const addonsList = Array.isArray(rpc.addons_pickup) ? rpc.addons_pickup : [];
+        if (addonsSec && addonsTbody) {
+            if (addonsList.length === 0) {
+                addonsSec.classList.add('hidden');
+            } else {
+                addonsSec.classList.remove('hidden');
+                addonsTbody.innerHTML = addonsList.map(function(ad) {
+                    const rem = Number(ad.remaining_unpicked) || 0;
+                    const remCls = rem === 0 ? 'text-slate-400' : 'text-lime-300';
+                    return '<tr>'
+                        + '<td class="py-1.5 pr-2 text-slate-200 font-medium">' + rpcEscHtml(ad.addon_name) + '</td>'
+                        + '<td class="py-1.5 px-2 text-right font-mono text-slate-300">' + rpcFormatNum(ad.total_paid) + '</td>'
+                        + '<td class="py-1.5 px-2 text-right font-mono text-slate-300">' + rpcFormatNum(ad.picked_up) + '</td>'
+                        + '<td class="py-1.5 pl-2 text-right font-mono font-bold ' + remCls + '">' + rpcFormatNum(rem) + '</td>'
+                        + '</tr>';
+                }).join('');
+            }
+        }
+    };
+
+    window.adjustRpcOnPickup = function(participant, isPickedUp, staffName) {
+        if (!window.currentRpcSummary || typeof window.currentRpcSummary !== 'object') return;
+        const rpc = window.currentRpcSummary;
+        const delta = isPickedUp ? 1 : -1;
+        const p = participant || {};
+
+        // 1. Totals
+        rpc.totals = rpc.totals || { total_paid: 0, picked_up: 0, remaining_unpicked: 0, picked_today: 0, pickup_percent: 0 };
+        const totalPaid = Number(rpc.totals.total_paid) || 0;
+        const nextPicked = Math.max(0, (Number(rpc.totals.picked_up) || 0) + delta);
+        rpc.totals.picked_up = nextPicked;
+        rpc.totals.remaining_unpicked = Math.max(0, totalPaid - nextPicked);
+        rpc.totals.picked_today = Math.max(0, (Number(rpc.totals.picked_today) || 0) + delta);
+        rpc.totals.pickup_percent = totalPaid > 0 ? Math.round((nextPicked / totalPaid) * 1000) / 10 : 0;
+
+        // 2. Jersey sisa di meja
+        const sizeKey = normalizeRpcJerseyKey(p.jersey_size);
+        if (Array.isArray(rpc.jersey_pickup)) {
+            const jRow = rpc.jersey_pickup.find(function(item) {
+                return normalizeRpcJerseyKey(item.size) === sizeKey;
+            });
+            if (jRow) {
+                jRow.picked_up = Math.max(0, (Number(jRow.picked_up) || 0) + delta);
+                jRow.remaining_unpicked = Math.max(0, (Number(jRow.total_paid) || 0) - jRow.picked_up);
+            }
+            let sumPaid = 0, sumPicked = 0, sumRem = 0;
+            rpc.jersey_pickup.forEach(function(item) {
+                sumPaid += Number(item.total_paid) || 0;
+                sumPicked += Number(item.picked_up) || 0;
+                sumRem += Number(item.remaining_unpicked) || 0;
+            });
+            rpc.jersey_totals = rpc.jersey_totals || {};
+            rpc.jersey_totals.total_paid = sumPaid;
+            rpc.jersey_totals.picked_up = sumPicked;
+            rpc.jersey_totals.remaining_unpicked = sumRem;
+        }
+
+        // 3. Staff / Meja counter
+        const staffLabel = String(staffName || '').trim() || 'Tanpa Nama Petugas';
+        rpc.staff_breakdown = Array.isArray(rpc.staff_breakdown) ? rpc.staff_breakdown : [];
+        let staffRow = rpc.staff_breakdown.find(function(st) {
+            return String(st.staff_name || '').trim().toLowerCase() === staffLabel.toLowerCase();
+        });
+        if (delta > 0) {
+            const nowDt = new Date();
+            const hh = String(nowDt.getHours()).padStart(2, '0');
+            const mm = String(nowDt.getMinutes()).padStart(2, '0');
+            const timeTxt = 'Hari ini ' + hh + ':' + mm;
+            if (staffRow) {
+                staffRow.total = (Number(staffRow.total) || 0) + 1;
+                staffRow.today_total = (Number(staffRow.today_total) || 0) + 1;
+                staffRow.last_picked_at = timeTxt;
+            } else {
+                rpc.staff_breakdown.push({
+                    staff_name: staffLabel,
+                    total: 1,
+                    today_total: 1,
+                    percent: 0,
+                    last_picked_at: timeTxt,
+                });
+            }
+        } else if (staffRow) {
+            staffRow.total = Math.max(0, (Number(staffRow.total) || 0) - 1);
+            staffRow.today_total = Math.max(0, (Number(staffRow.today_total) || 0) - 1);
+        }
+        rpc.staff_breakdown = rpc.staff_breakdown.filter(function(st) { return (Number(st.total) || 0) > 0; });
+        const staffGrandTotal = rpc.staff_breakdown.reduce(function(acc, st) { return acc + (Number(st.total) || 0); }, 0);
+        rpc.staff_breakdown.forEach(function(st) {
+            st.percent = staffGrandTotal > 0 ? Math.round(((Number(st.total) || 0) / staffGrandTotal) * 1000) / 10 : 0;
+        });
+        rpc.staff_breakdown.sort(function(a, b) { return (Number(b.total) || 0) - (Number(a.total) || 0); });
+
+        // 4. Category progress
+        const catName = String(p.category_name || p.category || '').trim().toLowerCase();
+        if (catName && Array.isArray(rpc.category_pickup)) {
+            const cRow = rpc.category_pickup.find(function(c) {
+                return String(c.category_name || '').trim().toLowerCase() === catName;
+            });
+            if (cRow) {
+                const cPaid = Number(cRow.total_paid) || 0;
+                cRow.picked_up = Math.max(0, (Number(cRow.picked_up) || 0) + delta);
+                cRow.remaining_unpicked = Math.max(0, cPaid - cRow.picked_up);
+                cRow.percent = cPaid > 0 ? Math.round((cRow.picked_up / cPaid) * 1000) / 10 : 0;
+            }
+        }
+
+        // 5. Addons progress
+        if (Array.isArray(p.addons) && p.addons.length > 0 && Array.isArray(rpc.addons_pickup)) {
+            p.addons.forEach(function(ad) {
+                const adName = (ad && typeof ad === 'object' ? String(ad.name || '') : String(ad || '')).trim().toLowerCase();
+                if (!adName) return;
+                const aRow = rpc.addons_pickup.find(function(a) {
+                    return String(a.addon_name || '').trim().toLowerCase() === adName;
+                });
+                if (aRow) {
+                    const aPaid = Number(aRow.total_paid) || 0;
+                    aRow.picked_up = Math.max(0, (Number(aRow.picked_up) || 0) + delta);
+                    aRow.remaining_unpicked = Math.max(0, aPaid - aRow.picked_up);
+                    aRow.percent = aPaid > 0 ? Math.round((aRow.picked_up / aPaid) * 1000) / 10 : 0;
+                }
+            });
+        }
+
+        // 6. Daily counter (today)
+        const nowD = new Date();
+        const todayIso = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
+        rpc.by_date = Array.isArray(rpc.by_date) ? rpc.by_date : [];
+        let todayRow = rpc.by_date.find(function(d) { return d.date === todayIso; });
+        if (todayRow) {
+            todayRow.total = Math.max(0, (Number(todayRow.total) || 0) + delta);
+        } else if (delta > 0) {
+            rpc.by_date.unshift({ date: todayIso, date_label: 'Hari Ini', total: 1 });
+        }
+        rpc.by_date = rpc.by_date.filter(function(d) { return (Number(d.total) || 0) > 0; });
+
+        window.renderRpcSummary(rpc);
+    };
+
     function togglePickup(btn, participantId, isPickedUp) {
         const nextStatus = !isPickedUp;
         const executeToggle = function() {
@@ -3118,9 +3557,9 @@
         container.dataset.isPickedUp = isPicked ? 'true' : 'false';
 
         if (isPicked) {
-            container.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/30">Sudah Diambil (Picked Up)</span>`;
+            container.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-lime-950/50 text-lime-300 border border-lime-500/30">Sudah Diambil (Picked Up)</span>`;
         } else {
-            container.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700">Belum Diambil (Not Picked)</span>`;
+            container.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Belum Diambil (Not Picked)</span>`;
         }
     }
 
@@ -3561,7 +4000,7 @@
                         } else if (s <= 5) {
                             sEl.className = 'text-xs font-mono font-bold text-amber-400';
                         } else {
-                            sEl.className = 'text-xs font-mono font-bold text-emerald-400';
+                            sEl.className = 'text-xs font-mono font-bold text-lime-300';
                         }
                     }
                 });
@@ -3616,6 +4055,7 @@
                 const data = await res.json();
                 if (!data.participants_only) {
                     if (data.report) renderStats(data.report);
+                    if (data.rpc_summary && typeof window.renderRpcSummary === 'function') window.renderRpcSummary(data.rpc_summary);
                     if (data.coupon_usage !== undefined) renderCoupons(data.coupon_usage);
                     if (data.sales) renderSalesChart(data.sales);
                 }

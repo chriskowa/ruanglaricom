@@ -403,11 +403,14 @@ class PublicEventReportController extends Controller
             Cache::forget($summaryCacheKey);
         }
 
-        $summary = Cache::remember($summaryCacheKey, 60, function () use ($eventModel, $filters, $reportService) {
+        $summary = Cache::remember($summaryCacheKey, 60, function () use ($eventModel, $filters, $reportService, $forceRefresh) {
             $reportFilters = [
                 'start_date' => $filters['start_date'] ?: null,
                 'end_date' => $filters['end_date'] ?: null,
             ];
+            if ($forceRefresh) {
+                Cache::forget('event_report_'.$eventModel->id.'_'.md5(json_encode($reportFilters)));
+            }
             $report = $reportService->getEventReport($eventModel, $reportFilters);
 
             $couponUsageQuery = Transaction::query()
@@ -435,6 +438,7 @@ class PublicEventReportController extends Controller
                 'report' => $report,
                 'coupon_usage' => $couponUsageQuery->get(),
                 'sales' => $this->buildSalesSeries($eventModel->id, $filters),
+                'rpc_summary' => $this->buildRpcSummary($eventModel, $reportFilters, $report['jersey_stock_quotas'] ?? []),
             ];
         });
 
@@ -448,6 +452,7 @@ class PublicEventReportController extends Controller
                         'slug' => $eventModel->slug,
                     ],
                     'report' => $summary['report'],
+                    'rpc_summary' => $summary['rpc_summary'] ?? null,
                     'coupon_usage' => $summary['coupon_usage'],
                     'participants' => $participants,
                     'sales' => $summary['sales'],
@@ -466,6 +471,7 @@ class PublicEventReportController extends Controller
             ->view('reports.event', [
                 'event' => $eventModel,
                 'report' => $summary['report'],
+                'rpcSummary' => $summary['rpc_summary'] ?? null,
                 'couponUsage' => $summary['coupon_usage'],
                 'participants' => $participants,
                 'sales' => $summary['sales'],
@@ -914,6 +920,7 @@ class PublicEventReportController extends Controller
         }
 
         $wasPickedUp = (bool) $participant->is_picked_up;
+        $previousPickedUpBy = $participant->picked_up_by;
         $isPickedUp = isset($validated['is_picked_up']) ? (bool) $validated['is_picked_up'] : $wasPickedUp;
 
         if ($isPickedUp && ! $wasPickedUp) {
@@ -975,7 +982,7 @@ class PublicEventReportController extends Controller
             }
         }
 
-        if ($request->filled('payment_status')) {
+        if ($request->filled('payment_status') || (isset($validated['is_picked_up']) && $wasPickedUp !== $isPickedUp)) {
             $this->bustReportSummaryCache((int) $eventModel->id);
         }
         $this->bustOfflineSnapshotCache((int) $eventModel->id);
@@ -1000,6 +1007,7 @@ class PublicEventReportController extends Controller
                     'is_picked_up' => (bool) $participant->is_picked_up,
                     'picked_up_at' => $participant->picked_up_at ? $participant->picked_up_at->format('Y-m-d H:i:s') : null,
                     'picked_up_by' => $participant->picked_up_by,
+                    'previous_picked_up_by' => $previousPickedUpBy,
                     'payment_status' => $participant->transaction->payment_status ?? 'pending',
                     'age_group' => $participant->getAgeGroup($eventModel->start_at),
                     'addons' => $participant->addons ?? [],
@@ -1222,6 +1230,7 @@ class PublicEventReportController extends Controller
         });
 
         if (($scanResult['status'] ?? 0) === 200) {
+            $this->bustReportSummaryCache((int) $eventModel->id);
             $this->bustOfflineSnapshotCache((int) $eventModel->id);
         }
 
@@ -1626,11 +1635,282 @@ class PublicEventReportController extends Controller
         );
     }
 
+    protected function buildRpcSummary(Event $event, array $filters = [], array $jerseyStockQuotas = []): array
+    {
+        $soldStatuses = ['paid', 'settlement', 'capture', 'cod'];
+        $base = Participant::query()
+            ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
+            ->where('transactions.event_id', $event->id)
+            ->whereIn('transactions.payment_status', $soldStatuses);
+
+        if (! empty($filters['start_date'])) {
+            $base->whereDate('transactions.created_at', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $base->whereDate('transactions.created_at', '<=', $filters['end_date']);
+        }
+
+        // 1. Jersey pickup breakdown (Total Paid vs Picked Up vs Remaining Unpicked at desk)
+        $jerseyRaw = (clone $base)
+            ->selectRaw("UPPER(TRIM(COALESCE(participants.jersey_size, ''))) as sz")
+            ->selectRaw('COUNT(*) as total_paid')
+            ->selectRaw('SUM(CASE WHEN participants.is_picked_up = 1 THEN 1 ELSE 0 END) as picked_up')
+            ->groupBy('sz')
+            ->get();
+
+        $jerseyMap = [];
+        foreach ($jerseyRaw as $row) {
+            $key = (string) $row->sz;
+            if ($key === '') {
+                $key = 'NO SIZE';
+            } elseif ($key === 'XXL') {
+                $key = '2XL';
+            } elseif ($key === 'XXXL') {
+                $key = '3XL';
+            }
+            if (! isset($jerseyMap[$key])) {
+                $jerseyMap[$key] = ['size' => $key, 'total_paid' => 0, 'picked_up' => 0, 'remaining_unpicked' => 0, 'quota' => null];
+            }
+            $jerseyMap[$key]['total_paid'] += (int) $row->total_paid;
+            $jerseyMap[$key]['picked_up'] += (int) $row->picked_up;
+        }
+
+        foreach ($jerseyStockQuotas as $qSize => $qVal) {
+            $key = strtoupper(trim((string) $qSize));
+            if ($key === 'XXL') $key = '2XL';
+            if ($key === 'XXXL') $key = '3XL';
+            if (! isset($jerseyMap[$key])) {
+                $jerseyMap[$key] = ['size' => $key, 'total_paid' => 0, 'picked_up' => 0, 'remaining_unpicked' => 0, 'quota' => null];
+            }
+            $jerseyMap[$key]['quota'] = (int) $qVal;
+        }
+
+        $standardOrder = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', 'NO SIZE'];
+        uksort($jerseyMap, function ($a, $b) use ($standardOrder) {
+            $pa = array_search($a, $standardOrder, true);
+            $pb = array_search($b, $standardOrder, true);
+            $pa = $pa === false ? 999 : $pa;
+            $pb = $pb === false ? 999 : $pb;
+            return $pa === $pb ? strcmp($a, $b) : ($pa <=> $pb);
+        });
+
+        $jerseyTotals = ['total_paid' => 0, 'picked_up' => 0, 'remaining_unpicked' => 0, 'quota' => ! empty($jerseyStockQuotas) ? array_sum($jerseyStockQuotas) : null];
+        $jerseyList = [];
+        foreach ($jerseyMap as $item) {
+            $item['remaining_unpicked'] = max(0, $item['total_paid'] - $item['picked_up']);
+            $jerseyTotals['total_paid'] += $item['total_paid'];
+            $jerseyTotals['picked_up'] += $item['picked_up'];
+            $jerseyTotals['remaining_unpicked'] += $item['remaining_unpicked'];
+            $jerseyList[] = $item;
+        }
+
+        // 2. Staff / Desk pickup breakdown
+        $todayStr = now()->toDateString();
+        $staffRaw = (clone $base)
+            ->where('participants.is_picked_up', true)
+            ->selectRaw("COALESCE(NULLIF(TRIM(participants.picked_up_by), ''), 'Tanpa Nama Petugas') as staff_name")
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN DATE(participants.picked_up_at) = ? THEN 1 ELSE 0 END) as today_total', [$todayStr])
+            ->selectRaw('MAX(participants.picked_up_at) as last_picked_at')
+            ->groupBy('staff_name')
+            ->orderByDesc('total')
+            ->get();
+
+        $totalPickedAll = (int) $staffRaw->sum('total');
+        $pickedTodayAll = (int) $staffRaw->sum('today_total');
+
+        $staffBreakdown = $staffRaw->map(function ($row) use ($totalPickedAll) {
+            $cnt = (int) $row->total;
+            return [
+                'staff_name' => (string) $row->staff_name,
+                'total' => $cnt,
+                'today_total' => (int) $row->today_total,
+                'percent' => $totalPickedAll > 0 ? round(($cnt / $totalPickedAll) * 100, 1) : 0,
+                'last_picked_at' => $row->last_picked_at ? \Carbon\Carbon::parse($row->last_picked_at)->format('d M H:i') : '-',
+            ];
+        })->values()->all();
+
+        // 3. Category pickup progress
+        $categoryRaw = (clone $base)
+            ->leftJoin('race_categories', 'race_categories.id', '=', 'participants.race_category_id')
+            ->selectRaw('participants.race_category_id as category_id')
+            ->selectRaw("COALESCE(race_categories.name, 'Tanpa Kategori') as category_name")
+            ->selectRaw('COUNT(*) as total_paid')
+            ->selectRaw('SUM(CASE WHEN participants.is_picked_up = 1 THEN 1 ELSE 0 END) as picked_up')
+            ->groupBy('participants.race_category_id', 'race_categories.name')
+            ->orderByDesc('total_paid')
+            ->get();
+
+        $categoryPickup = $categoryRaw->map(function ($row) {
+            $total = (int) $row->total_paid;
+            $picked = (int) $row->picked_up;
+            return [
+                'category_id' => $row->category_id ? (int) $row->category_id : null,
+                'category_name' => (string) $row->category_name,
+                'total_paid' => $total,
+                'picked_up' => $picked,
+                'remaining_unpicked' => max(0, $total - $picked),
+                'percent' => $total > 0 ? round(($picked / $total) * 100, 1) : 0,
+            ];
+        })->values()->all();
+
+        // 4. Addons pickup breakdown (only queries rows that actually have addons)
+        $addonRows = (clone $base)
+            ->whereNotNull('participants.addons')
+            ->whereJsonLength('participants.addons', '>', 0)
+            ->select(['participants.addons', 'participants.is_picked_up'])
+            ->get();
+
+        $addonsMap = [];
+        foreach ($addonRows as $row) {
+            $addons = is_array($row->addons) ? $row->addons : [];
+            $isPicked = (bool) $row->is_picked_up;
+            foreach ($addons as $ad) {
+                $name = is_array($ad) ? trim((string) ($ad['name'] ?? '')) : trim((string) $ad);
+                if ($name === '') {
+                    continue;
+                }
+                if (! isset($addonsMap[$name])) {
+                    $addonsMap[$name] = ['addon_name' => $name, 'total_paid' => 0, 'picked_up' => 0, 'remaining_unpicked' => 0, 'percent' => 0];
+                }
+                $addonsMap[$name]['total_paid']++;
+                if ($isPicked) {
+                    $addonsMap[$name]['picked_up']++;
+                }
+            }
+        }
+        $addonsPickup = [];
+        foreach ($addonsMap as $item) {
+            $item['remaining_unpicked'] = max(0, $item['total_paid'] - $item['picked_up']);
+            $item['percent'] = $item['total_paid'] > 0 ? round(($item['picked_up'] / $item['total_paid']) * 100, 1) : 0;
+            $addonsPickup[] = $item;
+        }
+        usort($addonsPickup, fn ($a, $b) => $b['total_paid'] <=> $a['total_paid']);
+
+        // 5. Daily RPC pickup breakdown (per hari RPC)
+        $byDateRaw = (clone $base)
+            ->where('participants.is_picked_up', true)
+            ->whereNotNull('participants.picked_up_at')
+            ->selectRaw('DATE(participants.picked_up_at) as pick_date, COUNT(*) as total')
+            ->groupBy('pick_date')
+            ->orderByDesc('pick_date')
+            ->limit(14)
+            ->get();
+
+        $byDate = $byDateRaw->map(function ($row) {
+            return [
+                'date' => (string) $row->pick_date,
+                'date_label' => \Carbon\Carbon::parse($row->pick_date)->format('d M Y'),
+                'total' => (int) $row->total,
+            ];
+        })->values()->all();
+
+        $totalPaidAll = (int) $categoryRaw->sum('total_paid');
+
+        return [
+            'totals' => [
+                'total_paid' => $totalPaidAll,
+                'picked_up' => $totalPickedAll,
+                'remaining_unpicked' => max(0, $totalPaidAll - $totalPickedAll),
+                'picked_today' => $pickedTodayAll,
+                'pickup_percent' => $totalPaidAll > 0 ? round(($totalPickedAll / $totalPaidAll) * 100, 1) : 0,
+            ],
+            'jersey_pickup' => $jerseyList,
+            'jersey_totals' => $jerseyTotals,
+            'staff_breakdown' => $staffBreakdown,
+            'category_pickup' => $categoryPickup,
+            'addons_pickup' => $addonsPickup,
+            'by_date' => $byDate,
+        ];
+    }
+
+    public function exportRpcSummary(Request $request, $event)
+    {
+        if (! $this->validateReportAccess($request, $event)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404);
+        }
+
+        $filters = [
+            'start_date' => $request->query('start_date') ?: null,
+            'end_date' => $request->query('end_date') ?: null,
+        ];
+        $quotas = is_array($eventModel->jersey_stock_quotas ?? null) ? $eventModel->jersey_stock_quotas : [];
+        $rpc = $this->buildRpcSummary($eventModel, $filters, $quotas);
+
+        $filename = 'laporan_rpc_' . $eventModel->slug . '_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($eventModel, $rpc) {
+            $out = fopen('php://output', 'w');
+            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($out, ['LAPORAN OPERASIONAL RACE PACK COLLECTION (RPC)']);
+            fputcsv($out, ['Event', $eventModel->name]);
+            fputcsv($out, ['Waktu Ekspor', now()->format('d M Y H:i:s')]);
+            fputcsv($out, ['Total Peserta Paid', $rpc['totals']['total_paid']]);
+            fputcsv($out, ['Sudah Diambil', $rpc['totals']['picked_up'] . ' (' . $rpc['totals']['pickup_percent'] . '%)']);
+            fputcsv($out, ['Belum Diambil (Sisa)', $rpc['totals']['remaining_unpicked']]);
+            fputcsv($out, ['Diambil Hari Ini', $rpc['totals']['picked_today']]);
+            fputcsv($out, []);
+
+            fputcsv($out, ['1. REKAP STOK & SISA JERSEY PER UKURAN']);
+            fputcsv($out, ['Ukuran', 'Total Paid', 'Sudah Diambil', 'Sisa Belum Diambil (Di Meja)', 'Kuota Stok']);
+            foreach ($rpc['jersey_pickup'] as $j) {
+                fputcsv($out, [$j['size'], $j['total_paid'], $j['picked_up'], $j['remaining_unpicked'], $j['quota'] ?? '-']);
+            }
+            fputcsv($out, ['TOTAL', $rpc['jersey_totals']['total_paid'], $rpc['jersey_totals']['picked_up'], $rpc['jersey_totals']['remaining_unpicked'], $rpc['jersey_totals']['quota'] ?? '-']);
+            fputcsv($out, []);
+
+            fputcsv($out, ['2. REKAP PENGAMBILAN PER PETUGAS / MEJA']);
+            fputcsv($out, ['Petugas / Meja', 'Total Diambil', 'Diambil Hari Ini', 'Persentase', 'Scan Terakhir']);
+            foreach ($rpc['staff_breakdown'] as $s) {
+                fputcsv($out, [$s['staff_name'], $s['total'], $s['today_total'], $s['percent'] . '%', $s['last_picked_at']]);
+            }
+            fputcsv($out, []);
+
+            fputcsv($out, ['3. PROGRES PENGAMBILAN PER KATEGORI LOMBA']);
+            fputcsv($out, ['Kategori', 'Total Paid', 'Sudah Diambil', 'Sisa Belum Diambil', 'Persentase']);
+            foreach ($rpc['category_pickup'] as $c) {
+                fputcsv($out, [$c['category_name'], $c['total_paid'], $c['picked_up'], $c['remaining_unpicked'], $c['percent'] . '%']);
+            }
+
+            if (! empty($rpc['addons_pickup'])) {
+                fputcsv($out, []);
+                fputcsv($out, ['4. REKAP PENGAMBILAN ADDONS']);
+                fputcsv($out, ['Nama Addon', 'Total Paid', 'Sudah Diambil', 'Sisa Belum Diambil', 'Persentase']);
+                foreach ($rpc['addons_pickup'] as $a) {
+                    fputcsv($out, [$a['addon_name'], $a['total_paid'], $a['picked_up'], $a['remaining_unpicked'], $a['percent'] . '%']);
+                }
+            }
+
+            if (! empty($rpc['by_date'])) {
+                fputcsv($out, []);
+                fputcsv($out, ['5. REKAP PENGAMBILAN HARIAN RPC']);
+                fputcsv($out, ['Tanggal', 'Jumlah Diambil']);
+                foreach ($rpc['by_date'] as $d) {
+                    fputcsv($out, [$d['date_label'], $d['total']]);
+                }
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     protected function bustReportSummaryCache(int $eventId): void
     {
         $verKey = 'public_event_report_ver_'.$eventId;
         $nextVer = ((int) Cache::get($verKey, 1)) + 1;
         Cache::put($verKey, $nextVer, 86400);
+        Cache::forget('event_report_'.$eventId.'_'.md5(json_encode([
+            'start_date' => null,
+            'end_date' => null,
+        ])));
     }
 
     protected function bustOfflineSnapshotCache(int $eventId): void
