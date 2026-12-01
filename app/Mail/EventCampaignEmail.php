@@ -31,8 +31,12 @@ class EventCampaignEmail extends Mailable
 
     public function content(): Content
     {
+        $viewName = $this->preset === 'racepack_reminder'
+            ? 'emails.events.racepack-reminder'
+            : 'emails.events.campaign-preset';
+
         return new Content(
-            view: 'emails.events.campaign-preset',
+            view: $viewName,
             with: [
                 'event' => $this->event,
                 'participant' => $this->participant,

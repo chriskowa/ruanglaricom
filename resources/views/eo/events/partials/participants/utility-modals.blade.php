@@ -225,6 +225,9 @@
                             <button type="button" onclick="closeParticipantsActionsModal(); regenerateReportLink(this);" class="w-full px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-medium text-left transition-colors">
                                 Buat Ulang Link Laporan
                             </button>
+                            <button type="button" onclick="closeParticipantsActionsModal(); openRacepackReminderModal('unpicked_paid');" class="w-full px-3 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold text-left transition-colors">
+                                Reminder Email Race Pack (Bertahap)
+                            </button>
                             <button type="button" onclick="closeParticipantsActionsModal(); sendBulkPendingReminder(this);" class="w-full px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium text-left transition-colors">
                                 Kirim Pengingat Pending (&gt; 1 Hari)
                             </button>

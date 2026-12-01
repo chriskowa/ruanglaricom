@@ -20,6 +20,11 @@ if (filter_var(env('WHATSAPP_GATEWAY_ENABLED', false), FILTER_VALIDATE_BOOLEAN))
         ->timezone('Asia/Jakarta');
 }
 
+// Dispatch staggered racepack reminder emails respecting hourly rate limits (max 70/hour)
+Schedule::command('events:send-due-email-campaigns')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Process queue jobs automatically (Shared Hosting friendly)
 // Runs worker every minute, processes all jobs in priority order, then stops.
 Schedule::command('queue:work --queue=emails-tickets,default,emails-reports,emails-blast --stop-when-empty')

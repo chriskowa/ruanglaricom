@@ -1523,6 +1523,13 @@ Route::middleware('auth')->group(function () {
         Route::post('events/{event}/participants/{participant}/create-user', [App\Http\Controllers\EO\EventController::class, 'createUserFromParticipant'])->name('events.participants.create-user');
         Route::post('events/{event}/participants/resend-email', [App\Http\Controllers\EO\EventController::class, 'resendEmail'])->name('events.participants.resend-email');
         Route::post('events/{event}/participants/resend-email-bulk', [App\Http\Controllers\EO\EventController::class, 'resendEmailBulk'])->name('events.participants.resend-email-bulk');
+        Route::get('events/{event}/racepack-reminders/status', [App\Http\Controllers\EO\RacepackReminderController::class, 'status'])->name('events.racepack-reminders.status');
+        Route::post('events/{event}/racepack-reminders/preview', [App\Http\Controllers\EO\RacepackReminderController::class, 'preview'])->name('events.racepack-reminders.preview');
+        Route::post('events/{event}/racepack-reminders/upload-image', [App\Http\Controllers\EO\RacepackReminderController::class, 'uploadImage'])->name('events.racepack-reminders.upload-image');
+        Route::post('events/{event}/racepack-reminders/test', [App\Http\Controllers\EO\RacepackReminderController::class, 'sendTest'])->name('events.racepack-reminders.test');
+        Route::post('events/{event}/racepack-reminders/send', [App\Http\Controllers\EO\RacepackReminderController::class, 'send'])->name('events.racepack-reminders.send');
+        Route::get('events/{event}/racepack-reminders/{campaign}/deliveries', [App\Http\Controllers\EO\RacepackReminderController::class, 'deliveries'])->name('events.racepack-reminders.deliveries');
+        Route::post('events/{event}/racepack-reminders/{campaign}/toggle', [App\Http\Controllers\EO\RacepackReminderController::class, 'toggle'])->name('events.racepack-reminders.toggle');
         Route::post('events/{event}/participants/bulk-status', [App\Http\Controllers\EO\EventController::class, 'bulkUpdateStatus'])->name('events.participants.bulk-status');
         Route::post('events/{event}/transactions/{transaction_id}/payment-status', [App\Http\Controllers\EO\EventController::class, 'updatePaymentStatus'])->name('events.transactions.payment-status');
         Route::post('events/{event}/transactions/{transaction}/midtrans-payment', [App\Http\Controllers\EO\EventController::class, 'generateOfflineMidtransPayment'])->name('events.transactions.midtrans-payment');

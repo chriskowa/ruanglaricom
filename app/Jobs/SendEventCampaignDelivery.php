@@ -30,18 +30,28 @@ class SendEventCampaignDelivery implements ShouldQueue
 
     public function handle(): void
     {
-        if ($this->delivery->status === 'sent') {
+        if (in_array($this->delivery->status, ['sent', 'skipped'], true)) {
+            return;
+        }
+
+        if ($this->campaign->status === 'paused') {
+            $this->delivery->update(['status' => 'pending']);
             return;
         }
 
         try {
             $this->delivery->increment('attempts');
-            $this->delivery->update(['status' => 'processing']);
+            $this->participant->loadMissing(['category', 'transaction']);
 
-            // Parse placeholders in subject
+            $categoryName = $this->participant->category ? $this->participant->category->name : '-';
             $subjectLine = str_replace(
-                ['{{name}}', '{{bib}}'],
-                [$this->participant->name, $this->participant->bib_number],
+                ['{{name}}', '{{bib}}', '{{category}}', '{{jersey_size}}'],
+                [
+                    (string) ($this->participant->name ?? ''),
+                    (string) ($this->participant->bib_number ?? '-'),
+                    $categoryName,
+                    (string) ($this->participant->jersey_size ?? '-'),
+                ],
                 $this->campaign->subject
             );
 
@@ -59,6 +69,7 @@ class SendEventCampaignDelivery implements ShouldQueue
             $this->delivery->update([
                 'status' => 'sent',
                 'sent_at' => now(),
+                'error_message' => null,
             ]);
 
             $this->campaign->increment('sent_count');
