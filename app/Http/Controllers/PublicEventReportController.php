@@ -981,7 +981,8 @@ class PublicEventReportController extends Controller
         $this->bustOfflineSnapshotCache((int) $eventModel->id);
 
         $participant->refresh();
-        $participant->load(['transaction']);
+        $participant->load(['transaction', 'category:id,name,quota']);
+        $displayBib = $this->formatPrintedBib($eventModel, $participant);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -991,7 +992,10 @@ class PublicEventReportController extends Controller
                 'participant' => [
                     'id' => $participant->id,
                     'name' => $participant->name,
-                    'bib_number' => $participant->bib_number,
+                    'bib_number' => $displayBib,
+                    'display_bib_number' => $displayBib,
+                    'raw_bib_number' => $participant->bib_number ?: '-',
+                    'category_name' => $participant->category?->name ?? '-',
                     'jersey_size' => $participant->jersey_size,
                     'is_picked_up' => (bool) $participant->is_picked_up,
                     'picked_up_at' => $participant->picked_up_at ? $participant->picked_up_at->format('Y-m-d H:i:s') : null,
@@ -1029,9 +1033,28 @@ class PublicEventReportController extends Controller
             return response()->json(['success' => false, 'message' => 'Event tidak ditemukan.'], 404);
         }
 
-        $code = trim((string) $request->input('code', ''));
-        if ($code === '') {
+        $rawCode = trim((string) $request->input('code', ''));
+        if ($rawCode === '') {
             return response()->json(['success' => false, 'message' => 'Kode QR kosong.'], 422);
+        }
+
+        // Normalize if scanned QR is a BIB Check URL (e.g. https://.../event/slug/bib/25338 or ?bib=25338)
+        $code = $rawCode;
+        if (filter_var($rawCode, FILTER_VALIDATE_URL)) {
+            $parsedUrl = parse_url($rawCode);
+            if (! empty($parsedUrl['query'])) {
+                parse_str($parsedUrl['query'], $qParams);
+                if (! empty($qParams['bib']) && is_string($qParams['bib'])) {
+                    $code = trim($qParams['bib']);
+                }
+            }
+            if ($code === $rawCode && ! empty($parsedUrl['path'])) {
+                $segs = array_values(array_filter(explode('/', $parsedUrl['path'])));
+                $lastSeg = end($segs);
+                if (is_string($lastSeg) && $lastSeg !== '' && $lastSeg !== 'bib-check') {
+                    $code = urldecode(trim($lastSeg));
+                }
+            }
         }
 
         // Resolve matching participant ID outside transaction via lightweight indexed JOIN
@@ -1054,7 +1077,8 @@ class PublicEventReportController extends Controller
                 ->orderByRaw('CASE WHEN participants.id = ? THEN 0 ELSE 1 END', [$numericVal]);
         } else {
             $lookupQuery->where(function ($q) use ($code) {
-                $q->where('participants.phone', $code)
+                $q->where('participants.bib_number', $code)
+                    ->orWhere('participants.phone', $code)
                     ->orWhere('participants.id_card', $code)
                     ->orWhere('participants.email', $code)
                     ->orWhere('participants.name', 'like', "%{$code}%");
@@ -1062,6 +1086,36 @@ class PublicEventReportController extends Controller
         }
 
         $matchedParticipantId = $lookupQuery->value('participants.id');
+
+        // Fallback: match printed/formatted BIB (e.g. "25338" matching "POLKESMASI-2026-0338" via Print BIB prefix/take_last)
+        if (! $matchedParticipantId) {
+            [$takeLast, $prefix] = $this->getBibPrintConfig($eventModel);
+            if ($prefix !== '' || $takeLast !== '') {
+                $suffixQuery = $code;
+                if ($prefix !== '' && str_starts_with(mb_strtolower($suffixQuery), mb_strtolower($prefix))) {
+                    $suffixQuery = substr($suffixQuery, strlen($prefix));
+                }
+                if ($suffixQuery !== '') {
+                    $escaped = addcslashes($suffixQuery, '%_\\');
+                    $candidates = Participant::query()
+                        ->with(['category:id,name,quota'])
+                        ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
+                        ->where('transactions.event_id', $eventModel->id)
+                        ->where('participants.bib_number', 'like', '%' . $escaped)
+                        ->select('participants.id', 'participants.bib_number', 'participants.race_category_id')
+                        ->limit(25)
+                        ->get();
+
+                    foreach ($candidates as $cand) {
+                        $formatted = $this->formatPrintedBib($eventModel, $cand);
+                        if (mb_strtolower($formatted) === mb_strtolower($code)) {
+                            $matchedParticipantId = (int) $cand->id;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
 
         if (! $matchedParticipantId) {
             return response()->json([
@@ -1072,7 +1126,7 @@ class PublicEventReportController extends Controller
 
         $scanResult = DB::transaction(function () use ($eventModel, $matchedParticipantId, $code, $request) {
             $participant = Participant::query()
-                ->with('transaction')
+                ->with(['transaction', 'category:id,name,quota'])
                 ->whereKey($matchedParticipantId)
                 ->lockForUpdate()
                 ->first();
@@ -1084,7 +1138,11 @@ class PublicEventReportController extends Controller
                 ]];
             }
 
+            $displayBib = $this->formatPrintedBib($eventModel, $participant);
+            $rawBib = $participant->bib_number ?: '-';
+            $categoryName = $participant->category?->name ?? '-';
             $paymentStatus = (string) ($participant->transaction?->payment_status ?? 'pending');
+
             if (! in_array($paymentStatus, ['paid', 'cod'], true)) {
                 return ['status' => 422, 'payload' => [
                     'success' => false,
@@ -1092,8 +1150,13 @@ class PublicEventReportController extends Controller
                     'participant' => [
                         'id' => $participant->id,
                         'name' => $participant->name,
-                        'bib_number' => $participant->bib_number ?: '-',
+                        'bib_number' => $displayBib,
+                        'display_bib_number' => $displayBib,
+                        'raw_bib_number' => $rawBib,
+                        'jersey_size' => $participant->jersey_size ?: '-',
+                        'category_name' => $categoryName,
                         'payment_status' => $paymentStatus,
+                        'is_picked_up' => (bool) $participant->is_picked_up,
                     ],
                 ]];
             }
@@ -1109,11 +1172,14 @@ class PublicEventReportController extends Controller
                 return ['status' => 409, 'payload' => [
                     'success' => false,
                     'already_picked_up' => true,
-                    'message' => "SUDAH DIAMBIL: {$participant->name} (BIB: {$participant->bib_number}) sudah diambil pada {$pickedAtStr} oleh {$originalStaff}.",
+                    'message' => "SUDAH DIAMBIL: {$participant->name} (BIB: {$displayBib}) sudah diambil pada {$pickedAtStr} oleh {$originalStaff}.",
                     'participant' => [
                         'id' => $participant->id,
                         'name' => $participant->name,
-                        'bib_number' => $participant->bib_number ?: '-',
+                        'bib_number' => $displayBib,
+                        'display_bib_number' => $displayBib,
+                        'raw_bib_number' => $rawBib,
+                        'category_name' => $categoryName,
                         'jersey_size' => $participant->jersey_size ?: '-',
                         'is_picked_up' => true,
                         'picked_up_at' => $participant->picked_up_at ? $participant->picked_up_at->format('Y-m-d H:i:s') : null,
@@ -1136,11 +1202,14 @@ class PublicEventReportController extends Controller
             return ['status' => 200, 'payload' => [
                 'success' => true,
                 'already_picked_up' => false,
-                'message' => "Berhasil verifikasi pickup untuk {$participant->name} (BIB: {$participant->bib_number}) oleh {$participant->picked_up_by}!",
+                'message' => "Berhasil verifikasi pickup untuk {$participant->name} (BIB: {$displayBib}) oleh {$participant->picked_up_by}!",
                 'participant' => [
                     'id' => $participant->id,
                     'name' => $participant->name,
-                    'bib_number' => $participant->bib_number ?: '-',
+                    'bib_number' => $displayBib,
+                    'display_bib_number' => $displayBib,
+                    'raw_bib_number' => $rawBib,
+                    'category_name' => $categoryName,
                     'jersey_size' => $participant->jersey_size ?: '-',
                     'is_picked_up' => true,
                     'picked_up_at' => $participant->picked_up_at ? $participant->picked_up_at->format('Y-m-d H:i:s') : null,
@@ -1236,7 +1305,7 @@ class PublicEventReportController extends Controller
 
         $snapshot = Cache::remember($cacheKey, 20, function () use ($eventModel) {
             $rows = Participant::query()
-                ->with(['category:id,name', 'transaction.user:id,name,email,phone'])
+                ->with(['category:id,name,quota', 'transaction.user:id,name,email,phone'])
                 ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
                 ->leftJoin('coupons', 'coupons.id', '=', 'transactions.coupon_id')
                 ->where('transactions.event_id', $eventModel->id)
@@ -1300,6 +1369,7 @@ class PublicEventReportController extends Controller
                         'date_of_birth' => $p->date_of_birth ? $p->date_of_birth->format('Y-m-d') : null,
                         'age_group' => $p->getAgeGroup($eventModel->start_at),
                         'bib_number' => $p->bib_number,
+                        'display_bib_number' => $this->formatPrintedBib($eventModel, $p),
                         'jersey_size' => $p->jersey_size,
                         'address' => $p->address,
                         'city' => $p->city,
@@ -1527,6 +1597,33 @@ class PublicEventReportController extends Controller
             'results' => $results,
             'server_time' => now()->toIso8601String(),
         ]);
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    protected function getBibPrintConfig(Event $event): array
+    {
+        $config = is_array($event->premium_amenities['bib_check'] ?? null)
+            ? $event->premium_amenities['bib_check']
+            : [];
+        $takeLast = isset($config['take_last']) ? (string) $config['take_last'] : '';
+        $prefix = isset($config['prefix']) ? (string) $config['prefix'] : '';
+
+        return [$takeLast, $prefix];
+    }
+
+    protected function formatPrintedBib(Event $event, ?Participant $participant): string
+    {
+        [$takeLast, $prefix] = $this->getBibPrintConfig($event);
+        $quota = (int) ($participant?->category?->quota ?? 0);
+
+        return EventBibCheckController::formatDisplayBib(
+            $participant?->bib_number,
+            $takeLast,
+            $prefix,
+            $quota
+        );
     }
 
     protected function bustReportSummaryCache(int $eventId): void

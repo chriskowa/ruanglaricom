@@ -34,6 +34,62 @@
             width: 100%;
             overflow: hidden;
         }
+        .bib-main-wrap {
+            max-width: 56rem;
+            transition: max-width 200ms ease;
+        }
+        .bib-main-wrap.has-camera {
+            max-width: 78rem;
+        }
+        .bib-workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1.25rem;
+            align-items: start;
+        }
+        @media (min-width: 1024px) {
+            .bib-workspace.has-camera {
+                grid-template-columns: 360px minmax(0, 1fr);
+            }
+        }
+        .bib-camera-viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #0f172a;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .bib-camera-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .bib-camera-video.is-mirrored {
+            transform: scaleX(-1);
+        }
+        .bib-camera-reticle {
+            position: absolute;
+            inset: 14% 16%;
+            border: 2px solid rgba(204, 255, 0, 0.85);
+            border-radius: 8px;
+            pointer-events: none;
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.28);
+        }
+        .bib-camera-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(15, 23, 42, 0.88);
+            color: #ccff00;
+            font-size: 10px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            pointer-events: none;
+        }
         @keyframes bibCardReveal {
             0% {
                 opacity: 0;
@@ -54,6 +110,20 @@
                 transform: translateY(0);
             }
         }
+        @keyframes bibBackdropFade {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        @keyframes bibModalPopIn {
+            0% {
+                opacity: 0;
+                transform: translateY(22px) scale(0.94);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
         .bib-reveal {
             animation: bibCardReveal 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
@@ -61,9 +131,70 @@
             opacity: 0;
             animation: bibMetaReveal 280ms cubic-bezier(0.16, 1, 0.3, 1) 90ms forwards;
         }
+        .bib-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            padding: 0;
+            background: rgba(2, 6, 23, 0.96);
+            animation: bibBackdropFade 200ms ease forwards;
+        }
+        .bib-modal-overlay.hidden {
+            display: none !important;
+        }
+        .bib-modal-dialog {
+            width: 100vw;
+            height: 100vh;
+            max-width: 100vw;
+            max-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            background: #ffffff;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            animation: bibModalPopIn 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .bib-modal-body-stage {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            background: #ffffff;
+        }
+        .bib-modal-body-stage.hidden {
+            display: none !important;
+        }
+        .bib-modal-meta-wrap {
+            width: 100%;
+            max-width: 72rem;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #e2e8f0;
+        }
+        .bib-countdown-track {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        .bib-countdown-fill {
+            height: 100%;
+            width: 100%;
+            background: #0f172a;
+            transform-origin: left center;
+        }
         @media (prefers-reduced-motion: reduce) {
             .bib-reveal,
-            .bib-meta-reveal {
+            .bib-meta-reveal,
+            .bib-modal-overlay,
+            .bib-modal-dialog {
                 animation: none !important;
                 opacity: 1 !important;
             }
@@ -107,11 +238,17 @@
                 <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-md px-2.5 py-1.5">
                     <span>Reset:</span>
                     <select id="autoResetSelect" class="bg-transparent text-slate-900 font-semibold focus:outline-none cursor-pointer">
-                        <option value="0">Off</option>
+                        <option value="5">5 dtk</option>
+                        <option value="10" selected>10 dtk</option>
                         <option value="15">15 dtk</option>
                         <option value="30">30 dtk</option>
+                        <option value="0">Off</option>
                     </select>
                 </label>
+
+                <button type="button" id="cameraToggleBtn" class="px-3 py-1.5 rounded-md bg-white border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition duration-150 cursor-pointer">
+                    Kamera: Off
+                </button>
 
                 <button type="button" id="soundToggleBtn" class="px-3 py-1.5 rounded-md bg-white border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-100 transition duration-150 cursor-pointer">
                     Sound: On
@@ -147,15 +284,15 @@
     </header>
 
     <!-- Main Stage -->
-    <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5 sm:py-8 flex flex-col justify-center gap-5">
+    <main id="bibMainWrap" class="bib-main-wrap flex-1 w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 flex flex-col justify-center gap-5">
         <!-- Scanner / Manual Input -->
         <section aria-label="Input BIB" class="w-full">
             <form id="bibCheckForm" class="bg-white border border-slate-200 rounded-lg p-3.5 sm:p-4">
                 <div class="flex items-center justify-between gap-2 mb-2">
                     <label for="bibScanInput" class="text-xs sm:text-sm font-semibold text-slate-800">
-                        Scan QR atau Ketik Nomor BIB
+                        Scan QR BIB / E-Ticket atau Ketik Nomor BIB
                     </label>
-                    <span id="scannerFocusStatus" class="text-xs font-medium text-emerald-700">
+                    <span id="scannerFocusStatus" class="text-xs font-medium text-slate-700">
                         Scanner Siap
                     </span>
                 </div>
@@ -165,7 +302,7 @@
                         id="bibScanInput"
                         name="bib"
                         value="{{ $initialQuery }}"
-                        placeholder="Arahkan scanner ke QR BIB atau ketik nomor BIB..."
+                        placeholder="Scan QR BIB / E-Ticket (TICKET-xxx-xxx) atau ketik nomor BIB..."
                         autocomplete="off"
                         autocapitalize="off"
                         spellcheck="false"
@@ -183,8 +320,52 @@
             </form>
         </section>
 
-        <!-- Result Stage -->
-        <section id="bibStage" aria-live="polite" class="w-full">
+        <!-- Workspace: Optional Live Camera + Result Stage -->
+        <div id="bibWorkspace" class="bib-workspace w-full">
+            <!-- Live Camera Panel (Hidden until Kamera: On) -->
+            <aside id="cameraPanel" class="hidden bg-white border border-slate-200 rounded-lg p-3.5 sm:p-4 flex flex-col gap-3" aria-label="Kamera Live BIB Check">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-900">Kamera Live</div>
+                        <div id="cameraStatusText" class="text-xs text-slate-600 mt-0.5">Menyiapkan kamera...</div>
+                    </div>
+                    <button type="button" id="cameraCloseBtn" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition duration-150 cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+
+                <div class="bib-camera-viewport">
+                    <video id="bibCameraVideo" class="bib-camera-video is-mirrored" autoplay playsinline muted></video>
+                    <div id="bibCameraReticle" class="bib-camera-reticle"></div>
+                    <div id="bibCameraEngineBadge" class="bib-camera-badge">Fast ROI QR</div>
+                    <canvas id="bibCameraCanvas" class="hidden"></canvas>
+                </div>
+
+                <div id="cameraErrorBox" class="hidden rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 leading-relaxed"></div>
+
+                <div class="space-y-2">
+                    <div>
+                        <label for="cameraDeviceSelect" class="block text-xs font-semibold text-slate-700 mb-1">Pilih Perangkat Kamera</label>
+                        <select id="cameraDeviceSelect" class="w-full bg-slate-50 border border-slate-300 rounded-md px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer">
+                            <option value="">Kamera Default</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="cameraAutoScanBtn" class="px-2.5 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition duration-150 cursor-pointer">
+                            Scan QR: On
+                        </button>
+                        <button type="button" id="cameraMirrorBtn" class="px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-100 transition duration-150 cursor-pointer">
+                            Mirror: On
+                        </button>
+                    </div>
+                    <button type="button" id="cameraTorchBtn" class="hidden w-full px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-100 transition duration-150 cursor-pointer">
+                        Senter: Off
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Result Stage -->
+            <section id="bibStage" aria-live="polite" class="w-full min-w-0">
             <!-- Standby State -->
             <div id="stateStandby" class="{{ ($initialResult || $initialNotFound) ? 'hidden' : '' }} bg-white border border-slate-200 rounded-lg p-8 sm:p-12 text-center">
                 @if($hasBibDesign)
@@ -195,10 +376,10 @@
                     <img src="{{ $logoUrl }}" alt="{{ $event->name }}" class="h-16 sm:h-20 w-auto mx-auto mb-5 object-contain">
                 @endif
                 <h2 class="font-heading text-2xl sm:text-3xl font-bold text-slate-900">
-                    Scan QR pada BIB Anda
+                    Scan QR BIB atau E-Ticket Anda
                 </h2>
                 <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-lg mx-auto leading-relaxed">
-                    Arahkan QR Code di BIB ke scanner untuk menampilkan nomor BIB, nama peserta, gender, dan kategori lomba.
+                    Arahkan QR Code pada BIB atau E-Ticket dari email ke scanner untuk menampilkan nomor BIB, nama peserta, gender, dan kategori lomba.
                 </p>
             </div>
 
@@ -238,7 +419,7 @@
                             </div>
                             <div class="bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2.5">
                                 <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori</div>
-                                <div id="resCategory" class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5">
+                                <div id="resCategory" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
                                     {{ $initialResult['category'] ?? '-' }}
                                 </div>
                             </div>
@@ -248,7 +429,7 @@
                     <!-- Standard Light Theme BIB Card (Fallback when no BIB background saved) -->
                     <div class="bg-white border border-slate-200 border-t-4 border-t-slate-900 rounded-lg p-6 sm:p-10">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200">
-                            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-700">
+                            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-900">
                                 <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
@@ -289,7 +470,7 @@
                                 <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
                                     Kategori
                                 </div>
-                                <div id="resCategory" class="text-xl sm:text-3xl font-bold text-emerald-700 mt-1">
+                                <div id="resCategory" class="text-xl sm:text-3xl font-bold text-slate-900 mt-1">
                                     {{ $initialResult['category'] ?? '-' }}
                                 </div>
                             </div>
@@ -310,8 +491,105 @@
                     Silakan scan ulang QR atau periksa kembali nomor BIB yang dimasukkan.
                 </p>
             </div>
-        </section>
+            </section>
+        </div>
     </main>
+
+    <!-- Animated Fullscreen Scan Result Modal (Photo-Op Ready) -->
+    <div id="bibResultModal" class="bib-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bibModalTitle">
+        <div id="bibResultModalDialog" class="bib-modal-dialog">
+            <!-- Modal Header -->
+            <div id="bibModalHeader" class="px-5 sm:px-8 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    @if($logoUrl)
+                        <img src="{{ $logoUrl }}" alt="{{ $event->name }}" class="h-10 w-10 object-contain rounded-md bg-white p-1 shrink-0" width="40" height="40">
+                    @endif
+                    <div class="min-w-0">
+                        <div id="bibModalKicker" class="text-[11px] font-bold uppercase tracking-wider" style="color: #ccff00;">Data BIB Terverifikasi</div>
+                        <h2 id="bibModalTitle" class="font-heading text-lg sm:text-xl font-bold text-white truncate">{{ $event->name }}</h2>
+                    </div>
+                </div>
+                <button type="button" id="bibModalCloseBtn" aria-label="Tutup hasil BIB" class="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-slate-800 transition duration-150 cursor-pointer shrink-0">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <!-- Auto-Reset Shrinking Countdown Bar -->
+            <div id="bibModalCountdownTrack" class="bib-countdown-track hidden shrink-0">
+                <div id="bibModalCountdownFill" class="bib-countdown-fill"></div>
+            </div>
+
+            <!-- Modal Body: Found State (Full-Viewport Photo Stage) -->
+            <div id="bibModalFoundBody" class="bib-modal-body-stage">
+                @if($hasBibDesign)
+                    <div
+                        id="modalDigitalBibCanvas"
+                        class="bib-canvas-stage mx-auto rounded-md border border-slate-200 bg-slate-100"
+                        style="aspect-ratio: {{ $bibDesign['canvas_width'] }} / {{ $bibDesign['canvas_height'] }}; max-height: 62vh; max-width: min(94vw, calc(62vh * {{ $bibDesign['canvas_width'] }} / {{ $bibDesign['canvas_height'] }}));"
+                    >
+                        <img src="{{ $bibDesign['bg_url'] }}" alt="BIB {{ $event->name }}" class="w-full h-full object-fill block select-none">
+                        <div id="modalDigitalBibOverlay" class="absolute inset-0 pointer-events-none"></div>
+                    </div>
+
+                    <div class="bib-meta-reveal bib-modal-meta-wrap grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-slate-50 border border-slate-200 rounded-md px-4 py-3">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nomor BIB</div>
+                            <div id="modalResBibNumber" class="font-mono-bib text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5 break-all">-</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-md px-4 py-3">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Peserta</div>
+                            <div id="modalResName" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 truncate">-</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-md px-4 py-3">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gender</div>
+                            <div id="modalResGender" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">-</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-md px-4 py-3">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori</div>
+                            <div id="modalResCategory" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">-</div>
+                        </div>
+                    </div>
+                @else
+                    <div class="py-6 sm:py-10 text-center w-full max-w-4xl">
+                        <div class="text-sm sm:text-base font-semibold uppercase tracking-wider text-slate-500">Nomor BIB</div>
+                        <div id="modalResBibNumber" class="font-mono-bib font-bold text-slate-900 tracking-tight leading-none mt-3 break-all" style="font-size: clamp(4.5rem, 14vw, 9.5rem);">-</div>
+
+                        <div class="mt-8">
+                            <div class="text-sm sm:text-base font-semibold uppercase tracking-wider text-slate-500">Nama Peserta</div>
+                            <div id="modalResName" class="font-heading font-bold text-slate-900 mt-2 break-words" style="font-size: clamp(2rem, 5vw, 4rem);">-</div>
+                        </div>
+                    </div>
+
+                    <div class="bib-meta-reveal bib-modal-meta-wrap grid grid-cols-2 gap-4 max-w-3xl">
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5 text-center">
+                            <div class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500">Gender</div>
+                            <div id="modalResGender" class="text-2xl sm:text-4xl font-bold text-slate-900 mt-1.5">-</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5 text-center">
+                            <div class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500">Kategori</div>
+                            <div id="modalResCategory" class="text-2xl sm:text-4xl font-bold text-slate-900 mt-1.5">-</div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Modal Body: Not Found State -->
+            <div id="bibModalNotFoundBody" class="hidden bib-modal-body-stage text-center">
+                <div class="font-heading text-3xl sm:text-5xl font-bold text-slate-900">Data Tidak Ditemukan</div>
+                <p class="text-base sm:text-xl text-slate-600 mt-3 max-w-xl">
+                    Kode <span id="modalNotFoundQuery" class="font-mono-bib text-red-700 font-semibold">-</span> belum terdaftar atau belum lunas pada event ini.
+                </p>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 sm:px-8 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <span id="bibModalCountdownText" class="text-xs sm:text-sm font-medium text-slate-600 font-mono-bib"></span>
+                <button type="button" id="bibModalNextBtn" class="px-5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer">
+                    Scan Berikutnya
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Minimal Footer -->
     <footer class="w-full bg-white border-t border-slate-200 py-3 px-4 sm:px-6">
@@ -323,12 +601,16 @@
         </div>
     </footer>
 
+    <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
     <script>
         (function() {
             const lookupUrl = @json(route('api.events.bib-check', $event->slug));
             const bibDesign = @json($bibDesign);
             const initialResult = @json($initialResult);
+            const eventSlugKey = @json($event->slug);
 
+            const bibMainWrap = document.getElementById('bibMainWrap');
+            const bibWorkspace = document.getElementById('bibWorkspace');
             const form = document.getElementById('bibCheckForm');
             const input = document.getElementById('bibScanInput');
             const submitBtn = document.getElementById('bibSubmitBtn');
@@ -344,20 +626,62 @@
             const digitalBibOverlay = document.getElementById('digitalBibOverlay');
             const notFoundQuery = document.getElementById('notFoundQuery');
 
+            const bibResultModal = document.getElementById('bibResultModal');
+            const bibResultModalDialog = document.getElementById('bibResultModalDialog');
+            const bibModalHeader = document.getElementById('bibModalHeader');
+            const bibModalKicker = document.getElementById('bibModalKicker');
+            const bibModalFoundBody = document.getElementById('bibModalFoundBody');
+            const bibModalNotFoundBody = document.getElementById('bibModalNotFoundBody');
+            const modalResBibNumber = document.getElementById('modalResBibNumber');
+            const modalResName = document.getElementById('modalResName');
+            const modalResGender = document.getElementById('modalResGender');
+            const modalResCategory = document.getElementById('modalResCategory');
+            const modalDigitalBibOverlay = document.getElementById('modalDigitalBibOverlay');
+            const modalNotFoundQuery = document.getElementById('modalNotFoundQuery');
+            const bibModalCountdownTrack = document.getElementById('bibModalCountdownTrack');
+            const bibModalCountdownFill = document.getElementById('bibModalCountdownFill');
+            const bibModalCountdownText = document.getElementById('bibModalCountdownText');
+            const bibModalCloseBtn = document.getElementById('bibModalCloseBtn');
+            const bibModalNextBtn = document.getElementById('bibModalNextBtn');
+
             const scannerFocusStatus = document.getElementById('scannerFocusStatus');
             const autoResetSelect = document.getElementById('autoResetSelect');
+            const cameraToggleBtn = document.getElementById('cameraToggleBtn');
             const soundToggleBtn = document.getElementById('soundToggleBtn');
             const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+            const cameraPanel = document.getElementById('cameraPanel');
+            const cameraCloseBtn = document.getElementById('cameraCloseBtn');
+            const cameraVideo = document.getElementById('bibCameraVideo');
+            const cameraCanvas = document.getElementById('bibCameraCanvas');
+            const cameraReticle = document.getElementById('bibCameraReticle');
+            const cameraEngineBadge = document.getElementById('bibCameraEngineBadge');
+            const cameraStatusText = document.getElementById('cameraStatusText');
+            const cameraErrorBox = document.getElementById('cameraErrorBox');
+            const cameraDeviceSelect = document.getElementById('cameraDeviceSelect');
+            const cameraAutoScanBtn = document.getElementById('cameraAutoScanBtn');
+            const cameraMirrorBtn = document.getElementById('cameraMirrorBtn');
+            const cameraTorchBtn = document.getElementById('cameraTorchBtn');
 
             const toggleFormatPanelBtn = document.getElementById('toggleFormatPanelBtn');
             const eoFormatPanel = document.getElementById('eoFormatPanel');
             const eoFormatForm = document.getElementById('eoFormatForm');
 
             let autoResetTimer = null;
+            let autoResetTickTimer = null;
+            let bibModalOpen = false;
             let soundEnabled = true;
             let activeAbortController = null;
             let audioCtx = null;
             let lastQuery = @json($initialQuery);
+
+            const resetPrefKey = 'bib_check_reset_' + eventSlugKey;
+            try {
+                const savedReset = localStorage.getItem(resetPrefKey);
+                if (savedReset !== null && autoResetSelect && Array.from(autoResetSelect.options).some(o => o.value === savedReset)) {
+                    autoResetSelect.value = savedReset;
+                }
+            } catch (e) {}
 
             function resolveFontFamily(rawFont) {
                 const f = String(rawFont || 'Helvetica').toLowerCase();
@@ -369,28 +693,45 @@
                 return "Helvetica, Arial, sans-serif";
             }
 
-            function renderDigitalBibOverlay(participant) {
-                if (!bibDesign || !digitalBibOverlay) return;
+            function renderDigitalBibOverlay(participant, targetOverlay) {
+                const overlayEl = targetOverlay || digitalBibOverlay;
+                if (!bibDesign || !overlayEl) return;
 
                 const genderShort = participant.gender === 'Male' ? 'M' : (participant.gender === 'Female' ? 'F' : '-');
-                const replacements = {
-                    '#': participant.bib_number || '-',
-                    '{bib_number}': participant.bib_number || '-',
-                    '[N]': participant.name || '-',
-                    '{name}': participant.name || '-',
-                    '[C]': participant.category || '-',
-                    '{category}': participant.category || '-',
-                    '[G]': genderShort,
-                    '{gender}': participant.gender || '-',
-                };
+                const emName = participant.emergency_contact_name || '-';
+                const emNumber = participant.emergency_contact_number || '-';
+                const emCombined = `Emergency contact: ${emName} - ${emNumber}`;
+                // Replace multi-character tokens containing '#' (like [E#]) BEFORE '#'
+                const replacements = [
+                    ['[EC]', emCombined],
+                    ['{emergency_contact}', emCombined],
+                    ['[E#]', emNumber],
+                    ['{emergency_contact_number}', emNumber],
+                    ['[EN]', emName],
+                    ['{emergency_contact_name}', emName],
+                    ['[B]', participant.blood_type || '-'],
+                    ['{blood_type}', participant.blood_type || '-'],
+                    ['[GR]', participant.age_group || '-'],
+                    ['{age_group}', participant.age_group || '-'],
+                    ['[KP]', participant.coupon_code || '-'],
+                    ['{coupon_code}', participant.coupon_code || '-'],
+                    ['[N]', participant.bib_name || participant.name || '-'],
+                    ['{name}', participant.bib_name || participant.name || '-'],
+                    ['[C]', participant.category || '-'],
+                    ['{category}', participant.category || '-'],
+                    ['[G]', genderShort],
+                    ['{gender}', participant.gender || '-'],
+                    ['{bib_number}', participant.bib_number || '-'],
+                    ['#', participant.bib_number || '-'],
+                ];
 
-                digitalBibOverlay.innerHTML = '';
+                overlayEl.innerHTML = '';
                 const cw = bibDesign.canvas_width || 1;
                 const ch = bibDesign.canvas_height || 1;
 
                 (bibDesign.texts || []).forEach(t => {
                     let textVal = String(t.text || '');
-                    for (const [key, val] of Object.entries(replacements)) {
+                    for (const [key, val] of replacements) {
                         textVal = textVal.replaceAll(key, val);
                     }
 
@@ -420,7 +761,7 @@
                     el.style.fontStyle = t.fontStyle || 'normal';
                     el.style.textAlign = t.originX === 'center' ? 'center' : 'left';
 
-                    digitalBibOverlay.appendChild(el);
+                    overlayEl.appendChild(el);
                 });
             }
 
@@ -458,27 +799,86 @@
             function updateFocusIndicator(isFocused) {
                 if (isFocused) {
                     scannerFocusStatus.textContent = 'Scanner Siap';
-                    scannerFocusStatus.className = 'text-xs font-medium text-emerald-700';
+                    scannerFocusStatus.className = 'text-xs font-medium text-slate-800';
                 } else {
                     scannerFocusStatus.textContent = 'Klik layar untuk fokus';
                     scannerFocusStatus.className = 'text-xs font-medium text-slate-500';
                 }
             }
 
-            function scheduleAutoReset() {
+            function clearAutoResetTimers() {
                 if (autoResetTimer) {
                     clearTimeout(autoResetTimer);
                     autoResetTimer = null;
                 }
+                if (autoResetTickTimer) {
+                    clearInterval(autoResetTickTimer);
+                    autoResetTickTimer = null;
+                }
+            }
+
+            function closeBibResultModal(resetToStandby) {
+                clearAutoResetTimers();
+                bibModalOpen = false;
+                if (bibResultModal) {
+                    bibResultModal.classList.add('hidden');
+                }
+                if (resetToStandby) {
+                    stateResult.classList.add('hidden');
+                    stateNotFound.classList.add('hidden');
+                    stateStandby.classList.remove('hidden');
+                    lastQuery = '';
+                }
+                focusScannerInput();
+            }
+
+            function scheduleAutoReset() {
+                clearAutoResetTimers();
                 const seconds = parseInt(autoResetSelect.value || '0', 10);
+
                 if (seconds > 0) {
+                    let remaining = seconds;
+                    if (bibModalCountdownText) {
+                        bibModalCountdownText.textContent = `Reset otomatis dalam ${remaining} detik`;
+                    }
+                    if (bibModalCountdownTrack && bibModalCountdownFill) {
+                        bibModalCountdownTrack.classList.remove('hidden');
+                        bibModalCountdownFill.style.transition = 'none';
+                        bibModalCountdownFill.style.transform = 'scaleX(1)';
+                        void bibModalCountdownFill.offsetWidth;
+                        bibModalCountdownFill.style.transition = `transform ${seconds}s linear`;
+                        bibModalCountdownFill.style.transform = 'scaleX(0)';
+                    }
+
+                    autoResetTickTimer = setInterval(() => {
+                        remaining = Math.max(0, remaining - 1);
+                        if (bibModalCountdownText) {
+                            bibModalCountdownText.textContent = remaining > 0
+                                ? `Reset otomatis dalam ${remaining} detik`
+                                : 'Mereset...';
+                        }
+                    }, 1000);
+
                     autoResetTimer = setTimeout(() => {
-                        stateResult.classList.add('hidden');
-                        stateNotFound.classList.add('hidden');
-                        stateStandby.classList.remove('hidden');
-                        lastQuery = '';
-                        focusScannerInput();
+                        closeBibResultModal(true);
                     }, seconds * 1000);
+                } else {
+                    if (bibModalCountdownTrack) bibModalCountdownTrack.classList.add('hidden');
+                    if (bibModalCountdownText) bibModalCountdownText.textContent = 'Auto-reset mati (klik Scan Berikutnya untuk menutup)';
+                }
+            }
+
+            function triggerModalAnimation() {
+                if (!bibResultModal || !bibResultModalDialog) return;
+                bibResultModal.classList.remove('hidden');
+                bibResultModalDialog.style.animation = 'none';
+                void bibResultModalDialog.offsetWidth;
+                bibResultModalDialog.style.animation = '';
+                const meta = bibResultModalDialog.querySelector('.bib-meta-reveal');
+                if (meta) {
+                    meta.classList.remove('bib-meta-reveal');
+                    void meta.offsetWidth;
+                    meta.classList.add('bib-meta-reveal');
                 }
             }
 
@@ -499,13 +899,30 @@
                 resName.textContent = participant.name || '-';
                 resGender.textContent = participant.gender || '-';
                 resCategory.textContent = participant.category || '-';
-                renderDigitalBibOverlay(participant);
+                renderDigitalBibOverlay(participant, digitalBibOverlay);
 
                 stateStandby.classList.add('hidden');
                 stateNotFound.classList.add('hidden');
                 stateResult.classList.remove('hidden');
-
                 triggerReveal(stateResult);
+
+                // Populate & open animated Result Popup Modal
+                if (modalResBibNumber) modalResBibNumber.textContent = participant.bib_number || '-';
+                if (modalResName) modalResName.textContent = participant.name || '-';
+                if (modalResGender) modalResGender.textContent = participant.gender || '-';
+                if (modalResCategory) modalResCategory.textContent = participant.category || '-';
+                if (bibModalHeader) bibModalHeader.className = 'px-5 sm:px-8 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0';
+                if (bibModalKicker) {
+                    bibModalKicker.textContent = 'Data BIB Terverifikasi';
+                    bibModalKicker.style.color = '#ccff00';
+                }
+                if (bibModalNotFoundBody) bibModalNotFoundBody.classList.add('hidden');
+                if (bibModalFoundBody) bibModalFoundBody.classList.remove('hidden');
+
+                bibModalOpen = true;
+                triggerModalAnimation();
+                renderDigitalBibOverlay(participant, modalDigitalBibOverlay);
+
                 playBeep(true);
                 scheduleAutoReset();
             }
@@ -515,11 +932,44 @@
                 stateStandby.classList.add('hidden');
                 stateResult.classList.add('hidden');
                 stateNotFound.classList.remove('hidden');
-
                 triggerReveal(stateNotFound);
+
+                if (modalNotFoundQuery) modalNotFoundQuery.textContent = query;
+                if (bibModalHeader) bibModalHeader.className = 'px-5 sm:px-8 py-3.5 bg-red-700 text-white flex items-center justify-between gap-3 shrink-0';
+                if (bibModalKicker) {
+                    bibModalKicker.textContent = 'Tidak Ditemukan';
+                    bibModalKicker.style.color = '#fecaca';
+                }
+                if (bibModalFoundBody) bibModalFoundBody.classList.add('hidden');
+                if (bibModalNotFoundBody) bibModalNotFoundBody.classList.remove('hidden');
+
+                bibModalOpen = true;
+                triggerModalAnimation();
+
                 playBeep(false);
                 scheduleAutoReset();
             }
+
+            if (bibModalCloseBtn) {
+                bibModalCloseBtn.addEventListener('click', () => closeBibResultModal(true));
+            }
+            if (bibModalNextBtn) {
+                bibModalNextBtn.addEventListener('click', () => closeBibResultModal(true));
+            }
+            if (bibResultModal) {
+                bibResultModal.addEventListener('click', (e) => {
+                    if (e.target === bibResultModal) {
+                        closeBibResultModal(true);
+                    }
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (!bibModalOpen) return;
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeBibResultModal(true);
+                }
+            });
 
             async function performLookup(rawQuery) {
                 const query = (rawQuery || '').trim();
@@ -573,14 +1023,337 @@
             input.addEventListener('blur', () => updateFocusIndicator(false));
 
             document.addEventListener('click', function(e) {
-                const interactive = e.target.closest('button, select, option, a, input, #eoFormatPanel');
+                const interactive = e.target.closest('button, select, option, a, input, #eoFormatPanel, #cameraPanel');
                 if (!interactive) {
                     focusScannerInput();
                 }
             });
 
+            // =================================================================
+            // Live Camera Feed & Fast Native / ROI QR Scanner (Webcam / USB Cam)
+            // =================================================================
+            const camPrefKey = 'bib_check_cam_' + eventSlugKey;
+            let camStream = null;
+            let camActive = false;
+            let camAutoScan = true;
+            let camMirror = true;
+            let camSelectedDeviceId = '';
+            let camAnimFrameId = null;
+            let camBarcodeDetector = null;
+            let camLastDecoded = '';
+            let camLastDecodedAt = 0;
+            let camLastFrameMs = 0;
+            let camBusyDecode = false;
+            let camTorchEnabled = false;
+
+            try {
+                const savedCam = JSON.parse(localStorage.getItem(camPrefKey) || '{}');
+                if (typeof savedCam.autoScan === 'boolean') camAutoScan = savedCam.autoScan;
+                if (typeof savedCam.mirror === 'boolean') camMirror = savedCam.mirror;
+                if (typeof savedCam.deviceId === 'string') camSelectedDeviceId = savedCam.deviceId;
+            } catch (e) {}
+
+            function saveCameraPrefs() {
+                try {
+                    localStorage.setItem(camPrefKey, JSON.stringify({
+                        autoScan: camAutoScan,
+                        mirror: camMirror,
+                        deviceId: camSelectedDeviceId,
+                    }));
+                } catch (e) {}
+            }
+
+            function updateCameraControlUi() {
+                if (cameraToggleBtn) {
+                    cameraToggleBtn.textContent = camActive ? 'Kamera: On' : 'Kamera: Off';
+                    cameraToggleBtn.className = camActive
+                        ? 'px-3 py-1.5 rounded-md bg-slate-900 border border-slate-900 text-xs font-semibold text-white hover:bg-slate-800 transition duration-150 cursor-pointer'
+                        : 'px-3 py-1.5 rounded-md bg-white border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition duration-150 cursor-pointer';
+                }
+                if (cameraAutoScanBtn) {
+                    cameraAutoScanBtn.textContent = camAutoScan ? 'Scan QR: On' : 'Scan QR: Off';
+                    cameraAutoScanBtn.className = camAutoScan
+                        ? 'px-2.5 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition duration-150 cursor-pointer'
+                        : 'px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-100 transition duration-150 cursor-pointer';
+                }
+                if (cameraMirrorBtn) {
+                    cameraMirrorBtn.textContent = camMirror ? 'Mirror: On' : 'Mirror: Off';
+                }
+                if (cameraVideo) {
+                    cameraVideo.classList.toggle('is-mirrored', camMirror);
+                }
+                if (cameraReticle) {
+                    cameraReticle.classList.toggle('hidden', !camAutoScan);
+                }
+                if (cameraEngineBadge) {
+                    cameraEngineBadge.classList.toggle('hidden', !camAutoScan);
+                    cameraEngineBadge.textContent = camBarcodeDetector ? 'Native Fast QR' : 'Fast ROI QR';
+                }
+                if (cameraStatusText && camActive) {
+                    cameraStatusText.textContent = camAutoScan ? 'Arahkan QR BIB / E-Ticket ke kamera...' : 'Kamera aktif (Mode Preview)';
+                }
+            }
+
+            function setCameraError(msg) {
+                if (!cameraErrorBox) return;
+                if (!msg) {
+                    cameraErrorBox.classList.add('hidden');
+                    cameraErrorBox.textContent = '';
+                    return;
+                }
+                cameraErrorBox.textContent = msg;
+                cameraErrorBox.classList.remove('hidden');
+            }
+
+            async function populateCameraDevices() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !cameraDeviceSelect) return;
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                    const currentVal = camSelectedDeviceId || cameraDeviceSelect.value;
+
+                    cameraDeviceSelect.innerHTML = '';
+                    if (!videoInputs.length) {
+                        cameraDeviceSelect.innerHTML = '<option value="">Tidak ada kamera terdeteksi</option>';
+                        return;
+                    }
+                    videoInputs.forEach((d, idx) => {
+                        const opt = document.createElement('option');
+                        opt.value = d.deviceId;
+                        opt.textContent = d.label || `Kamera ${idx + 1}`;
+                        if (d.deviceId === currentVal) opt.selected = true;
+                        cameraDeviceSelect.appendChild(opt);
+                    });
+                } catch (e) {}
+            }
+
+            function stopCameraScanLoop() {
+                if (camAnimFrameId) {
+                    cancelAnimationFrame(camAnimFrameId);
+                    camAnimFrameId = null;
+                }
+                camBusyDecode = false;
+            }
+
+            function handleDecodedFromCamera(decoded) {
+                if (!decoded) return;
+                const now = Date.now();
+                if (decoded !== camLastDecoded || (now - camLastDecodedAt) > 2500) {
+                    camLastDecoded = decoded;
+                    camLastDecodedAt = now;
+                    if (cameraStatusText) {
+                        cameraStatusText.textContent = 'Terdeteksi: ' + decoded;
+                    }
+                    performLookup(decoded);
+                }
+            }
+
+            function runCameraScanLoop() {
+                if (!camActive || !camAutoScan) return;
+                camAnimFrameId = requestAnimationFrame(runCameraScanLoop);
+
+                if (bibModalOpen || camBusyDecode || !cameraVideo || cameraVideo.readyState < 2) return;
+                const vw = cameraVideo.videoWidth;
+                const vh = cameraVideo.videoHeight;
+                if (!vw || !vh) return;
+
+                const nowMs = performance.now();
+                // Native hardware BarcodeDetector ~25 FPS (<4ms/frame); Fast ROI jsQR ~14 FPS
+                const minGap = camBarcodeDetector ? 40 : 70;
+                if (nowMs - camLastFrameMs < minGap) return;
+                camLastFrameMs = nowMs;
+
+                if (camBarcodeDetector) {
+                    camBusyDecode = true;
+                    camBarcodeDetector.detect(cameraVideo).then(codes => {
+                        camBusyDecode = false;
+                        if (!camActive || !camAutoScan) return;
+                        if (codes && codes.length && codes[0].rawValue) {
+                            handleDecodedFromCamera(String(codes[0].rawValue).trim());
+                        }
+                    }).catch(() => {
+                        camBusyDecode = false;
+                    });
+                    return;
+                }
+
+                if (typeof window.jsQR === 'function' && cameraCanvas) {
+                    // Crop center 74% ROI scaled to max 520px for 3x faster JS decoding
+                    const roiSize = Math.round(Math.min(vw, vh) * 0.74);
+                    const sx = Math.round((vw - roiSize) / 2);
+                    const sy = Math.round((vh - roiSize) / 2);
+                    const outSize = Math.min(520, roiSize);
+
+                    if (cameraCanvas.width !== outSize || cameraCanvas.height !== outSize) {
+                        cameraCanvas.width = outSize;
+                        cameraCanvas.height = outSize;
+                    }
+                    const ctx = cameraCanvas.getContext('2d', { willReadFrequently: true });
+                    if (!ctx) return;
+                    ctx.drawImage(cameraVideo, sx, sy, roiSize, roiSize, 0, 0, outSize, outSize);
+                    const imgData = ctx.getImageData(0, 0, outSize, outSize);
+                    const qr = window.jsQR(imgData.data, outSize, outSize, { inversionAttempts: 'dontInvert' });
+                    if (qr && qr.data) {
+                        handleDecodedFromCamera(String(qr.data).trim());
+                    }
+                }
+            }
+
+            function startCameraScanLoop() {
+                stopCameraScanLoop();
+                if (!camActive || !camAutoScan) return;
+                runCameraScanLoop();
+            }
+
+            function stopCameraStream() {
+                stopCameraScanLoop();
+                camTorchEnabled = false;
+                if (camStream) {
+                    camStream.getTracks().forEach(t => t.stop());
+                    camStream = null;
+                }
+                if (cameraVideo) {
+                    cameraVideo.srcObject = null;
+                }
+                if (cameraTorchBtn) {
+                    cameraTorchBtn.classList.add('hidden');
+                    cameraTorchBtn.textContent = 'Senter: Off';
+                }
+            }
+
+            async function startCamera(deviceId) {
+                setCameraError('');
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    setCameraError('Browser tidak mendukung akses kamera atau halaman belum dibuka lewat HTTPS / localhost.');
+                    if (cameraStatusText) cameraStatusText.textContent = 'Kamera tidak tersedia';
+                    return;
+                }
+
+                stopCameraStream();
+                if (cameraStatusText) cameraStatusText.textContent = 'Menghubungkan ke kamera...';
+
+                // Initialize hardware-accelerated QR-only BarcodeDetector when available
+                if ('BarcodeDetector' in window && !camBarcodeDetector) {
+                    try {
+                        const supported = typeof window.BarcodeDetector.getSupportedFormats === 'function'
+                            ? await window.BarcodeDetector.getSupportedFormats()
+                            : ['qr_code'];
+                        if (supported.includes('qr_code')) {
+                            camBarcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                        }
+                    } catch (e) {
+                        camBarcodeDetector = null;
+                    }
+                }
+
+                const videoConstraints = deviceId
+                    ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+
+                try {
+                    camStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+                } catch (firstErr) {
+                    try {
+                        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    } catch (err) {
+                        setCameraError('Gagal mengakses kamera: ' + (err.message || 'Izin kamera ditolak atau perangkat sedang dipakai aplikasi lain.'));
+                        if (cameraStatusText) cameraStatusText.textContent = 'Kamera gagal aktif';
+                        return;
+                    }
+                }
+
+                if (cameraVideo) {
+                    cameraVideo.srcObject = camStream;
+                    await cameraVideo.play().catch(() => {});
+                }
+
+                const activeTrack = camStream.getVideoTracks()[0];
+                const caps = activeTrack && typeof activeTrack.getCapabilities === 'function' ? activeTrack.getCapabilities() : {};
+                const trackSettings = activeTrack && activeTrack.getSettings ? activeTrack.getSettings() : {};
+                if (trackSettings.deviceId) {
+                    camSelectedDeviceId = trackSettings.deviceId;
+                    saveCameraPrefs();
+                }
+                if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+                    activeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                }
+                if (cameraTorchBtn) {
+                    camTorchEnabled = false;
+                    cameraTorchBtn.textContent = 'Senter: Off';
+                    cameraTorchBtn.classList.toggle('hidden', !caps.torch);
+                }
+
+                await populateCameraDevices();
+                updateCameraControlUi();
+                startCameraScanLoop();
+            }
+
+            if (cameraTorchBtn) {
+                cameraTorchBtn.addEventListener('click', async () => {
+                    if (!camStream) return;
+                    const track = camStream.getVideoTracks()[0];
+                    if (!track || !track.applyConstraints) return;
+                    try {
+                        camTorchEnabled = !camTorchEnabled;
+                        await track.applyConstraints({ advanced: [{ torch: camTorchEnabled }] });
+                        cameraTorchBtn.textContent = camTorchEnabled ? 'Senter: On' : 'Senter: Off';
+                    } catch (e) {
+                        camTorchEnabled = false;
+                    }
+                });
+            }
+
+            function setCameraOpen(open) {
+                camActive = !!open;
+                if (cameraPanel) cameraPanel.classList.toggle('hidden', !camActive);
+                if (bibMainWrap) bibMainWrap.classList.toggle('has-camera', camActive);
+                if (bibWorkspace) bibWorkspace.classList.toggle('has-camera', camActive);
+                updateCameraControlUi();
+
+                if (camActive) {
+                    startCamera(camSelectedDeviceId);
+                } else {
+                    stopCameraStream();
+                    setCameraError('');
+                    focusScannerInput();
+                }
+            }
+
+            if (cameraToggleBtn) {
+                cameraToggleBtn.addEventListener('click', () => setCameraOpen(!camActive));
+            }
+            if (cameraCloseBtn) {
+                cameraCloseBtn.addEventListener('click', () => setCameraOpen(false));
+            }
+            if (cameraDeviceSelect) {
+                cameraDeviceSelect.addEventListener('change', () => {
+                    camSelectedDeviceId = cameraDeviceSelect.value || '';
+                    saveCameraPrefs();
+                    if (camActive) startCamera(camSelectedDeviceId);
+                });
+            }
+            if (cameraAutoScanBtn) {
+                cameraAutoScanBtn.addEventListener('click', () => {
+                    camAutoScan = !camAutoScan;
+                    saveCameraPrefs();
+                    updateCameraControlUi();
+                    if (camAutoScan) startCameraScanLoop();
+                    else stopCameraScanLoop();
+                });
+            }
+            if (cameraMirrorBtn) {
+                cameraMirrorBtn.addEventListener('click', () => {
+                    camMirror = !camMirror;
+                    saveCameraPrefs();
+                    updateCameraControlUi();
+                });
+            }
+            window.addEventListener('beforeunload', stopCameraStream);
+            updateCameraControlUi();
+
             autoResetSelect.addEventListener('change', function() {
-                if (stateStandby.classList.contains('hidden')) {
+                try { localStorage.setItem(resetPrefKey, this.value); } catch (e) {}
+                if (bibModalOpen || stateStandby.classList.contains('hidden')) {
                     scheduleAutoReset();
                 }
                 focusScannerInput();
@@ -651,7 +1424,7 @@
             @endif
 
             if (initialResult) {
-                renderDigitalBibOverlay(initialResult);
+                showResult(initialResult);
             }
 
             window.addEventListener('load', focusScannerInput);

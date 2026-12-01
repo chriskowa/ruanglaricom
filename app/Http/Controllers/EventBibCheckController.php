@@ -30,7 +30,7 @@ class EventBibCheckController extends Controller
             $participant = $this->findParticipantByBib($event, $normalized, $takeLast, $prefix);
 
             if ($participant) {
-                $initialResult = $this->formatParticipantPayload($participant, $takeLast, $prefix);
+                $initialResult = $this->formatParticipantPayload($participant, $event, $takeLast, $prefix);
             } else {
                 $initialNotFound = true;
             }
@@ -92,7 +92,7 @@ class EventBibCheckController extends Controller
         return response()->json([
             'found' => true,
             'query' => $normalized,
-            'participant' => $this->formatParticipantPayload($participant, $takeLast, $prefix),
+            'participant' => $this->formatParticipantPayload($participant, $event, $takeLast, $prefix),
         ]);
     }
 
@@ -218,12 +218,20 @@ class EventBibCheckController extends Controller
                 'race_category_id',
                 'event_package_id',
                 'name',
+                'bib_name',
                 'bib_number',
                 'gender',
+                'date_of_birth',
+                'blood_type',
+                'emergency_contact_name',
+                'emergency_contact_number',
+                'emergency_contact_relation',
             ])
             ->with([
                 'category:id,name,quota',
                 'package:id,name',
+                'transaction:id,coupon_id',
+                'transaction.coupon:id,code',
             ])
             ->whereHas('transaction', function ($q) use ($event) {
                 $q->where('event_id', $event->id)
@@ -232,6 +240,22 @@ class EventBibCheckController extends Controller
 
         if ($event->requires_approval) {
             $baseQuery->where('isApproved', true);
+        }
+
+        // 0. E-Ticket QR match: TICKET-{participantId}-{transactionId} or TICKET-{participantId}
+        if (preg_match('/^ticket-(\d+)(?:-(\d+))?$/i', $bib, $matches)) {
+            $participantId = (int) $matches[1];
+            $transactionId = isset($matches[2]) ? (int) $matches[2] : null;
+
+            $ticketQuery = (clone $baseQuery)->where('id', $participantId);
+            if ($transactionId !== null && $transactionId > 0) {
+                $ticketQuery->where('transaction_id', $transactionId);
+            }
+
+            $ticketMatch = $ticketQuery->first();
+            if ($ticketMatch) {
+                return $ticketMatch;
+            }
         }
 
         // 1. Exact match (fast index lookup for QR scans)
@@ -280,11 +304,30 @@ class EventBibCheckController extends Controller
     }
 
     /**
-     * Strictly return only public-safe BIB check fields.
-     *
-     * @return array{name: string, bib_number: string, raw_bib: string, gender: string, category: string}
+     * Check whether the saved BIB Check canvas design explicitly includes emergency contact placeholders.
      */
-    private function formatParticipantPayload(Participant $participant, string $takeLast, string $prefix): array
+    private function bibDesignUsesEmergencyContact(Event $event): bool
+    {
+        $texts = $event->premium_amenities['bib_check']['texts'] ?? [];
+        if (! is_array($texts) || empty($texts)) {
+            return false;
+        }
+
+        foreach ($texts as $t) {
+            $raw = (string) ($t['text'] ?? '');
+            if (preg_match('/\[E#|\[EN\]|\[EC\]|\{emergency_contact/i', $raw)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Strictly return only public-safe BIB check fields.
+     * Emergency contact fields are only included if the EO explicitly placed [EN]/[E#]/[EC] in the saved BIB design.
+     */
+    private function formatParticipantPayload(Participant $participant, Event $event, string $takeLast, string $prefix): array
     {
         $displayBib = self::formatDisplayBib(
             $participant->bib_number,
@@ -293,13 +336,33 @@ class EventBibCheckController extends Controller
             (int) ($participant->category?->quota ?? 0)
         );
 
-        return [
-            'name' => trim((string) ($participant->name ?? '')) !== '' ? strtoupper(trim($participant->name)) : '-',
+        $fullName = trim((string) ($participant->name ?? ''));
+        $bibName = trim((string) ($participant->bib_name ?? ''));
+        $bloodType = trim((string) ($participant->blood_type ?? ''));
+
+        $payload = [
+            'name' => $fullName !== '' ? strtoupper($fullName) : '-',
+            'bib_name' => $bibName !== '' ? strtoupper($bibName) : ($fullName !== '' ? strtoupper($fullName) : '-'),
             'bib_number' => $displayBib,
             'raw_bib' => trim((string) ($participant->bib_number ?? '')),
             'gender' => $this->normalizeGender($participant->gender),
             'category' => $participant->category?->name ?? ($participant->package?->name ?? '-'),
+            'blood_type' => $bloodType !== '' ? strtoupper($bloodType) : '-',
+            'age_group' => $participant->getAgeGroup($event->start_at) ?: '-',
+            'coupon_code' => $participant->transaction?->coupon?->code ?? '-',
         ];
+
+        if ($this->bibDesignUsesEmergencyContact($event)) {
+            $emName = trim((string) ($participant->emergency_contact_name ?? ''));
+            $emNumber = trim((string) ($participant->emergency_contact_number ?? ''));
+            $emParts = array_filter([$emName, $emNumber], fn ($v) => $v !== '');
+
+            $payload['emergency_contact_name'] = $emName !== '' ? $emName : '-';
+            $payload['emergency_contact_number'] = $emNumber !== '' ? $emNumber : '-';
+            $payload['emergency_contact'] = ! empty($emParts) ? implode(' - ', $emParts) : '-';
+        }
+
+        return $payload;
     }
 
     private function normalizeGender(?string $gender): string

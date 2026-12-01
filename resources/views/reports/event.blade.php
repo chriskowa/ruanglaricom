@@ -1329,17 +1329,28 @@
                         <button type="button" id="tab-qr-manual" onclick="switchQrMode('manual')" class="flex-1 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition">Input Manual</button>
                     </div>
 
-                    <!-- Mode 1: Camera Scanner -->
+                    <!-- Mode 1: Camera Scanner (Hardware-Accelerated BarcodeDetector + Fast jsQR ROI Fallback) -->
                     <div id="panel-qr-camera" class="mt-4">
                         <div class="rounded-lg overflow-hidden border border-slate-800 bg-black relative">
-                            <div id="html5-qr-reader" class="w-full"></div>
-                            <video id="qrVideo" class="w-full h-64 object-cover hidden" playsinline muted></video>
+                            <div id="html5-qr-reader" class="hidden"></div>
+                            <video id="qrVideo" class="w-full h-64 sm:h-72 object-cover block" autoplay playsinline muted></video>
+                            <canvas id="qrDecodeCanvas" class="hidden"></canvas>
+                            <!-- Crisp Static Aim Frame -->
+                            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                <div class="w-48 h-48 sm:w-52 sm:h-52 border-2 border-lime-400/80 rounded-lg" style="box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);"></div>
+                            </div>
+                            <div id="qrEngineBadge" class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/90 border border-slate-800 text-[10px] font-mono font-semibold text-lime-300">
+                                Fast Scanner
+                            </div>
                         </div>
-                        <div class="flex items-center justify-between mt-2.5">
-                            <span class="text-[11px] text-slate-400">Arahkan kamera ke QR tiket dari email pelari</span>
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="btnQrStart" onclick="startQrScan()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700">Mulai Ulang</button>
-                                <button type="button" id="btnQrStop" onclick="stopQrScan()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700">Hentikan</button>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+                            <select id="qrCameraSelect" onchange="onQrCameraSelectChange()" aria-label="Pilih kamera scanner" class="bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:border-slate-600 max-w-[190px]">
+                                <option value="">Kamera Belakang</option>
+                            </select>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="btnQrTorch" onclick="toggleQrTorch()" class="hidden px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-slate-700 transition">Senter: Off</button>
+                                <button type="button" id="btnQrStart" onclick="startQrScan()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">Mulai Ulang</button>
+                                <button type="button" id="btnQrStop" onclick="stopQrScan()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">Hentikan</button>
                             </div>
                         </div>
                     </div>
@@ -1362,21 +1373,95 @@
                             <div>
                                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Nomor BIB / ID Tiket / Nama / No. HP</label>
                                 <div class="flex gap-2">
-                                    <input type="text" id="qr-manual-input" placeholder="Contoh: 1001, TICKET-12, atau Budi" class="flex-1 bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-slate-600">
-                                    <button type="submit" class="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition">Verifikasi</button>
+                                    <input type="text" id="qr-manual-input" placeholder="Contoh: 25338, TICKET-12, atau Budi" class="flex-1 bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-slate-600">
+                                    <button type="submit" class="px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition">Verifikasi</button>
                                 </div>
                             </div>
                         </form>
                     </div>
 
-                    <!-- Feedback & Verification Result Card -->
+                    <!-- Feedback & Verification Result Card (Inline Fallback) -->
                     <div id="qrScanResultCard" class="mt-4 hidden p-3 rounded-lg border text-xs"></div>
-                    <div id="qrScanMsg" class="mt-3 text-xs text-slate-400"></div>
+                    <div id="qrScanMsg" class="mt-3 text-xs text-slate-300"></div>
                 </div>
 
                 <div class="bg-slate-950 px-6 py-3 border-t border-slate-800 flex justify-end">
                     <button type="button" onclick="closeQrScanModal()" class="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition">Tutup</button>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dedicated Scan Result Popup Modal (Hero Data: Nama, BIB Print, Jersey, Payment) -->
+<div id="qrResultPopupModal" class="fixed inset-0 z-50 hidden overflow-y-auto" style="z-index: 10010;" role="dialog" aria-modal="true" aria-labelledby="qrPopupStatusTitle">
+    <div class="fixed inset-0 bg-slate-950/85" onclick="closeQrResultPopup()"></div>
+    <div class="relative z-10 flex min-h-screen items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg shadow-2xl overflow-hidden">
+            <!-- Status Banner -->
+            <div id="qrPopupHeader" class="px-5 py-3.5 bg-lime-400 text-slate-950 flex items-center justify-between gap-3">
+                <div>
+                    <div id="qrPopupStatusTitle" class="font-brand-heading text-base font-bold uppercase tracking-tight">Verifikasi Pickup Berhasil</div>
+                    <div id="qrPopupStatusSub" class="text-xs font-semibold opacity-90 mt-0.5">Race pack siap diserahkan ke peserta</div>
+                </div>
+                <button type="button" onclick="closeQrResultPopup()" aria-label="Tutup hasil scan" class="p-1 rounded-md hover:bg-black/10 transition">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <!-- Body: 4 Primary Fields -->
+            <div id="qrPopupParticipantBody" class="p-5 space-y-4">
+                <!-- Hero BIB (Print BIB Format) -->
+                <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-center">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nomor Dada (BIB)</div>
+                    <div id="qrPopupBib" class="mt-1 text-4xl sm:text-5xl font-mono font-bold text-lime-300 tracking-tight break-all">-</div>
+                    <div id="qrPopupRawBib" class="hidden mt-1 text-[11px] font-mono text-slate-400"></div>
+                </div>
+
+                <!-- Hero Name -->
+                <div class="bg-slate-950 border border-slate-800 rounded-lg px-4 py-3">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nama Peserta</div>
+                    <div id="qrPopupName" class="mt-0.5 text-xl sm:text-2xl font-bold text-white leading-snug break-words">-</div>
+                </div>
+
+                <!-- Hero Jersey Size & Payment Status -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-center">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Size Jersey</div>
+                        <div id="qrPopupJersey" class="mt-1 text-3xl font-mono font-bold text-white">-</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-center flex flex-col justify-center">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pembayaran</div>
+                        <div class="mt-1.5">
+                            <span id="qrPopupPayment" class="inline-block px-3 py-1 rounded text-sm font-mono font-bold uppercase bg-lime-400 text-slate-950">PAID</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Secondary Info (Category, Addons, Pickup Audit) -->
+                <div id="qrPopupExtraBox" class="bg-slate-950 border border-slate-800 rounded-md px-4 py-3 space-y-1.5 text-xs text-slate-200">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-400">Kategori</span>
+                        <span id="qrPopupCategory" class="font-semibold text-white text-right">-</span>
+                    </div>
+                    <div id="qrPopupAddonsRow" class="hidden flex items-start justify-between gap-2">
+                        <span class="text-slate-400 shrink-0">Addons</span>
+                        <span id="qrPopupAddons" class="font-medium text-slate-200 text-right">-</span>
+                    </div>
+                    <div id="qrPopupAuditRow" class="hidden pt-1.5 mt-1.5 border-t border-slate-800 text-amber-300 font-medium leading-relaxed"></div>
+                </div>
+            </div>
+
+            <!-- Error-only Body (404 Not Found / Network Error) -->
+            <div id="qrPopupErrorBody" class="hidden p-5">
+                <p id="qrPopupErrorText" class="text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <!-- Action Footer -->
+            <div class="px-5 py-3.5 bg-slate-950 border-t border-slate-800 flex items-center gap-2">
+                <button type="button" id="btnQrNextScan" onclick="closeQrResultPopup()" class="w-full py-2.5 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
+                    Scan Berikutnya (Enter / Spasi)
+                </button>
             </div>
         </div>
     </div>
@@ -1926,40 +2011,189 @@
         }
     };
 
+    var qrAudioCtx = null;
+    var qrPausedForPopup = false;
+
+    function playQrBeep(type) {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!qrAudioCtx) qrAudioCtx = new Ctx();
+            if (qrAudioCtx.state === 'suspended') qrAudioCtx.resume();
+            const now = qrAudioCtx.currentTime;
+            const osc = qrAudioCtx.createOscillator();
+            const gain = qrAudioCtx.createGain();
+            osc.type = 'sine';
+            if (type === 'success') {
+                osc.frequency.setValueAtTime(1046, now);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(qrAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            } else {
+                osc.frequency.setValueAtTime(280, now);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(gain);
+                gain.connect(qrAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        } catch (e) {}
+    }
+
+    window.closeQrResultPopup = function() {
+        const popup = document.getElementById('qrResultPopupModal');
+        if (popup) popup.classList.add('hidden');
+        qrPausedForPopup = false;
+        qrLastOkAt = Date.now();
+        if (activeQrMode === 'manual') {
+            const inp = document.getElementById('qr-manual-input');
+            if (inp) {
+                inp.value = '';
+                inp.focus();
+            }
+        }
+    };
+
+    document.addEventListener('keydown', function(e) {
+        const popup = document.getElementById('qrResultPopupModal');
+        if (!popup || popup.classList.contains('hidden')) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+            e.preventDefault();
+            window.closeQrResultPopup();
+        }
+    });
+
     function setQrResult(data, isError, message) {
-        const card = document.getElementById('qrScanResultCard');
         const msgEl = document.getElementById('qrScanMsg');
         if (msgEl) msgEl.textContent = '';
 
-        if (!card) return;
+        const popup = document.getElementById('qrResultPopupModal');
+        const header = document.getElementById('qrPopupHeader');
+        const statusTitle = document.getElementById('qrPopupStatusTitle');
+        const statusSub = document.getElementById('qrPopupStatusSub');
+        const pBody = document.getElementById('qrPopupParticipantBody');
+        const errBody = document.getElementById('qrPopupErrorBody');
+        const errText = document.getElementById('qrPopupErrorText');
 
-        if (isError && !(data && data.already_picked_up && data.participant)) {
-            card.className = 'mt-4 p-3 rounded-md bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs block';
-            card.innerHTML = `<div class="font-bold mb-1">Gagal Verifikasi</div><p class="text-slate-300 leading-relaxed">${message || 'Kode QR tidak dikenali atau belum lunas.'}</p>`;
+        const bibEl = document.getElementById('qrPopupBib');
+        const rawBibEl = document.getElementById('qrPopupRawBib');
+        const nameEl = document.getElementById('qrPopupName');
+        const jerseyEl = document.getElementById('qrPopupJersey');
+        const paymentEl = document.getElementById('qrPopupPayment');
+        const categoryEl = document.getElementById('qrPopupCategory');
+        const addonsRow = document.getElementById('qrPopupAddonsRow');
+        const addonsEl = document.getElementById('qrPopupAddons');
+        const auditRow = document.getElementById('qrPopupAuditRow');
+
+        qrPausedForPopup = true;
+        const p = data && data.participant ? data.participant : null;
+        const isAlready = !!(data && data.already_picked_up);
+        const isOffline = !!(data && data.offline_queued);
+
+        if (!popup) return;
+
+        if (!p) {
+            playQrBeep('error');
+            if (header) header.className = 'px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between gap-3';
+            if (statusTitle) statusTitle.textContent = 'Verifikasi Gagal';
+            if (statusSub) statusSub.textContent = 'Kode tidak ditemukan atau tidak valid';
+            if (pBody) pBody.classList.add('hidden');
+            if (errBody) errBody.classList.remove('hidden');
+            if (errText) errText.textContent = message || 'Kode QR tidak dikenali pada event ini.';
+            popup.classList.remove('hidden');
             return;
         }
 
-        const p = data.participant || {};
-        const isAlready = data.already_picked_up;
+        const displayBib = p.display_bib_number || p.bib_number || '-';
+        const rawBib = p.raw_bib_number || '';
+        const payStatus = String(p.payment_status || 'pending').toUpperCase();
+        const isPaidOk = payStatus === 'PAID' || payStatus === 'COD' || payStatus === 'SETTLEMENT' || payStatus === 'CAPTURE';
 
-        card.className = isAlready 
-            ? 'mt-4 p-3.5 rounded-md bg-amber-950/70 border border-amber-600/60 text-amber-200 text-xs block'
-            : 'mt-4 p-3.5 rounded-md bg-emerald-950/70 border border-emerald-600/60 text-emerald-200 text-xs block';
+        if (!isError && !isAlready) {
+            playQrBeep('success');
+            if (header) header.className = 'px-5 py-3.5 bg-lime-400 text-slate-950 flex items-center justify-between gap-3';
+            if (statusTitle) statusTitle.textContent = isOffline ? 'Pickup Dicatat (Mode Offline)' : 'Verifikasi Pickup Berhasil';
+            if (statusSub) statusSub.textContent = isOffline ? 'Akan otomatis sinkron saat online' : 'Race pack siap diserahkan ke peserta';
+        } else if (isAlready) {
+            playQrBeep('error');
+            if (header) header.className = 'px-5 py-3.5 bg-amber-500 text-slate-950 flex items-center justify-between gap-3';
+            if (statusTitle) statusTitle.textContent = 'Sudah Pernah Diambil';
+            if (statusSub) statusSub.textContent = 'Periksa kembali sebelum menyerahkan race pack';
+        } else {
+            playQrBeep('error');
+            if (header) header.className = 'px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between gap-3';
+            if (statusTitle) statusTitle.textContent = 'Tidak Bisa Pickup';
+            if (statusSub) statusSub.textContent = message || 'Status pembayaran belum lunas';
+        }
 
-        card.innerHTML = `
-            <div class="flex items-center justify-between mb-2 pb-2 border-b border-white/10">
-                <span class="font-bold text-sm text-white">${isAlready ? 'SUDAH PERNAH DIAMBIL' : 'VERIFIKASI SUKSES'}</span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isAlready ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}">BIB: ${p.bib_number || '-'}</span>
-            </div>
-            <div class="space-y-1 text-slate-300">
-                <div class="flex justify-between"><span class="text-slate-400">Nama:</span> <strong class="text-white">${p.name || '-'}</strong></div>
-                <div class="flex justify-between"><span class="text-slate-400">Jersey:</span> <span class="font-bold text-white">${p.jersey_size || '-'}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Kategori / Umur:</span> <span>${p.age_group || '-'}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Pembayaran:</span> <span class="text-emerald-400 font-bold uppercase">${p.payment_status || 'PAID'}</span></div>
-                ${p.addons && p.addons.length ? `<div class="flex justify-between"><span class="text-slate-400">Addons:</span> <span>${p.addons.join(', ')}</span></div>` : ''}
-                ${isAlready && p.picked_up_at ? `<div class="text-[11px] text-amber-300/90 pt-1">Diambil pada: ${p.picked_up_at} (${p.picked_up_by || 'Staff'})</div>` : ''}
-            </div>
-        `;
+        if (errBody) errBody.classList.add('hidden');
+        if (pBody) pBody.classList.remove('hidden');
+
+        if (bibEl) {
+            bibEl.textContent = displayBib;
+            bibEl.className = (!isError && !isAlready)
+                ? 'mt-1 text-4xl sm:text-5xl font-mono font-bold text-lime-300 tracking-tight break-all'
+                : (isAlready
+                    ? 'mt-1 text-4xl sm:text-5xl font-mono font-bold text-amber-300 tracking-tight break-all'
+                    : 'mt-1 text-4xl sm:text-5xl font-mono font-bold text-rose-300 tracking-tight break-all');
+        }
+        if (rawBibEl) {
+            if (rawBib && rawBib !== '-' && rawBib !== displayBib) {
+                rawBibEl.textContent = 'Kode DB: ' + rawBib;
+                rawBibEl.classList.remove('hidden');
+            } else {
+                rawBibEl.textContent = '';
+                rawBibEl.classList.add('hidden');
+            }
+        }
+        if (nameEl) nameEl.textContent = p.name || '-';
+        if (jerseyEl) jerseyEl.textContent = p.jersey_size || '-';
+        if (paymentEl) {
+            paymentEl.textContent = payStatus;
+            paymentEl.className = isPaidOk
+                ? 'inline-block px-3 py-1 rounded text-sm font-mono font-bold uppercase bg-lime-400 text-slate-950'
+                : 'inline-block px-3 py-1 rounded text-sm font-mono font-bold uppercase bg-rose-600 text-white';
+        }
+        if (categoryEl) {
+            const catTxt = [p.category_name, p.age_group && p.age_group !== '-' ? p.age_group : null].filter(Boolean).join(' · ');
+            categoryEl.textContent = catTxt || '-';
+        }
+        if (addonsRow && addonsEl) {
+            const addonsList = Array.isArray(p.addons)
+                ? p.addons.map(a => (a && typeof a === 'object' ? (a.name || '') : String(a || ''))).filter(Boolean)
+                : [];
+            if (addonsList.length) {
+                addonsEl.textContent = addonsList.join(', ');
+                addonsRow.classList.remove('hidden');
+            } else {
+                addonsRow.classList.add('hidden');
+            }
+        }
+        if (auditRow) {
+            if (isAlready && (p.picked_up_at || p.picked_up_by)) {
+                auditRow.textContent = `Sudah diambil pada ${p.picked_up_at || '-'} oleh ${p.picked_up_by || 'Staff'}.`;
+                auditRow.className = 'pt-1.5 mt-1.5 border-t border-slate-800 text-amber-300 font-medium leading-relaxed';
+                auditRow.classList.remove('hidden');
+            } else if (!isError && p.picked_up_by) {
+                auditRow.textContent = `Dicatat oleh: ${p.picked_up_by}`;
+                auditRow.className = 'pt-1.5 mt-1.5 border-t border-slate-800 text-slate-300 font-medium leading-relaxed';
+                auditRow.classList.remove('hidden');
+            } else if (isError && message) {
+                auditRow.textContent = message;
+                auditRow.className = 'pt-1.5 mt-1.5 border-t border-slate-800 text-rose-300 font-medium leading-relaxed';
+                auditRow.classList.remove('hidden');
+            } else {
+                auditRow.classList.add('hidden');
+            }
+        }
+
+        popup.classList.remove('hidden');
+        const nextBtn = document.getElementById('btnQrNextScan');
+        if (nextBtn) setTimeout(() => nextBtn.focus(), 40);
     }
 
     const staffStorageKey = 'ruanglari_report_staff_' + '{{ $event->id }}';
@@ -2234,67 +2468,253 @@
         if (modal) modal.classList.add('hidden');
     };
 
-    window.startQrScan = function() {
-        if (qrRunning) return;
-        const readerEl = document.getElementById('html5-qr-reader');
-        if (!readerEl) return;
+    var qrCameraStream = null;
+    var qrAnimFrameId = null;
+    var qrBarcodeDetector = null;
+    var qrTorchEnabled = false;
+    var qrDecodeInFlight = false;
+    var qrLastFrameDecodeMs = 0;
+    var qrPreferredDeviceId = '';
+    try { qrPreferredDeviceId = localStorage.getItem('ruanglari_qr_cam_id') || ''; } catch (e) {}
 
-        const msgEl = document.getElementById('qrScanMsg');
-        if (msgEl) msgEl.textContent = 'Menyiapkan scanner kamera…';
+    async function populateQrCameraSelect() {
+        const sel = document.getElementById('qrCameraSelect');
+        if (!sel || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const cams = devices.filter(d => d.kind === 'videoinput');
+            if (!cams.length) return;
+            sel.innerHTML = '';
+            cams.forEach((c, idx) => {
+                const opt = document.createElement('option');
+                opt.value = c.deviceId;
+                opt.textContent = c.label || ('Kamera ' + (idx + 1));
+                if (c.deviceId === qrPreferredDeviceId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        } catch (e) {}
+    }
 
-        if (typeof Html5Qrcode !== 'undefined') {
-            try {
-                if (!html5QrCode) {
-                    html5QrCode = new Html5Qrcode("html5-qr-reader");
+    window.onQrCameraSelectChange = function() {
+        const sel = document.getElementById('qrCameraSelect');
+        qrPreferredDeviceId = sel ? sel.value : '';
+        try { localStorage.setItem('ruanglari_qr_cam_id', qrPreferredDeviceId); } catch (e) {}
+        window.stopQrScan();
+        window.startQrScan();
+    };
+
+    window.toggleQrTorch = async function() {
+        if (!qrCameraStream) return;
+        const track = qrCameraStream.getVideoTracks()[0];
+        if (!track || !track.applyConstraints) return;
+        try {
+            qrTorchEnabled = !qrTorchEnabled;
+            await track.applyConstraints({ advanced: [{ torch: qrTorchEnabled }] });
+            const btn = document.getElementById('btnQrTorch');
+            if (btn) btn.textContent = qrTorchEnabled ? 'Senter: On' : 'Senter: Off';
+        } catch (e) {
+            qrTorchEnabled = false;
+        }
+    };
+
+    function runQrDecodeLoop() {
+        if (!qrRunning) return;
+        qrAnimFrameId = requestAnimationFrame(runQrDecodeLoop);
+
+        if (qrPausedForPopup || qrBusy || qrDecodeInFlight) return;
+        const video = document.getElementById('qrVideo');
+        if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+
+        const nowMs = performance.now();
+        // Native BarcodeDetector runs at ~25 FPS (<4ms/frame), jsQR ROI runs at ~14 FPS
+        const minGap = qrBarcodeDetector ? 40 : 70;
+        if (nowMs - qrLastFrameDecodeMs < minGap) return;
+        qrLastFrameDecodeMs = nowMs;
+
+        if (qrBarcodeDetector) {
+            qrDecodeInFlight = true;
+            qrBarcodeDetector.detect(video).then(codes => {
+                qrDecodeInFlight = false;
+                if (!qrRunning || qrPausedForPopup || qrBusy) return;
+                if (codes && codes.length && codes[0].rawValue) {
+                    verifyQrCodePayload(codes[0].rawValue);
                 }
-                qrRunning = true;
-                html5QrCode.start(
-                    { facingMode: "environment" },
-                    { fps: 12, qrbox: { width: 220, height: 220 } },
-                    (decodedText) => {
-                        verifyQrCodePayload(decodedText);
-                    },
-                    () => {}
-                ).then(() => {
-                    if (msgEl) msgEl.textContent = 'Kamera aktif. Arahkan ke barcode atau QR tiket.';
-                }).catch(err => {
-                    qrRunning = false;
-                    console.warn('html5QrCode start failed, fallback to file/manual', err);
-                    if (msgEl) msgEl.textContent = 'Tidak dapat membuka kamera (' + (err.message || 'Izin kamera ditolak') + '). Gunakan Upload Foto atau Input Manual.';
-                });
-                return;
-            } catch(e) {
-                console.error(e);
+            }).catch(() => {
+                qrDecodeInFlight = false;
+            });
+            return;
+        }
+
+        if (typeof window.jsQR === 'function') {
+            const canvas = document.getElementById('qrDecodeCanvas');
+            if (!canvas) return;
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            // Crop center 74% ROI and scale to max 520px width for 3x faster JS decoding
+            const roiSize = Math.round(Math.min(vw, vh) * 0.74);
+            const sx = Math.round((vw - roiSize) / 2);
+            const sy = Math.round((vh - roiSize) / 2);
+            const outSize = Math.min(520, roiSize);
+
+            if (canvas.width !== outSize || canvas.height !== outSize) {
+                canvas.width = outSize;
+                canvas.height = outSize;
+            }
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return;
+            ctx.drawImage(video, sx, sy, roiSize, roiSize, 0, 0, outSize, outSize);
+            const imgData = ctx.getImageData(0, 0, outSize, outSize);
+            const decoded = window.jsQR(imgData.data, outSize, outSize, { inversionAttempts: 'dontInvert' });
+            if (decoded && decoded.data) {
+                verifyQrCodePayload(decoded.data);
             }
         }
-        if (msgEl) msgEl.textContent = 'Pustaka scanner belum dimuat. Silakan gunakan Input Manual.';
+    }
+
+    window.startQrScan = async function() {
+        if (qrRunning) return;
+        const video = document.getElementById('qrVideo');
+        const msgEl = document.getElementById('qrScanMsg');
+        const badgeEl = document.getElementById('qrEngineBadge');
+        if (!video) return;
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (msgEl) msgEl.textContent = 'Kamera tidak tersedia (pastikan halaman dibuka lewat HTTPS). Gunakan Upload Foto atau Input Manual.';
+            return;
+        }
+
+        if (msgEl) msgEl.textContent = 'Menyiapkan scanner kecepatan tinggi…';
+
+        // Initialize hardware-accelerated BarcodeDetector (QR-only) when supported
+        if ('BarcodeDetector' in window && !qrBarcodeDetector) {
+            try {
+                const supported = typeof window.BarcodeDetector.getSupportedFormats === 'function'
+                    ? await window.BarcodeDetector.getSupportedFormats()
+                    : ['qr_code'];
+                if (supported.includes('qr_code')) {
+                    qrBarcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                }
+            } catch (e) {
+                qrBarcodeDetector = null;
+            }
+        }
+        if (badgeEl) {
+            badgeEl.textContent = qrBarcodeDetector ? 'Native Fast QR (Hardware)' : 'Fast ROI QR';
+        }
+
+        const videoConstraints = qrPreferredDeviceId
+            ? { deviceId: { exact: qrPreferredDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+
+        try {
+            qrCameraStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        } catch (firstErr) {
+            try {
+                qrCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            } catch (err) {
+                if (msgEl) msgEl.textContent = 'Tidak dapat membuka kamera (' + (err.message || 'Izin kamera ditolak') + '). Gunakan Upload Foto atau Input Manual.';
+                return;
+            }
+        }
+
+        video.srcObject = qrCameraStream;
+        await video.play().catch(() => {});
+
+        const track = qrCameraStream.getVideoTracks()[0];
+        const caps = track && typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
+        const settings = track && typeof track.getSettings === 'function' ? track.getSettings() : {};
+        if (settings.deviceId) {
+            qrPreferredDeviceId = settings.deviceId;
+        }
+        // Enable continuous autofocus if hardware camera supports it
+        if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+        const torchBtn = document.getElementById('btnQrTorch');
+        if (torchBtn) {
+            qrTorchEnabled = false;
+            torchBtn.textContent = 'Senter: Off';
+            torchBtn.classList.toggle('hidden', !caps.torch);
+        }
+
+        await populateQrCameraSelect();
+
+        qrRunning = true;
+        qrPausedForPopup = false;
+        if (msgEl) msgEl.textContent = 'Kamera aktif. Arahkan ke QR tiket atau BIB peserta.';
+        runQrDecodeLoop();
     };
 
     window.stopQrScan = function() {
-        if (html5QrCode && qrRunning) {
-            html5QrCode.stop().then(() => {
-                qrRunning = false;
-            }).catch(() => {
-                qrRunning = false;
-            });
+        qrRunning = false;
+        qrDecodeInFlight = false;
+        qrTorchEnabled = false;
+        if (qrAnimFrameId) {
+            cancelAnimationFrame(qrAnimFrameId);
+            qrAnimFrameId = null;
+        }
+        if (qrCameraStream) {
+            qrCameraStream.getTracks().forEach(t => t.stop());
+            qrCameraStream = null;
+        }
+        const video = document.getElementById('qrVideo');
+        if (video) video.srcObject = null;
+        if (html5QrCode) {
+            try { html5QrCode.stop().catch(() => {}); } catch (e) {}
         }
     };
 
-    window.handleQrFileScan = function(input) {
+    window.handleQrFileScan = async function(input) {
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
         const msgEl = document.getElementById('qrScanMsg');
         if (msgEl) msgEl.textContent = 'Membaca gambar QR…';
 
+        try {
+            const bitmap = await createImageBitmap(file);
+            if ('BarcodeDetector' in window) {
+                const det = qrBarcodeDetector || new window.BarcodeDetector({ formats: ['qr_code'] });
+                const codes = await det.detect(bitmap);
+                if (codes && codes.length && codes[0].rawValue) {
+                    bitmap.close();
+                    input.value = '';
+                    verifyQrCodePayload(codes[0].rawValue);
+                    return;
+                }
+            }
+            if (typeof window.jsQR === 'function') {
+                const c = document.createElement('canvas');
+                const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+                c.width = Math.round(bitmap.width * scale);
+                c.height = Math.round(bitmap.height * scale);
+                const ctx = c.getContext('2d');
+                ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+                const imgData = ctx.getImageData(0, 0, c.width, c.height);
+                const qr = window.jsQR(imgData.data, c.width, c.height);
+                if (qr && qr.data) {
+                    bitmap.close();
+                    input.value = '';
+                    verifyQrCodePayload(qr.data);
+                    return;
+                }
+            }
+            bitmap.close();
+        } catch (e) {}
+
         if (typeof Html5Qrcode !== 'undefined') {
             const scanner = new Html5Qrcode("html5-qr-reader");
             scanner.scanFile(file, true)
                 .then(decodedText => {
+                    input.value = '';
                     verifyQrCodePayload(decodedText);
                 })
-                .catch(err => {
+                .catch(() => {
+                    input.value = '';
                     if (msgEl) msgEl.textContent = 'QR tidak ditemukan dalam foto tersebut. Coba foto lain atau gunakan Input Manual.';
                 });
+        } else {
+            input.value = '';
+            if (msgEl) msgEl.textContent = 'QR tidak ditemukan dalam foto tersebut.';
         }
     };
 
@@ -3549,7 +3969,7 @@
             }
 
             function verifyQrLocally(rawCode, staffLabel) {
-                const code = String(rawCode || '').trim();
+                let code = String(rawCode || '').trim();
                 if (!code) {
                     return { success: false, message: 'Kode QR kosong.' };
                 }
@@ -3557,28 +3977,51 @@
                     return { success: false, message: 'Data lokal belum diunduh. Aktifkan Mode Offline saat masih terhubung internet.' };
                 }
 
+                // Normalize if scanned QR is a BIB Check URL (e.g. https://.../bib/25338 or ?bib=25338)
+                if (/^https?:\/\//i.test(code)) {
+                    try {
+                        const u = new URL(code);
+                        const qBib = u.searchParams.get('bib');
+                        if (qBib) {
+                            code = qBib.trim();
+                        } else {
+                            const segs = u.pathname.split('/').filter(Boolean);
+                            const lastSeg = segs[segs.length - 1] || '';
+                            if (lastSeg && lastSeg !== 'bib-check') {
+                                code = decodeURIComponent(lastSeg).trim();
+                            }
+                        }
+                    } catch (e) {}
+                }
+
                 let matched = null;
                 const ticketMatch = code.match(/ticket-(\d+)(?:-(\d+))?/i);
                 const bibMatch = code.match(/bib[:\s-]?([a-z0-9\-]+)/i);
+                const qLower = code.toLowerCase();
 
                 if (ticketMatch) {
                     const pid = Number(ticketMatch[1]);
                     matched = snapshotParticipants.find((p) => Number(p.id) === pid) || null;
                 } else if (bibMatch) {
                     const bib = bibMatch[1].trim().toLowerCase();
-                    matched = snapshotParticipants.find((p) => String(p.bib_number || '').trim().toLowerCase() === bib) || null;
+                    matched = snapshotParticipants.find((p) =>
+                        String(p.display_bib_number || '').trim().toLowerCase() === bib
+                        || String(p.bib_number || '').trim().toLowerCase() === bib
+                    ) || null;
                 } else if (/^\d+$/.test(code) && Number(code) > 0) {
                     const num = Number(code);
                     matched = snapshotParticipants.find((p) => Number(p.id) === num)
-                        || snapshotParticipants.find((p) => String(p.bib_number || '').trim().toLowerCase() === code.toLowerCase())
+                        || snapshotParticipants.find((p) => String(p.display_bib_number || '').trim().toLowerCase() === qLower)
+                        || snapshotParticipants.find((p) => String(p.bib_number || '').trim().toLowerCase() === qLower)
                         || null;
                 } else {
-                    const q = code.toLowerCase();
                     matched = snapshotParticipants.find((p) =>
-                        String(p.phone || '').toLowerCase() === q
-                        || String(p.id_card || '').toLowerCase() === q
-                        || String(p.email || '').toLowerCase() === q
-                        || String(p.name || '').toLowerCase().includes(q)
+                        String(p.display_bib_number || '').trim().toLowerCase() === qLower
+                        || String(p.bib_number || '').trim().toLowerCase() === qLower
+                        || String(p.phone || '').toLowerCase() === qLower
+                        || String(p.id_card || '').toLowerCase() === qLower
+                        || String(p.email || '').toLowerCase() === qLower
+                        || String(p.name || '').toLowerCase().includes(qLower)
                     ) || null;
                 }
 
@@ -3589,6 +4032,8 @@
                     };
                 }
 
+                const displayBib = matched.display_bib_number || matched.bib_number || '-';
+                const rawBib = matched.bib_number || '-';
                 const paymentStatus = String(matched.payment_status || 'pending').toLowerCase();
                 if (paymentStatus !== 'paid' && paymentStatus !== 'cod') {
                     return {
@@ -3597,7 +4042,11 @@
                         participant: {
                             id: matched.id,
                             name: matched.name,
-                            bib_number: matched.bib_number || '-',
+                            bib_number: displayBib,
+                            display_bib_number: displayBib,
+                            raw_bib_number: rawBib,
+                            category_name: matched.category_name || '-',
+                            jersey_size: matched.jersey_size || '-',
                             payment_status: paymentStatus,
                         },
                     };
@@ -3608,11 +4057,14 @@
                     return {
                         success: false,
                         already_picked_up: true,
-                        message: `SUDAH DIAMBIL (Lokal): ${matched.name} (BIB: ${matched.bib_number || '-'}) sudah diambil oleh ${originalStaff}.`,
+                        message: `SUDAH DIAMBIL (Lokal): ${matched.name} (BIB: ${displayBib}) sudah diambil oleh ${originalStaff}.`,
                         participant: {
                             id: matched.id,
                             name: matched.name,
-                            bib_number: matched.bib_number || '-',
+                            bib_number: displayBib,
+                            display_bib_number: displayBib,
+                            raw_bib_number: rawBib,
+                            category_name: matched.category_name || '-',
                             jersey_size: matched.jersey_size || '-',
                             is_picked_up: true,
                             picked_up_at: matched.picked_up_at || null,
@@ -3631,11 +4083,14 @@
                     success: true,
                     already_picked_up: false,
                     offline_queued: true,
-                    message: `Verifikasi OFFLINE berhasil untuk ${matched.name} (BIB: ${matched.bib_number || '-'}) — menunggu sinkronisasi.`,
+                    message: `Verifikasi OFFLINE berhasil untuk ${matched.name} (BIB: ${displayBib}) — menunggu sinkronisasi.`,
                     participant: {
                         id: matched.id,
                         name: matched.name,
-                        bib_number: matched.bib_number || '-',
+                        bib_number: displayBib,
+                        display_bib_number: displayBib,
+                        raw_bib_number: rawBib,
+                        category_name: matched.category_name || '-',
                         jersey_size: matched.jersey_size || '-',
                         is_picked_up: true,
                         picked_up_at: op.picked_up_at,
