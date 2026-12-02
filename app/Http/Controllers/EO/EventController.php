@@ -2103,7 +2103,7 @@ class EventController extends Controller
                 'medical_history' => $p->medical_history,
                 'created_at' => $p->created_at ? $p->created_at->format('Y-m-d H:i:s') : null,
                 'payment_status' => $p->transaction->payment_status ?? 'pending',
-                'payment_update_url' => route('eo.events.participants.payment-update', ['event' => $event->slug, 'participant' => $p->id]),
+                'payment_update_url' => route('eo.events.participants.payment-update', ['event' => $event->id, 'participant' => $p->id]),
                 'payment_method' => $p->transaction->payment_channel ?? $p->transaction->payment_gateway ?? '-',
                 'payment_gateway' => $p->transaction->payment_gateway ?? '',
                 'final_amount' => (float) ($p->transaction->final_amount ?? 0),
@@ -2470,8 +2470,8 @@ class EventController extends Controller
             'snap_js_url' => $mode === 'sandbox'
                 ? 'https://app.sandbox.midtrans.com/snap/snap.js'
                 : 'https://app.midtrans.com/snap/snap.js',
-            'status_url' => route('eo.events.transactions.midtrans-status', ['event' => $event->slug, 'transaction' => $transaction->id]),
-            'generate_url' => route('eo.events.transactions.midtrans-payment', ['event' => $event->slug, 'transaction' => $transaction->id]),
+            'status_url' => route('eo.events.transactions.midtrans-status', ['event' => $event->id, 'transaction' => $transaction->id]),
+            'generate_url' => route('eo.events.transactions.midtrans-payment', ['event' => $event->id, 'transaction' => $transaction->id]),
         ];
     }
 

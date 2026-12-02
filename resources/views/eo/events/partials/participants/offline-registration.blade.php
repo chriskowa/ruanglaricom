@@ -357,7 +357,7 @@
     ;(function () {
         var eventPlatformFee = {{ (int) ($event->platform_fee ?? 0) }};
         var csrfToken = '{{ csrf_token() }}';
-        var generatePaymentUrlTemplate = @json(route('eo.events.transactions.midtrans-payment', ['event' => $event->slug, 'transaction' => '__TX_ID__']));
+        var generatePaymentUrlTemplate = @json(route('eo.events.transactions.midtrans-payment', ['event' => $event->id, 'transaction' => '__TX_ID__']));
         var initialFlashPayload = @json(session('offline_payment_payload'));
 
         var currentOfflinePayment = null;
