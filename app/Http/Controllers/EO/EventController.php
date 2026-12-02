@@ -4222,6 +4222,15 @@ class EventController extends Controller
                         $pName = $this->formatBibName($pName, $maxNameLength);
                     }
 
+                    $hasOverrideBibName = array_key_exists('bib_name', $pOverride);
+                    $rawBibName = $hasOverrideBibName
+                        ? (string) ($pOverride['bib_name'] ?? '')
+                        : (trim((string) ($p->bib_name ?? '')) !== '' ? (string) $p->bib_name : $pName);
+                    $pBibName = trim($rawBibName) === '' ? $pName : trim($rawBibName);
+                    if ($pBibName !== '-' && !$hasOverrideBibName && !$hasOverrideName && $autoFormatName && $maxNameLength > 0) {
+                        $pBibName = $this->formatBibName($pBibName, $maxNameLength);
+                    }
+
                     $pCategory = isset($pOverride['category']) ? $pOverride['category'] : ($p->category->name ?? '');
                     $pCategory = trim($pCategory ?? '') === '' ? '-' : $pCategory;
 
@@ -4274,7 +4283,7 @@ class EventController extends Controller
                                 '{emergency_contact_number}', '[E#]',
                                 '{emergency_contact_name}', '[EN]',
                                 '{bib_number}', '#',
-                                '{bib_name}',
+                                '{bib_name}', '[NB]',
                                 '{name}', '[N]',
                                 '{category}', '[C]',
                                 '{blood_type}', '[B]',
@@ -4287,7 +4296,7 @@ class EventController extends Controller
                                 $pEmergencyNumber, $pEmergencyNumber,
                                 $pEmergencyName, $pEmergencyName,
                                 $dynamicBib, $dynamicBib,
-                                $pName,
+                                $pBibName, $pBibName,
                                 $pName, $pName,
                                 $pCategory, $pCategory,
                                 $pBloodType, $pBloodType,

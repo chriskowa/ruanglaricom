@@ -66,6 +66,7 @@
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" onclick="addBibText('#')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md text-xs text-white font-medium transition duration-150" title="Nomor BIB"># (BIB)</button>
                             <button type="button" onclick="addBibText('[N]')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md text-xs text-white font-medium transition duration-150" title="Nama Peserta / Nama di BIB">[N] (Nama)</button>
+                            <button type="button" onclick="addBibText('[NB]')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md text-xs text-white font-medium transition duration-150" title="Nama di BIB (otomatis pakai Nama Peserta jika Nama BIB kosong)">[NB] (Nama BIB)</button>
                             <button type="button" onclick="addBibText('[C]')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md text-xs text-white font-medium transition duration-150" title="Kategori Lomba">[C] (Kategori)</button>
                             <button type="button" onclick="addBibText('[G]')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md text-xs text-white font-medium transition duration-150" title="Jenis Kelamin (M/F)">[G] (Gender)</button>
                             <button type="button" onclick="addBibText('[B]')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md text-xs text-white font-medium transition duration-150" title="Golongan Darah">[B] (Darah)</button>
@@ -1116,6 +1117,8 @@
                 '#': bibNum,
                 '{bib_number}': bibNum,
                 '{full_bib}': bibNum,
+                '[NB]': '-',
+                '{bib_name}': '-',
                 '[N]': '-',
                 '{name}': '-',
                 '[C]': '-',
@@ -1146,6 +1149,15 @@
                     rawName = formatBibName(rawName, maxLen);
                 }
                 const name = rawName;
+                const hasOverrideBibName = overrides.bib_name !== undefined;
+                let rawBibName = hasOverrideBibName
+                    ? String(overrides.bib_name)
+                    : (data.bib_name && String(data.bib_name).trim() !== '' ? String(data.bib_name).trim() : rawName);
+                rawBibName = rawBibName.trim() === '' ? '-' : rawBibName.trim();
+                if (rawBibName !== '-' && !hasOverrideBibName && !hasOverrideName && autoFormatName && maxLen > 0) {
+                    rawBibName = formatBibName(rawBibName, maxLen);
+                }
+                const bibName = rawBibName;
                 const category = overrides.category !== undefined ? overrides.category : (data.category || '-');
                 const blood_type = overrides.blood_type !== undefined ? overrides.blood_type : (data.blood_type || '-');
                 const emergency_contact_number = overrides.emergency_contact_number !== undefined ? overrides.emergency_contact_number : (data.emergency_contact_number || '-');
@@ -1214,6 +1226,8 @@
                     '#': bibNum,
                     '{bib_number}': bibNum,
                     '{full_bib}': fullBibNum,
+                    '[NB]': bibName,
+                    '{bib_name}': bibName,
                     '[N]': name,
                     '{name}': name,
                     '[C]': category,
@@ -1264,6 +1278,8 @@
             '#': bibNum,
             '{bib_number}': bibNum,
             '{full_bib}': '10234',
+            '[NB]': 'BUDI',
+            '{bib_name}': 'BUDI',
             '[N]': dummyName,
             '{name}': dummyName,
             '[C]': '10K',

@@ -715,6 +715,8 @@
                     ['{age_group}', participant.age_group || '-'],
                     ['[KP]', participant.coupon_code || '-'],
                     ['{coupon_code}', participant.coupon_code || '-'],
+                    ['[NB]', participant.bib_name || participant.name || '-'],
+                    ['{bib_name}', participant.bib_name || participant.name || '-'],
                     ['[N]', participant.bib_name || participant.name || '-'],
                     ['{name}', participant.bib_name || participant.name || '-'],
                     ['[C]', participant.category || '-'],
