@@ -229,14 +229,14 @@
                             <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="text-xs font-semibold text-slate-200 uppercase tracking-wide">5. Batas Pengiriman Bertahap (Anti-Beban Server)</div>
-                                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px] font-mono font-bold">MAKS 70 EMAIL / JAM</span>
+                                    <span id="rprRateMaxBadge" class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[10px] font-mono font-bold">MAKS 70 EMAIL / JAM</span>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                                     <div>
                                         <label for="rprRateLimit" class="block text-xs font-medium text-slate-200 mb-1.5">Kecepatan Kirim (Email per Jam)</label>
                                         <div class="flex items-center gap-2">
-                                            <input type="number" id="rprRateLimit" required min="1" max="70" value="50"
+                                            <input type="number" id="rprRateLimit" required min="1" max="300" value="50"
                                                 oninput="onRprRateLimitInput()"
                                                 class="w-24 bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-slate-600">
                                             <span class="text-xs text-slate-300">email / jam</span>
@@ -245,7 +245,7 @@
                                     <div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
                                         <button type="button" onclick="setRprRatePreset(30)" class="px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-mono font-semibold transition">30/jam</button>
                                         <button type="button" onclick="setRprRatePreset(50)" class="px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-lime-300 border border-slate-700 text-xs font-mono font-bold transition">50/jam</button>
-                                        <button type="button" onclick="setRprRatePreset(70)" class="px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-800 text-xs font-mono font-semibold transition">70/jam (Maks)</button>
+                                        <button type="button" id="rprRateMaxPresetBtn" onclick="setRprRatePreset('max')" class="px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-800 text-xs font-mono font-semibold transition">70/jam (Maks)</button>
                                     </div>
                                 </div>
 
@@ -434,6 +434,7 @@
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
 
     let rprCounts = { all_paid: 0, unpicked_paid: 0 };
+    let rprMaxPerHour = 70;
     let rprCampaignsCache = [];
     let rprActiveTab = 'compose';
     let rprSelectedLogCampaignId = null;
@@ -585,11 +586,22 @@
         if (!inp) return 50;
         let val = parseInt(inp.value, 10);
         if (isNaN(val) || val < 1) val = 1;
-        if (val > 70) {
-            val = 70;
-            inp.value = '70';
+        if (val > rprMaxPerHour) {
+            val = rprMaxPerHour;
+            inp.value = String(rprMaxPerHour);
         }
         return val;
+    }
+
+    function applyRprMaxPerHourUi(maxVal) {
+        const parsed = Math.max(1, parseInt(maxVal, 10) || 70);
+        rprMaxPerHour = parsed;
+        const inp = document.getElementById('rprRateLimit');
+        if (inp) inp.max = String(parsed);
+        const badge = document.getElementById('rprRateMaxBadge');
+        if (badge) badge.textContent = `MAKS ${parsed} EMAIL / JAM`;
+        const presetBtn = document.getElementById('rprRateMaxPresetBtn');
+        if (presetBtn) presetBtn.textContent = `${parsed}/jam (Maks)`;
     }
 
     function updateRprEstimate() {
@@ -618,7 +630,7 @@
             } else if (count === 0) {
                 box.textContent = `Interval: 1 email setiap ${intervalSec} detik (${rate} email/jam) · Belum ada penerima yang cocok dengan target ini.`;
             } else {
-                box.textContent = `Interval: 1 email setiap ${intervalSec} detik (${rate} email/jam, maks 70/jam).`;
+                box.textContent = `Interval: 1 email setiap ${intervalSec} detik (${rate} email/jam, maks ${rprMaxPerHour}/jam).`;
             }
         }
     }
@@ -655,15 +667,19 @@
 
             const viewLogBtn = `<button type="button" onclick="openRprCampaignLog(${c.id})" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-[11px] font-semibold transition">Lihat Log</button>`;
             let actionsHtml = viewLogBtn;
-            if (!c.cancelled && c.status === 'processing' && (c.pending_count > 0 || c.queued_count > 0)) {
+            const remainingCount = (c.pending_count || 0) + (c.queued_count || 0);
+            if (!c.cancelled && remainingCount > 0) {
+                actionsHtml += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'force_continue', this)" class="px-2 py-1 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-[11px] font-bold transition">Force Lanjutkan</button>`;
+            }
+            if (!c.cancelled && c.status === 'processing' && remainingCount > 0) {
                 actionsHtml += `
-                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'pause')" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-semibold transition">Jeda</button>
-                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel')" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">Batalkan</button>
+                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'pause', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-semibold transition">Jeda</button>
+                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">Batalkan</button>
                 `;
-            } else if (!c.cancelled && c.status === 'paused' && c.pending_count > 0) {
+            } else if (!c.cancelled && c.status === 'paused' && remainingCount > 0) {
                 actionsHtml += `
-                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'resume')" class="px-2 py-1 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-[11px] font-bold transition">Lanjutkan</button>
-                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel')" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">Batalkan</button>
+                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'resume', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 text-[11px] font-semibold transition">Lanjutkan</button>
+                    <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">Batalkan</button>
                 `;
             }
 
@@ -851,15 +867,19 @@
             const actionsEl = document.getElementById('rprLogActions');
             if (actionsEl) {
                 let btns = '';
-                if (!c.cancelled && c.status === 'processing' && ((c.pending_count || 0) + (c.queued_count || 0)) > 0) {
-                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'pause')" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-semibold transition">Jeda</button>`;
-                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel')" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs font-semibold transition">Batalkan</button>`;
-                } else if (!c.cancelled && c.status === 'paused' && (c.pending_count || 0) > 0) {
-                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'resume')" class="px-2.5 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">Lanjutkan</button>`;
-                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel')" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs font-semibold transition">Batalkan</button>`;
+                const remainingCount = (c.pending_count || 0) + (c.queued_count || 0);
+                if (!c.cancelled && remainingCount > 0) {
+                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'force_continue', this)" class="px-2.5 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">Force Lanjutkan (10 Email)</button>`;
+                }
+                if (!c.cancelled && c.status === 'processing' && remainingCount > 0) {
+                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'pause', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-semibold transition">Jeda</button>`;
+                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs font-semibold transition">Batalkan</button>`;
+                } else if (!c.cancelled && c.status === 'paused' && remainingCount > 0) {
+                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'resume', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 text-xs font-semibold transition">Lanjutkan</button>`;
+                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs font-semibold transition">Batalkan</button>`;
                 }
                 if ((c.failed_count || 0) > 0) {
-                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'retry_failed')" class="px-2.5 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">Ulangi ${c.failed_count} Gagal</button>`;
+                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'retry_failed', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-lime-500/40 text-xs font-bold transition">Ulangi ${c.failed_count} Gagal</button>`;
                 }
                 actionsEl.innerHTML = btns;
             }
@@ -987,6 +1007,9 @@
             if (!res.ok || !data.success) return;
 
             rprCounts = data.counts || rprCounts;
+            if (data.max_per_hour) {
+                applyRprMaxPerHourUi(data.max_per_hour);
+            }
             renderCampaignsList(data.campaigns || []);
             populateRprCampaignSelector(data.campaigns || []);
 
@@ -1015,7 +1038,7 @@
                 if (c.maps_url) document.getElementById('rprMapsUrl').value = c.maps_url;
                 if (c.intro_text) document.getElementById('rprIntroText').value = c.intro_text;
                 if (c.requirements_text) document.getElementById('rprRequirementsText').value = c.requirements_text;
-                if (latest.rate_limit_per_hour) document.getElementById('rprRateLimit').value = String(Math.min(70, latest.rate_limit_per_hour));
+                if (latest.rate_limit_per_hour) document.getElementById('rprRateLimit').value = String(Math.min(rprMaxPerHour, latest.rate_limit_per_hour));
                 rprHasLoadedSavedContent = true;
             }
 
@@ -1092,7 +1115,8 @@
 
     window.setRprRatePreset = function (val) {
         const inp = document.getElementById('rprRateLimit');
-        if (inp) inp.value = String(Math.max(1, Math.min(70, val)));
+        const target = val === 'max' ? rprMaxPerHour : (Number(val) || rprMaxPerHour);
+        if (inp) inp.value = String(Math.max(1, Math.min(rprMaxPerHour, target)));
         updateRprEstimate();
     };
 
@@ -1194,12 +1218,23 @@
         }
     };
 
-    window.toggleRacepackCampaign = async function (campaignId, action) {
+    window.toggleRacepackCampaign = async function (campaignId, action, btnEl) {
         if (action === 'cancel' && !confirm('Batalkan seluruh sisa antrean email yang belum terkirim?')) {
             return;
         }
+        const origText = btnEl ? btnEl.textContent : '';
+        if (btnEl) {
+            btnEl.disabled = true;
+            if (action === 'force_continue') {
+                btnEl.textContent = 'Mengirim batch...';
+            }
+        }
+        if (action === 'force_continue') {
+            setRprBanner('Memulihkan antrean yang nyantol dan langsung mengirim batch hingga 10 email...', 'warning');
+        }
         const url = toggleUrlTemplate.replace('__CID__', String(campaignId));
         try {
+            const payload = action === 'force_continue' ? { action, batch_size: 10 } : { action };
             const res = await fetch(url, {
                 method: 'POST',
                 headers: {
@@ -1207,7 +1242,7 @@
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ action }),
+                body: JSON.stringify(payload),
             });
             const data = await res.json();
             if (!res.ok || !data.success) {
@@ -1216,8 +1251,16 @@
             }
             setRprBanner(data.message, 'success');
             await loadRacepackReminderStatus();
+            if (rprActiveTab === 'logs') {
+                await loadRprDeliveries(true);
+            }
         } catch (e) {
             setRprBanner('Gagal menghubungi server.', 'error');
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = origText;
+            }
         }
     };
 })();

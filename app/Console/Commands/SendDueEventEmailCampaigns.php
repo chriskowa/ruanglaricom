@@ -32,17 +32,29 @@ class SendDueEventEmailCampaigns extends Command
         $maxPerHour = app(SmtpPoolService::class)->getRecommendedMaxBlastPerHour(70);
 
         foreach ($campaigns as $campaign) {
+            // Auto-recover stale queued rows (> 15 min) left behind if a queue worker stopped unexpectedly
+            EventEmailDelivery::query()
+                ->where('event_email_campaign_id', $campaign->id)
+                ->where('status', 'queued')
+                ->where('updated_at', '<=', now()->subMinutes(15))
+                ->update([
+                    'status' => 'pending',
+                    'scheduled_at' => now(),
+                ]);
+
             $rateLimitPerHour = max(1, min($maxPerHour, (int) ($campaign->filters['rate_limit_per_hour'] ?? 50)));
             $perMinuteCap = max(1, (int) ceil($rateLimitPerHour / 60));
 
             $usedLastHour = EventEmailDelivery::query()
                 ->where('event_email_campaign_id', $campaign->id)
                 ->where(function ($q) {
-                    $q->where('status', 'queued')
-                        ->orWhere(function ($q2) {
-                            $q2->where('status', 'sent')
-                                ->where('sent_at', '>=', now()->subHour());
-                        });
+                    $q->where(function ($q1) {
+                        $q1->where('status', 'queued')
+                            ->where('updated_at', '>=', now()->subMinutes(15));
+                    })->orWhere(function ($q2) {
+                        $q2->where('status', 'sent')
+                            ->where('sent_at', '>=', now()->subHour());
+                    });
                 })
                 ->count();
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\EO;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendEventCampaignDelivery;
 use App\Mail\EventCampaignEmail;
 use App\Models\Event;
 use App\Models\EventEmailCampaign;
@@ -472,10 +473,149 @@ class RacepackReminderController extends Controller
         }
 
         $validated = $request->validate([
-            'action' => 'required|in:pause,resume,cancel,retry_failed',
+            'action' => 'required|in:pause,resume,cancel,retry_failed,force_continue',
+            'batch_size' => 'nullable|integer|min:1|max:20',
         ]);
 
         $action = $validated['action'];
+
+        if ($action === 'force_continue') {
+            $filters = is_array($campaign->filters) ? $campaign->filters : [];
+            if (! empty($filters['cancelled'])) {
+                return response()->json(['success' => false, 'message' => 'Campaign yang sudah dibatalkan tidak dapat dilanjutkan.'], 422);
+            }
+
+            $batchSize = max(1, min(20, (int) ($validated['batch_size'] ?? 10)));
+            $rateLimitPerHour = max(1, min($this->maxEmailsPerHour(), (int) ($filters['rate_limit_per_hour'] ?? self::DEFAULT_EMAILS_PER_HOUR)));
+            $intervalSeconds = (int) ceil(3600 / $rateLimitPerHour);
+
+            // 1. Recover stuck queued rows (>= 2 min old, or all queued if no pending left) back to pending
+            $pendingBefore = EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
+                ->where('status', 'pending')
+                ->count();
+
+            $staleQuery = EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
+                ->where('status', 'queued');
+            if ($pendingBefore > 0) {
+                $staleQuery->where('updated_at', '<=', now()->subMinutes(2));
+            }
+            $recoveredQueued = $staleQuery->update([
+                'status' => 'pending',
+                'scheduled_at' => now(),
+            ]);
+
+            // 2. Ensure campaign is processing and claim up to $batchSize pending rows immediately
+            $claimedIds = DB::transaction(function () use ($campaign, $batchSize) {
+                if ($campaign->status !== 'processing') {
+                    $campaign->update(['status' => 'processing']);
+                }
+
+                $rows = EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
+                    ->where('status', 'pending')
+                    ->orderBy('scheduled_at')
+                    ->orderBy('id')
+                    ->limit($batchSize)
+                    ->lockForUpdate()
+                    ->get(['id']);
+
+                if ($rows->isEmpty()) {
+                    return [];
+                }
+
+                $ids = $rows->pluck('id')->all();
+                EventEmailDelivery::whereIn('id', $ids)->update(['status' => 'queued']);
+
+                return $ids;
+            });
+
+            $sentNow = 0;
+            $failedNow = 0;
+            $skippedNow = 0;
+
+            if (! empty($claimedIds)) {
+                $deliveries = EventEmailDelivery::whereIn('id', $claimedIds)->orderBy('id')->get();
+                $participantsById = Participant::with(['category', 'transaction'])
+                    ->whereIn('id', $deliveries->pluck('participant_id')->filter()->all())
+                    ->get()
+                    ->keyBy('id');
+
+                $campaign->loadMissing('event');
+
+                foreach ($deliveries as $delivery) {
+                    $participant = $participantsById->get($delivery->participant_id);
+                    if (! $participant) {
+                        $delivery->update([
+                            'status' => 'skipped',
+                            'error_message' => 'Peserta tidak ditemukan.',
+                        ]);
+                        $skippedNow++;
+                        continue;
+                    }
+
+                    try {
+                        SendEventCampaignDelivery::dispatchSync($delivery, $campaign, $participant);
+                        $delivery->refresh();
+                        if ($delivery->status === 'sent') {
+                            $sentNow++;
+                        } elseif ($delivery->status === 'failed') {
+                            $failedNow++;
+                        }
+                    } catch (\Throwable $e) {
+                        $failedNow++;
+                    }
+                }
+            }
+
+            // 3. Re-stagger remaining pending rows smoothly starting from now() so scheduler continues cleanly
+            $remainingPending = EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
+                ->where('status', 'pending')
+                ->orderBy('id')
+                ->get(['id']);
+
+            if ($remainingPending->isNotEmpty()) {
+                $now = now();
+                foreach ($remainingPending as $idx => $row) {
+                    EventEmailDelivery::whereKey($row->id)->update([
+                        'scheduled_at' => $now->copy()->addSeconds(($idx + 1) * $intervalSeconds),
+                    ]);
+                }
+            }
+
+            $unfinishedCount = EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
+                ->whereIn('status', ['pending', 'queued'])
+                ->count();
+
+            if ($unfinishedCount === 0) {
+                $campaign->update(['status' => 'completed']);
+            }
+
+            $parts = [];
+            if ($sentNow > 0) {
+                $parts[] = "{$sentNow} email langsung terkirim";
+            }
+            if ($failedNow > 0) {
+                $parts[] = "{$failedNow} gagal";
+            }
+            if ($skippedNow > 0) {
+                $parts[] = "{$skippedNow} dilewati";
+            }
+            if ($recoveredQueued > 0) {
+                $parts[] = "{$recoveredQueued} antrean nyantol dipulihkan";
+            }
+            $summary = ! empty($parts) ? implode(', ', $parts) : 'Tidak ada antrean tertunda';
+            $tail = $unfinishedCount > 0
+                ? " Sisa {$unfinishedCount} email dijadwalkan ulang mulai sekarang."
+                : ' Seluruh antrean selesai.';
+
+            return response()->json([
+                'success' => true,
+                'sent_now' => $sentNow,
+                'failed_now' => $failedNow,
+                'recovered_queued' => $recoveredQueued,
+                'remaining' => $unfinishedCount,
+                'message' => "Force lanjutkan selesai: {$summary}.{$tail}",
+            ]);
+        }
 
         if ($action === 'retry_failed') {
             $filters = is_array($campaign->filters) ? $campaign->filters : [];
@@ -553,6 +693,11 @@ class RacepackReminderController extends Controller
         $intervalSeconds = (int) ceil(3600 / $rateLimitPerHour);
 
         DB::transaction(function () use ($campaign, $intervalSeconds) {
+            EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
+                ->where('status', 'queued')
+                ->where('updated_at', '<=', now()->subMinutes(2))
+                ->update(['status' => 'pending']);
+
             $pendingRows = EventEmailDelivery::where('event_email_campaign_id', $campaign->id)
                 ->where('status', 'pending')
                 ->orderBy('id')
