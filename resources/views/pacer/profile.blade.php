@@ -190,9 +190,15 @@
             <div class="p-5 sm:p-6">
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
                     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-                        <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-slate-800 bg-slate-950 flex-shrink-0 {{ $bannerUrl ? '-mt-14 sm:-mt-16' : '-mt-12' }}">
-                            <img src="{{ $avatarUrl }}" alt="{{ $pacerName }}" class="w-full h-full object-cover" loading="eager" decoding="async">
-                        </div>
+                        <button
+                            type="button"
+                            id="btnPacerAvatarLightbox"
+                            data-avatar-lightbox-src="{{ $avatarUrl }}"
+                            aria-label="Perbesar foto profil {{ $pacerName }}"
+                            class="group w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-lg overflow-hidden border-2 border-slate-800 hover:border-slate-600 bg-slate-950 flex-shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400 transition {{ $bannerUrl ? '-mt-14 sm:-mt-16' : '-mt-12' }}"
+                        >
+                            <img src="{{ $avatarUrl }}" alt="{{ $pacerName }}" class="w-full h-full object-cover group-hover:opacity-90 transition" loading="eager" decoding="async">
+                        </button>
 
                         <div class="min-w-0">
                             <h1 class="pacer-heading text-2xl sm:text-3xl text-white leading-tight break-words">
@@ -493,13 +499,13 @@
     </div>
 </div>
 
-<div id="gallery-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="Pratinjau galeri">
+<div id="gallery-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
     <div id="gallery-modal-overlay" class="absolute inset-0 bg-slate-950/95"></div>
-    <div class="relative z-10 h-full w-full flex items-center justify-center p-4">
-        <button id="btnCloseGallery" type="button" aria-label="Tutup galeri" class="absolute top-4 right-4 w-10 h-10 rounded-md bg-slate-900 border border-slate-800 text-white flex items-center justify-center cursor-pointer">✕</button>
-        <button id="btnPrevGallery" type="button" aria-label="Foto sebelumnya" class="absolute left-3 md:left-8 w-10 h-10 rounded-md bg-slate-900 border border-slate-800 text-white flex items-center justify-center cursor-pointer">‹</button>
-        <button id="btnNextGallery" type="button" aria-label="Foto berikutnya" class="absolute right-3 md:right-8 w-10 h-10 rounded-md bg-slate-900 border border-slate-800 text-white flex items-center justify-center cursor-pointer">›</button>
-        <img id="gallery-image" src="" alt="Foto galeri pacer" class="max-h-[85vh] max-w-[92vw] rounded-lg border border-slate-800 object-contain">
+    <div id="gallery-modal-stage" class="relative z-10 h-full w-full flex items-center justify-center p-4">
+        <button id="btnCloseGallery" type="button" aria-label="Tutup pratinjau" class="absolute top-4 right-4 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white flex items-center justify-center cursor-pointer transition">✕</button>
+        <button id="btnPrevGallery" type="button" aria-label="Foto sebelumnya" class="absolute left-3 md:left-8 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white flex items-center justify-center cursor-pointer transition">‹</button>
+        <button id="btnNextGallery" type="button" aria-label="Foto berikutnya" class="absolute right-3 md:right-8 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white flex items-center justify-center cursor-pointer transition">›</button>
+        <img id="gallery-image" src="" alt="Foto profil pacer" class="max-h-[85vh] max-w-[92vw] rounded-lg border border-slate-800 bg-slate-900 object-contain">
     </div>
 </div>
 
@@ -675,19 +681,37 @@ document.addEventListener('DOMContentLoaded', function(){
         hireBookingForm.submit();
     });
 
+    var btnAvatarLightbox = document.getElementById('btnPacerAvatarLightbox');
     var galleryButtons = Array.prototype.slice.call(document.querySelectorAll('[data-gallery-src]'));
     var galleryModal = document.getElementById('gallery-modal');
     var galleryOverlay = document.getElementById('gallery-modal-overlay');
+    var galleryStage = document.getElementById('gallery-modal-stage');
     var galleryImage = document.getElementById('gallery-image');
     var btnCloseGallery = document.getElementById('btnCloseGallery');
     var btnPrevGallery = document.getElementById('btnPrevGallery');
     var btnNextGallery = document.getElementById('btnNextGallery');
     var galleryIndex = 0;
+    var isGalleryNavigationActive = false;
 
+    function toggleGalleryNav(showNav){
+        isGalleryNavigationActive = showNav;
+        if (btnPrevGallery) btnPrevGallery.classList.toggle('hidden', !showNav);
+        if (btnNextGallery) btnNextGallery.classList.toggle('hidden', !showNav);
+    }
+    function openSingleLightbox(src, altText){
+        if (!galleryModal || !galleryImage || !src) return;
+        toggleGalleryNav(false);
+        galleryImage.src = src;
+        galleryImage.alt = altText || pacerName;
+        galleryModal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
     function openGalleryAt(idx){
         if (!galleryModal || !galleryImage || galleryButtons.length === 0) return;
         galleryIndex = Math.max(0, Math.min(idx, galleryButtons.length - 1));
+        toggleGalleryNav(galleryButtons.length > 1);
         galleryImage.src = galleryButtons[galleryIndex].getAttribute('data-gallery-src');
+        galleryImage.alt = 'Galeri ' + pacerName;
         galleryModal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
@@ -697,12 +721,19 @@ document.addEventListener('DOMContentLoaded', function(){
         document.body.classList.remove('overflow-hidden');
     }
     function prevGallery(){
+        if (!isGalleryNavigationActive || galleryButtons.length <= 1) return;
         openGalleryAt((galleryIndex - 1 + galleryButtons.length) % galleryButtons.length);
     }
     function nextGallery(){
+        if (!isGalleryNavigationActive || galleryButtons.length <= 1) return;
         openGalleryAt((galleryIndex + 1) % galleryButtons.length);
     }
 
+    if (btnAvatarLightbox) {
+        btnAvatarLightbox.addEventListener('click', function(){
+            openSingleLightbox(btnAvatarLightbox.getAttribute('data-avatar-lightbox-src'), 'Foto profil ' + pacerName);
+        });
+    }
     galleryButtons.forEach(function(btn, idx){
         btn.addEventListener('click', function(){ openGalleryAt(idx); });
     });
@@ -710,6 +741,17 @@ document.addEventListener('DOMContentLoaded', function(){
     if (btnPrevGallery) btnPrevGallery.addEventListener('click', prevGallery);
     if (btnNextGallery) btnNextGallery.addEventListener('click', nextGallery);
     if (galleryOverlay) galleryOverlay.addEventListener('click', closeGallery);
+    if (galleryStage) {
+        galleryStage.addEventListener('click', function(e){
+            if (e.target === galleryStage) closeGallery();
+        });
+    }
+    document.addEventListener('keydown', function(e){
+        if (!galleryModal || galleryModal.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeGallery();
+        else if (e.key === 'ArrowLeft') prevGallery();
+        else if (e.key === 'ArrowRight') nextGallery();
+    });
 });
 </script>
 @endpush
