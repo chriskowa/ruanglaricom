@@ -18,7 +18,7 @@ class EventWaitingRoomService
     /**
      * Waiting tab is considered abandoned if it stops polling beyond this threshold (seconds).
      */
-    private const QUEUE_HEARTBEAT_TIMEOUT_SECONDS = 45;
+    private const QUEUE_HEARTBEAT_TIMEOUT_SECONDS = 120;
 
     /**
      * Safety expiry on Redis ZSET keys so idle events clean up automatically.
@@ -69,8 +69,8 @@ class EventWaitingRoomService
             return true;
         }
 
-        // Bypass for logged-in admin or the event owner (EO)
-        $user = $request->user();
+        // Bypass for logged-in admin or the event owner (EO) without touching session on stateless routes
+        $user = $request->hasSession() ? $request->user() : null;
         if ($user) {
             if (($user->role ?? null) === 'admin' || (int) $user->id === (int) $event->user_id) {
                 return true;
@@ -88,30 +88,43 @@ class EventWaitingRoomService
      */
     public function checkOrEnter(Event $event, string $token): array
     {
-        $maxActive = $this->getMaxActive($event);
+        return $this->checkOrEnterByEventId((int) $event->id, $this->getMaxActive($event), $token);
+    }
+
+    /**
+     * Stateless Redis check using minimal event metadata (avoids loading full Event model on polling).
+     *
+     * @return array{allowed: bool, bypassed: bool, token: string, position: int, queue_size: int, active_count: int, max_active: int, estimated_minutes: int}
+     */
+    public function checkOrEnterByEventId(int $eventId, int $maxActive, string $token): array
+    {
+        $maxActive = max(5, min(5000, $maxActive));
 
         try {
             $redis = Redis::connection('default');
             $now = time();
             $nowMicro = microtime(true);
 
-            $activeKey = $this->activeKey($event->id);
-            $queueKey = $this->queueKey($event->id);
-            $seenKey = $this->seenKey($event->id);
+            $activeKey = $this->activeKey($eventId);
+            $queueKey = $this->queueKey($eventId);
+            $seenKey = $this->seenKey($eventId);
+            $pruneLockKey = $this->pruneLockKey($eventId);
 
-            // 1. Prune expired active slots
-            $redis->command('ZREMRANGEBYSCORE', [$activeKey, '-inf', (string) $now]);
+            // 1 & 2. Prune expired active slots & abandoned waiting tabs at most once every 3s globally
+            if ($redis->command('SETNX', [$pruneLockKey, '1'])) {
+                $redis->command('EXPIRE', [$pruneLockKey, 3]);
+                $redis->command('ZREMRANGEBYSCORE', [$activeKey, '-inf', (string) $now]);
 
-            // 2. Prune abandoned waiting tabs (no poll for > 45s)
-            $staleTokens = $redis->command('ZRANGEBYSCORE', [$seenKey, '-inf', (string) ($now - self::QUEUE_HEARTBEAT_TIMEOUT_SECONDS)]);
-            if (is_array($staleTokens) && ! empty($staleTokens)) {
-                $redis->command('ZREM', array_merge([$queueKey], $staleTokens));
-                $redis->command('ZREM', array_merge([$seenKey], $staleTokens));
+                $staleTokens = $redis->command('ZRANGEBYSCORE', [$seenKey, '-inf', (string) ($now - self::QUEUE_HEARTBEAT_TIMEOUT_SECONDS)]);
+                if (is_array($staleTokens) && ! empty($staleTokens)) {
+                    $redis->command('ZREM', array_merge([$queueKey], $staleTokens));
+                    $redis->command('ZREM', array_merge([$seenKey], $staleTokens));
+                }
             }
 
-            // 3. If token is already admitted, refresh its active TTL and allow immediately
+            // 3. If token is already admitted (and not expired), refresh its active TTL and allow immediately
             $existingActiveScore = $redis->command('ZSCORE', [$activeKey, $token]);
-            if ($existingActiveScore !== null && $existingActiveScore !== false) {
+            if ($existingActiveScore !== null && $existingActiveScore !== false && (float) $existingActiveScore > $now) {
                 $redis->command('ZADD', [$activeKey, (string) ($now + self::ACTIVE_TTL_SECONDS), $token]);
                 $redis->command('EXPIRE', [$activeKey, self::KEY_EXPIRE_SECONDS]);
 
@@ -188,7 +201,7 @@ class EventWaitingRoomService
             ];
         } catch (\Throwable $e) {
             Log::warning('EventWaitingRoomService Redis unavailable, failing open', [
-                'event_id' => $event->id,
+                'event_id' => $eventId,
                 'error' => $e->getMessage(),
             ]);
 
@@ -258,5 +271,10 @@ class EventWaitingRoomService
     private function seenKey(int $eventId): string
     {
         return "wr:event:{$eventId}:queue_seen";
+    }
+
+    private function pruneLockKey(int $eventId): string
+    {
+        return "wr:event:{$eventId}:prune_lock";
     }
 }

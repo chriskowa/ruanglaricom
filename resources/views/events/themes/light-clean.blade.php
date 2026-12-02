@@ -81,7 +81,49 @@
         $heroBgMode = (($event->premium_amenities['hero_layout'] ?? 'split') === 'background') && !empty($heroBgImages);
         $now = now();
         $isComingSoon = ($event->registration_open_at && $now < $event->registration_open_at);
-        $isNaturallyClosed = ($event->registration_close_at && $now > $event->registration_close_at);
+
+        // Compute real-time per-category quota occupancy (10s cached, invalidated immediately on registration)
+        $categoryOccupiedMap = \Illuminate\Support\Facades\Cache::remember(
+            "event:category_occupied:{$event->id}",
+            10,
+            function () use ($event) {
+                $q = \Illuminate\Support\Facades\DB::table('participants as p')
+                    ->join('transactions as t', 't.id', '=', 'p.transaction_id')
+                    ->where('t.event_id', $event->id)
+                    ->where(function ($sub) {
+                        $sub->whereNull('p.status')->orWhereNotIn('p.status', ['cancelled', 'rejected']);
+                    });
+
+                if (! empty($event->premium_amenities['requires_approval'])) {
+                    $q->where('p.isApproved', 1);
+                } else {
+                    $q->whereIn('t.payment_status', ['paid', 'cod']);
+                }
+
+                return $q->selectRaw('p.race_category_id, COUNT(*) as total')
+                    ->groupBy('p.race_category_id')
+                    ->pluck('total', 'p.race_category_id')
+                    ->all();
+            }
+        );
+
+        $categorySoldOutMap = [];
+        $firstAvailableCategoryId = null;
+        $hasAnyAvailableCategory = false;
+        $activeCategoriesList = $categories ?? collect();
+        foreach ($activeCategoriesList as $catCheck) {
+            $occ = (int) ($categoryOccupiedMap[$catCheck->id] ?? 0);
+            $isCatFull = ($catCheck->quota !== null) && ($occ >= (int) $catCheck->quota);
+            $categorySoldOutMap[$catCheck->id] = $isCatFull;
+            if (! $isCatFull) {
+                $hasAnyAvailableCategory = true;
+                if ($firstAvailableCategoryId === null) {
+                    $firstAvailableCategoryId = $catCheck->id;
+                }
+            }
+        }
+        $isAllCategoriesSoldOut = $activeCategoriesList->isNotEmpty() && ! $hasAnyAvailableCategory;
+        $isNaturallyClosed = ($event->registration_close_at && $now > $event->registration_close_at) || $isAllCategoriesSoldOut;
         $isRegOpen = !$isComingSoon && !$isNaturallyClosed;
 
         $gaId = \App\Models\AppSettings::get('google_analytics');
@@ -459,11 +501,6 @@
         $midtransDemoMode = filter_var($paymentConfig['midtrans_demo_mode'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
         $midtransUrl = $midtransDemoMode ? config('midtrans.base_url_sandbox') : 'https://app.midtrans.com';
         $midtransClientKey = $midtransDemoMode ? config('midtrans.client_key_sandbox') : config('midtrans.client_key');
-
-        $now = now();
-        $isComingSoon = ($event->registration_open_at && $now < $event->registration_open_at);
-        $isNaturallyClosed = ($event->registration_close_at && $now > $event->registration_close_at);
-        $isRegOpen = !$isComingSoon && !$isNaturallyClosed;
 
         $fieldCfg = $event->getFormFieldConfig('light-clean');
         $regRulesCfg = $event->getRegistrationRules();
@@ -1183,8 +1220,8 @@
                                     Cek Ketersediaan Slot
                                 </a>
                             @else
-                                <button disabled class="px-7 py-3.5 rounded-md bg-slate-200 text-slate-400 font-bold text-sm cursor-not-allowed">
-                                    Pendaftaran Ditutup
+                                <button disabled class="px-7 py-3.5 rounded-md bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed">
+                                    {{ $isAllCategoriesSoldOut ? 'Slot Penuh' : 'Pendaftaran Ditutup' }}
                                 </button>
                             @endif
                          
@@ -1193,7 +1230,7 @@
                             </a>
 
                             <span class="lc-hero-status {{ $isRegOpen ? 'is-open' : ($isComingSoon ? 'is-soon bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200') }} text-xs font-semibold px-2.5 py-1.5 rounded-md border">
-                                {{ $isRegOpen ? 'Pendaftaran Dibuka' : ($isComingSoon ? 'Segera Dibuka' : 'Pendaftaran Ditutup') }}
+                                {{ $isRegOpen ? 'Pendaftaran Dibuka' : ($isComingSoon ? 'Segera Dibuka' : ($isAllCategoriesSoldOut ? 'Slot Penuh' : 'Pendaftaran Ditutup')) }}
                             </span>
                         </div>
 
@@ -2232,9 +2269,9 @@
                         <div class="w-14 h-14 rounded-md bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
                             <i class="fas fa-lock text-xl"></i>
                         </div>
-                        <h3 class="text-2xl font-heading text-slate-900 mb-2">Pendaftaran Ditutup</h3>
+                        <h3 class="text-2xl font-heading text-slate-900 mb-2">{{ $isAllCategoriesSoldOut ? 'Kuota Pendaftaran Penuh' : 'Pendaftaran Ditutup' }}</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                            Mohon maaf, kuota peserta telah terpenuhi atau batas waktu registrasi telah berakhir. Pantau pembaruan info di media sosial resmi.
+                            {{ $isAllCategoriesSoldOut ? 'Mohon maaf, seluruh slot peserta untuk event ini telah habis terjual. Pantau pembaruan info di media sosial resmi.' : 'Mohon maaf, kuota peserta telah terpenuhi atau batas waktu registrasi telah berakhir. Pantau pembaruan info di media sosial resmi.' }}
                         </p>
                         <a href="{{ url('/') }}" class="px-6 py-2.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
                             Cari Event Lari Lainnya
@@ -2385,13 +2422,17 @@
                                                             } elseif ($cat->late_bird_start_at && $nowRadioPrice->gte($cat->late_bird_start_at) && $pLate > 0) {
                                                                 $pDisplay = $pLate;
                                                             }
+                                                            $catSoldOut = !empty($categorySoldOutMap[$cat->id]);
+                                                            $catShouldCheck = !$catSoldOut && ($firstAvailableCategoryId !== null ? ((int) $cat->id === (int) $firstAvailableCategoryId) : $loop->first);
                                                         @endphp
-                                                        <label class="cursor-pointer relative block">
-                                                            <input type="radio" name="participants[0][category_id]" value="{{ $cat->id }}" class="cat-radio peer sr-only" data-price="{{ $pDisplay }}" data-min-age="{{ $cat->min_age ?? '' }}" data-max-age="{{ $cat->max_age ?? '' }}" data-cat-name="{{ $cat->name }}" required {{ $loop->first ? 'checked' : '' }}>
-                                                            <div class="p-3 bg-white border border-slate-300 rounded-md transition hover:border-slate-400">
+                                                        <label class="{{ $catSoldOut ? 'cursor-not-allowed opacity-60 select-none' : 'cursor-pointer' }} relative block">
+                                                            <input type="radio" name="participants[0][category_id]" value="{{ $cat->id }}" class="cat-radio peer sr-only" data-price="{{ $pDisplay }}" data-min-age="{{ $cat->min_age ?? '' }}" data-max-age="{{ $cat->max_age ?? '' }}" data-cat-name="{{ $cat->name }}" required {{ $catSoldOut ? 'disabled' : '' }} {{ $catShouldCheck ? 'checked' : '' }}>
+                                                            <div class="p-3 {{ $catSoldOut ? 'bg-slate-100 border-slate-200' : 'bg-white border-slate-300 hover:border-slate-400' }} border rounded-md transition">
                                                                 <div class="flex justify-between items-center gap-2">
-                                                                    <span class="font-bold text-xs text-slate-900">{{ $cat->name }}</span>
-                                                                    @if($pDisplay > 0)
+                                                                    <span class="font-bold text-xs {{ $catSoldOut ? 'text-slate-500' : 'text-slate-900' }}">{{ $cat->name }}</span>
+                                                                    @if($catSoldOut)
+                                                                        <span class="text-[10px] font-bold uppercase text-rose-600">HABIS</span>
+                                                                    @elseif($pDisplay > 0)
                                                                         <span class="text-xs font-mono font-bold text-theme-primary cat-price">Rp {{ number_format($pDisplay/1000, 0) }}k</span>
                                                                     @endif
                                                                 </div>
@@ -4137,9 +4178,9 @@
                         el.setAttribute('name', name.replace(/participants\[\d+\]/, `participants[${idx}]`));
                     }
                     if (el.type === 'radio') {
-                        // Keep radios grouped per participant
-                        const isFirstRadio = el.closest('.grid').firstElementChild.contains(el);
-                        el.checked = isFirstRadio;
+                        // Keep radios grouped per participant, selecting first non-disabled category
+                        const firstEnabledRadio = el.closest('.grid')?.querySelector('input[type="radio"]:not(:disabled)');
+                        el.checked = firstEnabledRadio ? (el === firstEnabledRadio) : false;
                     } else if (el.type === 'checkbox') {
                         el.checked = false;
                     } else if (el.tagName === 'SELECT') {
@@ -5118,8 +5159,8 @@
             }
         })();
 
-        @if(!empty($regRulesCfg['waiting_room_enabled']))
-        // Lightweight Waiting Room active-slot heartbeat (every 2 min while tab is visible)
+        @if(!empty($regRulesCfg['waiting_room_enabled']) && !(auth()->check() && ((auth()->user()->role ?? null) === 'admin' || (int) auth()->id() === (int) $event->user_id)))
+        // Lightweight Waiting Room active-slot heartbeat (every 2.5 min while tab is visible)
         (function() {
             const wrHeartbeatUrl = @json(route('api.events.waiting-room.status', $event->slug));
             setInterval(function() {
@@ -5130,7 +5171,7 @@
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     cache: 'no-store'
                 }).catch(function() {});
-            }, 120000);
+            }, 150000);
         })();
         @endif
 

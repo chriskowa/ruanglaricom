@@ -209,6 +209,8 @@
             let initialPosition = Math.max(1, Number(@json((int) ($waitingState['position'] ?? 1))));
             let isChecking = false;
             let pollTimer = null;
+            let consecutiveFailures = 0;
+            let lastManualClickAt = 0;
 
             function updateProgress(pos) {
                 if (!progressEl) return;
@@ -217,16 +219,25 @@
                 progressEl.style.width = pct + '%';
             }
 
-            function scheduleNextPoll() {
+            function scheduleNextPoll(forceBackoff) {
                 clearTimeout(pollTimer);
-                // 6 - 8.5s jittered interval to avoid thundering herd
-                const delay = 6000 + Math.floor(Math.random() * 2500);
+                if (document.visibilityState === 'hidden') return;
+                // 15 - 22s jittered interval to keep server EP light; exponential backoff on overload
+                let delay;
+                if (forceBackoff || consecutiveFailures > 0) {
+                    const step = Math.min(3, Math.max(1, consecutiveFailures));
+                    delay = Math.min(60000, (18000 * step) + Math.floor(Math.random() * 8000));
+                } else {
+                    delay = 15000 + Math.floor(Math.random() * 7000);
+                }
                 pollTimer = setTimeout(checkStatus, delay);
             }
 
             async function checkStatus() {
                 if (isChecking) return;
+                if (document.visibilityState === 'hidden') return;
                 isChecking = true;
+                let hadOverload = false;
                 if (statusEl) statusEl.textContent = 'Memeriksa giliran...';
 
                 try {
@@ -236,9 +247,18 @@
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                         cache: 'no-store'
                     });
+
+                    if (res.status === 429 || res.status === 502 || res.status === 503 || res.status === 508) {
+                        consecutiveFailures++;
+                        hadOverload = true;
+                        if (statusEl) statusEl.textContent = 'Server sedang sangat padat, mencoba ulang otomatis...';
+                        return;
+                    }
+
                     const data = await res.json().catch(() => null);
 
                     if (res.ok && data) {
+                        consecutiveFailures = 0;
                         if (data.allowed) {
                             if (statusEl) statusEl.textContent = 'Giliran Anda tiba! Membuka formulir...';
                             if (progressEl) progressEl.style.width = '100%';
@@ -257,26 +277,43 @@
                         const hh = String(now.getHours()).padStart(2, '0');
                         const mm = String(now.getMinutes()).padStart(2, '0');
                         const ss = String(now.getSeconds()).padStart(2, '0');
-                        if (statusEl) statusEl.textContent = 'Terakhir dicek ' + hh + ':' + mm + ':' + ss;
-                    } else if (statusEl) {
-                        statusEl.textContent = 'Antrean padat, mencoba ulang otomatis...';
+                        if (statusEl) statusEl.textContent = 'Terakhir dicek ' + hh + ':' + mm + ':' + ss + ' (otomatis tiap ~18 dtk)';
+                    } else {
+                        consecutiveFailures++;
+                        hadOverload = true;
+                        if (statusEl) statusEl.textContent = 'Antrean padat, mencoba ulang otomatis...';
                     }
                 } catch (e) {
+                    consecutiveFailures++;
+                    hadOverload = true;
                     if (statusEl) statusEl.textContent = 'Koneksi lambat, mencoba ulang otomatis...';
                 } finally {
                     isChecking = false;
-                    scheduleNextPoll();
+                    scheduleNextPoll(hadOverload);
                 }
             }
 
             updateProgress(initialPosition);
             if (manualBtn) {
                 manualBtn.addEventListener('click', function() {
+                    const nowMs = Date.now();
+                    if (nowMs - lastManualClickAt < 5000) return;
+                    lastManualClickAt = nowMs;
+                    manualBtn.disabled = true;
+                    setTimeout(function() { manualBtn.disabled = false; }, 5000);
                     clearTimeout(pollTimer);
                     checkStatus();
                 });
             }
-            scheduleNextPoll();
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') {
+                    clearTimeout(pollTimer);
+                    pollTimer = setTimeout(checkStatus, 1000 + Math.floor(Math.random() * 2500));
+                } else {
+                    clearTimeout(pollTimer);
+                }
+            });
+            scheduleNextPoll(false);
         })();
     </script>
 </body>

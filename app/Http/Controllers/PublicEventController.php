@@ -89,7 +89,7 @@ class PublicEventController extends Controller
             $event = Event::where('slug', $slug)
                 ->with(['categories' => function ($q) {
                     $q->where('is_active', true)->with('masterGpx');
-                }, 'user'])
+                }, 'user', 'jerseyStock'])
                 ->firstOrFail();
 
             // Cache the event detail
@@ -122,14 +122,18 @@ class PublicEventController extends Controller
 
         $categories = $event->categories;
         $seo = $this->buildSeo($event);
-        $hasPaidParticipantsQuery = \App\Models\Participant::whereHas('transaction', function ($q) use ($event) {
-            $q->where('event_id', $event->id)
-                ->whereIn('payment_status', ['paid', 'settlement', 'capture', 'cod']);
+        $hasPaidParticipants = Cache::remember("event:has_paid_participants:{$event->id}", 60, function () use ($event) {
+            $query = DB::table('participants as p')
+                ->join('transactions as t', 't.id', '=', 'p.transaction_id')
+                ->where('t.event_id', $event->id)
+                ->whereIn('t.payment_status', ['paid', 'settlement', 'capture', 'cod']);
+
+            if ($event->requires_approval) {
+                $query->where('p.isApproved', 1);
+            }
+
+            return $query->exists();
         });
-        if ($event->requires_approval) {
-            $hasPaidParticipantsQuery->where('isApproved', 1);
-        }
-        $hasPaidParticipants = $hasPaidParticipantsQuery->exists();
 
         $this->trackEventDetailView($event);
 
@@ -167,20 +171,35 @@ class PublicEventController extends Controller
     }
 
     /**
-     * Lightweight Redis-only polling endpoint for Virtual Waiting Room (0 MySQL queries on cache hit).
+     * Stateless, lightweight Redis-only polling endpoint for Virtual Waiting Room (0 MySQL queries on cache hit).
      */
     public function waitingRoomStatus(Request $request, string $slug)
     {
-        $event = $this->cacheService->getCachedEventDetail($slug);
-        if (! $event) {
-            $event = Event::where('slug', $slug)->first();
-            if (! $event) {
-                return response()->json(['allowed' => true, 'bypassed' => true], 404);
+        $meta = Cache::remember("wr:event:meta:{$slug}", 120, function () use ($slug) {
+            $cachedEvent = $this->cacheService->getCachedEventDetail($slug);
+            $event = $cachedEvent ?: Event::select(['id', 'slug', 'is_active', 'premium_amenities'])
+                ->where('slug', $slug)
+                ->first();
+
+            if (! $event || ! (bool) $event->is_active) {
+                return null;
             }
+
+            $rules = $event->getRegistrationRules();
+
+            return [
+                'id' => (int) $event->id,
+                'enabled' => ! empty($rules['waiting_room_enabled']),
+                'max_active' => (int) ($rules['waiting_room_max_active'] ?? 50),
+            ];
+        });
+
+        if (! is_array($meta)) {
+            return response()->json(['allowed' => true, 'bypassed' => true], 404)
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         }
 
-        $waitingRoom = app(\App\Services\EventWaitingRoomService::class);
-        if ($waitingRoom->shouldBypass($request, $event)) {
+        if (empty($meta['enabled'])) {
             return response()->json([
                 'allowed' => true,
                 'bypassed' => true,
@@ -188,9 +207,10 @@ class PublicEventController extends Controller
             ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         }
 
-        $token = $waitingRoom->resolveToken($request, $event->id);
-        $state = $waitingRoom->checkOrEnter($event, $token);
-        $cookie = cookie($waitingRoom->cookieName($event->id), $state['token'], 60, '/', null, $request->isSecure(), true, false, 'Lax');
+        $waitingRoom = app(\App\Services\EventWaitingRoomService::class);
+        $token = $waitingRoom->resolveToken($request, $meta['id']);
+        $state = $waitingRoom->checkOrEnterByEventId($meta['id'], $meta['max_active'], $token);
+        $cookie = cookie($waitingRoom->cookieName($meta['id']), $state['token'], 60, '/', null, $request->isSecure(), true, false, 'Lax');
 
         return response()->json([
             'allowed' => (bool) $state['allowed'],
@@ -351,54 +371,86 @@ class PublicEventController extends Controller
 
     private function trackEventDetailView(Event $event): void
     {
-        $request = request();
-        if (! $request->isMethod('get') || $request->ajax() || $request->wantsJson()) {
-            return;
-        }
+        try {
+            $request = request();
+            if (! $request->isMethod('get') || $request->ajax() || $request->wantsJson()) {
+                return;
+            }
 
-        if (! Schema::hasTable('eo_page_stats')) {
-            return;
-        }
+            $hasTable = Cache::remember('schema:has_table:eo_page_stats', 86400, static fn () => Schema::hasTable('eo_page_stats'));
+            if (! $hasTable) {
+                return;
+            }
 
-        $page = 'public_event_detail';
-        $today = now()->toDateString();
-        $visitorHash = sha1(implode('|', [
-            (string) session()->getId(),
-            (string) $request->ip(),
-            (string) $request->userAgent(),
-        ]));
+            $page = 'public_event_detail';
+            $today = now()->toDateString();
+            $visitorHash = sha1(implode('|', [
+                $request->hasSession() ? (string) $request->session()->getId() : '',
+                (string) $request->ip(),
+                (string) $request->userAgent(),
+            ]));
 
-        $uniqueCacheKey = "page_unique:{$page}:{$event->id}:{$today}:{$visitorHash}";
-        $isUnique = Cache::add($uniqueCacheKey, 1, now()->addDays(2));
+            $uniqueCacheKey = "page_unique:{$page}:{$event->id}:{$today}:{$visitorHash}";
+            $isUnique = Cache::add($uniqueCacheKey, 1, now()->addDays(2));
 
-        // Optimize: Cache the check/insertion of the daily page stats row to avoid running insertOrIgnore on every request
-        $statsRowCacheKey = "eo_page_stats_exists:{$event->id}:{$page}:{$today}";
-        Cache::remember($statsRowCacheKey, 86400, function() use ($event, $page, $today) {
-            DB::table('eo_page_stats')->insertOrIgnore([
-                'event_id' => $event->id,
-                'page' => $page,
-                'stat_date' => $today,
-                'views' => 0,
-                'unique_views' => 0,
-                'created_at' => now(),
+            // Buffer view counts in Cache/Redis and flush to MySQL at most once every 60s to prevent row-lock storms
+            $viewsBufKey = "eo_page_views_buf:{$event->id}:{$page}:{$today}";
+            $uviewsBufKey = "eo_page_uviews_buf:{$event->id}:{$page}:{$today}";
+            $flushLockKey = "eo_page_views_flush:{$event->id}:{$page}:{$today}";
+
+            if (! Cache::has($viewsBufKey)) {
+                Cache::add($viewsBufKey, 0, now()->addHours(26));
+            }
+            Cache::increment($viewsBufKey);
+
+            if ($isUnique) {
+                if (! Cache::has($uviewsBufKey)) {
+                    Cache::add($uviewsBufKey, 0, now()->addHours(26));
+                }
+                Cache::increment($uviewsBufKey);
+            }
+
+            if (! Cache::add($flushLockKey, 1, 60)) {
+                return;
+            }
+
+            $deltaViews = (int) Cache::pull($viewsBufKey, 0);
+            $deltaUnique = (int) Cache::pull($uviewsBufKey, 0);
+            if ($deltaViews <= 0 && $deltaUnique <= 0) {
+                return;
+            }
+
+            $statsRowCacheKey = "eo_page_stats_exists:{$event->id}:{$page}:{$today}";
+            Cache::remember($statsRowCacheKey, 86400, function () use ($event, $page, $today) {
+                DB::table('eo_page_stats')->insertOrIgnore([
+                    'event_id' => $event->id,
+                    'page' => $page,
+                    'stat_date' => $today,
+                    'views' => 0,
+                    'unique_views' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return true;
+            });
+
+            $update = [
+                'views' => DB::raw('views + ' . max(0, $deltaViews)),
                 'updated_at' => now(),
-            ]);
-            return true;
-        });
+            ];
+            if ($deltaUnique > 0) {
+                $update['unique_views'] = DB::raw('unique_views + ' . $deltaUnique);
+            }
 
-        $update = [
-            'views' => DB::raw('views + 1'),
-            'updated_at' => now(),
-        ];
-        if ($isUnique) {
-            $update['unique_views'] = DB::raw('unique_views + 1');
+            DB::table('eo_page_stats')
+                ->where('event_id', $event->id)
+                ->where('page', $page)
+                ->where('stat_date', $today)
+                ->update($update);
+        } catch (\Throwable $e) {
+            // Analytics must never degrade or block public event registration pages
         }
-
-        DB::table('eo_page_stats')
-            ->where('event_id', $event->id)
-            ->where('page', $page)
-            ->where('stat_date', $today)
-            ->update($update);
     }
 
     private function buildSeo(Event $event): array

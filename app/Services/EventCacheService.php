@@ -26,10 +26,10 @@ class EventCacheService
         $cacheKey = $event->getCacheKey();
 
         return Cache::remember($cacheKey, self::CACHE_TTL_EVENT_DETAIL, function () use ($event) {
-            if (!$event->relationLoaded('categories') || !$event->relationLoaded('user')) {
+            if (!$event->relationLoaded('categories') || !$event->relationLoaded('user') || !$event->relationLoaded('jerseyStock')) {
                 $event->load(['categories' => function ($q) {
                     $q->where('is_active', true)->with('masterGpx');
-                }, 'user']);
+                }, 'user', 'jerseyStock']);
             }
             return $event;
         });
@@ -105,6 +105,9 @@ class EventCacheService
     {
         Cache::forget($event->getCacheKey());
         Cache::forget("event:categories:{$event->id}");
+        Cache::forget("event:category_occupied:{$event->id}");
+        Cache::forget("wr:event:meta:{$event->slug}");
+        Cache::forget("event:has_paid_participants:{$event->id}");
         Cache::forget('home.featured_event');
         Cache::forget('home.hero_highlights_v2');
         Cache::forget('home.upcoming_events_ssr_v10');
@@ -143,7 +146,7 @@ class EventCacheService
     {
         if ($category->event) {
             Cache::forget("event:categories:{$category->event->id}");
-            Cache::forget($category->event->getCacheKey());
+            Cache::forget("event:category_occupied:{$category->event->id}");
         }
         Cache::forget($category->getQuotaCacheKey());
     }
