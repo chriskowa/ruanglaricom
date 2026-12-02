@@ -11,28 +11,31 @@ Artisan::command('inspire', function () {
 // Schedule coach withdrawals processing (daily at 2 AM)
 Schedule::command('withdrawals:process')
     ->dailyAt('02:00')
-    ->timezone('Asia/Jakarta');
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(30);
 
 // Schedule Program Reminders (daily at 16:00 WIB) — paused while WA gateway is disabled
 if (filter_var(env('WHATSAPP_GATEWAY_ENABLED', false), FILTER_VALIDATE_BOOLEAN)) {
     Schedule::command('programs:schedule-reminders')
         ->dailyAt('16:00')
-        ->timezone('Asia/Jakarta');
+        ->timezone('Asia/Jakarta')
+        ->withoutOverlapping(30);
 }
 
 // Dispatch staggered racepack reminder emails respecting hourly rate limits (max 70/hour)
 Schedule::command('events:send-due-email-campaigns')
-    ->everyMinute()
-    ->withoutOverlapping();
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
 
-// Process queue jobs automatically (Shared Hosting friendly)
-// Runs worker every minute, processes all jobs in priority order, then stops.
-Schedule::command('queue:work --queue=emails-tickets,default,emails-reports,emails-blast --stop-when-empty')
+// Process queue jobs automatically (Shared Hosting friendly, email tickets prioritized first)
+// Hardened with strict time/job/memory bounds so worker never piles up or triggers HTTP 508.
+Schedule::command('queue:work --queue=emails-tickets,default,emails-reports,emails-blast --stop-when-empty --max-time=50 --max-jobs=25 --memory=128 --tries=3 --timeout=45')
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(5);
 
 // Auto-purge physical payment proofs H+7 after event ends (daily at 3 AM WIB)
 Schedule::command('events:purge-payment-proofs --days=7')
     ->dailyAt('03:00')
-    ->timezone('Asia/Jakarta');
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(30);
 
