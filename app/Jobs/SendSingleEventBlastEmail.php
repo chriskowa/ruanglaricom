@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\EventBlastEmail;
 use App\Models\Event;
 use App\Models\EventEmailDeliveryLog;
+use App\Services\SmtpPoolService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -29,12 +30,14 @@ class SendSingleEventBlastEmail implements ShouldQueue
         }
 
         try {
-            Mail::to($this->toEmail)->send(new EventBlastEmail(
-                $event,
-                $this->subject,
-                $this->content,
-                $this->toName
-            ));
+            SmtpPoolService::withCategory(SmtpPoolService::ROLE_BLAST, function () use ($event) {
+                Mail::to($this->toEmail)->send(new EventBlastEmail(
+                    $event,
+                    $this->subject,
+                    $this->content,
+                    $this->toName
+                ));
+            });
 
             EventEmailDeliveryLog::create([
                 'event_id' => $event->id,

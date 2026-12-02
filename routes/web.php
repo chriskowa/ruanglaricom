@@ -1197,6 +1197,8 @@ Route::middleware('auth')->group(function () {
         // Integration Settings
         Route::get('/integration-settings', [App\Http\Controllers\Admin\IntegrationSettingsController::class, 'index'])->name('integration.settings');
         Route::post('/integration-settings', [App\Http\Controllers\Admin\IntegrationSettingsController::class, 'update'])->name('integration.settings.update');
+        Route::post('/integration-settings/mail-test', [App\Http\Controllers\Admin\IntegrationSettingsController::class, 'testMailAccount'])->name('integration.settings.mail-test');
+        Route::post('/integration-settings/mail-reset-cooldown', [App\Http\Controllers\Admin\IntegrationSettingsController::class, 'resetMailCooldown'])->name('integration.settings.mail-reset-cooldown');
 
         // V-Card Settings
         Route::get('/vcard-settings', [App\Http\Controllers\Admin\VCardSettingsController::class, 'index'])->name('vcard.settings');

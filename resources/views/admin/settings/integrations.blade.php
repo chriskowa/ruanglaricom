@@ -8,6 +8,12 @@
     activeTab: (new URLSearchParams(window.location.search)).get('tab') || 'general',
     bankAccounts: {{ json_encode($settings['moota_bank_accounts'] ?? []) }},
     whatsappGateways: {{ json_encode($settings['whatsapp_gateways'] ?? []) }},
+    smtpAccounts: {{ json_encode($settings['mail_smtp_accounts'] ?? []) }},
+    smtpStats: {{ json_encode($settings['mail_pool_stats'] ?? []) }},
+    smtpTestEmail: {{ json_encode(auth()->user()->email ?? 'admin@ruanglari.com') }},
+    smtpTestCategory: 'transactional',
+    smtpTestingId: null,
+    smtpTestAlert: null,
     addAccount() {
         this.bankAccounts.push({ bank_type: 'bca', name: '', account_number: '', bank_id: '' });
     },
@@ -25,6 +31,156 @@
     },
     removeGateway(index) {
         this.whatsappGateways.splice(index, 1);
+    },
+    addSmtpAccount() {
+        const nextNum = this.smtpAccounts.length + 1;
+        this.smtpAccounts.push({
+            id: 'smtp_' + Date.now() + '_' + nextNum,
+            label: 'SMTP Account #' + nextNum,
+            role: 'blast',
+            host: 'mx6.mailspace.id',
+            port: 465,
+            encryption: 'smtps',
+            username: '',
+            password: '',
+            has_password: false,
+            from_address: '',
+            from_name: 'Ruang Lari',
+            daily_limit: 220,
+            hourly_limit: 45,
+            is_active: true,
+            sent_today: 0,
+            sent_this_hour: 0,
+            daily_remaining: 220,
+            hourly_remaining: 45,
+            in_cooldown: false,
+            cooldown_until: null,
+            last_error: null,
+            last_used_at: null
+        });
+    },
+    removeSmtpAccount(index) {
+        this.smtpAccounts.splice(index, 1);
+    },
+    serializeSmtpAccounts() {
+        return JSON.stringify(this.smtpAccounts.map(a => ({
+            id: a.id || '',
+            label: a.label || '',
+            role: a.role || 'all',
+            host: a.host || '',
+            port: Number(a.port) || 465,
+            encryption: a.encryption || 'smtps',
+            username: a.username || '',
+            password: a.password || '',
+            from_address: a.from_address || a.username || '',
+            from_name: a.from_name || '',
+            daily_limit: Number(a.daily_limit) || 220,
+            hourly_limit: Number(a.hourly_limit) || 45,
+            is_active: !!a.is_active
+        })));
+    },
+    mergeSmtpStats(updatedAccounts, updatedStats) {
+        if (updatedStats) this.smtpStats = updatedStats;
+        if (!Array.isArray(updatedAccounts)) return;
+        const map = {};
+        updatedAccounts.forEach(u => { map[u.id] = u; });
+        this.smtpAccounts.forEach(a => {
+            const u = map[a.id];
+            if (!u) return;
+            a.sent_today = u.sent_today;
+            a.sent_this_hour = u.sent_this_hour;
+            a.daily_remaining = u.daily_remaining;
+            a.hourly_remaining = u.hourly_remaining;
+            a.in_cooldown = u.in_cooldown;
+            a.cooldown_until = u.cooldown_until;
+            a.last_error = u.last_error;
+            a.last_used_at = u.last_used_at;
+        });
+    },
+    async testSmtpAccount(acc, sendEmail) {
+        const key = (acc.id || acc.username || 'acc') + (sendEmail ? '_send' : '_auth');
+        this.smtpTestingId = key;
+        this.smtpTestAlert = null;
+        try {
+            const res = await fetch('{{ route('admin.integration.settings.mail-test') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    mode: 'account',
+                    to_email: sendEmail ? (this.smtpTestEmail || '') : null,
+                    account: {
+                        id: acc.id || '',
+                        host: acc.host || '',
+                        port: Number(acc.port) || 465,
+                        encryption: acc.encryption || 'smtps',
+                        username: acc.username || '',
+                        password: acc.password || '',
+                        from_address: acc.from_address || acc.username || '',
+                        from_name: acc.from_name || '',
+                        role: acc.role || 'all'
+                    }
+                })
+            });
+            const data = await res.json();
+            this.smtpTestAlert = { ok: !!data.success, text: data.message || (data.success ? 'Berhasil.' : 'Gagal menguji SMTP.') };
+            this.mergeSmtpStats(data.accounts, data.stats);
+        } catch (e) {
+            this.smtpTestAlert = { ok: false, text: 'Kesalahan jaringan: ' + (e.message || 'Gagal menghubungi server.') };
+        } finally {
+            this.smtpTestingId = null;
+        }
+    },
+    async testSmtpPool() {
+        this.smtpTestingId = 'pool';
+        this.smtpTestAlert = null;
+        try {
+            const res = await fetch('{{ route('admin.integration.settings.mail-test') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    mode: 'pool',
+                    category: this.smtpTestCategory,
+                    to_email: this.smtpTestEmail || ''
+                })
+            });
+            const data = await res.json();
+            this.smtpTestAlert = { ok: !!data.success, text: data.message || (data.success ? 'Berhasil.' : 'Gagal mengirim via pool.') };
+            this.mergeSmtpStats(data.accounts, data.stats);
+        } catch (e) {
+            this.smtpTestAlert = { ok: false, text: 'Kesalahan jaringan: ' + (e.message || 'Gagal menghubungi server.') };
+        } finally {
+            this.smtpTestingId = null;
+        }
+    },
+    async resetSmtpCooldown(acc) {
+        if (!acc.id) return;
+        this.smtpTestingId = acc.id + '_reset';
+        try {
+            const res = await fetch('{{ route('admin.integration.settings.mail-reset-cooldown') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ account_id: acc.id })
+            });
+            const data = await res.json();
+            this.smtpTestAlert = { ok: !!data.success, text: data.message || 'Cooldown direset.' };
+            this.mergeSmtpStats(data.accounts, data.stats);
+        } catch (e) {
+            this.smtpTestAlert = { ok: false, text: 'Gagal mereset cooldown.' };
+        } finally {
+            this.smtpTestingId = null;
+        }
     }
 }">
     <!-- Header -->
@@ -72,6 +228,11 @@
             class="px-6 py-3 border-b-2 font-bold text-sm tracking-wide transition-colors">
             WHATSAPP GATEWAY
         </button>
+        <button @click="activeTab = 'email'" 
+            :class="activeTab === 'email' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'"
+            class="px-6 py-3 border-b-2 font-bold text-sm tracking-wide transition-colors">
+            EMAIL &amp; SMTP
+        </button>
         <button @click="activeTab = 'maps'" 
             :class="activeTab === 'maps' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'"
             class="px-6 py-3 border-b-2 font-bold text-sm tracking-wide transition-colors">
@@ -94,6 +255,7 @@
 
             <form action="{{ route('admin.integration.settings.update') }}" method="POST">
                 @csrf
+                <input type="hidden" name="active_tab" :value="activeTab">
                 
                 <!-- General Tab -->
                 <div x-show="activeTab === 'general'" class="space-y-6">
@@ -462,6 +624,290 @@
                             <p>• <strong>Kategori Khas</strong>: Sistem akan memprioritaskan gateway sesuai kategori (misal: OTP memakai gateway OTP). Jika ada beberapa gateway untuk kategori yang sama, sistem melakukan <em>Load Balancing (Rotasi Bergantian)</em> secara otomatis.</p>
                             <p>• <strong>Failover Otomatis</strong>: Jika satu gateway gagal/koneksi terputus, sistem akan otomatis menguji pengiriman dengan gateway aktif lainnya.</p>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Email & Multi-SMTP Pool Tab -->
+                <div x-show="activeTab === 'email'" class="space-y-6" style="display: none;">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                        <div>
+                            <h2 class="text-xl font-bold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; letter-spacing: -0.03em;">Email &amp; Multi-SMTP Pool</h2>
+                            <p class="text-xs text-slate-300 mt-1">Kelola banyak akun SMTP langsung dari Admin tanpa ubah file .env. Sistem otomatis membagi beban, menyamakan alamat From, dan failover jika limit tercapai.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded text-xs font-mono font-semibold border shrink-0"
+                            :class="smtpStats.is_active ? 'bg-lime-950/60 text-lime-300 border-lime-500/40' : 'bg-slate-800 text-slate-300 border-slate-700'"
+                            x-text="smtpStats.is_active ? 'POOL AKTIF' : 'MODE .ENV DEFAULT'"></span>
+                    </div>
+
+                    <!-- Live Capacity Summary -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="p-4 rounded-lg bg-slate-950 border border-slate-800">
+                            <div class="text-xs text-slate-400">Akun Aktif</div>
+                            <div class="mt-1 text-lg font-mono font-bold text-white">
+                                <span x-text="smtpStats.active_accounts ?? 0"></span>
+                                <span class="text-xs text-slate-400 font-normal">/ <span x-text="smtpStats.total_accounts ?? 0"></span></span>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-lg bg-slate-950 border border-slate-800">
+                            <div class="text-xs text-slate-400">Terkirim Hari Ini</div>
+                            <div class="mt-1 text-lg font-mono font-bold text-lime-300">
+                                <span x-text="smtpStats.total_sent_today ?? 0"></span>
+                                <span class="text-xs text-slate-400 font-normal">/ <span x-text="smtpStats.total_daily_cap ?? 0"></span></span>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-lg bg-slate-950 border border-slate-800">
+                            <div class="text-xs text-slate-400">Kapasitas Blast / Hari</div>
+                            <div class="mt-1 text-lg font-mono font-bold text-white" x-text="(smtpStats.blast_daily_cap ?? 0).toLocaleString('id-ID')"></div>
+                            <div class="text-[11px] font-mono text-slate-400 mt-0.5"><span x-text="smtpStats.blast_hourly_cap ?? 0"></span> email/jam</div>
+                        </div>
+                        <div class="p-4 rounded-lg bg-slate-950 border border-slate-800">
+                            <div class="text-xs text-slate-400">Transaksional / Hari</div>
+                            <div class="mt-1 text-lg font-mono font-bold text-white" x-text="(smtpStats.transactional_daily_cap ?? 0).toLocaleString('id-ID')"></div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">+ spillover otomatis</div>
+                        </div>
+                    </div>
+
+                    <!-- Master Toggles & Default Headers -->
+                    <div class="p-5 rounded-lg bg-slate-950 border border-slate-800 space-y-5">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="hidden" name="mail_pool_is_active" value="0">
+                                <input type="checkbox" name="mail_pool_is_active" value="1" class="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-900 text-lime-400 focus:ring-lime-400" {{ !empty($settings['mail_pool_is_active']) ? 'checked' : '' }}>
+                                <span>
+                                    <span class="block text-sm font-semibold text-white">Aktifkan Multi-SMTP Pool</span>
+                                    <span class="block text-xs text-slate-300 mt-0.5">Override default mailer `.env` agar semua email aplikasi otomatis dikirim melalui daftar akun SMTP di bawah.</span>
+                                </span>
+                            </label>
+
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="hidden" name="mail_pool_fallback_env" value="0">
+                                <input type="checkbox" name="mail_pool_fallback_env" value="1" class="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-900 text-lime-400 focus:ring-lime-400" {{ !empty($settings['mail_pool_fallback_env']) ? 'checked' : '' }}>
+                                <span>
+                                    <span class="block text-sm font-semibold text-white">Fallback ke SMTP `.env` (DomaiNesia)</span>
+                                    <span class="block text-xs text-slate-300 mt-0.5">
+                                        Jika semua akun pool penuh atau cooldown, alihkan ke SMTP `.env`
+                                        @if(!empty($settings['env_mail_host']))
+                                            (<span class="font-mono text-slate-200">{{ $settings['env_mail_host'] }}</span>).
+                                        @else
+                                            (jika terkonfigurasi).
+                                        @endif
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-semibold text-slate-200">Default Nama Pengirim (From Name)</label>
+                                <input type="text" name="mail_pool_default_from_name" value="{{ $settings['mail_pool_default_from_name'] ?? 'Ruang Lari' }}"
+                                    placeholder="Ruang Lari"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-md px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-lime-400">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-semibold text-slate-200">Default Reply-To Address</label>
+                                <input type="email" name="mail_pool_default_reply_to" value="{{ $settings['mail_pool_default_reply_to'] ?? 'admin@ruanglari.com' }}"
+                                    placeholder="admin@ruanglari.com"
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-md px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-400 focus:outline-none focus:border-lime-400">
+                                <p class="text-xs text-slate-400">Balasan peserta dari akun `noreply1..4` otomatis diarahkan ke alamat ini.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Test Alert Banner -->
+                    <template x-if="smtpTestAlert">
+                        <div class="p-3.5 rounded-md border text-xs font-medium flex items-start justify-between gap-3"
+                            :class="smtpTestAlert.ok ? 'bg-lime-950/50 border-lime-500/40 text-lime-200' : 'bg-rose-950/50 border-rose-500/40 text-rose-200'">
+                            <span x-text="smtpTestAlert.text"></span>
+                            <button type="button" @click="smtpTestAlert = null" class="text-slate-300 hover:text-white shrink-0 font-bold">Tutup</button>
+                        </div>
+                    </template>
+
+                    <!-- Quick Test Send Bar -->
+                    <div class="p-4 rounded-lg bg-slate-950 border border-slate-800 flex flex-col md:flex-row md:items-end gap-3">
+                        <div class="flex-1 space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-200">Email Tujuan Uji Coba (Test Send)</label>
+                            <input type="email" x-model="smtpTestEmail" placeholder="email-kamu@gmail.com"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3.5 py-2 text-sm font-mono text-white placeholder-slate-400 focus:outline-none focus:border-lime-400">
+                        </div>
+                        <div class="w-full md:w-44 space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-200">Kategori Uji Pool</label>
+                            <select x-model="smtpTestCategory"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                                <option value="transactional">Transaksional</option>
+                                <option value="blast">Blast / Reminder</option>
+                            </select>
+                        </div>
+                        <button type="button" @click="testSmtpPool()" :disabled="smtpTestingId !== null"
+                            class="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-white border border-slate-700 text-xs font-semibold transition shrink-0">
+                            <span x-text="smtpTestingId === 'pool' ? 'Mengirim...' : 'Test Kirim via Pool'"></span>
+                        </button>
+                    </div>
+
+                    <!-- Multi-SMTP Accounts Repeater -->
+                    <div class="space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-semibold text-white">Daftar Akun SMTP</h3>
+                                <p class="text-xs text-slate-300 mt-0.5">Password disimpan terenkripsi di database. Kosongkan kolom password saat edit jika tidak ingin mengganti password lama.</p>
+                            </div>
+                            <button type="button" @click="addSmtpAccount()"
+                                class="px-3.5 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition shrink-0">
+                                + Tambah Akun SMTP
+                            </button>
+                        </div>
+
+                        <input type="hidden" name="mail_smtp_accounts" :value="serializeSmtpAccounts()">
+
+                        <div class="space-y-3.5">
+                            <template x-for="(acc, idx) in smtpAccounts" :key="acc.id || idx">
+                                <div class="p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-4">
+                                    <!-- Card Top Status Bar -->
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-sm font-bold text-white font-mono" x-text="acc.username || acc.label || ('Akun #' + (idx + 1))"></span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold"
+                                                :class="acc.role === 'transactional' ? 'bg-sky-950/60 text-sky-300' : (acc.role === 'blast' ? 'bg-amber-950/60 text-amber-300' : 'bg-slate-800 text-slate-200')"
+                                                x-text="acc.role === 'transactional' ? 'Transaksional' : (acc.role === 'blast' ? 'Blast / Reminder' : 'Semua / Rotasi')"></span>
+                                            <template x-if="acc.in_cooldown">
+                                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-950/60 text-rose-300" x-text="'Cooldown s/d ' + acc.cooldown_until"></span>
+                                            </template>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-xs font-mono text-slate-300">
+                                                Hari ini: <strong class="text-lime-300" x-text="acc.sent_today ?? 0"></strong>/<span x-text="acc.daily_limit"></span>
+                                                · Jam ini: <strong class="text-white" x-text="acc.sent_this_hour ?? 0"></strong>/<span x-text="acc.hourly_limit"></span>
+                                            </span>
+                                            <template x-if="acc.last_used_at">
+                                                <span class="text-[11px] font-mono text-slate-400" x-text="'Last: ' + acc.last_used_at"></span>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <!-- Last Error Notice if Any -->
+                                    <template x-if="acc.last_error">
+                                        <div class="p-2.5 rounded-md bg-rose-950/40 border border-rose-500/30 text-xs text-rose-200 flex items-center justify-between gap-2">
+                                            <span class="break-all" x-text="'Error terakhir: ' + acc.last_error"></span>
+                                            <button type="button" @click="resetSmtpCooldown(acc)" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 text-[11px] font-semibold shrink-0">Reset</button>
+                                        </div>
+                                    </template>
+
+                                    <!-- Row 1: Identity & Role -->
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                        <div class="md:col-span-4 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Label Akun</label>
+                                            <input type="text" x-model="acc.label" placeholder="e.g. Noreply 1 (Blast)"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                        <div class="md:col-span-4 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Peran Routing</label>
+                                            <select x-model="acc.role"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                                                <option value="transactional">Transaksional (E-Ticket, OTP, Order)</option>
+                                                <option value="blast">Blast &amp; Racepack Reminder</option>
+                                                <option value="all">Semua / Rotasi Umum</option>
+                                            </select>
+                                        </div>
+                                        <div class="md:col-span-2 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Batas / Hari</label>
+                                            <input type="number" min="1" max="50000" x-model.number="acc.daily_limit"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                        <div class="md:col-span-2 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Batas / Jam</label>
+                                            <input type="number" min="1" max="5000" x-model.number="acc.hourly_limit"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                    </div>
+
+                                    <!-- Row 2: Server & Auth -->
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                        <div class="md:col-span-4 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Outgoing SMTP Host</label>
+                                            <input type="text" x-model="acc.host" placeholder="mx6.mailspace.id"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                        <div class="md:col-span-2 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Port</label>
+                                            <input type="number" min="1" max="65535" x-model.number="acc.port" placeholder="465"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                        <div class="md:col-span-3 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Enkripsi</label>
+                                            <select x-model="acc.encryption"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                                                <option value="smtps">SSL / SMTPS (Port 465)</option>
+                                                <option value="smtp">TLS / STARTTLS (Port 587)</option>
+                                                <option value="none">Tanpa Enkripsi (Port 25)</option>
+                                            </select>
+                                        </div>
+                                        <div class="md:col-span-3 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">From Name (Opsional)</label>
+                                            <input type="text" x-model="acc.from_name" placeholder="Ruang Lari"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                    </div>
+
+                                    <!-- Row 3: Credentials & From Address -->
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                        <div class="md:col-span-4 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">Username / Email Login</label>
+                                            <input type="text" x-model="acc.username" @input="if (!acc.from_address) acc.from_address = acc.username" placeholder="noreply1@ruanglari.com"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                        <div class="md:col-span-4 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">
+                                                Password SMTP
+                                                <span x-show="acc.has_password" class="text-[11px] font-normal text-lime-300 ml-1">(tersimpan)</span>
+                                            </label>
+                                            <input type="password" x-model="acc.password" autocomplete="new-password"
+                                                :placeholder="acc.has_password ? 'Kosongkan jika tidak diganti' : 'Masukkan password SMTP'"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white placeholder-slate-400 focus:outline-none focus:border-lime-400">
+                                        </div>
+                                        <div class="md:col-span-4 space-y-1">
+                                            <label class="block text-xs font-semibold text-slate-300">From Address</label>
+                                            <input type="email" x-model="acc.from_address" placeholder="noreply1@ruanglari.com"
+                                                class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                                        </div>
+                                    </div>
+
+                                    <!-- Card Footer Actions -->
+                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+                                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" x-model="acc.is_active" class="h-4 w-4 rounded border-slate-700 bg-slate-900 text-lime-400 focus:ring-lime-400">
+                                            <span class="text-xs font-semibold" :class="acc.is_active ? 'text-lime-300' : 'text-slate-400'" x-text="acc.is_active ? 'Aktif digunakan' : 'Non-aktif (dijeda)'"></span>
+                                        </label>
+
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button type="button" @click="testSmtpAccount(acc, false)" :disabled="smtpTestingId !== null"
+                                                class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+                                                <span x-text="smtpTestingId === ((acc.id || acc.username || 'acc') + '_auth') ? 'Menguji...' : 'Tes Login'"></span>
+                                            </button>
+                                            <button type="button" @click="testSmtpAccount(acc, true)" :disabled="smtpTestingId !== null"
+                                                class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-white border border-slate-700 text-xs font-semibold transition">
+                                                <span x-text="smtpTestingId === ((acc.id || acc.username || 'acc') + '_send') ? 'Mengirim...' : 'Kirim Email Uji'"></span>
+                                            </button>
+                                            <button type="button" @click="removeSmtpAccount(idx)"
+                                                class="px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-rose-950/60 text-rose-400 border border-slate-800 text-xs font-semibold transition">
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="smtpAccounts.length === 0">
+                                <div class="p-6 rounded-lg bg-slate-950 border border-dashed border-slate-800 text-center text-slate-300 text-sm">
+                                    Belum ada akun SMTP terdaftar. Klik "+ Tambah Akun SMTP" untuk mulai konfigurasi.
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 text-xs leading-relaxed space-y-1.5">
+                        <span class="font-semibold text-white block">Cara Kerja Rotasi &amp; Keamanan Multi-SMTP:</span>
+                        <p>1. Akun dengan peran <strong class="text-white">Transaksional</strong> diprioritaskan untuk E-Ticket, OTP, Invoice, dan Reset Password. Jika kuota harian habis, otomatis spillover ke akun aktif lainnya agar email penting tetap terkirim.</p>
+                        <p>2. Akun dengan peran <strong class="text-white">Blast &amp; Racepack Reminder</strong> otomatis dirotasi merata (least-used) sehingga beban 250 email/hari/user terbagi rapi dan tidak pernah mengganggu jalur transaksional.</p>
+                        <p>3. Setiap pengiriman otomatis menyamakan header <code class="font-mono text-slate-200">From</code> dengan akun SMTP yang dipilih agar lolos SPF/DKIM, serta memasang <code class="font-mono text-slate-200">Reply-To</code> ke alamat default.</p>
                     </div>
                 </div>
 

@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventEmailCampaign;
 use App\Models\EventEmailDelivery;
 use App\Models\Participant;
+use App\Services\SmtpPoolService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -18,6 +19,11 @@ class RacepackReminderController extends Controller
 {
     public const MAX_EMAILS_PER_HOUR = 70;
     public const DEFAULT_EMAILS_PER_HOUR = 50;
+
+    protected function maxEmailsPerHour(): int
+    {
+        return app(SmtpPoolService::class)->getRecommendedMaxBlastPerHour(self::MAX_EMAILS_PER_HOUR);
+    }
 
     protected function authorizeEvent(Event $event): void
     {
@@ -109,7 +115,7 @@ class RacepackReminderController extends Controller
                 'all_paid' => (int) $allPaidCount,
                 'unpicked_paid' => (int) $unpickedPaidCount,
             ],
-            'max_per_hour' => self::MAX_EMAILS_PER_HOUR,
+            'max_per_hour' => $this->maxEmailsPerHour(),
             'default_per_hour' => self::DEFAULT_EMAILS_PER_HOUR,
             'campaigns' => $campaigns,
         ]);
@@ -202,15 +208,16 @@ class RacepackReminderController extends Controller
         $this->authorizeEvent($event);
 
         $data = $this->validateTemplateFields($request);
+        $maxPerHour = $this->maxEmailsPerHour();
         $extra = $request->validate([
             'target_scope' => 'required|in:unpicked_paid,all_paid,category,selected',
             'category_id' => 'nullable|integer',
             'participant_ids' => 'nullable|array',
             'participant_ids.*' => 'integer',
-            'rate_limit_per_hour' => 'required|integer|min:1|max:' . self::MAX_EMAILS_PER_HOUR,
+            'rate_limit_per_hour' => 'required|integer|min:1|max:' . $maxPerHour,
         ]);
 
-        $rateLimitPerHour = max(1, min(self::MAX_EMAILS_PER_HOUR, (int) $extra['rate_limit_per_hour']));
+        $rateLimitPerHour = max(1, min($maxPerHour, (int) $extra['rate_limit_per_hour']));
         $targetScope = (string) $extra['target_scope'];
 
         $paidStatuses = ['paid', 'settlement', 'capture', 'cod'];
@@ -472,7 +479,7 @@ class RacepackReminderController extends Controller
 
         if ($action === 'retry_failed') {
             $filters = is_array($campaign->filters) ? $campaign->filters : [];
-            $rateLimitPerHour = max(1, min(self::MAX_EMAILS_PER_HOUR, (int) ($filters['rate_limit_per_hour'] ?? self::DEFAULT_EMAILS_PER_HOUR)));
+            $rateLimitPerHour = max(1, min($this->maxEmailsPerHour(), (int) ($filters['rate_limit_per_hour'] ?? self::DEFAULT_EMAILS_PER_HOUR)));
             $intervalSeconds = (int) ceil(3600 / $rateLimitPerHour);
 
             $retried = DB::transaction(function () use ($campaign, $intervalSeconds, $filters) {
@@ -542,7 +549,7 @@ class RacepackReminderController extends Controller
             return response()->json(['success' => false, 'message' => 'Campaign yang sudah dibatalkan tidak dapat dilanjutkan.'], 422);
         }
 
-        $rateLimitPerHour = max(1, min(self::MAX_EMAILS_PER_HOUR, (int) ($filters['rate_limit_per_hour'] ?? self::DEFAULT_EMAILS_PER_HOUR)));
+        $rateLimitPerHour = max(1, min($this->maxEmailsPerHour(), (int) ($filters['rate_limit_per_hour'] ?? self::DEFAULT_EMAILS_PER_HOUR)));
         $intervalSeconds = (int) ceil(3600 / $rateLimitPerHour);
 
         DB::transaction(function () use ($campaign, $intervalSeconds) {

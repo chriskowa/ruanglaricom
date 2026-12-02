@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\SmtpPoolTransport;
 use App\Models\KalenderPelari\CalendarProject;
 use App\Models\Program;
 use App\Policies\CalendarProjectPolicy;
 use App\Policies\ProgramPolicy;
+use App\Services\SmtpPoolService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,7 +31,12 @@ class AppServiceProvider extends ServiceProvider
 
         $this->enforceCanonicalUrl();
 
-        // Load Moota Bank Accounts dynamically from database settings
+        // Register Admin-managed Multi-SMTP Pool transport
+        Mail::extend('smtp_pool', function () {
+            return new SmtpPoolTransport(app(SmtpPoolService::class));
+        });
+
+        // Load Moota Bank Accounts & Multi-SMTP Pool dynamically from database settings
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('app_settings')) {
                 $accounts = \App\Models\AppSettings::get('moota_bank_accounts');
@@ -36,6 +44,18 @@ class AppServiceProvider extends ServiceProvider
                     $decoded = json_decode($accounts, true);
                     if (is_array($decoded) && !empty($decoded)) {
                         config(['moota.bank_accounts' => $decoded]);
+                    }
+                }
+
+                $mailPoolActive = filter_var(\App\Models\AppSettings::get('mail_pool_is_active', '0'), FILTER_VALIDATE_BOOLEAN);
+                if ($mailPoolActive) {
+                    config([
+                        'mail.mailers.smtp_pool' => ['transport' => 'smtp_pool'],
+                        'mail.default' => 'smtp_pool',
+                    ]);
+                    $defaultFromName = trim((string) \App\Models\AppSettings::get('mail_pool_default_from_name', ''));
+                    if ($defaultFromName !== '') {
+                        config(['mail.from.name' => $defaultFromName]);
                     }
                 }
             }

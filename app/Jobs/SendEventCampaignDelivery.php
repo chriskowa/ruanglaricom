@@ -6,6 +6,7 @@ use App\Mail\EventCampaignEmail;
 use App\Models\EventEmailCampaign;
 use App\Models\EventEmailDelivery;
 use App\Models\Participant;
+use App\Services\SmtpPoolService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -55,15 +56,17 @@ class SendEventCampaignDelivery implements ShouldQueue
                 $this->campaign->subject
             );
 
-            // Send Mail
-            Mail::to($this->delivery->to_email, $this->delivery->to_name)
-                ->send(new EventCampaignEmail(
-                    $this->campaign->event,
-                    $this->participant,
-                    $subjectLine,
-                    $this->campaign->preset_template,
-                    $this->campaign->content ?? []
-                ));
+            // Send Mail (tagged as blast so SMTP Pool routes via noreply/blast accounts)
+            SmtpPoolService::withCategory(SmtpPoolService::ROLE_BLAST, function () use ($subjectLine) {
+                Mail::to($this->delivery->to_email, $this->delivery->to_name)
+                    ->send(new EventCampaignEmail(
+                        $this->campaign->event,
+                        $this->participant,
+                        $subjectLine,
+                        $this->campaign->preset_template,
+                        $this->campaign->content ?? []
+                    ));
+            });
 
             // Mark sent
             $this->delivery->update([

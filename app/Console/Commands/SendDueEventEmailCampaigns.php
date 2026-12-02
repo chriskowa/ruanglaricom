@@ -6,6 +6,7 @@ use App\Jobs\SendEventCampaignDelivery;
 use App\Models\EventEmailCampaign;
 use App\Models\EventEmailDelivery;
 use App\Models\Participant;
+use App\Services\SmtpPoolService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -28,8 +29,10 @@ class SendDueEventEmailCampaigns extends Command
         $campaigns = $campaignQuery->get();
         $totalDispatched = 0;
 
+        $maxPerHour = app(SmtpPoolService::class)->getRecommendedMaxBlastPerHour(70);
+
         foreach ($campaigns as $campaign) {
-            $rateLimitPerHour = max(1, min(70, (int) ($campaign->filters['rate_limit_per_hour'] ?? 50)));
+            $rateLimitPerHour = max(1, min($maxPerHour, (int) ($campaign->filters['rate_limit_per_hour'] ?? 50)));
             $perMinuteCap = max(1, (int) ceil($rateLimitPerHour / 60));
 
             $usedLastHour = EventEmailDelivery::query()

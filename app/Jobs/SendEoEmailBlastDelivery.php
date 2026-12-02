@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\EoCustomBlastEmail;
 use App\Models\EoEmailBlastDelivery;
+use App\Services\SmtpPoolService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -61,7 +62,9 @@ class SendEoEmailBlastDelivery implements ShouldQueue
         try {
             $this->delivery->attempts++;
 
-            Mail::to($this->delivery->to_email)->send(new EoCustomBlastEmail($subject, $htmlBody));
+            SmtpPoolService::withCategory(SmtpPoolService::ROLE_BLAST, function () use ($subject, $htmlBody) {
+                Mail::to($this->delivery->to_email)->send(new EoCustomBlastEmail($subject, $htmlBody));
+            });
 
             $this->delivery->update([
                 'status' => 'sent',
