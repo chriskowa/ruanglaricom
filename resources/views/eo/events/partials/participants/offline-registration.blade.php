@@ -344,18 +344,17 @@
     window.openAddParticipantModal = function () {
         var modal = document.getElementById('addParticipantModal');
         if (modal) modal.classList.remove('hidden');
-    }
+    };
 
     window.closeAddParticipantModal = function () {
         var modal = document.getElementById('addParticipantModal');
         if (modal) modal.classList.add('hidden');
-    }
-
+    };
 
     // ====================================================
     // EO OFFLINE REGISTRATION — MIDTRANS HYBRID QRIS / SNAP
     // ====================================================
-    (function () {
+    ;(function () {
         var eventPlatformFee = {{ (int) ($event->platform_fee ?? 0) }};
         var csrfToken = '{{ csrf_token() }}';
         var generatePaymentUrlTemplate = @json(route('eo.events.transactions.midtrans-payment', ['event' => $event->slug, 'transaction' => '__TX_ID__']));

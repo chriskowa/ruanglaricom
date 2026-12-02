@@ -147,11 +147,18 @@ class EventTransactionWebhookController extends Controller
             ], 401);
         }
 
+        $resolvedChannel = $this->resolveMidtransChannel($payload);
+
         if (($transaction->payment_status ?? null) === 'paid') {
+            $paidUpdate = [];
             if ($transactionStatus) {
-                $transaction->update([
-                    'midtrans_transaction_status' => $transactionStatus,
-                ]);
+                $paidUpdate['midtrans_transaction_status'] = $transactionStatus;
+            }
+            if ($resolvedChannel !== null && empty($transaction->payment_channel)) {
+                $paidUpdate['payment_channel'] = $resolvedChannel;
+            }
+            if (! empty($paidUpdate)) {
+                $transaction->update($paidUpdate);
             }
 
             return response()->json([
@@ -165,7 +172,7 @@ class EventTransactionWebhookController extends Controller
             if ($fraudStatus == 'accept') {
                 $shouldDispatch = false;
 
-                \Illuminate\Support\Facades\DB::transaction(function () use ($transaction, $orderId, $transactionStatus, &$shouldDispatch) {
+                \Illuminate\Support\Facades\DB::transaction(function () use ($transaction, $orderId, $transactionStatus, $resolvedChannel, &$shouldDispatch) {
                     $lockedTx = Transaction::where('id', $transaction->id)->lockForUpdate()->first();
                     if (! $lockedTx || ($lockedTx->payment_status ?? null) === 'paid') {
                         if ($lockedTx && $transactionStatus) {
@@ -175,6 +182,9 @@ class EventTransactionWebhookController extends Controller
                     }
 
                     $lockedTx->markAsPaid($orderId, $transactionStatus);
+                    if ($resolvedChannel !== null) {
+                        $lockedTx->update(['payment_channel' => $resolvedChannel]);
+                    }
                     $shouldDispatch = true;
                 });
 
@@ -189,10 +199,14 @@ class EventTransactionWebhookController extends Controller
             }
         } elseif ($transactionStatus == 'pending') {
             // Transaction is pending
-            $transaction->update([
+            $pendingUpdate = [
                 'payment_status' => 'pending',
                 'midtrans_transaction_status' => $transactionStatus,
-            ]);
+            ];
+            if ($resolvedChannel !== null) {
+                $pendingUpdate['payment_channel'] = $resolvedChannel;
+            }
+            $transaction->update($pendingUpdate);
 
             return response()->json([
                 'success' => true,
@@ -212,5 +226,35 @@ class EventTransactionWebhookController extends Controller
             'success' => false,
             'message' => 'Unknown transaction status',
         ]);
+    }
+
+    protected function resolveMidtransChannel(array $payload): ?string
+    {
+        $paymentType = strtolower(trim((string) ($payload['payment_type'] ?? '')));
+        if ($paymentType === '') {
+            return null;
+        }
+
+        if ($paymentType === 'bank_transfer') {
+            $vaNumbers = $payload['va_numbers'] ?? null;
+            if (is_array($vaNumbers) && ! empty($vaNumbers[0]['bank'])) {
+                return 'va_' . strtolower(trim((string) $vaNumbers[0]['bank']));
+            }
+            if (! empty($payload['permata_va_number'])) {
+                return 'va_permata';
+            }
+
+            return 'bank_transfer';
+        }
+
+        if ($paymentType === 'echannel') {
+            return 'va_mandiri';
+        }
+
+        if ($paymentType === 'cstore' && ! empty($payload['store'])) {
+            return strtolower(trim((string) $payload['store']));
+        }
+
+        return $paymentType;
     }
 }

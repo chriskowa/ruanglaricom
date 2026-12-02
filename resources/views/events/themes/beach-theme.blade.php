@@ -2166,10 +2166,39 @@
                                 <p class="text-xs text-amber-800 mt-0.5">
                                     Anda memiliki transaksi yang belum selesai. Jika popup pembayaran sebelumnya tertutup, Anda dapat melanjutkannya tanpa perlu mengisi ulang data.
                                 </p>
-                                <div class="mt-3">
+                                <!-- Detail VA & Nominal Akhir Midtrans (terisi otomatis dari popup Midtrans) -->
+                                <div id="pendingMidtransDetailBox" class="hidden mt-3 p-3.5 rounded-md bg-white border border-amber-300 text-slate-900 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                                        <div>
+                                            <div class="text-[11px] font-semibold text-slate-500 uppercase">Metode Dipilih</div>
+                                            <div id="pendingMidtransChannel" class="text-xs font-bold text-slate-900">-</div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-[11px] font-semibold text-slate-500 uppercase">Nominal Wajib Bayar (Persis)</div>
+                                            <div class="flex items-center justify-end gap-2">
+                                                <span id="pendingMidtransAmount" class="text-base font-mono font-bold text-theme-primary">-</span>
+                                                <button type="button" id="btnCopyPendingAmount" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-semibold transition">Salin</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="pendingMidtransVaWrap" class="hidden flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <div id="pendingMidtransVaLabel" class="text-[11px] font-semibold text-slate-500 uppercase">Nomor Virtual Account</div>
+                                            <div id="pendingMidtransVaNumber" class="text-sm font-mono font-bold text-slate-900 tracking-wide">-</div>
+                                        </div>
+                                        <button type="button" id="btnCopyPendingVa" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition">Salin No. VA</button>
+                                    </div>
+                                    <div id="pendingMidtransVaWarning" class="hidden p-2.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+                                        <strong>Penting:</strong> Bayar melalui menu <strong>Pembayaran / Virtual Account</strong> di m-Banking (bukan menu Transfer biasa) dan pastikan nominal persis sama hingga digit terakhir (termasuk biaya layanan Midtrans) agar tidak ditolak bank.
+                                    </div>
+                                </div>
+                                <div class="mt-3 flex flex-wrap items-center gap-2">
                                     <a href="{{ route('events.payments.continue', $event->slug) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition shadow-sm">
                                         <span>Lanjutkan Pembayaran Sebelumnya</span>
                                         <i class="fas fa-arrow-right text-xs"></i>
+                                    </a>
+                                    <a id="pendingMidtransPdfBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-semibold text-xs transition">
+                                        Lihat Instruksi Pembayaran
                                     </a>
                                 </div>
                             </div>
@@ -2564,6 +2593,11 @@
                                                 <span class="text-[11px] text-slate-500">QRIS, Virtual Account, E-Wallet (Midtrans)</span>
                                             </div>
                                         </label>
+                                        <div id="midtransVaFeeNotice" class="p-3 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed space-y-1 {{ $showMidtrans && !$showMoota ? '' : 'hidden' }}">
+                                            <div class="font-bold text-amber-950">Catatan Pembayaran Midtrans</div>
+                                            <p>Total akhir pada layar pembayaran Midtrans dapat mencakup biaya layanan sesuai channel yang dipilih (QRIS / Virtual Account / E-Wallet).</p>
+                                            <p><strong>Khusus Virtual Account (BNI, BRI, BCA, Mandiri):</strong> lakukan pembayaran melalui menu <strong>Virtual Account</strong> di m-Banking (bukan menu Transfer biasa) dengan <strong>nominal persis yang tertera di layar Midtrans</strong> agar tidak ditolak bank.</p>
+                                        </div>
                                         @endif
 
                                         @if($showMoota)
@@ -2711,6 +2745,9 @@
                 <div id="confTotalRow" class="bg-theme-light border border-theme-light rounded-md p-3 flex justify-between items-center text-xs">
                     <span class="font-bold text-slate-900">Total Pembayaran</span>
                     <span class="font-mono font-heading text-theme-primary text-lg" id="confTotal">Gratis</span>
+                </div>
+                <div id="confMidtransFeeNote" class="hidden p-3 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+                    Biaya layanan metode pembayaran Midtrans (QRIS / Virtual Account / E-Wallet) akan ditampilkan pada layar pembayaran berikutnya. Khusus <strong>Virtual Account</strong>, bayar lewat menu <strong>Virtual Account</strong> di m-Banking dengan nominal persis seperti di layar Midtrans.
                 </div>
             </div>
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
@@ -3622,6 +3659,11 @@
                     form.querySelectorAll('input[name="payment_method"]').forEach(r => r.setAttribute('required', 'required'));
                     if (submitBtnSpan) submitBtnSpan.textContent = 'Lanjut Pembayaran';
                 }
+
+                const midtransNoticeEl = document.getElementById('midtransVaFeeNotice');
+                if (midtransNoticeEl) {
+                    midtransNoticeEl.classList.toggle('hidden', grandTotal <= 0 || selectedPaymentMethod !== 'midtrans');
+                }
             }
 
             function attachListeners(context) {
@@ -4262,6 +4304,11 @@
                 if (confTotalRow) {
                     confTotalRow.classList.toggle('hidden', currentCalculatedGrandTotal <= 0 && currentCalculatedSubtotal <= 0);
                 }
+                const confMidtransNote = document.getElementById('confMidtransFeeNote');
+                if (confMidtransNote) {
+                    const checkedPayMethod = document.querySelector('input[name="payment_method"]:checked')?.value || '';
+                    confMidtransNote.classList.toggle('hidden', currentCalculatedGrandTotal <= 0 || checkedPayMethod !== 'midtrans');
+                }
 
                 // Update confirmation modal text based on grand total & EO approval setting
                 const eventRequiresApproval = {{ !empty($event->premium_amenities['requires_approval']) ? 'true' : 'false' }};
@@ -4478,6 +4525,21 @@
                                         window.location.href = `{{ route("events.show", $event->slug) }}?payment=success&tx=` + encodeURIComponent(txId) + `&ref=` + encodeURIComponent(refId);
                                     },
                                     onPending: function(result) {
+                                        try {
+                                            if (result && typeof result === 'object') {
+                                                const vaObj = Array.isArray(result.va_numbers) && result.va_numbers.length ? result.va_numbers[0] : null;
+                                                const pendingInfo = {
+                                                    order_id: result.order_id || '',
+                                                    payment_type: result.payment_type || '',
+                                                    gross_amount: result.gross_amount || '',
+                                                    bank: (vaObj && vaObj.bank) ? String(vaObj.bank).toUpperCase() : (result.permata_va_number ? 'PERMATA' : (result.biller_code ? 'MANDIRI' : '')),
+                                                    va_number: (vaObj && vaObj.va_number) ? String(vaObj.va_number) : (result.permata_va_number ? String(result.permata_va_number) : (result.bill_key ? (String(result.biller_code || '') + ' / ' + String(result.bill_key)) : '')),
+                                                    pdf_url: result.pdf_url || '',
+                                                    saved_at: Date.now()
+                                                };
+                                                sessionStorage.setItem('ruanglari_pending_midtrans_' + eventId, JSON.stringify(pendingInfo));
+                                            }
+                                        } catch (e) {}
                                         const txId = (data.transaction_id || '');
                                         const refId = (data.registration_id || '');
                                         window.location.href = `{{ route("events.show", $event->slug) }}?payment=pending&tx=` + encodeURIComponent(txId) + `&ref=` + encodeURIComponent(refId);
@@ -5706,6 +5768,59 @@
             // Auto scroll to pending payment alert if ?payment=pending
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('payment') === 'pending') {
+                try {
+                    const rawPending = sessionStorage.getItem('ruanglari_pending_midtrans_{{ $event->id }}');
+                    if (rawPending) {
+                        const info = JSON.parse(rawPending);
+                        const box = document.getElementById('pendingMidtransDetailBox');
+                        if (box && info && (info.gross_amount || info.va_number)) {
+                            const chEl = document.getElementById('pendingMidtransChannel');
+                            const amtEl = document.getElementById('pendingMidtransAmount');
+                            const vaWrap = document.getElementById('pendingMidtransVaWrap');
+                            const vaLbl = document.getElementById('pendingMidtransVaLabel');
+                            const vaNum = document.getElementById('pendingMidtransVaNumber');
+                            const vaWarn = document.getElementById('pendingMidtransVaWarning');
+                            const pdfBtn = document.getElementById('pendingMidtransPdfBtn');
+                            const copyAmtBtn = document.getElementById('btnCopyPendingAmount');
+                            const copyVaBtn = document.getElementById('btnCopyPendingVa');
+
+                            const isVa = Boolean(info.va_number) || info.payment_type === 'bank_transfer' || info.payment_type === 'echannel';
+                            const channelLabel = info.bank
+                                ? ('Virtual Account ' + info.bank)
+                                : (info.payment_type ? String(info.payment_type).replace(/_/g, ' ').toUpperCase() : 'Midtrans');
+                            const numericAmount = Math.round(Number(info.gross_amount || 0));
+
+                            if (chEl) chEl.textContent = channelLabel;
+                            if (amtEl && numericAmount > 0) amtEl.textContent = 'Rp ' + numericAmount.toLocaleString('id-ID');
+                            if (copyAmtBtn && numericAmount > 0) {
+                                copyAmtBtn.addEventListener('click', function() {
+                                    if (navigator.clipboard) navigator.clipboard.writeText(String(numericAmount));
+                                    copyAmtBtn.textContent = 'Tersalin';
+                                    setTimeout(() => { copyAmtBtn.textContent = 'Salin'; }, 1500);
+                                });
+                            }
+                            if (info.va_number && vaWrap && vaNum) {
+                                vaWrap.classList.remove('hidden');
+                                if (vaLbl && info.bank) vaLbl.textContent = 'Nomor Virtual Account ' + info.bank;
+                                vaNum.textContent = info.va_number;
+                                if (copyVaBtn) {
+                                    copyVaBtn.addEventListener('click', function() {
+                                        if (navigator.clipboard) navigator.clipboard.writeText(String(info.va_number));
+                                        copyVaBtn.textContent = 'Tersalin';
+                                        setTimeout(() => { copyVaBtn.textContent = 'Salin No. VA'; }, 1500);
+                                    });
+                                }
+                            }
+                            if (isVa && vaWarn) vaWarn.classList.remove('hidden');
+                            if (info.pdf_url && pdfBtn) {
+                                pdfBtn.href = info.pdf_url;
+                                pdfBtn.classList.remove('hidden');
+                            }
+                            box.classList.remove('hidden');
+                        }
+                    }
+                } catch (e) {}
+
                 const scrollToPending = function() {
                     const pendingAlert = document.getElementById('pendingPaymentAlert');
                     if (pendingAlert) {

@@ -753,11 +753,20 @@
                                     @endif
 
                                     @if(in_array($status, ['pending', 'expired', 'failed']) && (float) ($participant->transaction->final_amount ?? 0) > 0)
-                                        <button type="button" onclick="event.stopPropagation(); openOfflinePaymentForTransaction({{ $participant->transaction->id }})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-900 text-lime-400 border border-slate-700 hover:border-lime-400 transition cursor-pointer" title="Tampilkan QRIS / Link Midtrans">
-                                            QRIS
+                                        <button type="button" onclick="event.stopPropagation(); openOfflinePaymentForTransaction({{ $participant->transaction->id }})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-900 text-lime-400 border border-slate-700 hover:border-lime-400 transition cursor-pointer" title="Buat / Tampilkan Link Bayar atau QRIS Midtrans">
+                                            Bayar / QRIS
                                         </button>
                                     @endif
                                 </div>
+
+                                @php
+                                    $payChannel = trim((string) ($participant->transaction->payment_channel ?? ''));
+                                @endphp
+                                @if($payChannel !== '')
+                                    <div class="text-[10px] text-slate-300 font-mono uppercase">
+                                        {{ str_replace('_', ' ', $payChannel) }}
+                                    </div>
+                                @endif
 
                                 @if($gateway === 'manual_transfer')
                                     <div class="text-[10px] text-slate-400 font-mono">
@@ -1459,7 +1468,11 @@
                 }
                 var qrisBtn = '';
                 if ((status === 'pending' || status === 'expired' || status === 'failed') && p.transaction_id && (!p.final_amount || Number(p.final_amount) > 0)) {
-                    qrisBtn = '<button type="button" onclick="event.stopPropagation(); openOfflinePaymentForTransaction('+ p.transaction_id +')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-900 text-lime-400 border border-slate-700 hover:border-lime-400 transition cursor-pointer" title="Tampilkan QRIS / Link Midtrans">QRIS</button>';
+                    qrisBtn = '<button type="button" onclick="event.stopPropagation(); openOfflinePaymentForTransaction('+ p.transaction_id +')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-900 text-lime-400 border border-slate-700 hover:border-lime-400 transition cursor-pointer" title="Buat / Tampilkan Link Bayar atau QRIS Midtrans">Bayar / QRIS</button>';
+                }
+                var channelText = '';
+                if (p.payment_method && p.payment_method !== '-' && p.payment_method !== p.payment_gateway) {
+                    channelText = '<div class="text-[10px] text-slate-300 font-mono uppercase">'+ String(p.payment_method).replace(/_/g, ' ') +'</div>';
                 }
                 var amountText = '';
                 if ((p.payment_method === 'manual_transfer' || p.payment_gateway === 'midtrans') && p.final_amount) {
@@ -1490,7 +1503,7 @@
                     '<td class="px-6 py-4 col-category_bib"><div class="flex flex-col gap-1"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-700 text-slate-200 w-fit">'+ (p.category || '-') +'</span><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-yellow-900/30 text-yellow-400 border border-yellow-500/30 w-fit">BIB: '+ (p.bib_number || 'N/A') +'</span></div></td>'+
                     '<td class="px-6 py-4 col-age_group"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-700 text-slate-200">'+ (p.age_group || '-') +'</span></td>'+
                     '<td class="px-6 py-4 col-coupon">'+ couponHtml +'</td>'+
-                    '<td class="px-6 py-4 col-payment"><div class="flex flex-col gap-1.5"><div class="flex items-center gap-1.5 flex-wrap"><div class="relative inline-block">'+ paymentBtn + paymentDd +'</div>'+ uniqueCodeBadge + proofBtn + qrisBtn +'</div>'+ amountText +'</div></td>'+
+                    '<td class="px-6 py-4 col-payment"><div class="flex flex-col gap-1.5"><div class="flex items-center gap-1.5 flex-wrap"><div class="relative inline-block">'+ paymentBtn + paymentDd +'</div>'+ uniqueCodeBadge + proofBtn + qrisBtn +'</div>'+ channelText + amountText +'</div></td>'+
                     '<td class="px-6 py-4 col-approval" onclick="event.stopPropagation()">'+ approvalBadge +'</td>'+
                     '<td class="px-6 py-4 col-pickup">'+ pickedBadge +'</td>'+
                     '<td class="px-6 py-4 text-right col-actions"><div class="flex items-center justify-end gap-2">'+
