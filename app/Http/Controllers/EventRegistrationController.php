@@ -233,6 +233,18 @@ class EventRegistrationController extends Controller
             || \Illuminate\Support\Str::contains((string) $request->header('Accept'), 'json')
             || $request->header('X-Requested-With') === 'XMLHttpRequest';
 
+        if (! (bool) $event->is_active) {
+            $msg = 'Event ini sedang dinonaktifkan oleh penyelenggara.';
+            if ($wantsJson) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
         $waitingRoom = app(\App\Services\EventWaitingRoomService::class);
         if (! $waitingRoom->verifySubmitAccess($request, $event)) {
             $msg = 'Ruang tunggu antrean sedang aktif dan penuh. Silakan muat ulang halaman event untuk masuk ke antrean.';

@@ -745,6 +745,7 @@ class EventController extends Controller
             ];
 
             $this->writeAudit($request, $locked, 'toggle_active', $before, $after);
+            app(\App\Services\EventCacheService::class)->invalidateEventCache($locked);
 
             return response()->json([
                 'ok' => true,

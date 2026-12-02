@@ -105,6 +105,10 @@ class EventCacheService
     {
         Cache::forget($event->getCacheKey());
         Cache::forget("event:categories:{$event->id}");
+        Cache::forget('home.featured_event');
+        Cache::forget('home.hero_highlights_v2');
+        Cache::forget('home.upcoming_events_ssr_v10');
+        Cache::forget('events.landing.featured');
     }
 
     /**

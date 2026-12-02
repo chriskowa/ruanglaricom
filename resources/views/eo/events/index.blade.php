@@ -87,6 +87,11 @@
         </div>
     @endif
 
+    <div id="eoToggleFeedback" class="hidden mb-6 rounded-md p-4 flex items-center justify-between text-sm font-medium relative z-10 border" role="alert">
+        <span id="eoToggleFeedbackText"></span>
+        <button type="button" class="text-slate-300 hover:text-white text-xs font-semibold ml-4" onclick="document.getElementById('eoToggleFeedback').classList.add('hidden')">Tutup</button>
+    </div>
+
     <!-- Events List -->
     <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden relative z-10">
         <div class="overflow-x-auto">
@@ -125,10 +130,22 @@
                             </span>
                         </td>
                         <td class="px-6 py-4">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-900/30 text-green-400 border border-green-500/30">
-                                <span class="w-1.5 h-1.5 rounded-full bg-green-400 mr-1.5 animate-pulse"></span>
-                                Active
-                            </span>
+                            @php($isEventActive = (bool) $event->is_active)
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="event-status-badge-{{ $event->id }}"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold border {{ $isEventActive ? 'bg-lime-950/60 text-lime-300 border-lime-500/40' : 'bg-slate-800 text-slate-300 border-slate-700' }}">
+                                    {{ $isEventActive ? 'Aktif' : 'Nonaktif' }}
+                                </span>
+                                <button type="button"
+                                    id="event-toggle-btn-{{ $event->id }}"
+                                    data-active="{{ $isEventActive ? '1' : '0' }}"
+                                    data-url="{{ route('eo.events.toggle-active', $event) }}"
+                                    data-name="{{ $event->name }}"
+                                    onclick="toggleEoEventActive({{ $event->id }}, this)"
+                                    class="px-2.5 py-1 rounded-md text-xs font-semibold border transition duration-150 {{ $isEventActive ? 'bg-slate-900 hover:bg-slate-800 text-amber-300 border-slate-700' : 'bg-lime-400 hover:bg-lime-300 text-slate-950 border-lime-400' }}">
+                                    {{ $isEventActive ? 'Nonaktifkan' : 'Aktifkan' }}
+                                </button>
+                            </div>
                         </td>
                         <td class="px-6 py-4 text-right">
                             <div class="flex items-center justify-end gap-2">
@@ -330,4 +347,77 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+window.toggleEoEventActive = async function (eventId, btn) {
+    if (!btn) return;
+    const currentlyActive = btn.dataset.active === '1';
+    const eventName = btn.dataset.name || 'event ini';
+    const url = btn.dataset.url;
+
+    const confirmMsg = currentlyActive
+        ? `Nonaktifkan "${eventName}"? Event akan disembunyikan dari halaman publik dan pendaftaran ditutup sementara.`
+        : `Aktifkan kembali "${eventName}" agar tampil di halaman publik?`;
+
+    if (!confirm(confirmMsg)) {
+        return;
+    }
+
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+
+    const showFeedback = function (msg, isOk) {
+        const box = document.getElementById('eoToggleFeedback');
+        const txt = document.getElementById('eoToggleFeedbackText');
+        if (!box || !txt) return;
+        txt.textContent = msg;
+        box.className = isOk
+            ? 'mb-6 rounded-md p-4 flex items-center justify-between text-sm font-medium relative z-10 bg-slate-900 border border-lime-500/40 text-lime-300'
+            : 'mb-6 rounded-md p-4 flex items-center justify-between text-sm font-medium relative z-10 bg-rose-950 border border-rose-800 text-rose-200';
+    };
+
+    try {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrf,
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            showFeedback(data.message || 'Gagal mengubah status event.', false);
+            btn.textContent = originalText;
+            return;
+        }
+
+        const isActive = !!data.is_active;
+        btn.dataset.active = isActive ? '1' : '0';
+        btn.textContent = isActive ? 'Nonaktifkan' : 'Aktifkan';
+        btn.className = isActive
+            ? 'px-2.5 py-1 rounded-md text-xs font-semibold border transition duration-150 bg-slate-900 hover:bg-slate-800 text-amber-300 border-slate-700'
+            : 'px-2.5 py-1 rounded-md text-xs font-semibold border transition duration-150 bg-lime-400 hover:bg-lime-300 text-slate-950 border-lime-400';
+
+        const badge = document.getElementById('event-status-badge-' + eventId);
+        if (badge) {
+            badge.textContent = isActive ? 'Aktif' : 'Nonaktif';
+            badge.className = isActive
+                ? 'inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold border bg-lime-950/60 text-lime-300 border-lime-500/40'
+                : 'inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold border bg-slate-800 text-slate-300 border-slate-700';
+        }
+
+        showFeedback(data.message || (isActive ? 'Event diaktifkan.' : 'Event dinonaktifkan.'), true);
+    } catch (e) {
+        showFeedback('Terjadi kesalahan jaringan saat mengubah status event.', false);
+        btn.textContent = originalText;
+    } finally {
+        btn.disabled = false;
+    }
+};
+</script>
+@endpush
 @endsection

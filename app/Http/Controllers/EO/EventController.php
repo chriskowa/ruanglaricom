@@ -1462,6 +1462,37 @@ class EventController extends Controller
             ->with('success', 'Event berhasil dihapus!');
     }
 
+    public function toggleActive(Request $request, Event $event)
+    {
+        $this->authorizeEvent($event);
+
+        $updated = DB::transaction(function () use ($event) {
+            $locked = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+            $locked->is_active = ! (bool) $locked->is_active;
+            $locked->lock_version = ((int) $locked->lock_version) + 1;
+            $locked->save();
+
+            return $locked;
+        });
+
+        $this->cacheService->invalidateEventCache($updated);
+
+        $message = $updated->is_active
+            ? "Event \"{$updated->name}\" berhasil diaktifkan."
+            : "Event \"{$updated->name}\" berhasil dinonaktifkan.";
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'is_active' => (bool) $updated->is_active,
+                'lock_version' => (int) $updated->lock_version,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
     /**
      * Show participants list for an event
      */

@@ -236,6 +236,7 @@ class PublicRunningEventController extends Controller
     {
         $event = Event::directory()
             ->where('slug', $slug)
+            ->where('is_active', true)
             ->whereIn('status', ['published', 'archived'])
             ->with(['city', 'raceType', 'raceDistances', 'categories'])
             ->firstOrFail();

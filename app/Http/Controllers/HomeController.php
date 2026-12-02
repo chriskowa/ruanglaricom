@@ -22,6 +22,7 @@ class HomeController extends Controller
             $event = Event::query()
                 ->where('is_featured', true)
                 ->where('status', 'published')
+                ->where('is_active', true)
                 ->where('start_at', '>=', now())
                 ->orderBy('start_at', 'asc')
                 ->with('user')
@@ -33,6 +34,8 @@ class HomeController extends Controller
 
             return Event::query()
                 ->where('is_featured', true)
+                ->where('status', 'published')
+                ->where('is_active', true)
                 ->orderBy('start_at', 'desc')
                 ->with('user')
                 ->first();

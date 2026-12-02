@@ -198,7 +198,7 @@ class Event extends Model
 
     public function scopePublished($query)
     {
-        return $query->where('status', 'published');
+        return $query->where('status', 'published')->where('is_active', true);
     }
 
     public function scopeUpcoming($query)

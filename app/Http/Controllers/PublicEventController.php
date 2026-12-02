@@ -32,7 +32,7 @@ class PublicEventController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Event::query();
+        $query = Event::query()->where('is_active', true);
 
         // Filters
         if ($request->filled('search')) {
@@ -94,6 +94,11 @@ class PublicEventController extends Controller
 
             // Cache the event detail
             $this->cacheService->cacheEventDetail($event);
+        }
+
+        // Block inactive events on public URL (EO can still inspect via /eo/events/{event}/preview)
+        if (! (bool) $event->is_active) {
+            abort(404);
         }
 
         // Virtual Waiting Room Gate (pure Redis ZSET check BEFORE heavy DB queries)

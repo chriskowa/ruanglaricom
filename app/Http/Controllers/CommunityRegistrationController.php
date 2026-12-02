@@ -20,10 +20,17 @@ class CommunityRegistrationController extends Controller
 {
     public function index(Request $request)
     {
+        $now = now();
         $events = Event::query()
             ->where('event_kind', 'managed')
             ->where('status', 'published')
             ->where('is_active', true)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('registration_open_at')->orWhere('registration_open_at', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('registration_close_at')->orWhere('registration_close_at', '>=', $now);
+            })
             ->orderByRaw('COALESCE(start_at, created_at) ASC')
             ->get(['id', 'name', 'slug', 'start_at', 'location_name']);
 
@@ -82,6 +89,14 @@ class CommunityRegistrationController extends Controller
             ->where('is_active', true)
             ->whereKey($validated['event_id'])
             ->firstOrFail();
+
+        $now = now();
+        if (($event->registration_open_at && $now->lt($event->registration_open_at))
+            || ($event->registration_close_at && $now->gt($event->registration_close_at))) {
+            return back()->withErrors([
+                'event_id' => 'Pendaftaran untuk event ini belum dibuka atau sudah ditutup.',
+            ])->withInput();
+        }
 
         $community = null;
         $snapshot = [];

@@ -75,6 +75,7 @@ class CalendarController extends Controller
             // Fetch from unified Event table (Local API)
             $events = Event::select('id', 'name', 'start_at', 'slug', 'location_name')
                 ->where('status', 'published')
+                ->where('is_active', true)
                 ->orderBy('start_at', 'desc')
                 ->get()
                 ->map(function ($ev) {

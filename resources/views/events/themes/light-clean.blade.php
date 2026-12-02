@@ -27,7 +27,9 @@
     @php
         $categoryLabels = $event->getCategorySectionLabels();
         $seoTitle = isset($seo['title']) && $seo['title'] ? $seo['title'] : $event->name . ' - ' . ($event->location_name ?? 'Official Event');
-        $seoDesc = isset($seo['description']) && $seo['description'] ? $seo['description'] : Str::limit(strip_tags($event->short_description ?: $event->full_description), 155);
+        $rawSeoDesc = html_entity_decode(strip_tags((string) ($event->short_description ?: $event->full_description)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $cleanSeoDesc = trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $rawSeoDesc));
+        $seoDesc = isset($seo['description']) && $seo['description'] ? $seo['description'] : Str::limit($cleanSeoDesc, 155);
         $seoKeywords = isset($seo['keywords']) && $seo['keywords'] ? $seo['keywords'] : 'lari, event lari, ' . $event->name . ', ' . ($event->location_name ?? '') . ', pendaftaran lari, ruanglari';
         $seoUrl = isset($seo['url']) && $seo['url'] ? $seo['url'] : route('events.show', $event->slug);
         $seoImage = isset($seo['image']) && $seo['image'] ? $seo['image'] : ($event->hero_image ? asset('storage/' . $event->hero_image) : asset('images/ruanglari_green.png'));
@@ -941,9 +943,9 @@
             </span>
 
             <h1 class="text-3xl sm:text-4xl font-heading text-slate-900 mb-4">{{ $event->name }}</h1>
-            <p class="text-slate-600 text-sm leading-relaxed mb-8 max-w-md mx-auto">
-                {{ strip_tags($event->short_description ?: 'Pendaftaran event ini akan segera dibuka. Siapkan diri Anda untuk mengamankan slot.') }}
-            </p>
+            <div class="text-slate-600 text-sm leading-relaxed mb-8 max-w-md mx-auto space-y-2">
+                {!! $event->short_description ?: 'Pendaftaran event ini akan segera dibuka. Siapkan diri Anda untuk mengamankan slot.' !!}
+            </div>
 
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-6 mb-8 text-left space-y-3">
                 <div class="flex justify-between items-center text-sm">
@@ -1093,16 +1095,16 @@
             @if(($hasPaidParticipants ?? false) && $event->show_participant_list)
                 <a href="#participants-list" class="block text-sm font-semibold text-slate-700 p-2 hover:bg-slate-50 rounded-md">Daftar Peserta</a>
             @endif
-            <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
-                <a href="{{ route('community.register.index', ['slug' => $event->slug]) }}" class="block text-center py-2.5 rounded-md border border-slate-300 hover:border-theme-primary bg-slate-50 text-slate-700 text-xs font-bold">
-                    Daftar via Komunitas
-                </a>
-                @if($isRegOpen)
+            @if($isRegOpen)
+                <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                    <a href="{{ route('community.register.index', ['slug' => $event->slug]) }}" class="block text-center py-2.5 rounded-md border border-slate-300 hover:border-theme-primary bg-slate-50 text-slate-700 text-xs font-bold">
+                        Daftar via Komunitas
+                    </a>
                     <a href="#register" class="block text-center py-2.5 rounded-md bg-theme-primary hover-bg-theme-primary text-white text-xs font-bold">
                         Daftar Individu / Multi
                     </a>
-                @endif
-            </div>
+                </div>
+            @endif
         </div>
     </header>
 
