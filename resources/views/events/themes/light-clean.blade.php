@@ -962,10 +962,7 @@
                 @endif
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                <a href="{{ route('community.register.index', ['slug' => $event->slug]) }}" class="px-6 py-2.5 rounded-md border border-slate-300 hover:border-theme-primary bg-slate-50 hover:bg-theme-light text-slate-800 hover-text-theme-primary font-bold text-sm transition">
-                    Daftar via Komunitas
-                </a>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">                
                 <a href="{{ url('/') }}" class="px-6 py-2.5 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-sm transition">
                     Kembali ke Beranda
                 </a>
