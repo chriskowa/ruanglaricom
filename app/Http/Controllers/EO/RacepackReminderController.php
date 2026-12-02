@@ -607,12 +607,20 @@ class RacepackReminderController extends Controller
                 ? " Sisa {$unfinishedCount} email dijadwalkan ulang mulai sekarang."
                 : ' Seluruh antrean selesai.';
 
+            $shouldStop = ($sentNow === 0 && $failedNow > 0) || ($sentNow === 0 && $skippedNow === 0 && $recoveredQueued === 0 && $unfinishedCount === 0);
+            $stopReason = ($sentNow === 0 && $failedNow > 0)
+                ? 'Semua email pada batch ini gagal terkirim (kemungkinan kuota SMTP penuh atau koneksi bermasalah). Cek tab Log & Pengaturan SMTP.'
+                : null;
+
             return response()->json([
                 'success' => true,
                 'sent_now' => $sentNow,
                 'failed_now' => $failedNow,
+                'skipped_now' => $skippedNow,
                 'recovered_queued' => $recoveredQueued,
                 'remaining' => $unfinishedCount,
+                'should_stop' => $shouldStop,
+                'stop_reason' => $stopReason,
                 'message' => "Force lanjutkan selesai: {$summary}.{$tail}",
             ]);
         }

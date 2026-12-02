@@ -446,6 +446,14 @@
     let rprSelectedCampaignLiveStatus = null;
     let rprPreviewTimer = null;
     let rprHasLoadedSavedContent = false;
+    let rprForceLoop = {
+        running: false,
+        stopRequested: false,
+        campaignId: null,
+        batchNum: 0,
+        totalSent: 0,
+        totalFailed: 0,
+    };
 
     function getSelectedParticipantIds() {
         return Array.from(document.querySelectorAll('.participant-checkbox:checked'))
@@ -668,15 +676,18 @@
             const viewLogBtn = `<button type="button" onclick="openRprCampaignLog(${c.id})" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-[11px] font-semibold transition">Lihat Log</button>`;
             let actionsHtml = viewLogBtn;
             const remainingCount = (c.pending_count || 0) + (c.queued_count || 0);
-            if (!c.cancelled && remainingCount > 0) {
-                actionsHtml += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'force_continue', this)" class="px-2 py-1 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-[11px] font-bold transition">Force Lanjutkan</button>`;
+            const isLoopingThis = rprForceLoop.running && Number(rprForceLoop.campaignId) === Number(c.id);
+            if (isLoopingThis) {
+                actionsHtml += `<button type="button" onclick="stopRprAutoBatch()" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition">${rprForceLoop.stopRequested ? 'Menghentikan...' : 'Stop Auto-Batch'}</button>`;
+            } else if (!c.cancelled && remainingCount > 0) {
+                actionsHtml += `<button type="button" onclick="startRprAutoBatch(${c.id})" class="px-2 py-1 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-[11px] font-bold transition">Force Lanjutkan</button>`;
             }
-            if (!c.cancelled && c.status === 'processing' && remainingCount > 0) {
+            if (!isLoopingThis && !c.cancelled && c.status === 'processing' && remainingCount > 0) {
                 actionsHtml += `
                     <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'pause', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-semibold transition">Jeda</button>
                     <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">Batalkan</button>
                 `;
-            } else if (!c.cancelled && c.status === 'paused' && remainingCount > 0) {
+            } else if (!isLoopingThis && !c.cancelled && c.status === 'paused' && remainingCount > 0) {
                 actionsHtml += `
                     <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'resume', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 text-[11px] font-semibold transition">Lanjutkan</button>
                     <button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">Batalkan</button>
@@ -761,7 +772,7 @@
         const modal = document.getElementById('racepackReminderModal');
         const toggle = document.getElementById('rprAutoRefreshToggle');
         const modalOpen = modal && !modal.classList.contains('hidden');
-        if (modalOpen && rprActiveTab === 'logs' && toggle && toggle.checked && rprSelectedLogCampaignId && rprSelectedCampaignLiveStatus === 'processing') {
+        if (!rprForceLoop.running && modalOpen && rprActiveTab === 'logs' && toggle && toggle.checked && rprSelectedLogCampaignId && rprSelectedCampaignLiveStatus === 'processing') {
             rprAutoRefreshTimer = setInterval(() => {
                 loadRprDeliveries(true);
             }, 15000);
@@ -868,17 +879,20 @@
             if (actionsEl) {
                 let btns = '';
                 const remainingCount = (c.pending_count || 0) + (c.queued_count || 0);
-                if (!c.cancelled && remainingCount > 0) {
-                    btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'force_continue', this)" class="px-2.5 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">Force Lanjutkan (10 Email)</button>`;
+                const isLoopingThis = rprForceLoop.running && Number(rprForceLoop.campaignId) === Number(c.id);
+                if (isLoopingThis) {
+                    btns += `<button type="button" onclick="stopRprAutoBatch()" class="px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">${rprForceLoop.stopRequested ? 'Menghentikan...' : 'Stop Auto-Batch'}</button>`;
+                } else if (!c.cancelled && remainingCount > 0) {
+                    btns += `<button type="button" onclick="startRprAutoBatch(${c.id})" class="px-2.5 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">Force Lanjutkan (Auto-Batch)</button>`;
                 }
-                if (!c.cancelled && c.status === 'processing' && remainingCount > 0) {
+                if (!isLoopingThis && !c.cancelled && c.status === 'processing' && remainingCount > 0) {
                     btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'pause', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-semibold transition">Jeda</button>`;
                     btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs font-semibold transition">Batalkan</button>`;
-                } else if (!c.cancelled && c.status === 'paused' && remainingCount > 0) {
+                } else if (!isLoopingThis && !c.cancelled && c.status === 'paused' && remainingCount > 0) {
                     btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'resume', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 text-xs font-semibold transition">Lanjutkan</button>`;
                     btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'cancel', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs font-semibold transition">Batalkan</button>`;
                 }
-                if ((c.failed_count || 0) > 0) {
+                if (!isLoopingThis && (c.failed_count || 0) > 0) {
                     btns += `<button type="button" onclick="toggleRacepackCampaign(${c.id}, 'retry_failed', this)" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-lime-500/40 text-xs font-bold transition">Ulangi ${c.failed_count} Gagal</button>`;
                 }
                 actionsEl.innerHTML = btns;
@@ -1097,6 +1111,9 @@
     };
 
     window.closeRacepackReminderModal = function () {
+        if (rprForceLoop.running) {
+            rprForceLoop.stopRequested = true;
+        }
         stopRprAutoRefresh();
         const modal = document.getElementById('racepackReminderModal');
         if (modal) modal.classList.add('hidden');
@@ -1218,23 +1235,138 @@
         }
     };
 
+    window.stopRprAutoBatch = function () {
+        if (!rprForceLoop.running) return;
+        rprForceLoop.stopRequested = true;
+        setRprBanner('Menghentikan Auto-Batch setelah batch yang sedang berjalan selesai...', 'warning');
+        renderCampaignsList(rprCampaignsCache);
+        const actionsEl = document.getElementById('rprLogActions');
+        if (actionsEl) {
+            const stopBtn = actionsEl.querySelector('button[onclick="stopRprAutoBatch()"]');
+            if (stopBtn) {
+                stopBtn.disabled = true;
+                stopBtn.textContent = 'Menghentikan...';
+            }
+        }
+    };
+
+    window.startRprAutoBatch = async function (campaignId) {
+        if (rprForceLoop.running) return;
+
+        rprForceLoop = {
+            running: true,
+            stopRequested: false,
+            campaignId: Number(campaignId),
+            batchNum: 0,
+            totalSent: 0,
+            totalFailed: 0,
+        };
+
+        stopRprAutoRefresh();
+        if (rprActiveTab !== 'logs' || Number(rprSelectedLogCampaignId) !== Number(campaignId)) {
+            openRprCampaignLog(campaignId);
+        } else {
+            await loadRprDeliveries(true);
+        }
+
+        const url = toggleUrlTemplate.replace('__CID__', String(campaignId));
+        let stopNotice = '';
+        let stopType = 'success';
+
+        try {
+            while (!rprForceLoop.stopRequested) {
+                rprForceLoop.batchNum += 1;
+                setRprBanner(
+                    `Auto-Batch #${rprForceLoop.batchNum} sedang mengirim 10 email... Total sesi ini: ${rprForceLoop.totalSent} terkirim${rprForceLoop.totalFailed ? ', ' + rprForceLoop.totalFailed + ' gagal' : ''}. Jangan tutup modal atau klik Stop Auto-Batch untuk berhenti.`,
+                    'warning'
+                );
+
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ action: 'force_continue', batch_size: 10 }),
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    stopNotice = data.message || 'Auto-Batch berhenti karena server mengembalikan error.';
+                    stopType = 'error';
+                    break;
+                }
+
+                rprForceLoop.totalSent += Number(data.sent_now || 0);
+                rprForceLoop.totalFailed += Number(data.failed_now || 0);
+                const remaining = Number(data.remaining || 0);
+
+                await loadRacepackReminderStatus();
+                await loadRprDeliveries(true);
+
+                if (data.should_stop) {
+                    stopNotice = data.stop_reason || data.message || 'Auto-Batch dihentikan otomatis.';
+                    stopType = data.stop_reason ? 'error' : 'success';
+                    break;
+                }
+
+                if (remaining <= 0) {
+                    stopNotice = `Auto-Batch selesai! Total sesi ini: ${rprForceLoop.totalSent} email terkirim${rprForceLoop.totalFailed ? ', ' + rprForceLoop.totalFailed + ' gagal' : ''}. Seluruh antrean tuntas.`;
+                    stopType = 'success';
+                    break;
+                }
+
+                if (rprForceLoop.stopRequested) {
+                    stopNotice = `Auto-Batch dihentikan manual. Total sesi ini: ${rprForceLoop.totalSent} email terkirim, sisa ${remaining} dalam antrean.`;
+                    stopType = 'warning';
+                    break;
+                }
+
+                setRprBanner(
+                    `Batch #${rprForceLoop.batchNum} selesai (${rprForceLoop.totalSent} terkirim, sisa ${remaining}). Melanjutkan batch berikutnya...`,
+                    'success'
+                );
+                await new Promise((resolve) => setTimeout(resolve, 1200));
+            }
+
+            if (!stopNotice && rprForceLoop.stopRequested) {
+                stopNotice = `Auto-Batch dihentikan manual. Total sesi ini: ${rprForceLoop.totalSent} email terkirim.`;
+                stopType = 'warning';
+            }
+        } catch (e) {
+            stopNotice = `Auto-Batch terhenti karena gangguan jaringan (${e && e.message ? e.message : 'timeout'}). Total sesi ini: ${rprForceLoop.totalSent} terkirim. Klik Force Lanjutkan lagi untuk meneruskan sisa antrean.`;
+            stopType = 'error';
+        } finally {
+            rprForceLoop.running = false;
+            rprForceLoop.stopRequested = false;
+            rprForceLoop.campaignId = null;
+
+            if (stopNotice) {
+                setRprBanner(stopNotice, stopType);
+            }
+            await loadRacepackReminderStatus();
+            if (rprActiveTab === 'logs') {
+                await loadRprDeliveries(true);
+            }
+            syncRprAutoRefresh();
+        }
+    };
+
     window.toggleRacepackCampaign = async function (campaignId, action, btnEl) {
+        if (action === 'force_continue') {
+            startRprAutoBatch(campaignId);
+            return;
+        }
         if (action === 'cancel' && !confirm('Batalkan seluruh sisa antrean email yang belum terkirim?')) {
             return;
         }
         const origText = btnEl ? btnEl.textContent : '';
         if (btnEl) {
             btnEl.disabled = true;
-            if (action === 'force_continue') {
-                btnEl.textContent = 'Mengirim batch...';
-            }
-        }
-        if (action === 'force_continue') {
-            setRprBanner('Memulihkan antrean yang nyantol dan langsung mengirim batch hingga 10 email...', 'warning');
         }
         const url = toggleUrlTemplate.replace('__CID__', String(campaignId));
         try {
-            const payload = action === 'force_continue' ? { action, batch_size: 10 } : { action };
             const res = await fetch(url, {
                 method: 'POST',
                 headers: {
@@ -1242,7 +1374,7 @@
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify(payload),
+                body: JSON.stringify({ action }),
             });
             const data = await res.json();
             if (!res.ok || !data.success) {
