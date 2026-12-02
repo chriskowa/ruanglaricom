@@ -802,6 +802,9 @@ class Event extends Model
             'show_close_countdown' => array_key_exists('show_close_countdown', $rules)
                 ? ! empty($rules['show_close_countdown'])
                 : true,
+            'show_ktp_ocr' => array_key_exists('show_ktp_ocr', $rules)
+                ? ! empty($rules['show_ktp_ocr'])
+                : true,
             'waiting_room_enabled' => ! empty($rules['waiting_room_enabled']),
             'waiting_room_max_active' => $maxActive,
         ];

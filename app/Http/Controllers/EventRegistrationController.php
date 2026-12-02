@@ -8,6 +8,7 @@ use App\Models\Coupon;
 use App\Models\Event;
 use App\Services\EventCacheService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -157,6 +158,66 @@ class EventRegistrationController extends Controller
             'quotas' => $quotas,
             'addons' => $addonQuotas,
         ]);
+    }
+
+    /**
+     * Secure, rate-limited pre-check for unique registration fields (NIK / Phone / Email).
+     * Never returns participant PII; authoritative validation still runs atomically on POST store().
+     */
+    public function checkUnique(Request $request, string $slug)
+    {
+        $validated = $request->validate([
+            'field' => 'required|string|in:id_card,phone,email',
+            'value' => 'required|string|max:120',
+            'category_id' => 'nullable|integer',
+        ]);
+
+        $event = Event::where('slug', $slug)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $event) {
+            return response()->json(['available' => true, 'skipped' => true], 404)
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
+        $now = now();
+        $isClosed = ($event->registration_open_at && $now->lt($event->registration_open_at))
+            || ($event->registration_close_at && $now->gt($event->registration_close_at));
+
+        if ($isClosed) {
+            return response()->json(['available' => true, 'skipped' => true])
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
+        // Anti-enumeration guard: cap repeated duplicate probes per event + IP + session
+        $sessionId = $request->hasSession() ? (string) $request->session()->getId() : '';
+        $probeKey = 'reg_unique_probe:' . $event->id . ':' . sha1((string) $request->ip() . '|' . $sessionId);
+        if (RateLimiter::tooManyAttempts($probeKey, 10)) {
+            return response()->json([
+                'available' => true,
+                'rate_limited' => true,
+                'message' => 'Terlalu banyak percobaan pengecekan. Silakan lanjutkan pengisian dan klik Daftar.',
+            ], 429)->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
+        $result = $this->storeAction->checkSingleUniqueField(
+            $event,
+            $validated['field'],
+            $validated['value'],
+            isset($validated['category_id']) ? (int) $validated['category_id'] : null
+        );
+
+        if ($result['available'] === false) {
+            RateLimiter::hit($probeKey, 120);
+        }
+
+        return response()->json([
+            'available' => (bool) $result['available'],
+            'message' => $result['message'] ?? null,
+            'skipped' => ! empty($result['skipped']),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+          ->header('Pragma', 'no-cache');
     }
 
     /**

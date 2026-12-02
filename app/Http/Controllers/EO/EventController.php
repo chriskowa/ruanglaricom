@@ -5603,6 +5603,9 @@ class EventController extends Controller
         $showCloseCountdown = array_key_exists('show_close_countdown', $rules)
             ? ! empty($rules['show_close_countdown'])
             : true;
+        $showKtpOcr = array_key_exists('show_ktp_ocr', $rules)
+            ? ! empty($rules['show_ktp_ocr'])
+            : true;
         $waitingRoomEnabled = ! empty($rules['waiting_room_enabled']);
         $waitingRoomMaxActive = max(5, min(5000, (int) ($rules['waiting_room_max_active'] ?? 50)));
 
@@ -5612,6 +5615,7 @@ class EventController extends Controller
             'unique_email' => $uniqueEmail ? '1' : '0',
             'single_participant_only' => $singleParticipantOnly ? '1' : '0',
             'show_close_countdown' => $showCloseCountdown ? '1' : '0',
+            'show_ktp_ocr' => $showKtpOcr ? '1' : '0',
             'waiting_room_enabled' => $waitingRoomEnabled ? '1' : '0',
             'waiting_room_max_active' => (string) $waitingRoomMaxActive,
         ];

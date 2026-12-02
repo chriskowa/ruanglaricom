@@ -723,6 +723,7 @@ Route::get('/event/{slug}/lanjutkan-pembayaran', [App\Http\Controllers\EventPaym
 Route::post('/event/{slug}/register', [App\Http\Controllers\EventRegistrationController::class, 'store'])->middleware('throttle:20,1')->name('events.register.store');
 Route::post('/event/{slug}/register/coupon', [App\Http\Controllers\EventRegistrationController::class, 'applyCoupon'])->middleware('throttle:20,1')->name('events.register.coupon');
 Route::post('/event/{slug}/register/quota', [App\Http\Controllers\EventRegistrationController::class, 'checkQuota'])->middleware('throttle:60,1')->name('events.register.quota');
+Route::post('/event/{slug}/register/check-unique', [App\Http\Controllers\EventRegistrationController::class, 'checkUnique'])->middleware('throttle:30,1')->name('events.register.check-unique');
 
 Route::post('/ocr/ktp', [App\Http\Controllers\OCRController::class, 'scanKTP'])->name('ocr.ktp')->middleware('throttle:10,1');
 Route::post('/event/{slug}/support', [App\Http\Controllers\PublicEventController::class, 'storeSupport'])->name('events.support.store');

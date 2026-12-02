@@ -469,6 +469,7 @@
         $regRulesCfg = $event->getRegistrationRules();
         $isSingleParticipantOnly = !empty($regRulesCfg['single_participant_only']);
         $showCloseCountdown = $regRulesCfg['show_close_countdown'] ?? true;
+        $showKtpOcr = $regRulesCfg['show_ktp_ocr'] ?? true;
 
         $countdownTarget = ($event->start_at && $event->start_at->isFuture()) ? $event->start_at : null;
         $countdownLabel = 'Event Dimulai Dalam';
@@ -519,6 +520,7 @@
         $benefitDesc = !empty($benefitsAmenity['description']) ? $benefitsAmenity['description'] : 'Seluruh peserta resmi berhak mendapatkan paket benefit perlombaan sesuai fasilitas event.';
 
         $jerseyAmenityEnabled = !empty($event->premium_amenities['jersey']['enabled']);
+        $showJerseyCard = $jerseyAmenityEnabled && !empty($event->jersey_image);
         $medalAmenityEnabled = !empty($event->premium_amenities['medal']['enabled']);
         $showMedalSection = $medalAmenityEnabled && !empty($event->medal_image);
 
@@ -564,7 +566,7 @@
         $isDocEnabled = !empty($suratKuasaAmenity['enabled']) || ($event->slug === 'polkesma-olympic-action-run-2025' || $event->hardcoded === 'polkesma-run');
         $showDocCard = !empty($docUrl) && $isDocEnabled;
 
-        $showBenefitsSection = !empty($benefitItems) || $jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard;
+        $showBenefitsSection = !empty($benefitItems) || $showJerseyCard || $rpcAmenityEnabled || $showDocCard;
         $showInfoSection = $hasRundown || $hasFaq || $hasWhatToBring;
 
         // Precompute Jersey Stock (1 grouped query, skipped when jersey field is disabled)
@@ -1097,9 +1099,6 @@
             @endif
             @if($isRegOpen)
                 <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
-                    <a href="{{ route('community.register.index', ['slug' => $event->slug]) }}" class="block text-center py-2.5 rounded-md border border-slate-300 hover:border-theme-primary bg-slate-50 text-slate-700 text-xs font-bold">
-                        Daftar via Komunitas
-                    </a>
                     <a href="#register" class="block text-center py-2.5 rounded-md bg-theme-primary hover-bg-theme-primary text-white text-xs font-bold">
                         Daftar Individu / Multi
                     </a>
@@ -1582,13 +1581,13 @@
                 </div>
                 @endif
 
-                @if($jerseyAmenityEnabled || $rpcAmenityEnabled || $showDocCard)
+                @if($showJerseyCard || $rpcAmenityEnabled || $showDocCard)
                 @php
                     $hasRightExtras = $rpcAmenityEnabled || $showDocCard;
                 @endphp
                 <!-- Showcase Jersey, RPC & Dokumen Tambahan (Dinamis dari Master Event) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    @if($jerseyAmenityEnabled)
+                    @if($showJerseyCard)
                     <!-- Jersey Showcase Card -->
                     <div class="{{ $hasRightExtras ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4' }} bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
@@ -1603,23 +1602,15 @@
                         <p class="text-xs text-slate-600 mb-4 leading-relaxed">
                             Desain resmi jersey perlombaan untuk peserta terdaftar. Klik gambar untuk memperbesar tampilan atau cek panduan ukuran.
                         </p>
-                        <div class="aspect-square rounded-md bg-slate-100 border border-slate-200 overflow-hidden relative cursor-pointer" onclick="openLightbox('{{ $event->jersey_image ? asset('storage/' . $event->jersey_image) : $event->jersey_chart_url }}')">
-                            @if($event->jersey_image)
-                                <img src="{{ asset('storage/' . $event->jersey_image) }}" alt="Official Jersey" class="w-full h-full object-contain p-4 hover:scale-105 transition duration-300">
-                            @else
-                                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center text-slate-400">
-                                    <i class="fas fa-tshirt text-4xl mb-2"></i>
-                                    <span class="text-xs font-bold text-slate-500">Preview Desain Jersey Resmi</span>
-                                    <span class="text-[11px] text-slate-400 mt-1">Klik untuk melihat bagan ukuran</span>
-                                </div>
-                            @endif
+                        <div class="aspect-square rounded-md bg-slate-100 border border-slate-200 overflow-hidden relative cursor-pointer" onclick="openLightbox('{{ asset('storage/' . $event->jersey_image) }}')">
+                            <img src="{{ asset('storage/' . $event->jersey_image) }}" alt="Official Jersey" class="w-full h-full object-contain p-4 hover:scale-105 transition duration-300">
                         </div>
                     </div>
                     @endif
 
                     @if($hasRightExtras)
                     <!-- Additional Entitlements & Documents -->
-                    <div class="{{ $jerseyAmenityEnabled ? 'lg:col-span-7' : 'lg:col-span-12' }} grid grid-cols-1 {{ ($rpcAmenityEnabled && $showDocCard) ? 'sm:grid-cols-2' : '' }} gap-4">
+                    <div class="{{ $showJerseyCard ? 'lg:col-span-7' : 'lg:col-span-12' }} grid grid-cols-1 {{ ($rpcAmenityEnabled && $showDocCard) ? 'sm:grid-cols-2' : '' }} gap-4">
                         @if($rpcAmenityEnabled)
                         <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
                             <div class="w-9 h-9 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center mb-3">
@@ -2421,6 +2412,7 @@
                                                     </div>
                                                 </div>
 
+                                                @if($showKtpOcr)
                                                 <!-- Auto-Fill Identity Card Upload (KTP / KIA / SIM via GPT-4 Vision) -->
                                                 <div class="id-ocr-box bg-white border border-slate-200 rounded-md p-3.5">
                                                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -2435,6 +2427,7 @@
                                                     </div>
                                                     <div class="id-ocr-status hidden mt-2.5 text-xs rounded-md px-3 py-2"></div>
                                                 </div>
+                                                @endif
 
                                                 <!-- Names and Gender -->
                                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2470,10 +2463,10 @@
                                                     @if($showIdCard)
                                                     <div>
                                                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
-                                                            No. Identitas (KTP / KIA / SIM)
+                                                            NIK (KTP / KIA)
                                                             @if($idCardRequired)<span class="text-rose-600">*</span>@else <span class="font-normal text-slate-500 normal-case">(Opsional)</span>@endif
                                                         </label>
-                                                        <input type="text" name="participants[0][id_card]" {{ $idCardRequired ? 'required' : '' }} class="input-light w-full px-3 py-2 text-sm" placeholder="{{ $idCardRequired ? 'NIK / No. KIA / No. SIM' : 'NIK / No. KIA / No. SIM (Opsional)' }}">
+                                                        <input type="text" name="participants[0][id_card]" {{ $idCardRequired ? 'required' : '' }} minlength="16" maxlength="16" inputmode="numeric" pattern="[0-9]{16}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 16)" class="input-light w-full px-3 py-2 text-sm font-mono" placeholder="{{ $idCardRequired ? '16 digit NIK (KTP / KIA)' : '16 digit NIK (Opsional)' }}">
                                                     </div>
                                                     @endif
                                                     @if($showDob)
@@ -3522,7 +3515,7 @@
                 };
 
                 applyVal('input[name*="[name]"]', d.name, 'Nama');
-                applyVal('input[name*="[id_card]"]', d.nik, 'NIK/No. Identitas');
+                applyVal('input[name*="[id_card]"]', d.nik ? String(d.nik).replace(/[^0-9]/g, '').slice(0, 16) : '', 'NIK');
                 applyVal('input[name*="[date_of_birth]"]', d.date_of_birth, 'Tanggal Lahir');
                 applyVal('select[name*="[gender]"]', d.gender, 'Jenis Kelamin');
                 applyVal('textarea[name*="[address]"], input[name*="[address]"]', d.address, 'Alamat');
@@ -3829,6 +3822,285 @@
                 }
             }
 
+            // Fast, rate-limited live pre-check for unique fields (NIK / Phone / Email)
+            const uniqueCheckUrl = "{{ route('events.register.check-unique', ['slug' => $event->slug]) }}";
+            const uniqueRules = {
+                id_card: {{ !empty($regRulesCfg['unique_id_card']) ? 'true' : 'false' }},
+                phone: {{ !empty($regRulesCfg['unique_phone']) ? 'true' : 'false' }},
+                email: {{ !empty($regRulesCfg['unique_email']) ? 'true' : 'false' }},
+                show_id_card: {{ $showIdCard ? 'true' : 'false' }}
+            };
+            const uniqueEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const uniqueResultCache = new Map();
+            const uniqueInputTimers = new WeakMap();
+            const uniqueInputControllers = new WeakMap();
+
+            const canonicalizeUniqueIdCard = (v) => String(v || '').trim().toLowerCase().replace(/[\s\-]+/g, '');
+            const canonicalizeUniquePhone = (v) => {
+                const d = String(v || '').replace(/[^0-9]/g, '');
+                if (!d) return '';
+                return d.startsWith('0') ? '62' + d.slice(1) : d;
+            };
+            const canonicalizeUniqueEmail = (v) => String(v || '').trim().toLowerCase();
+
+            function getUniqueFieldType(input) {
+                const name = input?.getAttribute('name') || '';
+                if (name.includes('[id_card]')) return 'id_card';
+                if (name.includes('[phone]')) return 'phone';
+                if (name.includes('[email]')) return 'email';
+                return null;
+            }
+
+            function setUniqueFeedback(input, state, message) {
+                if (!input || !input.parentElement) return;
+                const container = input.parentElement;
+                let fb = container.querySelector('.unique-check-feedback');
+
+                if (state === 'clear') {
+                    delete input.dataset.uniqueInvalid;
+                    delete input.dataset.uniqueErrorMsg;
+                    if (fb) fb.remove();
+                    return;
+                }
+
+                if (!fb) {
+                    fb = document.createElement('p');
+                    fb.className = 'unique-check-feedback mt-1 text-[11px] leading-snug';
+                    if (input.nextSibling) {
+                        container.insertBefore(fb, input.nextSibling);
+                    } else {
+                        container.appendChild(fb);
+                    }
+                }
+
+                if (state === 'checking') {
+                    delete input.dataset.uniqueInvalid;
+                    delete input.dataset.uniqueErrorMsg;
+                    fb.removeAttribute('role');
+                    fb.className = 'unique-check-feedback mt-1 text-[11px] text-slate-600 leading-snug';
+                    fb.textContent = 'Memeriksa ketersediaan...';
+                } else if (state === 'available') {
+                    delete input.dataset.uniqueInvalid;
+                    delete input.dataset.uniqueErrorMsg;
+                    input.classList.remove('input-error');
+                    fb.removeAttribute('role');
+                    fb.className = 'unique-check-feedback mt-1 text-[11px] text-slate-600 font-medium leading-snug';
+                    fb.textContent = 'Tersedia';
+                } else if (state === 'taken') {
+                    input.dataset.uniqueInvalid = '1';
+                    input.dataset.uniqueErrorMsg = message || 'Data ini sudah terdaftar pada event ini.';
+                    input.classList.add('input-error');
+                    const existingFieldErr = container.querySelector('.field-error-msg');
+                    if (existingFieldErr) existingFieldErr.remove();
+                    fb.setAttribute('role', 'alert');
+                    fb.className = 'unique-check-feedback mt-1 text-xs text-rose-600 font-semibold leading-snug';
+                    fb.textContent = input.dataset.uniqueErrorMsg;
+                }
+            }
+
+            function hasLocalDuplicate(input, field, canonical) {
+                const shouldCheckLocal = field === 'id_card'
+                    || (field === 'phone' && uniqueRules.phone)
+                    || (field === 'email' && uniqueRules.email);
+                if (!shouldCheckLocal || !canonical) return false;
+
+                const selector = field === 'id_card'
+                    ? 'input[name*="[id_card]"]'
+                    : (field === 'phone' ? 'input[name*="[phone]"]' : 'input[name*="[email]"]');
+                const allInputs = form.querySelectorAll('.participant-item ' + selector);
+                for (const other of allInputs) {
+                    if (other === input) continue;
+                    const otherCanon = field === 'id_card'
+                        ? canonicalizeUniqueIdCard(other.value)
+                        : (field === 'phone' ? canonicalizeUniquePhone(other.value) : canonicalizeUniqueEmail(other.value));
+                    if (otherCanon && otherCanon === canonical) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            async function runUniqueFieldCheck(input, triggerSource) {
+                const field = getUniqueFieldType(input);
+                if (!field) return;
+
+                const enabledForField = (field === 'email' && uniqueRules.email)
+                    || (field === 'phone' && uniqueRules.phone)
+                    || (field === 'id_card' && uniqueRules.show_id_card);
+                if (!enabledForField) return;
+
+                const rawValue = (input.value || '').trim();
+                if (!rawValue || rawValue === '-') {
+                    setUniqueFeedback(input, 'clear');
+                    return;
+                }
+
+                let canonical = '';
+                if (field === 'email') {
+                    if (!uniqueEmailPattern.test(rawValue)) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+                    canonical = canonicalizeUniqueEmail(rawValue);
+                } else if (field === 'phone') {
+                    const digits = rawValue.replace(/[^0-9]/g, '');
+                    if (digits.length < 10 || digits.length > 15) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+                    canonical = canonicalizeUniquePhone(rawValue);
+                } else if (field === 'id_card') {
+                    const digits = rawValue.replace(/[^0-9]/g, '');
+                    if (digits.length !== 16) {
+                        if (triggerSource === 'blur' && digits.length > 0) {
+                            setUniqueFeedback(input, 'taken', `NIK harus tepat 16 digit angka (saat ini ${digits.length} digit).`);
+                        } else {
+                            setUniqueFeedback(input, 'clear');
+                        }
+                        return;
+                    }
+                    canonical = digits;
+                }
+
+                // Instant client-side check for duplicates across multiple participants in this form
+                if (hasLocalDuplicate(input, field, canonical)) {
+                    const labelMap = {
+                        id_card: 'NIK',
+                        phone: 'No. HP',
+                        email: 'Email'
+                    };
+                    setUniqueFeedback(input, 'taken', `${labelMap[field]} sudah digunakan peserta lain dalam formulir ini.`);
+                    return;
+                }
+
+                const item = input.closest('.participant-item');
+                const catRadio = item ? item.querySelector('input[type="radio"].cat-radio:checked') : null;
+                const categoryId = catRadio ? parseInt(catRadio.value, 10) : null;
+
+                if (field === 'id_card' && !uniqueRules.id_card && !categoryId) {
+                    setUniqueFeedback(input, 'clear');
+                    return;
+                }
+
+                const cacheKey = `${field}|${canonical}|${(field === 'id_card' && !uniqueRules.id_card) ? (categoryId || '') : ''}`;
+                if (uniqueResultCache.has(cacheKey)) {
+                    const cached = uniqueResultCache.get(cacheKey);
+                    if (cached.skipped) {
+                        setUniqueFeedback(input, 'clear');
+                    } else if (cached.available) {
+                        setUniqueFeedback(input, 'available');
+                    } else {
+                        setUniqueFeedback(input, 'taken', cached.message);
+                    }
+                    return;
+                }
+
+                const prevController = uniqueInputControllers.get(input);
+                if (prevController) prevController.abort();
+                const controller = new AbortController();
+                uniqueInputControllers.set(input, controller);
+
+                setUniqueFeedback(input, 'checking');
+
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    || form.querySelector('input[name="_token"]')?.value
+                    || '';
+
+                try {
+                    const res = await fetch(uniqueCheckUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            field: field,
+                            value: rawValue,
+                            category_id: categoryId
+                        }),
+                        signal: controller.signal
+                    });
+
+                    // Graceful fallback on rate-limit or server/network issue: never falsely block submit
+                    if (!res.ok) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+
+                    const data = await res.json().catch(() => null);
+                    if (!data || typeof data.available !== 'boolean') {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+
+                    // Ensure value wasn't modified while request was in flight
+                    const currentCanonical = field === 'id_card'
+                        ? canonicalizeUniqueIdCard(input.value)
+                        : (field === 'phone' ? canonicalizeUniquePhone(input.value) : canonicalizeUniqueEmail(input.value));
+                    if (currentCanonical !== canonical) return;
+
+                    uniqueResultCache.set(cacheKey, data);
+                    if (data.skipped) {
+                        setUniqueFeedback(input, 'clear');
+                    } else if (data.available) {
+                        setUniqueFeedback(input, 'available');
+                    } else {
+                        setUniqueFeedback(input, 'taken', data.message);
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    setUniqueFeedback(input, 'clear');
+                }
+            }
+
+            function scheduleUniqueFieldCheck(input, triggerSource) {
+                const existingTimer = uniqueInputTimers.get(input);
+                if (existingTimer) clearTimeout(existingTimer);
+
+                if (triggerSource === 'blur' || triggerSource === 'category') {
+                    runUniqueFieldCheck(input, triggerSource);
+                    return;
+                }
+
+                setUniqueFeedback(input, 'clear');
+                const timer = setTimeout(() => {
+                    runUniqueFieldCheck(input, 'input');
+                }, 550);
+                uniqueInputTimers.set(input, timer);
+            }
+
+            function attachUniqueCheckListeners(context) {
+                const selectors = [];
+                if (uniqueRules.email) selectors.push('input[name*="[email]"]');
+                if (uniqueRules.phone) selectors.push('input[name*="[phone]"]');
+                if (uniqueRules.show_id_card) selectors.push('input[name*="[id_card]"]');
+                if (selectors.length === 0) return;
+
+                context.querySelectorAll(selectors.join(', ')).forEach(input => {
+                    if (input.dataset.uniqueBound === '1') return;
+                    input.dataset.uniqueBound = '1';
+                    input.addEventListener('input', () => scheduleUniqueFieldCheck(input, 'input'));
+                    input.addEventListener('blur', () => scheduleUniqueFieldCheck(input, 'blur'));
+                    input.addEventListener('change', () => scheduleUniqueFieldCheck(input, 'blur'));
+                });
+
+                if (uniqueRules.show_id_card && !uniqueRules.id_card) {
+                    context.querySelectorAll('input[type="radio"].cat-radio').forEach(radio => {
+                        if (radio.dataset.uniqueCatBound === '1') return;
+                        radio.dataset.uniqueCatBound = '1';
+                        radio.addEventListener('change', () => {
+                            const item = radio.closest('.participant-item');
+                            const idInput = item ? item.querySelector('input[name*="[id_card]"]') : null;
+                            if (idInput && idInput.value.trim()) {
+                                scheduleUniqueFieldCheck(idInput, 'category');
+                            }
+                        });
+                    });
+                }
+            }
+
             function attachListeners(context) {
                 context.querySelectorAll('input[type="radio"], input.addon-checkbox').forEach(input => {
                     input.addEventListener('change', () => {
@@ -3836,6 +4108,7 @@
                         updateCalc();
                     });
                 });
+                attachUniqueCheckListeners(context);
             }
 
             document.querySelectorAll('input[name="payment_method"]').forEach(input => {
@@ -3887,6 +4160,15 @@
                 if (ocrBtnLabel) {
                     ocrBtnLabel.textContent = 'Upload Foto KTP/KIA/SIM';
                 }
+
+                clone.querySelectorAll('.unique-check-feedback').forEach(el => el.remove());
+                clone.querySelectorAll('input').forEach(el => {
+                    delete el.dataset.uniqueBound;
+                    delete el.dataset.uniqueCatBound;
+                    delete el.dataset.uniqueInvalid;
+                    delete el.dataset.uniqueErrorMsg;
+                    el.classList.remove('input-error');
+                });
 
                 removeBtn?.addEventListener('click', function() {
                     clone.remove();
@@ -4077,6 +4359,9 @@
 
                 if (!container) container = input.parentElement;
 
+                const existingUniqueFb = container.querySelector('.unique-check-feedback');
+                if (existingUniqueFb) existingUniqueFb.remove();
+
                 let errEl = container.querySelector('.field-error-msg');
                 if (!errEl) {
                     errEl = document.createElement('p');
@@ -4099,7 +4384,9 @@
 
             function clearFieldError(input) {
                 if (!input) return;
-                input.classList.remove('input-error');
+                if (input.dataset?.uniqueInvalid !== '1') {
+                    input.classList.remove('input-error');
+                }
 
                 let container = null;
                 if (input.classList.contains('cat-radio')) {
@@ -4198,6 +4485,7 @@
                 }
 
                 const participantEmails = [];
+                const participantPhones = [];
                 const participantNikList = [];
 
                 participantItems.forEach((item, index) => {
@@ -4233,11 +4521,18 @@
                     // Email
                     const emailInput = item.querySelector('input[name*="[email]"]');
                     if (emailInput) {
-                        const val = emailInput.value.trim().toLowerCase();
+                        const val = canonicalizeUniqueEmail(emailInput.value);
                         if (!val) {
                             showFieldError(emailInput, 'Email peserta wajib diisi.', `${labelPrefix}Email peserta wajib diisi.`);
                         } else if (!emailRegex.test(val)) {
                             showFieldError(emailInput, 'Format email tidak valid.', `${labelPrefix}Format email tidak valid.`);
+                        } else if (uniqueRules.email && participantEmails.includes(val)) {
+                            showFieldError(emailInput, 'Email sudah digunakan peserta lain dalam pendaftaran ini.', `${labelPrefix}Email sudah digunakan peserta lain dalam pendaftaran ini.`);
+                        } else if (emailInput.dataset.uniqueInvalid === '1') {
+                            const msg = emailInput.dataset.uniqueErrorMsg || 'Email ini sudah terdaftar pada event ini.';
+                            showFieldError(emailInput, msg, `${labelPrefix}${msg}`);
+                        } else if (uniqueRules.email) {
+                            participantEmails.push(val);
                         }
                     }
 
@@ -4245,25 +4540,36 @@
                     const phoneInput = item.querySelector('input[name*="[phone]"]');
                     if (phoneInput) {
                         const digits = phoneInput.value.trim().replace(/[^0-9]/g, '');
+                        const canonPhone = canonicalizeUniquePhone(phoneInput.value);
                         if (!digits) {
                             showFieldError(phoneInput, 'Nomor WhatsApp/HP wajib diisi.', `${labelPrefix}Nomor WhatsApp/HP wajib diisi.`);
                         } else if (digits.length < 10) {
                             showFieldError(phoneInput, 'Nomor WhatsApp minimal 10 digit angka.', `${labelPrefix}Nomor WhatsApp minimal 10 digit angka.`);
                         } else if (digits.length > 15) {
                             showFieldError(phoneInput, 'Nomor WhatsApp maksimal 15 digit angka.', `${labelPrefix}Nomor WhatsApp maksimal 15 digit angka.`);
+                        } else if (uniqueRules.phone && canonPhone && participantPhones.includes(canonPhone)) {
+                            showFieldError(phoneInput, 'No. HP sudah digunakan peserta lain dalam pendaftaran ini.', `${labelPrefix}No. HP sudah digunakan peserta lain dalam pendaftaran ini.`);
+                        } else if (phoneInput.dataset.uniqueInvalid === '1') {
+                            const msg = phoneInput.dataset.uniqueErrorMsg || 'No. HP ini sudah terdaftar pada event ini.';
+                            showFieldError(phoneInput, msg, `${labelPrefix}${msg}`);
+                        } else if (uniqueRules.phone && canonPhone) {
+                            participantPhones.push(canonPhone);
                         }
                     }
 
                     // ID Card / NIK
                     const idCardInput = item.querySelector('input[name*="[id_card]"]');
                     if (idCardInput && (idCardInput.hasAttribute('required') || idCardInput.value.trim())) {
-                        const val = idCardInput.value.trim();
+                        const val = idCardInput.value.trim().replace(/[^0-9]/g, '');
                         if (!val) {
-                            showFieldError(idCardInput, 'Nomor identitas (NIK/KTP/SIM) wajib diisi.', `${labelPrefix}Nomor identitas (NIK/KTP/SIM) wajib diisi.`);
-                        } else if (val.length < 5) {
-                            showFieldError(idCardInput, 'Nomor identitas minimal 5 karakter.', `${labelPrefix}Nomor identitas minimal 5 karakter.`);
+                            showFieldError(idCardInput, 'NIK (16 digit) wajib diisi.', `${labelPrefix}NIK (16 digit) wajib diisi.`);
+                        } else if (val.length !== 16) {
+                            showFieldError(idCardInput, `NIK harus tepat 16 digit angka (saat ini ${val.length} digit).`, `${labelPrefix}NIK harus tepat 16 digit angka.`);
                         } else if (participantNikList.includes(val)) {
-                            showFieldError(idCardInput, `Nomor identitas "${val}" sudah digunakan peserta lain.`, `${labelPrefix}Nomor identitas "${val}" sudah digunakan peserta lain.`);
+                            showFieldError(idCardInput, `NIK "${val}" sudah digunakan peserta lain.`, `${labelPrefix}NIK "${val}" sudah digunakan peserta lain.`);
+                        } else if (idCardInput.dataset.uniqueInvalid === '1') {
+                            const msg = idCardInput.dataset.uniqueErrorMsg || 'NIK ini sudah terdaftar pada event ini.';
+                            showFieldError(idCardInput, msg, `${labelPrefix}${msg}`);
                         } else {
                             participantNikList.push(val);
                         }

@@ -466,71 +466,35 @@ class StoreRegistrationAction
         $seenPhones = [];
         $seenEmails = [];
 
-        $canonicalIdCard = static fn (?string $v): string => preg_replace('/[\s\-]+/', '', strtolower(trim((string) $v)));
-        $canonicalPhone = static function (?string $v): string {
-            $d = preg_replace('/[^0-9]/', '', (string) $v);
-            if ($d === '') {
-                return '';
+        $canonicalIdCard = static fn (?string $v): string => self::canonicalizeIdCard($v);
+        $canonicalPhone = static fn (?string $v): string => self::canonicalizePhone($v);
+        $canonicalEmail = static fn (?string $v): string => self::canonicalizeEmail($v);
+
+        // Collect only the submitted candidates so DB uniqueness lookup stays O(1) via indexes
+        $batchIdCards = [];
+        $batchPhones = [];
+        $batchEmails = [];
+        foreach ($validated['participants'] as $pItem) {
+            $rawId = trim((string) ($pItem['id_card'] ?? ''));
+            if ($rawId !== '' && $rawId !== '-') {
+                $batchIdCards[] = $rawId;
             }
-            return str_starts_with($d, '0') ? '62' . substr($d, 1) : $d;
-        };
-        $canonicalEmail = static fn (?string $v): string => strtolower(trim((string) $v));
-
-        // Preload active event participants once if any event-wide uniqueness rule is enabled
-        $existingEventIdCards = [];
-        $existingEventPhones = [];
-        $existingEventEmails = [];
-        if ($regRules['unique_id_card'] || $regRules['unique_phone'] || $regRules['unique_email']) {
-            $existingActive = Participant::query()
-                ->select(['id_card', 'phone', 'email'])
-                ->where(function ($q) {
-                    $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'rejected']);
-                })
-                ->whereHas('transaction', function ($query) use ($event) {
-                    $query->where('event_id', $event->id)
-                        ->where(function ($statusQ) {
-                            $statusQ->whereIn('payment_status', ['paid', 'cod'])
-                                ->orWhere(function ($pendingQ) {
-                                    $pendingQ->where('payment_status', 'pending')
-                                        ->where(function ($validPending) {
-                                            $validPending->where('payment_gateway', 'free')
-                                                ->orWhereNotNull('payment_proof')
-                                                ->orWhere('created_at', '>=', now()->subHours(24));
-                                        });
-                                });
-                        });
-                    if ($event->hardcoded === 'latbarkamis') {
-                        if ($event->registration_open_at) {
-                            $query->where('created_at', '>=', $event->registration_open_at);
-                        }
-                        if ($event->registration_close_at) {
-                            $query->where('created_at', '<=', $event->registration_close_at);
-                        }
-                    }
-                })
-                ->get();
-
-            foreach ($existingActive as $existingP) {
-                if ($regRules['unique_id_card']) {
-                    $k = $canonicalIdCard($existingP->id_card);
-                    if ($k !== '' && $k !== '-') {
-                        $existingEventIdCards[$k] = true;
-                    }
-                }
-                if ($regRules['unique_phone']) {
-                    $k = $canonicalPhone($existingP->phone);
-                    if ($k !== '') {
-                        $existingEventPhones[$k] = true;
-                    }
-                }
-                if ($regRules['unique_email']) {
-                    $k = $canonicalEmail($existingP->email);
-                    if ($k !== '') {
-                        $existingEventEmails[$k] = true;
-                    }
-                }
+            $rawPhone = trim((string) ($pItem['phone'] ?? ''));
+            if ($rawPhone !== '') {
+                $batchPhones[] = $rawPhone;
+            }
+            $rawEmail = trim((string) ($pItem['email'] ?? ''));
+            if ($rawEmail !== '') {
+                $batchEmails[] = $rawEmail;
             }
         }
+
+        $initialConflicts = ($regRules['unique_id_card'] || $regRules['unique_phone'] || $regRules['unique_email'])
+            ? $this->findConflictingUniqueValues($event, $regRules, $batchIdCards, $batchPhones, $batchEmails)
+            : ['id_cards' => [], 'phones' => [], 'emails' => []];
+        $existingEventIdCards = $initialConflicts['id_cards'];
+        $existingEventPhones = $initialConflicts['phones'];
+        $existingEventEmails = $initialConflicts['emails'];
 
         foreach ($validated['participants'] as $index => $participant) {
             $category = RaceCategory::find($participant['category_id']);
@@ -574,30 +538,7 @@ class StoreRegistrationAction
                         ]);
                     }
                 } else {
-                    $activeParticipantExists = Participant::where('race_category_id', $participant['category_id'])
-                        ->where('id_card', $normalizedIdCard)
-                        ->whereHas('transaction', function ($query) use ($event) {
-                            $query->where('event_id', $event->id)
-                                ->where(function ($statusQ) {
-                                    $statusQ->whereIn('payment_status', ['paid', 'cod'])
-                                        ->orWhere(function ($sub) {
-                                            $sub->where('payment_gateway', 'free')
-                                                ->where('payment_status', 'pending');
-                                        });
-                                });
-                            if ($event->hardcoded === 'latbarkamis') {
-                                if ($event->registration_open_at) {
-                                    $query->where('created_at', '>=', $event->registration_open_at);
-                                }
-                                if ($event->registration_close_at) {
-                                    $query->where('created_at', '<=', $event->registration_close_at);
-                                }
-                            }
-                        })
-                        ->where('status', '!=', 'cancelled')
-                        ->exists();
-
-                    if ($activeParticipantExists) {
+                    if ($this->isCategoryIdCardTaken($event, (int) $participant['category_id'], $normalizedIdCard)) {
                         throw \Illuminate\Validation\ValidationException::withMessages([
                             "participants.{$index}.id_card" => ["Peserta dengan ID Card {$normalizedIdCard} sudah terdaftar (status Pending atau Terkonfirmasi) di kategori ini."],
                         ]);
@@ -713,44 +654,11 @@ class StoreRegistrationAction
 
             // Re-verify uniqueness under lock so two concurrent requests with identical NIK/HP/Email cannot both slip through
             if (! empty($uniqueLockKeys)) {
-                $lockedActive = Participant::query()
-                    ->select(['id_card', 'phone', 'email'])
-                    ->where(function ($q) {
-                        $q->whereNull('status')->orWhereNotIn('status', ['cancelled', 'rejected']);
-                    })
-                    ->whereHas('transaction', function ($query) use ($event) {
-                        $query->where('event_id', $event->id)
-                            ->where(function ($statusQ) {
-                                $statusQ->whereIn('payment_status', ['paid', 'cod'])
-                                    ->orWhere(function ($pendingQ) {
-                                        $pendingQ->where('payment_status', 'pending')
-                                            ->where(function ($validPending) {
-                                                $validPending->where('payment_gateway', 'free')
-                                                    ->orWhereNotNull('payment_proof')
-                                                    ->orWhere('created_at', '>=', now()->subHours(24));
-                                            });
-                                    });
-                            });
-                    })
-                    ->get();
+                $lockedConflicts = $this->findConflictingUniqueValues($event, $regRules, $batchIdCards, $batchPhones, $batchEmails);
+                $lockedNiks = $lockedConflicts['id_cards'];
+                $lockedPhones = $lockedConflicts['phones'];
+                $lockedEmails = $lockedConflicts['emails'];
 
-                $lockedNiks = [];
-                $lockedPhones = [];
-                $lockedEmails = [];
-                foreach ($lockedActive as $ep) {
-                    if ($regRules['unique_id_card']) {
-                        $k = $canonicalIdCard($ep->id_card);
-                        if ($k !== '' && $k !== '-') $lockedNiks[$k] = true;
-                    }
-                    if ($regRules['unique_phone']) {
-                        $k = $canonicalPhone($ep->phone);
-                        if ($k !== '') $lockedPhones[$k] = true;
-                    }
-                    if ($regRules['unique_email']) {
-                        $k = $canonicalEmail($ep->email);
-                        if ($k !== '') $lockedEmails[$k] = true;
-                    }
-                }
                 foreach ($validated['participants'] as $idx => $pCheck) {
                     if ($regRules['unique_id_card']) {
                         $k = $canonicalIdCard($pCheck['id_card'] ?? '');
@@ -1104,5 +1012,343 @@ class StoreRegistrationAction
 
             throw $e;
         }
+    }
+
+    public static function canonicalizeIdCard(?string $value): string
+    {
+        return (string) preg_replace('/[\s\-]+/', '', strtolower(trim((string) $value)));
+    }
+
+    public static function canonicalizePhone(?string $value): string
+    {
+        $digits = (string) preg_replace('/[^0-9]/', '', (string) $value);
+        if ($digits === '') {
+            return '';
+        }
+
+        return str_starts_with($digits, '0') ? '62' . substr($digits, 1) : $digits;
+    }
+
+    public static function canonicalizeEmail(?string $value): string
+    {
+        return strtolower(trim((string) $value));
+    }
+
+    /**
+     * Base indexed query for active participants within a single event.
+     */
+    private function activeEventParticipantsQuery(Event $event): \Illuminate\Database\Query\Builder
+    {
+        $query = DB::table('participants as p')
+            ->join('transactions as t', 't.id', '=', 'p.transaction_id')
+            ->where('t.event_id', $event->id)
+            ->where(function ($q) {
+                $q->whereNull('p.status')->orWhereNotIn('p.status', ['cancelled', 'rejected']);
+            })
+            ->where(function ($statusQ) {
+                $statusQ->whereIn('t.payment_status', ['paid', 'cod'])
+                    ->orWhere(function ($pendingQ) {
+                        $pendingQ->where('t.payment_status', 'pending')
+                            ->where(function ($validPending) {
+                                $validPending->where('t.payment_gateway', 'free')
+                                    ->orWhereNotNull('t.payment_proof')
+                                    ->orWhere('t.created_at', '>=', now()->subHours(24));
+                            });
+                    });
+            });
+
+        if ($event->hardcoded === 'latbarkamis') {
+            if ($event->registration_open_at) {
+                $query->where('t.created_at', '>=', $event->registration_open_at);
+            }
+            if ($event->registration_close_at) {
+                $query->where('t.created_at', '<=', $event->registration_close_at);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * Targeted indexed lookup for event-wide unique NIK / Phone / Email conflicts.
+     *
+     * @param  array<string, mixed>  $regRules
+     * @param  array<int, string>  $idCards
+     * @param  array<int, string>  $phones
+     * @param  array<int, string>  $emails
+     * @return array{id_cards: array<string, bool>, phones: array<string, bool>, emails: array<string, bool>}
+     */
+    public function findConflictingUniqueValues(
+        Event $event,
+        array $regRules,
+        array $idCards = [],
+        array $phones = [],
+        array $emails = []
+    ): array {
+        $conflicts = [
+            'id_cards' => [],
+            'phones' => [],
+            'emails' => [],
+        ];
+
+        if (! empty($regRules['unique_email']) && ! empty($emails)) {
+            $emailCanonicals = [];
+            foreach ($emails as $email) {
+                $c = self::canonicalizeEmail($email);
+                if ($c !== '') {
+                    $emailCanonicals[$c] = true;
+                }
+            }
+            $emailTargets = array_keys($emailCanonicals);
+            if (! empty($emailTargets)) {
+                $matched = $this->activeEventParticipantsQuery($event)
+                    ->whereIn('p.email', $emailTargets)
+                    ->pluck('p.email');
+
+                foreach ($matched as $m) {
+                    $c = self::canonicalizeEmail($m);
+                    if ($c !== '') {
+                        $conflicts['emails'][$c] = true;
+                    }
+                }
+            }
+        }
+
+        if (! empty($regRules['unique_id_card']) && ! empty($idCards)) {
+            $canonicalSet = [];
+            $indexedVariants = [];
+            foreach ($idCards as $raw) {
+                $trimmed = trim((string) $raw);
+                $c = self::canonicalizeIdCard($trimmed);
+                if ($c === '' || $c === '-') {
+                    continue;
+                }
+                $canonicalSet[$c] = true;
+                $indexedVariants[$trimmed] = true;
+                $indexedVariants[$c] = true;
+                $indexedVariants[strtoupper($c)] = true;
+            }
+
+            if (! empty($canonicalSet)) {
+                $matched = $this->activeEventParticipantsQuery($event)
+                    ->whereIn('p.id_card', array_keys($indexedVariants))
+                    ->pluck('p.id_card');
+
+                foreach ($matched as $m) {
+                    $c = self::canonicalizeIdCard($m);
+                    if ($c !== '' && $c !== '-') {
+                        $conflicts['id_cards'][$c] = true;
+                    }
+                }
+
+                // Fallback strictly scoped to this event for legacy rows stored with spaces/dashes
+                $remaining = array_values(array_diff(array_keys($canonicalSet), array_keys($conflicts['id_cards'])));
+                if (! empty($remaining)) {
+                    $placeholders = implode(',', array_fill(0, count($remaining), '?'));
+                    $matchedNorm = $this->activeEventParticipantsQuery($event)
+                        ->whereRaw("REPLACE(REPLACE(LOWER(TRIM(p.id_card)), ' ', ''), '-', '') IN ({$placeholders})", $remaining)
+                        ->pluck('p.id_card');
+
+                    foreach ($matchedNorm as $m) {
+                        $c = self::canonicalizeIdCard($m);
+                        if ($c !== '' && $c !== '-') {
+                            $conflicts['id_cards'][$c] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (! empty($regRules['unique_phone']) && ! empty($phones)) {
+            $canonicalSet = [];
+            $indexedVariants = [];
+            foreach ($phones as $raw) {
+                $trimmed = trim((string) $raw);
+                $c = self::canonicalizePhone($trimmed);
+                if ($c === '') {
+                    continue;
+                }
+                $canonicalSet[$c] = true;
+                if ($trimmed !== '') {
+                    $indexedVariants[$trimmed] = true;
+                }
+                $indexedVariants[$c] = true;
+                $indexedVariants['+' . $c] = true;
+                if (str_starts_with($c, '62')) {
+                    $local = substr($c, 2);
+                    if ($local !== '') {
+                        $indexedVariants['0' . $local] = true;
+                        $indexedVariants[$local] = true;
+                    }
+                }
+            }
+
+            if (! empty($canonicalSet)) {
+                $matched = $this->activeEventParticipantsQuery($event)
+                    ->whereIn('p.phone', array_keys($indexedVariants))
+                    ->pluck('p.phone');
+
+                foreach ($matched as $m) {
+                    $c = self::canonicalizePhone($m);
+                    if ($c !== '') {
+                        $conflicts['phones'][$c] = true;
+                    }
+                }
+
+                // Fallback strictly scoped to this event for legacy rows formatted with dashes/spaces/parens
+                $remaining = array_values(array_diff(array_keys($canonicalSet), array_keys($conflicts['phones'])));
+                if (! empty($remaining)) {
+                    $strippedTargets = [];
+                    foreach ($remaining as $c) {
+                        $strippedTargets[$c] = true;
+                        if (str_starts_with($c, '62')) {
+                            $local = substr($c, 2);
+                            if ($local !== '') {
+                                $strippedTargets['0' . $local] = true;
+                                $strippedTargets[$local] = true;
+                            }
+                        }
+                    }
+                    $targets = array_keys($strippedTargets);
+                    if (! empty($targets)) {
+                        $placeholders = implode(',', array_fill(0, count($targets), '?'));
+                        $matchedNorm = $this->activeEventParticipantsQuery($event)
+                            ->whereRaw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') IN ({$placeholders})", $targets)
+                            ->pluck('p.phone');
+
+                        foreach ($matchedNorm as $m) {
+                            $c = self::canonicalizePhone($m);
+                            if ($c !== '') {
+                                $conflicts['phones'][$c] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return $conflicts;
+    }
+
+    /**
+     * Indexed lookup for category-level ID Card uniqueness (used when event-wide unique_id_card is OFF).
+     */
+    public function isCategoryIdCardTaken(Event $event, int $categoryId, string $normalizedIdCard): bool
+    {
+        if ($normalizedIdCard === '' || $normalizedIdCard === '-') {
+            return false;
+        }
+
+        $query = DB::table('participants as p')
+            ->join('transactions as t', 't.id', '=', 'p.transaction_id')
+            ->where('p.race_category_id', $categoryId)
+            ->where('p.id_card', $normalizedIdCard)
+            ->where('t.event_id', $event->id)
+            ->where(function ($q) {
+                $q->whereNull('p.status')->orWhere('p.status', '!=', 'cancelled');
+            })
+            ->where(function ($statusQ) {
+                $statusQ->whereIn('t.payment_status', ['paid', 'cod'])
+                    ->orWhere(function ($sub) {
+                        $sub->where('t.payment_gateway', 'free')
+                            ->where('t.payment_status', 'pending');
+                    });
+            });
+
+        if ($event->hardcoded === 'latbarkamis') {
+            if ($event->registration_open_at) {
+                $query->where('t.created_at', '>=', $event->registration_open_at);
+            }
+            if ($event->registration_close_at) {
+                $query->where('t.created_at', '<=', $event->registration_close_at);
+            }
+        }
+
+        return $query->exists();
+    }
+
+    /**
+     * Fast pre-check for a single field without leaking any participant PII.
+     *
+     * @return array{available: bool, message: ?string, skipped?: bool}
+     */
+    public function checkSingleUniqueField(Event $event, string $field, string $value, ?int $categoryId = null): array
+    {
+        $regRules = $event->getRegistrationRules();
+        $trimmed = trim($value);
+
+        if ($field === 'email') {
+            if (! $regRules['unique_email']) {
+                return ['available' => true, 'message' => null, 'skipped' => true];
+            }
+            if (! filter_var($trimmed, FILTER_VALIDATE_EMAIL)) {
+                return ['available' => true, 'message' => null, 'skipped' => true];
+            }
+            $conflicts = $this->findConflictingUniqueValues($event, $regRules, [], [], [$trimmed]);
+            $taken = isset($conflicts['emails'][self::canonicalizeEmail($trimmed)]);
+
+            return [
+                'available' => ! $taken,
+                'message' => $taken
+                    ? 'Email ini sudah terdaftar pada event ini. Satu email hanya dapat digunakan untuk satu tiket.'
+                    : null,
+            ];
+        }
+
+        if ($field === 'phone') {
+            if (! $regRules['unique_phone']) {
+                return ['available' => true, 'message' => null, 'skipped' => true];
+            }
+            $digits = (string) preg_replace('/[^0-9]/', '', $trimmed);
+            if (strlen($digits) < 10 || strlen($digits) > 15) {
+                return ['available' => true, 'message' => null, 'skipped' => true];
+            }
+            $conflicts = $this->findConflictingUniqueValues($event, $regRules, [], [$trimmed], []);
+            $taken = isset($conflicts['phones'][self::canonicalizePhone($trimmed)]);
+
+            return [
+                'available' => ! $taken,
+                'message' => $taken
+                    ? 'No. HP ini sudah terdaftar pada event ini. Satu nomor HP hanya dapat digunakan untuk satu tiket.'
+                    : null,
+            ];
+        }
+
+        if ($field === 'id_card') {
+            $canonical = self::canonicalizeIdCard($trimmed);
+            if (strlen($canonical) < 5 || $trimmed === '-') {
+                return ['available' => true, 'message' => null, 'skipped' => true];
+            }
+            if ($regRules['unique_id_card']) {
+                $conflicts = $this->findConflictingUniqueValues($event, $regRules, [$trimmed], [], []);
+                $taken = isset($conflicts['id_cards'][$canonical]);
+
+                return [
+                    'available' => ! $taken,
+                    'message' => $taken
+                        ? 'NIK / ID Card ini sudah terdaftar pada event ini. Satu NIK hanya dapat digunakan untuk satu tiket.'
+                        : null,
+                ];
+            }
+
+            if ($categoryId) {
+                $catExists = $event->categories()->where('id', $categoryId)->exists();
+                if (! $catExists) {
+                    return ['available' => true, 'message' => null, 'skipped' => true];
+                }
+                $taken = $this->isCategoryIdCardTaken($event, $categoryId, $trimmed);
+
+                return [
+                    'available' => ! $taken,
+                    'message' => $taken
+                        ? 'Nomor identitas ini sudah terdaftar pada kategori yang dipilih.'
+                        : null,
+                ];
+            }
+
+            return ['available' => true, 'message' => null, 'skipped' => true];
+        }
+
+        return ['available' => true, 'message' => null, 'skipped' => true];
     }
 }

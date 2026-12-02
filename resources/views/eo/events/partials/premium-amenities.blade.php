@@ -365,6 +365,8 @@
             $uniquePhoneChecked = old('premium_amenities.registration_rules.unique_phone', $regRulesCfg['unique_phone'] ?? 0) == 1;
             $uniqueEmailChecked = old('premium_amenities.registration_rules.unique_email', $regRulesCfg['unique_email'] ?? 0) == 1;
             $singleParticipantChecked = old('premium_amenities.registration_rules.single_participant_only', $regRulesCfg['single_participant_only'] ?? 0) == 1;
+            $showKtpOcrDefault = array_key_exists('show_ktp_ocr', $regRulesCfg) ? (! empty($regRulesCfg['show_ktp_ocr']) ? 1 : 0) : 1;
+            $showKtpOcrChecked = old('premium_amenities.registration_rules.show_ktp_ocr', $showKtpOcrDefault) == 1;
             $waitingRoomChecked = old('premium_amenities.registration_rules.waiting_room_enabled', $regRulesCfg['waiting_room_enabled'] ?? 0) == 1;
             $waitingRoomMaxActive = (int) old('premium_amenities.registration_rules.waiting_room_max_active', $regRulesCfg['waiting_room_max_active'] ?? 50);
         @endphp
@@ -386,6 +388,21 @@
                 <div>
                     <span class="block text-xs font-semibold text-white">1 Form Pendaftar Saja (Langsung Tanpa Step PIC &amp; Tambah Peserta)</span>
                     <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Menyembunyikan formulir PIC terpisah dan tombol Tambah Peserta agar pendaftar langsung mengisi 1 form data diri. Nama, Email, dan No. WA otomatis disinkronkan sebagai data PIC saat submit tanpa mengubah fungsi multi-peserta di backend.</span>
+                </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-md bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                <input type="hidden" name="premium_amenities[registration_rules][show_ktp_ocr]" value="0">
+                <input
+                    type="checkbox"
+                    name="premium_amenities[registration_rules][show_ktp_ocr]"
+                    value="1"
+                    {{ $showKtpOcrChecked ? 'checked' : '' }}
+                    class="mt-0.5 rounded bg-slate-800 border-slate-700 text-yellow-500 focus:ring-yellow-500"
+                >
+                <div>
+                    <span class="block text-xs font-semibold text-white">Tampilkan Isi Otomatis dari Foto KTP / KIA / SIM (OCR)</span>
+                    <span class="block text-[11px] text-slate-400 mt-0.5 leading-snug">Menampilkan kotak unggah foto kartu identitas di formulir pendaftaran agar nama, NIK, tanggal lahir, gender, dan alamat terisi otomatis. Matikan jika formulir ingin lebih ringkas atau tanpa upload foto identitas.</span>
                 </div>
             </label>
 
