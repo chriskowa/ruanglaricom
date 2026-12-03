@@ -23,6 +23,7 @@ class EventTransactionWebhookController extends Controller
      */
     public function handle(Request $request)
     {
+        $payload = $request->all();
         $orderId = $request->input('order_id');
         $transactionStatus = $request->input('transaction_status');
         $fraudStatus = $request->input('fraud_status');
@@ -169,7 +170,10 @@ class EventTransactionWebhookController extends Controller
 
         // Check transaction status
         if ($transactionStatus == 'settlement' || $transactionStatus == 'capture') {
-            if ($fraudStatus == 'accept') {
+            $isFraudCleared = ($transactionStatus === 'settlement')
+                || ($fraudStatus === null || $fraudStatus === '' || $fraudStatus === 'accept');
+
+            if ($isFraudCleared) {
                 $shouldDispatch = false;
 
                 \Illuminate\Support\Facades\DB::transaction(function () use ($transaction, $orderId, $transactionStatus, $resolvedChannel, &$shouldDispatch) {
