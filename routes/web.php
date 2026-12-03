@@ -535,8 +535,20 @@ Route::get('/reports/{event}/export-xlsx', [App\Http\Controllers\PublicEventRepo
 Route::post('/reports/{event}/participants/{participant}/status', [App\Http\Controllers\PublicEventReportController::class, 'updateParticipantStatus'])->name('report.participant.status');
 Route::post('/reports/{event}/scan-qr', [App\Http\Controllers\PublicEventReportController::class, 'scanQr'])->name('report.scan-qr');
 Route::get('/reports/{event}/recent-scans', [App\Http\Controllers\PublicEventReportController::class, 'recentScans'])->name('report.recent-scans');
-Route::get('/reports/{event}/offline-snapshot', [App\Http\Controllers\PublicEventReportController::class, 'offlineSnapshot'])->name('report.offline-snapshot');
-Route::post('/reports/{event}/offline-sync', [App\Http\Controllers\PublicEventReportController::class, 'offlineSync'])->name('report.offline-sync');
+Route::get('/reports/{event}/offline-snapshot', [App\Http\Controllers\PublicEventReportController::class, 'offlineSnapshot'])
+    ->withoutMiddleware([\App\Http\Middleware\HandleInertiaRequests::class])
+    ->name('report.offline-snapshot');
+Route::post('/reports/{event}/offline-sync', [App\Http\Controllers\PublicEventReportController::class, 'offlineSync'])
+    ->withoutMiddleware([\App\Http\Middleware\HandleInertiaRequests::class])
+    ->name('report.offline-sync');
+Route::options('/reports/{event}/offline-sync', function () {
+    return response('', 204, [
+        'Access-Control-Allow-Origin' => '*',
+        'Access-Control-Allow-Methods' => 'POST, OPTIONS',
+        'Access-Control-Allow-Headers' => 'Content-Type, Accept, X-Requested-With',
+        'Access-Control-Max-Age' => '86400',
+    ]);
+});
 Route::get('/reports/{event}/rpc-export', [App\Http\Controllers\PublicEventReportController::class, 'exportRpcSummary'])->name('report.rpc-export');
 Route::get('/reports/{event}/export-html', [App\Http\Controllers\PublicEventReportController::class, 'exportStaticHtml'])->name('report.export-html');
 Route::get('/reports/{event}/doorprize-list', [App\Http\Controllers\PublicEventReportController::class, 'doorprizeList'])->name('report.doorprize-list');
@@ -1529,6 +1541,8 @@ Route::post('events/{event}/participants/{participant}/duplicate', [App\Http\Con
         Route::delete('events/{event}/participants/{participant}', [App\Http\Controllers\EO\EventController::class, 'destroyParticipant'])->name('events.participants.destroy');
         Route::get('events/{event}/participants/export', [App\Http\Controllers\EO\EventController::class, 'exportParticipants'])->name('events.participants.export');
         Route::get('events/{event}/participants/export-xlsx', [App\Http\Controllers\EO\EventController::class, 'exportParticipantsXlsx'])->name('events.participants.export-xlsx');
+Route::get('events/{event}/participants/static-export/download', [App\Http\Controllers\EO\EventController::class, 'downloadStaticHtml'])->name('events.participants.static-export.download');
+Route::post('events/{event}/participants/static-export/publish', [App\Http\Controllers\EO\EventController::class, 'publishStaticHtml'])->name('events.participants.static-export.publish');
         Route::post('events/{event}/participants/print-bib', [App\Http\Controllers\EO\EventController::class, 'printBibPdf'])->name('events.participants.print-bib');
         Route::get('events/{event}/participants/bib-list', [App\Http\Controllers\EO\EventController::class, 'bibParticipantsList'])->name('events.participants.bib-list');
         Route::post('events/{event}/participants/bib-check-settings', [App\Http\Controllers\EO\EventController::class, 'saveBibCheckSettings'])->name('events.participants.bib-check-settings');

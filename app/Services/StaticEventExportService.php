@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Participant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class StaticEventExportService
@@ -192,11 +193,23 @@ class StaticEventExportService
             }
         }
 
+        $reportToken = (string) ($event->payment_config['report_token'] ?? '');
+        $signedReportParams = ['event' => $event->id];
+        if ($reportToken !== '') {
+            $signedReportParams['token'] = $reportToken;
+        }
+        $signedReportUrl = URL::signedRoute('report.show', $signedReportParams);
+        $signedQuery = (string) parse_url($signedReportUrl, PHP_URL_QUERY);
+
         return [
             'version' => 1,
             'type' => 'event_report',
             'generated_at' => now()->toIso8601String(),
             'generated_label' => now()->timezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB',
+            'live_sync' => [
+                'snapshot_url' => route('report.offline-snapshot', ['event' => $event->id]) . ($signedQuery !== '' ? '?' . $signedQuery : ''),
+                'sync_url' => route('report.offline-sync', ['event' => $event->id]) . ($signedQuery !== '' ? '?' . $signedQuery : ''),
+            ],
             'event' => [
                 'id' => (int) $event->id,
                 'name' => (string) $event->name,
@@ -332,6 +345,7 @@ class StaticEventExportService
             ],
             'take_last' => $takeLast,
             'prefix' => $prefix,
+            'live_lookup_url' => route('api.events.bib-check', ['slug' => $event->slug]),
             'bib_design' => $bibDesign,
             'total' => count($participants),
             'participants' => $participants,
@@ -455,6 +469,42 @@ class StaticEventExportService
         }
 
         return $results;
+    }
+
+    /**
+     * Check whether published static HTML files already exist in public/static-exports/{slug}/.
+     *
+     * @return array{report_url: ?string, report_updated_at: ?string, bib_url: ?string, bib_updated_at: ?string}
+     */
+    public function getPublishedStatus(Event $event): array
+    {
+        $slug = Str::slug($event->slug ?: ('event-' . $event->id));
+        $baseDir = public_path('static-exports/' . $slug);
+
+        $status = [
+            'report_url' => null,
+            'report_updated_at' => null,
+            'bib_url' => null,
+            'bib_updated_at' => null,
+        ];
+
+        $secretSeed = (string) ($event->payment_config['report_token'] ?? '');
+        if ($secretSeed !== '') {
+            $reportHash = substr(hash_hmac('sha256', 'static-report|' . $event->id . '|' . $secretSeed, (string) config('app.key')), 0, 20);
+            $repFile = $baseDir . DIRECTORY_SEPARATOR . "report-{$reportHash}.html";
+            if (is_file($repFile)) {
+                $status['report_url'] = url("static-exports/{$slug}/report-{$reportHash}.html");
+                $status['report_updated_at'] = \Carbon\Carbon::createFromTimestamp(filemtime($repFile))->timezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB';
+            }
+        }
+
+        $bibFile = $baseDir . DIRECTORY_SEPARATOR . 'bib-check.html';
+        if (is_file($bibFile)) {
+            $status['bib_url'] = url("static-exports/{$slug}/bib-check.html");
+            $status['bib_updated_at'] = \Carbon\Carbon::createFromTimestamp(filemtime($bibFile))->timezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB';
+        }
+
+        return $status;
     }
 
     /**

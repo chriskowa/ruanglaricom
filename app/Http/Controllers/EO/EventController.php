@@ -4891,6 +4891,72 @@ class EventController extends Controller
         return back()->with('success', $msg);
     }
 
+    /**
+     * Download self-contained offline HTML (Report or BIB Check) directly from EO Participants page.
+     */
+    public function downloadStaticHtml(Request $request, Event $event, \App\Services\StaticEventExportService $exportService)
+    {
+        $this->authorizeEvent($event);
+
+        $type = strtolower((string) $request->query('type', 'report'));
+        if (! in_array($type, ['report', 'bib-check'], true)) {
+            abort(422, 'Tipe export tidak valid.');
+        }
+
+        // Ensure report_token exists so hybrid live-sync URL inside the HTML is valid
+        if ($type === 'report') {
+            $paymentConfig = is_array($event->payment_config) ? $event->payment_config : [];
+            if (empty($paymentConfig['report_token'])) {
+                $paymentConfig['report_token'] = \Illuminate\Support\Str::random(24);
+                $event->payment_config = $paymentConfig;
+                $event->save();
+            }
+            $rendered = $exportService->renderReportHtml($event);
+            $filename = 'report-' . ($event->slug ?: ('event-' . $event->id)) . '-' . now()->format('Ymd_Hi') . '.html';
+        } else {
+            $rendered = $exportService->renderBibCheckHtml($event);
+            $filename = 'bib-check-' . ($event->slug ?: ('event-' . $event->id)) . '-' . now()->format('Ymd_Hi') . '.html';
+        }
+
+        return response($rendered['html'], 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
+    /**
+     * Generate and publish static HTML + JSON files into public/static-exports/{slug}/ (0 PHP / 0 MySQL serving).
+     */
+    public function publishStaticHtml(Request $request, Event $event, \App\Services\StaticEventExportService $exportService)
+    {
+        $this->authorizeEvent($event);
+
+        $validated = $request->validate([
+            'type' => ['nullable', 'in:all,report,bib-check'],
+        ]);
+        $type = (string) ($validated['type'] ?? 'all');
+
+        // Ensure stable report_token exists so report static URL is deterministic & secret
+        $paymentConfig = is_array($event->payment_config) ? $event->payment_config : [];
+        if (empty($paymentConfig['report_token'])) {
+            $paymentConfig['report_token'] = \Illuminate\Support\Str::random(24);
+            $event->payment_config = $paymentConfig;
+            $event->save();
+        }
+
+        $results = $exportService->exportToDisk($event, $type, true);
+        $status = $exportService->getPublishedStatus($event);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Halaman HTML Statis + JSON berhasil digenerate dan siap dibuka tanpa beban PHP/database.',
+            'results' => $results,
+            'status' => $status,
+        ]);
+    }
+
     private function generateUniqueDuplicateIdCard(Event $event, string $sourceIdCard, \App\Actions\Events\StoreRegistrationAction $storeAction): string
     {
         $trimmed = trim($sourceIdCard);

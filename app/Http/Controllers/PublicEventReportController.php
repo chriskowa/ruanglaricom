@@ -1430,7 +1430,10 @@ class PublicEventReportController extends Controller
 
         $response = response()
             ->json($snapshot)
-            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->header('Access-Control-Allow-Origin', '*')
+            ->header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+            ->header('Access-Control-Allow-Headers', 'Content-Type, Accept, X-Requested-With');
 
         if ($request->boolean('download')) {
             $filename = 'offline_report_' . $eventModel->slug . '_' . now()->format('Ymd_His') . '.json';
@@ -1605,7 +1608,9 @@ class PublicEventReportController extends Controller
             'error_count' => $errorCount,
             'results' => $results,
             'server_time' => now()->toIso8601String(),
-        ]);
+        ])->header('Access-Control-Allow-Origin', '*')
+          ->header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+          ->header('Access-Control-Allow-Headers', 'Content-Type, Accept, X-Requested-With');
     }
 
     /**

@@ -534,12 +534,49 @@
         startResetCountdown();
     }
 
-    function runLookup(raw) {
+    async function runLookup(raw) {
         const q = normalizeInput(raw);
         if (!q) { input.focus(); return; }
+
+        // 1. Always check local JSON first (0 ms, 0 server load)
         const found = lookupLocal(q);
-        if (found) showFound(found);
-        else showNotFound(q);
+        if (found) {
+            showFound(found);
+            input.value = '';
+            input.focus();
+            return;
+        }
+
+        // 2. Hybrid fallback: if online and not yet in local snapshot (e.g. walk-in / late registrant), check live API once
+        if (navigator.onLine && DATA.live_lookup_url) {
+            const controller = new AbortController();
+            const tid = setTimeout(() => controller.abort(), 3500);
+            try {
+                const r = await fetch(`${DATA.live_lookup_url}?bib=${encodeURIComponent(q)}`, {
+                    method: 'GET',
+                    credentials: 'omit',
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                clearTimeout(tid);
+                const json = await r.json().catch(() => null);
+                if (r.ok && json && json.found && json.participant) {
+                    const liveP = json.participant;
+                    // Cache in local memory so re-scanning this BIB is 0 ms
+                    if (liveP.raw_bib) indexByRaw.set(String(liveP.raw_bib).trim().toLowerCase(), liveP);
+                    if (liveP.bib_number && liveP.bib_number !== '-') indexByDisplay.set(String(liveP.bib_number).trim().toLowerCase(), liveP);
+                    showFound(liveP);
+                    input.value = '';
+                    input.focus();
+                    return;
+                }
+            } catch (e) {
+                clearTimeout(tid);
+            }
+        }
+
+        showNotFound(q);
         input.value = '';
         input.focus();
     }

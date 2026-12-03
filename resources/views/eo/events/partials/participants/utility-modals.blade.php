@@ -206,6 +206,9 @@
                             <a href="{{ route('events.bib-check', $event->slug) }}" target="_blank" rel="noopener" onclick="closeParticipantsActionsModal()" class="w-full px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium text-left transition-colors block">
                                 Layar BIB Check
                             </a>
+                            <button type="button" onclick="closeParticipantsActionsModal(); openStaticExportModal();" class="w-full px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 text-xs font-semibold text-left transition-colors">
+                                Generate HTML Statis (Report &amp; BIB Check)
+                            </button>
                             <button type="button" onclick="closeParticipantsActionsModal(); openDoorprizeModal();" class="w-full px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium text-left transition-colors">
                                 Doorprize
                             </button>
@@ -294,6 +297,93 @@
     </div>
 </div>
 
+@php
+    $staticPublishedStatus = app(\App\Services\StaticEventExportService::class)->getPublishedStatus($event);
+@endphp
+
+<!-- Static HTML + JSON Export & Publish Modal -->
+<div id="staticExportModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="static-export-title" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-950/90" onclick="closeStaticExportModal()"></div>
+    <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-lg overflow-hidden shadow-sm">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <h3 id="static-export-title" class="text-base font-bold text-white">Generate HTML Statis &amp; JSON</h3>
+                    <p class="text-xs text-slate-300 mt-0.5">Lepas dari beban PHP &amp; database live (tahan lonjakan trafik dan tetap jalan saat offline).</p>
+                </div>
+                <button type="button" onclick="closeStaticExportModal()" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
+                    Tutup
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Publish Static HTTPS Links (Zero PHP) -->
+                <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <div class="text-sm font-semibold text-white">Publish ke Link Statis HTTPS (Disarankan untuk Kamera QR)</div>
+                            <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                                Menyimpan file HTML, JSON, dan gambar desain BIB di folder statis server. Dilayani langsung oleh web server (0 PHP, 0 MySQL) dan kamera HP/webcam langsung bisa dipakai.
+                            </p>
+                        </div>
+                        <button type="button" id="btnPublishStaticAll" onclick="publishStaticHtmlNow('all')" class="shrink-0 px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition-colors">
+                            Generate &amp; Publish
+                        </button>
+                    </div>
+
+                    <div id="staticPublishFeedback" class="hidden text-xs rounded-md px-3 py-2 border"></div>
+
+                    <div class="space-y-2.5 pt-2 border-t border-slate-800">
+                        <!-- Report Static Link Row -->
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-semibold text-slate-200">Link Report Statis (Hybrid Sync Antar Petugas)</span>
+                                <span id="staticReportUpdated" class="font-mono text-slate-400">{{ $staticPublishedStatus['report_updated_at'] ? 'Update: ' . $staticPublishedStatus['report_updated_at'] : 'Belum digenerate' }}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="staticReportUrlInput" readonly value="{{ $staticPublishedStatus['report_url'] ?? '' }}" placeholder="Klik Generate & Publish untuk membuat link" class="flex-1 bg-slate-900 border border-slate-800 rounded-md px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none">
+                                <button type="button" onclick="copyStaticUrl('staticReportUrlInput', this)" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">Salin</button>
+                                <a id="staticReportOpenLink" href="{{ $staticPublishedStatus['report_url'] ?? '#' }}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors {{ empty($staticPublishedStatus['report_url']) ? 'pointer-events-none opacity-40' : '' }}">Buka</a>
+                            </div>
+                        </div>
+
+                        <!-- BIB Check Static Link Row -->
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-semibold text-slate-200">Link BIB Check Statis (Publik · 0 PII · Gambar BIB Tertanam)</span>
+                                <span id="staticBibUpdated" class="font-mono text-slate-400">{{ $staticPublishedStatus['bib_updated_at'] ? 'Update: ' . $staticPublishedStatus['bib_updated_at'] : 'Belum digenerate' }}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="staticBibUrlInput" readonly value="{{ $staticPublishedStatus['bib_url'] ?? '' }}" placeholder="Klik Generate & Publish untuk membuat link" class="flex-1 bg-slate-900 border border-slate-800 rounded-md px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none">
+                                <button type="button" onclick="copyStaticUrl('staticBibUrlInput', this)" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">Salin</button>
+                                <a id="staticBibOpenLink" href="{{ $staticPublishedStatus['bib_url'] ?? '#' }}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors {{ empty($staticPublishedStatus['bib_url']) ? 'pointer-events-none opacity-40' : '' }}">Buka</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Direct Download to Device -->
+                <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
+                    <div>
+                        <div class="text-sm font-semibold text-white">Unduh File HTML ke Laptop / Flashdisk (100% Offline)</div>
+                        <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                            Satu file HTML mandiri (data JSON dan desain BIB tertanam). Cocok untuk backup darurat, scanner QR USB, atau upload ke Cloudflare Pages.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <a href="{{ route('eo.events.participants.static-export.download', ['event' => $event, 'type' => 'report']) }}" class="px-3.5 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold text-center transition-colors block">
+                            Unduh HTML Report Offline
+                        </a>
+                        <a href="{{ route('eo.events.participants.static-export.download', ['event' => $event, 'type' => 'bib-check']) }}" class="px-3.5 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold text-center transition-colors block">
+                            Unduh HTML BIB Check Offline
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
     function openImportCsvModal() {
@@ -325,6 +415,92 @@
     window.closeImportCsvModal = closeImportCsvModal;
     window.openParticipantsActionsModal = openParticipantsActionsModal;
     window.closeParticipantsActionsModal = closeParticipantsActionsModal;
+
+    function openStaticExportModal() {
+        var modal = document.getElementById('staticExportModal');
+        if (modal) modal.classList.remove('hidden');
+    }
+    function closeStaticExportModal() {
+        var modal = document.getElementById('staticExportModal');
+        if (modal) modal.classList.add('hidden');
+    }
+    function copyStaticUrl(inputId, btn) {
+        var input = document.getElementById(inputId);
+        if (!input || !input.value) return;
+        navigator.clipboard?.writeText(input.value).then(function () {
+            if (!btn) return;
+            var prev = btn.textContent;
+            btn.textContent = 'Tersalin';
+            setTimeout(function () { btn.textContent = prev; }, 1400);
+        }).catch(function () {
+            input.select();
+            document.execCommand('copy');
+        });
+    }
+    function publishStaticHtmlNow(type) {
+        var btn = document.getElementById('btnPublishStaticAll');
+        var fb = document.getElementById('staticPublishFeedback');
+        var csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        var prevText = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Memproses...'; }
+        if (fb) { fb.classList.add('hidden'); }
+
+        fetch('{{ route('eo.events.participants.static-export.publish', $event, false) }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrf,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ type: type || 'all' })
+        })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+            if (!res.ok || !res.data || !res.data.success) {
+                throw new Error((res.data && res.data.message) ? res.data.message : 'Gagal generate HTML statis.');
+            }
+            var st = res.data.status || {};
+            var repIn = document.getElementById('staticReportUrlInput');
+            var repLink = document.getElementById('staticReportOpenLink');
+            var repUpd = document.getElementById('staticReportUpdated');
+            var bibIn = document.getElementById('staticBibUrlInput');
+            var bibLink = document.getElementById('staticBibOpenLink');
+            var bibUpd = document.getElementById('staticBibUpdated');
+
+            if (st.report_url && repIn && repLink) {
+                repIn.value = st.report_url;
+                repLink.href = st.report_url;
+                repLink.classList.remove('pointer-events-none', 'opacity-40');
+                if (repUpd) repUpd.textContent = 'Update: ' + (st.report_updated_at || 'Baru saja');
+            }
+            if (st.bib_url && bibIn && bibLink) {
+                bibIn.value = st.bib_url;
+                bibLink.href = st.bib_url;
+                bibLink.classList.remove('pointer-events-none', 'opacity-40');
+                if (bibUpd) bibUpd.textContent = 'Update: ' + (st.bib_updated_at || 'Baru saja');
+            }
+            if (fb) {
+                fb.className = 'text-xs rounded-md px-3 py-2 border bg-slate-900 border-slate-700 text-lime-300 font-medium';
+                fb.textContent = res.data.message || 'Berhasil digenerate.';
+                fb.classList.remove('hidden');
+            }
+        })
+        .catch(function (err) {
+            if (fb) {
+                fb.className = 'text-xs rounded-md px-3 py-2 border bg-rose-950 border-rose-800 text-rose-200 font-medium';
+                fb.textContent = err.message || 'Gagal generate HTML statis.';
+                fb.classList.remove('hidden');
+            }
+        })
+        .finally(function () {
+            if (btn) { btn.disabled = false; btn.textContent = prevText; }
+        });
+    }
+    window.openStaticExportModal = openStaticExportModal;
+    window.closeStaticExportModal = closeStaticExportModal;
+    window.copyStaticUrl = copyStaticUrl;
+    window.publishStaticHtmlNow = publishStaticHtmlNow;
 
     (function () {
         var form = document.getElementById('importCsvForm');

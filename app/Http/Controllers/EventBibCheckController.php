@@ -86,14 +86,14 @@ class EventBibCheckController extends Controller
                 'found' => false,
                 'query' => $normalized,
                 'message' => 'Nomor BIB tidak ditemukan pada event ini.',
-            ]);
+            ])->header('Access-Control-Allow-Origin', '*');
         }
 
         return response()->json([
             'found' => true,
             'query' => $normalized,
             'participant' => $this->formatParticipantPayload($participant, $event, $takeLast, $prefix),
-        ]);
+        ])->header('Access-Control-Allow-Origin', '*');
     }
 
     /**

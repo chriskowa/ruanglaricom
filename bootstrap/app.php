@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/moota/webhook',
             'webhook/whatsapp',
             'api/tools/race-master/public/*',
+            'reports/*/offline-sync',
         ]);
 
         $middleware->web(prepend: [
