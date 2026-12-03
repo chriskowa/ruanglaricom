@@ -510,7 +510,40 @@
         }
     };
 
+    window.bibCustomFields = {};
+
+    window.syncCustomFieldsToEditor = function() {
+        const cf = window.bibCustomFields || {};
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val !== undefined ? val : '';
+        };
+        setVal('bibEditName', cf.name || '');
+        setVal('bibEditBibNumber', '');
+        setVal('bibEditCategory', cf.category || '');
+        setVal('bibEditGender', cf.gender || '');
+        setVal('bibEditBloodType', cf.blood_type || '');
+        setVal('bibEditEmergencyName', cf.emergency_contact_name || '');
+        setVal('bibEditEmergencyPhone', cf.emergency_contact_number || '');
+        setVal('bibEditAgeGroup', cf.age_group || '');
+        setVal('bibEditCouponCode', cf.coupon_code || '');
+
+        const hasAny = Object.values(cf).some(v => String(v || '').trim() !== '');
+        const overrideBadge = document.getElementById('bibOverrideActiveBadge');
+        if (overrideBadge) overrideBadge.classList.toggle('hidden', !hasAny);
+    };
+
     window.onBibOverrideChange = function(field, value) {
+        const isCustom = document.getElementById('bibCustomRangeMode')?.checked;
+        if (isCustom) {
+            window.bibCustomFields[field] = value;
+            const hasAny = Object.values(window.bibCustomFields).some(v => String(v || '').trim() !== '');
+            const overrideBadge = document.getElementById('bibOverrideActiveBadge');
+            if (overrideBadge) overrideBadge.classList.toggle('hidden', !hasAny);
+            toggleBibPreview();
+            return;
+        }
+
         if (!window.currentParticipantsList || window.currentParticipantsList.length === 0) return;
         const p = window.currentParticipantsList[window.activeParticipantIndex];
         if (!p) return;
@@ -549,6 +582,14 @@
     };
 
     window.resetActiveParticipantOverride = function() {
+        const isCustom = document.getElementById('bibCustomRangeMode')?.checked;
+        if (isCustom) {
+            window.bibCustomFields = {};
+            window.syncCustomFieldsToEditor();
+            toggleBibPreview();
+            return;
+        }
+
         if (!window.currentParticipantsList || window.currentParticipantsList.length === 0) return;
         const p = window.currentParticipantsList[window.activeParticipantIndex];
         if (!p) return;
@@ -566,17 +607,29 @@
         const customFields = document.getElementById('bibCustomRangeFields');
         const normalNavControls = document.getElementById('bibNormalNavControls');
         const temporaryFormEditor = document.getElementById('bibTemporaryFormEditor');
+        const bibNumInput = document.getElementById('bibEditBibNumber');
         
         if (isCustom) {
             if (customFields) customFields.classList.remove('hidden');
             if (normalNavControls) normalNavControls.classList.add('opacity-50', 'pointer-events-none');
-            if (temporaryFormEditor) temporaryFormEditor.classList.add('opacity-50', 'pointer-events-none');
+            if (temporaryFormEditor) temporaryFormEditor.classList.remove('opacity-50', 'pointer-events-none');
+            if (bibNumInput) {
+                bibNumInput.disabled = true;
+                bibNumInput.placeholder = 'Otomatis dari Rentang';
+                bibNumInput.classList.add('opacity-50', 'cursor-not-allowed');
+            }
             const infoEl = document.getElementById('bibParticipantInfo');
-            if (infoEl) infoEl.textContent = "Mode Cetak Kustom Aktif";
+            if (infoEl) infoEl.textContent = "Mode Cetak Kustom Aktif (isi teks kustom di bawah bila perlu)";
+            window.syncCustomFieldsToEditor();
         } else {
             if (customFields) customFields.classList.add('hidden');
             if (normalNavControls) normalNavControls.classList.remove('opacity-50', 'pointer-events-none');
             if (temporaryFormEditor) temporaryFormEditor.classList.remove('opacity-50', 'pointer-events-none');
+            if (bibNumInput) {
+                bibNumInput.disabled = false;
+                bibNumInput.placeholder = '';
+                bibNumInput.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
             window.loadBibParticipant(window.activeParticipantIndex || 0);
         }
         toggleBibPreview();
@@ -1106,31 +1159,53 @@
             
             const padLength = paddedTo.length;
             const bibNum = prefixVal + String(customFromVal).padStart(padLength, '0');
+
+            const cf = window.bibCustomFields || {};
+            const cName = String(cf.name || '').trim();
+            const cCat = String(cf.category || '').trim();
+            const cBlood = String(cf.blood_type || '').trim();
+            const cEmName = String(cf.emergency_contact_name || '').trim();
+            const cEmPhone = String(cf.emergency_contact_number || '').trim();
+            const cAgeGroup = String(cf.age_group || '').trim();
+            const cCoupon = String(cf.coupon_code || '').trim();
+
+            let cGender = '';
+            const rawG = String(cf.gender || '').trim();
+            if (rawG !== '') {
+                const gl = rawG.toLowerCase();
+                if (['male', 'm', 'laki-laki', 'l', 'men', 'man', 'laki - laki'].includes(gl)) cGender = 'M';
+                else if (['female', 'f', 'perempuan', 'p', 'women', 'woman'].includes(gl)) cGender = 'F';
+                else cGender = rawG.charAt(0).toUpperCase();
+            }
+
+            const combinedEm = (cEmName || cEmPhone)
+                ? `Emergency contact: ${cEmName || '-'} - ${cEmPhone || '-'}`
+                : 'Emergency contact: [NAMA DARURAT] - [NO. DARURAT]';
             
             return {
-                '[EC]': 'Emergency contact: - - -',
-                '{emergency_contact}': 'Emergency contact: - - -',
-                '[E#]': '-',
-                '{emergency_contact_number}': '-',
-                '[EN]': '-',
-                '{emergency_contact_name}': '-',
+                '[EC]': combinedEm,
+                '{emergency_contact}': combinedEm,
+                '[E#]': cEmPhone || '[NO. DARURAT]',
+                '{emergency_contact_number}': cEmPhone || '[NO. DARURAT]',
+                '[EN]': cEmName || '[NAMA DARURAT]',
+                '{emergency_contact_name}': cEmName || '[NAMA DARURAT]',
                 '#': bibNum,
                 '{bib_number}': bibNum,
                 '{full_bib}': bibNum,
-                '[NB]': '-',
-                '{bib_name}': '-',
-                '[N]': '-',
-                '{name}': '-',
-                '[C]': '-',
-                '{category}': '-',
-                '[G]': '-',
-                '{gender}': '-',
-                '[B]': '-',
-                '{blood_type}': '-',
-                '[GR]': '-',
-                '{age_group}': '-',
-                '[KP]': '-',
-                '{coupon_code}': '-'
+                '[NB]': cName || '[NB]',
+                '{bib_name}': cName || '[NB]',
+                '[N]': cName || '[N]',
+                '{name}': cName || '[N]',
+                '[C]': cCat || '[C]',
+                '{category}': cCat || '[C]',
+                '[G]': cGender || '[G]',
+                '{gender}': cGender || '[G]',
+                '[B]': cBlood || '[B]',
+                '{blood_type}': cBlood || '[B]',
+                '[GR]': cAgeGroup || '[GR]',
+                '{age_group}': cAgeGroup || '[GR]',
+                '[KP]': cCoupon || '[KP]',
+                '{coupon_code}': cCoupon || '[KP]'
             };
         }
 
@@ -2074,6 +2149,7 @@
             }
             payload.is_custom_range = true;
             payload.custom_from = parseInt(customFromVal, 10);
+            payload.custom_fields = window.bibCustomFields || {};
             
             if (isSingle) {
                 payload.custom_to = parseInt(customFromVal, 10);

@@ -3857,6 +3857,7 @@ class EventController extends Controller
             'is_custom_range' => 'nullable|boolean',
             'custom_from' => 'nullable|integer|min:0',
             'custom_to' => 'nullable|integer|min:0',
+            'custom_fields' => 'nullable|array',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
             'imposition' => 'nullable|array',
@@ -3878,6 +3879,16 @@ class EventController extends Controller
                 return response()->json(['success' => false, 'message' => 'Rentang kustom maksimal adalah 5000 nomor BIB sekali cetak.']);
             }
 
+            $customFields = is_array($request->input('custom_fields')) ? $request->input('custom_fields') : [];
+            $cfName = trim((string) ($customFields['name'] ?? ''));
+            $cfGender = trim((string) ($customFields['gender'] ?? ''));
+            $cfBlood = trim((string) ($customFields['blood_type'] ?? ''));
+            $cfEmPhone = trim((string) ($customFields['emergency_contact_number'] ?? ''));
+            $cfEmName = trim((string) ($customFields['emergency_contact_name'] ?? ''));
+            $cfCategory = trim((string) ($customFields['category'] ?? ''));
+            $cfAgeGroup = trim((string) ($customFields['age_group'] ?? ''));
+            $cfCoupon = trim((string) ($customFields['coupon_code'] ?? ''));
+
             $participants = collect();
             for ($i = $from; $i <= $to; $i++) {
                 $padLength = strlen(strval($to));
@@ -3886,12 +3897,22 @@ class EventController extends Controller
                 $virtualParticipant = new \App\Models\Participant([
                     'id' => $i,
                     'bib_number' => $bibStr,
-                    'name' => '-',
-                    'gender' => '-',
-                    'blood_type' => '-',
-                    'emergency_contact_number' => '-',
-                    'emergency_contact_name' => '-',
+                    'name' => $cfName !== '' ? $cfName : '-',
+                    'bib_name' => $cfName !== '' ? $cfName : '-',
+                    'gender' => $cfGender !== '' ? $cfGender : '-',
+                    'blood_type' => $cfBlood !== '' ? $cfBlood : '-',
+                    'emergency_contact_number' => $cfEmPhone !== '' ? $cfEmPhone : '-',
+                    'emergency_contact_name' => $cfEmName !== '' ? $cfEmName : '-',
                 ]);
+                if ($cfCategory !== '') {
+                    $virtualParticipant->setRelation('category', new \App\Models\RaceCategory(['name' => $cfCategory]));
+                }
+                if ($cfAgeGroup !== '') {
+                    $virtualParticipant->setAttribute('_custom_age_group', $cfAgeGroup);
+                }
+                if ($cfCoupon !== '') {
+                    $virtualParticipant->setAttribute('_custom_coupon_code', $cfCoupon);
+                }
                 $participants->push($virtualParticipant);
             }
         } else {
@@ -4274,10 +4295,13 @@ class EventController extends Controller
                     $pEmergencyName = isset($pOverride['emergency_contact_name']) ? $pOverride['emergency_contact_name'] : $p->emergency_contact_name;
                     $pEmergencyName = trim($pEmergencyName ?? '') === '' ? '-' : $pEmergencyName;
 
-                    $pGroup = isset($pOverride['age_group']) ? $pOverride['age_group'] : $p->getAgeGroup($event->start_at ?: now());
+                    $pGroup = isset($pOverride['age_group'])
+                        ? $pOverride['age_group']
+                        : ($p->getAttribute('_custom_age_group') ?: $p->getAgeGroup($event->start_at ?: now()));
                     $pGroup = trim($pGroup ?? '') === '' ? '-' : $pGroup;
 
-                    $couponCodeDefault = ($p->transaction && $p->transaction->coupon) ? $p->transaction->coupon->code : '';
+                    $couponCodeDefault = $p->getAttribute('_custom_coupon_code')
+                        ?: (($p->transaction && $p->transaction->coupon) ? $p->transaction->coupon->code : '');
                     $pCouponCode = isset($pOverride['coupon_code']) ? $pOverride['coupon_code'] : $couponCodeDefault;
                     $pCouponCode = trim($pCouponCode ?? '') === '' ? '-' : $pCouponCode;
 
