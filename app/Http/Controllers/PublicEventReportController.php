@@ -1902,6 +1902,31 @@ class PublicEventReportController extends Controller
         ]);
     }
 
+    /**
+     * Download self-contained static HTML (with embedded JSON dataset) for 100% offline/server-independent Report.
+     */
+    public function exportStaticHtml(Request $request, $event, \App\Services\StaticEventExportService $exportService)
+    {
+        if (! $this->validateReportAccess($request, $event)) {
+            abort(403, 'Invalid signature or session expired.');
+        }
+
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
+
+        $rendered = $exportService->renderReportHtml($eventModel);
+        $filename = 'report-' . ($eventModel->slug ?: ('event-' . $eventModel->id)) . '-' . now()->format('Ymd_Hi') . '.html';
+
+        return response($rendered['html'], 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
     protected function bustReportSummaryCache(int $eventId): void
     {
         $verKey = 'public_event_report_ver_'.$eventId;

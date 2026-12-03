@@ -538,6 +538,7 @@ Route::get('/reports/{event}/recent-scans', [App\Http\Controllers\PublicEventRep
 Route::get('/reports/{event}/offline-snapshot', [App\Http\Controllers\PublicEventReportController::class, 'offlineSnapshot'])->name('report.offline-snapshot');
 Route::post('/reports/{event}/offline-sync', [App\Http\Controllers\PublicEventReportController::class, 'offlineSync'])->name('report.offline-sync');
 Route::get('/reports/{event}/rpc-export', [App\Http\Controllers\PublicEventReportController::class, 'exportRpcSummary'])->name('report.rpc-export');
+Route::get('/reports/{event}/export-html', [App\Http\Controllers\PublicEventReportController::class, 'exportStaticHtml'])->name('report.export-html');
 Route::get('/reports/{event}/doorprize-list', [App\Http\Controllers\PublicEventReportController::class, 'doorprizeList'])->name('report.doorprize-list');
 
 
@@ -709,6 +710,7 @@ Route::get('/legacy-events', [App\Http\Controllers\PublicEventController::class,
 // New event routes (event/{slug})
 Route::get('/event/{slug}/participants-list', [App\Http\Controllers\PublicEventController::class, 'getParticipants'])->name('events.participants-list');
 Route::get('/event/{slug}/bib-check', [App\Http\Controllers\EventBibCheckController::class, 'show'])->name('events.bib-check');
+Route::get('/event/{slug}/bib-check/export-html', [App\Http\Controllers\EventBibCheckController::class, 'exportStaticHtml'])->middleware('auth')->name('events.bib-check.export-html');
 Route::get('/event/{slug}/bib/{bib}', [App\Http\Controllers\EventBibCheckController::class, 'show'])->where('bib', '[^/]+')->name('events.bib-check.bib');
 Route::get('/api/events/{slug}/bib-check', [App\Http\Controllers\EventBibCheckController::class, 'lookup'])->middleware('throttle:120,1')->name('api.events.bib-check');
 Route::get('/api/events/{slug}/waiting-room/status', [App\Http\Controllers\PublicEventController::class, 'waitingRoomStatus'])
@@ -1510,6 +1512,7 @@ Route::middleware('auth')->group(function () {
         Route::post('events/{event}/participants/import-csv', [App\Http\Controllers\EO\EventController::class, 'importParticipantsCsv'])->name('events.participants.import-csv');
         Route::get('events/{event}/participants/import-template', [App\Http\Controllers\EO\EventController::class, 'downloadParticipantsImportTemplate'])->name('events.participants.import-template');
         Route::put('events/{event}/participants/{participant}', [App\Http\Controllers\EO\EventController::class, 'updateParticipant'])->name('events.participants.update');
+Route::post('events/{event}/participants/{participant}/duplicate', [App\Http\Controllers\EO\EventController::class, 'duplicateParticipant'])->name('events.participants.duplicate');
         Route::post('events/{event}/transactions/{transaction}/remind-pending', [App\Http\Controllers\EO\EventController::class, 'remindPending'])->name('events.transactions.remind-pending');
         Route::post('events/{event}/remind-pending-bulk', [App\Http\Controllers\EO\EventController::class, 'remindPendingBulk'])->name('events.remind-pending.bulk');
         Route::post('events/{event}/remind-whatsapp-custom', [App\Http\Controllers\EO\EventController::class, 'sendCustomWaReminderBulk'])->name('events.remind-whatsapp-custom');

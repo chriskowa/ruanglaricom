@@ -97,6 +97,28 @@ class EventBibCheckController extends Controller
     }
 
     /**
+     * Download self-contained static HTML (with embedded public-safe JSON) for offline BIB Check.
+     * Restricted to event owner or admin.
+     */
+    public function exportStaticHtml(Request $request, string $slug, \App\Services\StaticEventExportService $exportService)
+    {
+        $event = $this->findEventBySlug($slug);
+        if (! $this->canManageEvent($event)) {
+            abort(403, 'Hanya penyelenggara event atau admin yang dapat mengunduh paket BIB Check offline.');
+        }
+
+        $rendered = $exportService->renderBibCheckHtml($event);
+        $filename = 'bib-check-' . $event->slug . '-' . now()->format('Ymd_Hi') . '.html';
+
+        return response($rendered['html'], 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+
+    /**
      * Format raw participant BIB using the event's take_last & prefix rules.
      */
     public static function formatDisplayBib(?string $rawBib, string $takeLast = '', string $prefix = '', int $categoryQuota = 0): string

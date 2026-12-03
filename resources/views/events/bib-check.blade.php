@@ -233,6 +233,9 @@
                     <button type="button" id="toggleFormatPanelBtn" class="px-3 py-1.5 rounded-md bg-white border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition duration-150 cursor-pointer">
                         Atur Format BIB
                     </button>
+                    <a href="{{ route('events.bib-check.export-html', $event->slug) }}" class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-900 text-xs font-semibold text-white hover:bg-slate-800 transition duration-150" title="Unduh file HTML statis (dengan JSON tertanam) untuk BIB Check 100% offline tanpa server">
+                        HTML Offline
+                    </a>
                 @endif
 
                 <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 bg-white border border-slate-300 rounded-md px-2.5 py-1.5">

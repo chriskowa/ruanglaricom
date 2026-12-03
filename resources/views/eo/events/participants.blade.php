@@ -859,6 +859,9 @@
                                 <button type="button" onclick="event.stopPropagation(); openEticketModalById({{ $participant->id }})" class="p-2 rounded-lg bg-slate-800 text-yellow-400 hover:bg-slate-700 hover:text-yellow-300 transition-colors" title="Lihat dan Cetak E-Ticket">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>
                                 </button>
+                                <button type="button" onclick="event.stopPropagation(); duplicateParticipant({{ $participant->id }}, '{{ addslashes($participant->name) }}')" class="p-2 rounded-md bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white transition-colors" title="Duplikat Peserta (BIB Baru)">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                                </button>
                                 <a href="mailto:{{ $participant->email }}" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors" title="Email">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                                 </a>
@@ -1508,6 +1511,7 @@
                     '<td class="px-6 py-4 col-pickup">'+ pickedBadge +'</td>'+
                     '<td class="px-6 py-4 text-right col-actions"><div class="flex items-center justify-end gap-2">'+
                         '<button type="button" onclick="event.stopPropagation(); openEticketModalById('+ p.id +')" class="p-2 rounded-lg bg-slate-800 text-yellow-400 hover:bg-slate-700 hover:text-yellow-300 transition-colors" title="Lihat dan Cetak E-Ticket"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg></button>'+
+                        '<button type="button" onclick="event.stopPropagation(); duplicateParticipant('+ p.id +', \''+ String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") +'\')" class="p-2 rounded-md bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white transition-colors" title="Duplikat Peserta (BIB Baru)"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg></button>'+
                         '<a href="mailto:'+ (p.email || '') +'" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors" title="Email"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></a>'+
                         '<a href="https://wa.me/'+ phoneToWa(p.phone) +'" target="_blank" class="p-2 rounded-lg bg-slate-800 text-green-400 hover:bg-slate-700 hover:text-green-300 transition-colors" title="WhatsApp"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.536 0 1.52 1.115 2.988 1.264 3.186.149.198 2.19 3.361 5.27 4.69 2.151.928 2.988.94 3.518.865.592-.084 1.758-.717 2.006-1.41.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.381a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>'+
                         (status !== 'paid' ? '<button onclick="deleteParticipant('+ p.id +')" class="p-2 rounded-lg bg-slate-800 text-red-400 hover:bg-red-900/50 hover:text-red-300 transition-colors" title="Delete"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>' : '') +
@@ -2054,6 +2058,48 @@
         .finally(function(){ el.disabled = false; });
     }
 
+
+    function duplicateParticipant(id, name) {
+        @php
+            $dupRegRules = $event->getRegistrationRules();
+            $dupUniqueLabels = [];
+            if (!empty($dupRegRules['unique_id_card'])) $dupUniqueLabels[] = 'NIK';
+            if (!empty($dupRegRules['unique_phone'])) $dupUniqueLabels[] = 'No. HP';
+            if (!empty($dupRegRules['unique_email'])) $dupUniqueLabels[] = 'Email';
+            $dupUniqueNote = !empty($dupUniqueLabels)
+                ? ' Aturan unik event aktif (' . implode(', ', $dupUniqueLabels) . '), sehingga kolom tersebut dan nomor BIB akan otomatis dibuat unik.'
+                : ' Data peserta akan diduplikasi dengan nomor BIB baru yang unik.';
+        @endphp
+        var uniqueNote = @json($dupUniqueNote);
+
+        if (!confirm('Duplikat peserta "' + (name || ('#' + id)) + '"?' + uniqueNote)) return;
+
+        var tokenMeta = document.querySelector('meta[name="csrf-token"]');
+        var csrf = tokenMeta ? tokenMeta.getAttribute('content') : '';
+        var url = '{{ url('eo/events/' . $event->id . '/participants') }}/' + id + '/duplicate';
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrf,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(function(r){ return r.json().then(function(data){ return { ok: r.ok, data: data }; }); })
+        .then(function(res){
+            if (res.ok && res.data && res.data.success) {
+                alert(res.data.message || 'Peserta berhasil diduplikasi.');
+                var btn = document.querySelector('#filtersForm button[type="submit"]');
+                if (btn) btn.click();
+                else window.location.reload();
+            } else {
+                alert((res.data && res.data.message) ? res.data.message : 'Gagal menduplikasi peserta.');
+            }
+        })
+        .catch(function(){ alert('Terjadi kesalahan saat menduplikasi peserta.'); });
+    }
 
     function deleteParticipant(id) {
         if (!confirm('Apakah anda yakin ingin menghapus peserta ini?')) return;

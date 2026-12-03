@@ -4776,6 +4776,221 @@ class EventController extends Controller
         return back()->with('success', 'Peserta berhasil dihapus');
     }
 
+    /**
+     * Duplicate a participant with a guaranteed unique BIB number.
+     * Respects event registration_rules: if unique_id_card / unique_phone / unique_email is enabled,
+     * auto-generates unique values for those enabled fields; otherwise duplicates them verbatim.
+     */
+    public function duplicateParticipant(Request $request, Event $event, \App\Models\Participant $participant)
+    {
+        $this->authorizeEvent($event);
+
+        $participant->loadMissing(['transaction', 'category', 'package']);
+
+        $belongsToEvent = ($participant->transaction && (int) $participant->transaction->event_id === (int) $event->id)
+            || ($participant->category && (int) $participant->category->event_id === (int) $event->id)
+            || ($participant->package && (int) $participant->package->event_id === (int) $event->id);
+
+        if (! $belongsToEvent) {
+            abort(403, 'Unauthorized: Participant does not belong to this event');
+        }
+
+        $regRules = $event->getRegistrationRules();
+        $storeAction = app(\App\Actions\Events\StoreRegistrationAction::class);
+
+        $newIdCard = $participant->id_card;
+        $newPhone = $participant->phone;
+        $newEmail = $participant->email;
+        $adjustedFields = [];
+
+        if ($regRules['unique_id_card'] && ! empty($newIdCard) && trim((string) $newIdCard) !== '-') {
+            $newIdCard = $this->generateUniqueDuplicateIdCard($event, (string) $newIdCard, $storeAction);
+            $adjustedFields[] = 'NIK: ' . $newIdCard;
+        }
+
+        if ($regRules['unique_phone'] && ! empty($newPhone)) {
+            $newPhone = $this->generateUniqueDuplicatePhone($event, (string) $newPhone, $storeAction);
+            $adjustedFields[] = 'No. HP: ' . $newPhone;
+        }
+
+        if ($regRules['unique_email'] && ! empty($newEmail)) {
+            $newEmail = $this->generateUniqueDuplicateEmail($event, (string) $newEmail, $storeAction);
+            $adjustedFields[] = 'Email: ' . $newEmail;
+        }
+
+        $clonedParticipant = DB::transaction(function () use ($event, $participant, $request, $newIdCard, $newPhone, $newEmail) {
+            $sourceTx = $participant->transaction;
+            $sourcePic = is_array($sourceTx?->pic_data) ? $sourceTx->pic_data : [];
+            $sourceStatus = (string) ($sourceTx?->payment_status ?? 'paid');
+
+            $clonedTx = Transaction::create([
+                'event_id' => $event->id,
+                'user_id' => $sourceTx?->user_id ?: $request->user()?->id,
+                'pic_data' => array_merge($sourcePic, [
+                    'name' => $sourcePic['name'] ?? $participant->name,
+                    'email' => $newEmail ?: ($sourcePic['email'] ?? null),
+                    'phone' => $newPhone ?: ($sourcePic['phone'] ?? null),
+                    'duplicated_from_participant_id' => $participant->id,
+                ]),
+                'total_original' => 0,
+                'coupon_id' => $sourceTx?->coupon_id,
+                'discount_amount' => 0,
+                'admin_fee' => 0,
+                'final_amount' => 0,
+                'payment_status' => $sourceStatus,
+                'paid_at' => $sourceStatus === 'paid' ? now() : null,
+                'payment_gateway' => 'manual',
+                'payment_channel' => 'duplicate',
+                'unique_code' => 0,
+            ]);
+
+            $clone = $participant->replicate([
+                'bib_number',
+                'is_picked_up',
+                'picked_up_at',
+                'picked_up_by',
+                'result_time_ms',
+            ]);
+            $clone->transaction_id = $clonedTx->id;
+            $clone->id_card = $newIdCard;
+            $clone->phone = $newPhone;
+            $clone->email = $newEmail;
+            $clone->bib_number = null;
+            $clone->is_picked_up = false;
+            $clone->picked_up_at = null;
+            $clone->picked_up_by = null;
+            $clone->save();
+
+            // Always assign a fresh globally unique BIB number
+            $this->assignNextEventBibNumber($event, $clone);
+
+            return $clone->fresh(['category', 'transaction']);
+        });
+
+        if ($clonedParticipant->category) {
+            app(\App\Services\EventCacheService::class)->invalidateCategoryCache($clonedParticipant->category);
+        }
+
+        $msg = 'Peserta berhasil diduplikasi dengan BIB baru: ' . ($clonedParticipant->bib_number ?: '-');
+        if (! empty($adjustedFields)) {
+            $msg .= ' (' . implode(', ', $adjustedFields) . ')';
+        }
+
+        if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'participant_id' => $clonedParticipant->id,
+                'bib_number' => $clonedParticipant->bib_number,
+                'id_card' => $clonedParticipant->id_card,
+                'phone' => $clonedParticipant->phone,
+                'email' => $clonedParticipant->email,
+            ], 201);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    private function generateUniqueDuplicateIdCard(Event $event, string $sourceIdCard, \App\Actions\Events\StoreRegistrationAction $storeAction): string
+    {
+        $trimmed = trim($sourceIdCard);
+        $rules = ['unique_id_card' => true, 'unique_phone' => false, 'unique_email' => false];
+
+        if (ctype_digit($trimmed) && strlen($trimmed) >= 6) {
+            $len = strlen($trimmed);
+            $prefix = substr($trimmed, 0, max(0, $len - 4));
+            $tail = (int) substr($trimmed, -4);
+
+            for ($i = 1; $i <= 500; $i++) {
+                $nextTail = ($tail + $i) % 10000;
+                $candidate = $prefix . str_pad((string) $nextTail, min(4, $len), '0', STR_PAD_LEFT);
+                $canon = \App\Actions\Events\StoreRegistrationAction::canonicalizeIdCard($candidate);
+                $conflicts = $storeAction->findConflictingUniqueValues($event, $rules, [$candidate], [], []);
+                if (! isset($conflicts['id_cards'][$canon])) {
+                    return $candidate;
+                }
+            }
+
+            // Fallback: random 16-digit numeric NIK
+            do {
+                $candidate = substr($trimmed, 0, min(6, $len)) . str_pad((string) random_int(0, 9999999999), max(1, $len - min(6, $len)), '0', STR_PAD_LEFT);
+                $candidate = substr($candidate, 0, $len);
+                $canon = \App\Actions\Events\StoreRegistrationAction::canonicalizeIdCard($candidate);
+                $conflicts = $storeAction->findConflictingUniqueValues($event, $rules, [$candidate], [], []);
+            } while (isset($conflicts['id_cards'][$canon]));
+
+            return $candidate;
+        }
+
+        $base = preg_replace('/-DUP\d+$/i', '', $trimmed);
+        for ($i = 2; $i <= 500; $i++) {
+            $candidate = substr($base, 0, 40) . '-DUP' . $i;
+            $canon = \App\Actions\Events\StoreRegistrationAction::canonicalizeIdCard($candidate);
+            $conflicts = $storeAction->findConflictingUniqueValues($event, $rules, [$candidate], [], []);
+            if (! isset($conflicts['id_cards'][$canon])) {
+                return $candidate;
+            }
+        }
+
+        return substr($base, 0, 36) . '-' . strtoupper(\Illuminate\Support\Str::random(6));
+    }
+
+    private function generateUniqueDuplicatePhone(Event $event, string $sourcePhone, \App\Actions\Events\StoreRegistrationAction $storeAction): string
+    {
+        $digits = (string) preg_replace('/[^0-9]/', '', $sourcePhone);
+        if (strlen($digits) < 10) {
+            $digits = str_pad($digits ?: '0810000000', 10, '0');
+        }
+        $len = min(15, strlen($digits));
+        $digits = substr($digits, 0, $len);
+        $prefix = substr($digits, 0, $len - 4);
+        $tail = (int) substr($digits, -4);
+        $rules = ['unique_id_card' => false, 'unique_phone' => true, 'unique_email' => false];
+
+        for ($i = 1; $i <= 500; $i++) {
+            $nextTail = ($tail + $i) % 10000;
+            $candidate = $prefix . str_pad((string) $nextTail, 4, '0', STR_PAD_LEFT);
+            $canon = \App\Actions\Events\StoreRegistrationAction::canonicalizePhone($candidate);
+            $conflicts = $storeAction->findConflictingUniqueValues($event, $rules, [], [$candidate], []);
+            if (! isset($conflicts['phones'][$canon])) {
+                return $candidate;
+            }
+        }
+
+        do {
+            $candidate = substr($digits, 0, 4) . str_pad((string) random_int(10000000, 99999999), $len - 4, '0', STR_PAD_LEFT);
+            $candidate = substr($candidate, 0, $len);
+            $canon = \App\Actions\Events\StoreRegistrationAction::canonicalizePhone($candidate);
+            $conflicts = $storeAction->findConflictingUniqueValues($event, $rules, [], [$candidate], []);
+        } while (isset($conflicts['phones'][$canon]));
+
+        return $candidate;
+    }
+
+    private function generateUniqueDuplicateEmail(Event $event, string $sourceEmail, \App\Actions\Events\StoreRegistrationAction $storeAction): string
+    {
+        $trimmed = strtolower(trim($sourceEmail));
+        $rules = ['unique_id_card' => false, 'unique_phone' => false, 'unique_email' => true];
+
+        if (str_contains($trimmed, '@')) {
+            [$local, $domain] = explode('@', $trimmed, 2);
+            $baseLocal = preg_replace('/\+dup\d+$/i', '', $local);
+
+            for ($i = 2; $i <= 500; $i++) {
+                $candidate = "{$baseLocal}+dup{$i}@{$domain}";
+                $canon = \App\Actions\Events\StoreRegistrationAction::canonicalizeEmail($candidate);
+                $conflicts = $storeAction->findConflictingUniqueValues($event, $rules, [], [], [$candidate]);
+                if (! isset($conflicts['emails'][$canon])) {
+                    return $candidate;
+                }
+            }
+
+            return $baseLocal . '+dup' . strtolower(\Illuminate\Support\Str::random(5)) . '@' . $domain;
+        }
+
+        return 'dup' . random_int(10000, 99999) . '@example.invalid';
+    }
+
     public function clearParticipants(Request $request, Event $event)
     {
         $this->authorizeEvent($event);

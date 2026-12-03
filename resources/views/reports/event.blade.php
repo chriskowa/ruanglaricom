@@ -630,6 +630,9 @@
                         <i class="fa-solid fa-file-code text-xs text-slate-300" aria-hidden="true"></i>
                         <span>JSON</span>
                     </button>
+                    <a href="{{ route('report.export-html', $event->id) }}" class="px-3 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition" title="Unduh file HTML statis lengkap dengan data JSON tertanam agar laporan bisa dibuka 100% tanpa koneksi database/server">
+                        HTML Offline
+                    </a>
                 </div>
             </div>
 
