@@ -2392,43 +2392,9 @@ class EventController extends Controller
         }
 
         if (! empty($transaction->midtrans_order_id)) {
-            $mode = (string) ($transaction->midtrans_mode ?: 'production');
-            $statusResult = $midtransService->checkTransactionStatus($transaction->midtrans_order_id, $mode);
-
-            if ($statusResult['success'] ?? false) {
-                $statusObj = $statusResult['status'];
-                $txStatus = is_object($statusObj) ? ($statusObj->transaction_status ?? null) : ($statusObj['transaction_status'] ?? null);
-                $fraudStatus = is_object($statusObj) ? ($statusObj->fraud_status ?? null) : ($statusObj['fraud_status'] ?? null);
-                $paymentType = is_object($statusObj) ? ($statusObj->payment_type ?? null) : ($statusObj['payment_type'] ?? null);
-
-                if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === 'accept' || empty($fraudStatus)))) {
-                    $shouldDispatch = false;
-
-                    \Illuminate\Support\Facades\DB::transaction(function () use ($transaction, $txStatus, $paymentType, &$shouldDispatch) {
-                        $lockedTx = Transaction::where('id', $transaction->id)->lockForUpdate()->first();
-                        if (! $lockedTx || $lockedTx->payment_status === 'paid') {
-                            return;
-                        }
-                        if ($paymentType) {
-                            $lockedTx->payment_channel = $paymentType;
-                        }
-                        $lockedTx->markAsPaid($lockedTx->midtrans_order_id, $txStatus);
-                        $shouldDispatch = true;
-                    });
-
-                    if ($shouldDispatch) {
-                        \App\Jobs\ProcessPaidEventTransaction::dispatch($transaction->fresh());
-                    }
-                } elseif (in_array($txStatus, ['expire', 'cancel', 'deny'], true)) {
-                    $targetStatus = $txStatus === 'expire' ? 'expired' : 'failed';
-                    $transaction->markAsFailed($transaction->midtrans_order_id, $txStatus, $targetStatus);
-                } elseif ($txStatus) {
-                    $transaction->update(['midtrans_transaction_status' => $txStatus]);
-                }
-
-                $transaction->refresh();
-                $transaction->load(['participants.category']);
-            }
+            $midtransService->syncEventTransactionStatus($transaction);
+            $transaction->refresh();
+            $transaction->load(['participants.category']);
         }
 
         return response()->json([

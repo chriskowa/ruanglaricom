@@ -213,26 +213,23 @@ class EventPaymentRecoveryController extends Controller
             ]);
         }
 
-        $mode = $tx->midtrans_mode ? (string) $tx->midtrans_mode : null;
-        $result = $midtransService->checkTransactionStatus($tx->midtrans_order_id, $mode);
-        
+        $result = $midtransService->syncEventTransactionStatus($tx);
+
         if (! ($result['success'] ?? false)) {
-            $msg = $result['message'] ?? 'Unknown error';
-            
-            // Log detailed error for debugging
-            \Log::error("Midtrans Status Check Failed", [
+            $msg = (string) ($result['message'] ?? 'Unknown error');
+
+            \Log::error('Midtrans Status Check Failed', [
                 'transaction_id' => $tx->id,
                 'midtrans_order_id' => $tx->midtrans_order_id,
-                'mode' => $mode,
-                'server_key_prefix' => substr(config('midtrans.server_key'), 0, 6) . '...',
-                'error' => $msg
+                'mode' => $tx->midtrans_mode,
+                'server_key_prefix' => substr((string) config('midtrans.server_key'), 0, 6).'...',
+                'error' => $msg,
             ]);
 
-            // If transaction doesn't exist at Midtrans (404), reset it so user can retry
-            if (str_contains($msg, '404') || str_contains($msg, "doesn't exist")) {
+            if ($result['http_404'] ?? false) {
                 \Log::info("Resetting transaction {$tx->id} due to 404 at Midtrans");
                 $tx->update([
-                    'snap_token' => null, 
+                    'snap_token' => null,
                     'midtrans_order_id' => null,
                 ]);
 
@@ -245,27 +242,8 @@ class EventPaymentRecoveryController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => $msg ?? 'Gagal mengecek status.',
+                'message' => $msg !== '' ? $msg : 'Gagal mengecek status.',
             ], 400);
-        }
-
-        $midtransStatus = (string) ($result['status']->transaction_status ?? '');
-        $internal = $this->mapMidtransStatusToInternal($midtransStatus);
-
-        if (($tx->payment_status ?? null) === 'paid') {
-            $tx->update([
-                'midtrans_transaction_status' => $midtransStatus,
-            ]);
-        } elseif ($internal !== null) {
-            $tx->update([
-                'payment_status' => $internal,
-                'midtrans_transaction_status' => $midtransStatus,
-                'paid_at' => $internal === 'paid' ? now() : $tx->paid_at,
-            ]);
-        } else {
-            $tx->update([
-                'midtrans_transaction_status' => $midtransStatus,
-            ]);
         }
 
         return response()->json([

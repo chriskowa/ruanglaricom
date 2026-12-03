@@ -33,6 +33,11 @@ Schedule::command('queue:work --queue=emails-tickets,default,emails-reports,emai
     ->everyMinute()
     ->withoutOverlapping(5);
 
+// Fallback reconciliation for pending Midtrans transactions (protects against Cloudflare/webhook drops)
+Schedule::command('events:sync-pending-midtrans --hours=72 --limit=40')
+    ->everyTwoMinutes()
+    ->withoutOverlapping(5);
+
 // Auto-purge physical payment proofs H+7 after event ends (daily at 3 AM WIB)
 Schedule::command('events:purge-payment-proofs --days=7')
     ->dailyAt('03:00')

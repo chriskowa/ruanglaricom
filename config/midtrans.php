@@ -47,4 +47,6 @@ return [
         : 'https://app.sandbox.midtrans.com',
 
     'base_url_sandbox' => 'https://app.sandbox.midtrans.com',
+
+    'notification_url' => env('MIDTRANS_NOTIFICATION_URL', ''),
 ];

@@ -403,9 +403,15 @@ class MidtransService
         ];
         $prevServerKey = MidtransConfig::$serverKey;
         $prevIsProduction = MidtransConfig::$isProduction;
+        $prevOverrideNotifUrl = MidtransConfig::$overrideNotifUrl;
+        $prevCurlOptions = MidtransConfig::$curlOptions;
 
         try {
             $this->configureForMode($mode);
+            $notifUrl = $this->resolveEventNotificationUrl();
+            if ($notifUrl !== null) {
+                MidtransConfig::$overrideNotifUrl = $notifUrl;
+            }
 
             // Get Snap Token and Redirect URL from Midtrans
             $snapResponse = Snap::createTransaction($params);
@@ -432,6 +438,8 @@ class MidtransService
         } finally {
             MidtransConfig::$serverKey = $prevServerKey;
             MidtransConfig::$isProduction = $prevIsProduction;
+            MidtransConfig::$overrideNotifUrl = $prevOverrideNotifUrl;
+            MidtransConfig::$curlOptions = $prevCurlOptions;
         }
     }
 
@@ -508,10 +516,16 @@ class MidtransService
 
         $prevServerKey = MidtransConfig::$serverKey;
         $prevIsProduction = MidtransConfig::$isProduction;
+        $prevOverrideNotifUrl = MidtransConfig::$overrideNotifUrl;
+        $prevCurlOptions = MidtransConfig::$curlOptions;
         $qrisFallbackReason = null;
 
         try {
             $this->configureForMode($mode);
+            $notifUrl = $this->resolveEventNotificationUrl();
+            if ($notifUrl !== null) {
+                MidtransConfig::$overrideNotifUrl = $notifUrl;
+            }
 
             // 1. Try direct Core API QRIS first when hybrid or qris
             if ($preferredMode === 'hybrid' || $preferredMode === 'qris') {
@@ -629,7 +643,182 @@ class MidtransService
         } finally {
             MidtransConfig::$serverKey = $prevServerKey;
             MidtransConfig::$isProduction = $prevIsProduction;
+            MidtransConfig::$overrideNotifUrl = $prevOverrideNotifUrl;
+            MidtransConfig::$curlOptions = $prevCurlOptions;
         }
+    }
+
+    /**
+     * Resolve canonical HTTPS webhook URL for Midtrans X-Override-Notification header.
+     * Returns null in local/non-HTTPS environments.
+     */
+    public function resolveEventNotificationUrl(): ?string
+    {
+        $configured = trim((string) config('midtrans.notification_url', ''));
+        $candidate = $configured !== ''
+            ? $configured
+            : rtrim((string) config('app.url', ''), '/').'/events/transactions/webhook';
+
+        if (! str_starts_with($candidate, 'https://')) {
+            return null;
+        }
+
+        $host = strtolower((string) parse_url($candidate, PHP_URL_HOST));
+        if ($host === '' || in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test') || str_ends_with($host, '.local')) {
+            return null;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Resolve human-readable payment channel from Midtrans payload or status object.
+     */
+    public function resolvePaymentChannel(array $payload): ?string
+    {
+        $paymentType = strtolower(trim((string) ($payload['payment_type'] ?? '')));
+        if ($paymentType === '') {
+            return null;
+        }
+
+        if ($paymentType === 'bank_transfer') {
+            $vaNumbers = $payload['va_numbers'] ?? null;
+            if (is_array($vaNumbers) && ! empty($vaNumbers[0])) {
+                $first = is_object($vaNumbers[0]) ? (array) $vaNumbers[0] : $vaNumbers[0];
+                if (! empty($first['bank'])) {
+                    return 'va_'.strtolower(trim((string) $first['bank']));
+                }
+            }
+            if (! empty($payload['permata_va_number'])) {
+                return 'va_permata';
+            }
+
+            return 'bank_transfer';
+        }
+
+        if ($paymentType === 'echannel') {
+            return 'va_mandiri';
+        }
+
+        if ($paymentType === 'cstore' && ! empty($payload['store'])) {
+            return strtolower(trim((string) $payload['store']));
+        }
+
+        return $paymentType;
+    }
+
+    /**
+     * Query Midtrans Status API for an Event Transaction and reconcile local DB atomically.
+     * Safe to invoke from cron, EO manual check, runner return URL, and payment recovery.
+     */
+    public function syncEventTransactionStatus(EventTransaction $transaction): array
+    {
+        $transaction->refresh();
+
+        if (($transaction->payment_gateway ?? null) !== 'midtrans') {
+            return [
+                'success' => false,
+                'changed' => false,
+                'payment_status' => (string) $transaction->payment_status,
+                'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+                'message' => 'Transaksi bukan menggunakan gateway Midtrans.',
+                'http_404' => false,
+            ];
+        }
+
+        if ($transaction->payment_status === 'paid') {
+            return [
+                'success' => true,
+                'changed' => false,
+                'payment_status' => 'paid',
+                'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+                'message' => null,
+                'http_404' => false,
+            ];
+        }
+
+        if (empty($transaction->midtrans_order_id)) {
+            return [
+                'success' => false,
+                'changed' => false,
+                'payment_status' => (string) $transaction->payment_status,
+                'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+                'message' => 'Transaksi belum memiliki Midtrans order ID.',
+                'http_404' => false,
+            ];
+        }
+
+        $mode = $transaction->midtrans_mode ? (string) $transaction->midtrans_mode : $this->resolveEventMode($transaction);
+        $statusResult = $this->checkTransactionStatus((string) $transaction->midtrans_order_id, $mode);
+
+        if (! ($statusResult['success'] ?? false)) {
+            $msg = (string) ($statusResult['message'] ?? 'Unknown Midtrans error');
+            $is404 = str_contains($msg, '404') || str_contains(strtolower($msg), "doesn't exist");
+
+            return [
+                'success' => false,
+                'changed' => false,
+                'payment_status' => (string) $transaction->payment_status,
+                'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+                'message' => $msg,
+                'http_404' => $is404,
+            ];
+        }
+
+        $statusObj = $statusResult['status'];
+        $statusArr = is_object($statusObj) ? (array) $statusObj : (is_array($statusObj) ? $statusObj : []);
+        $txStatus = strtolower(trim((string) ($statusArr['transaction_status'] ?? '')));
+        $fraudStatus = strtolower(trim((string) ($statusArr['fraud_status'] ?? '')));
+        $resolvedChannel = $this->resolvePaymentChannel($statusArr);
+        $changed = false;
+
+        if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))) {
+            $shouldDispatch = false;
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($transaction, $txStatus, $resolvedChannel, &$shouldDispatch) {
+                $lockedTx = EventTransaction::where('id', $transaction->id)->lockForUpdate()->first();
+                if (! $lockedTx || $lockedTx->payment_status === 'paid') {
+                    return;
+                }
+                if ($resolvedChannel !== null) {
+                    $lockedTx->payment_channel = $resolvedChannel;
+                }
+                $lockedTx->markAsPaid($lockedTx->midtrans_order_id, $txStatus);
+                $shouldDispatch = true;
+            });
+
+            if ($shouldDispatch) {
+                $changed = true;
+                \App\Jobs\ProcessPaidEventTransaction::dispatch($transaction->fresh());
+                Log::info('Midtrans transaction reconciled as paid via status sync', [
+                    'transaction_id' => $transaction->id,
+                    'order_id' => $transaction->midtrans_order_id,
+                    'midtrans_status' => $txStatus,
+                    'payment_channel' => $resolvedChannel,
+                ]);
+            }
+        } elseif (in_array($txStatus, ['expire', 'cancel', 'deny'], true)) {
+            $targetStatus = $txStatus === 'expire' ? 'expired' : 'failed';
+            $transaction->markAsFailed($transaction->midtrans_order_id, $txStatus, $targetStatus);
+            $changed = true;
+        } elseif ($txStatus !== '') {
+            $updateData = ['midtrans_transaction_status' => $txStatus];
+            if ($resolvedChannel !== null && empty($transaction->payment_channel)) {
+                $updateData['payment_channel'] = $resolvedChannel;
+            }
+            $transaction->update($updateData);
+        }
+
+        $transaction->refresh();
+
+        return [
+            'success' => true,
+            'changed' => $changed,
+            'payment_status' => (string) $transaction->payment_status,
+            'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+            'message' => null,
+            'http_404' => false,
+        ];
     }
 
     /**

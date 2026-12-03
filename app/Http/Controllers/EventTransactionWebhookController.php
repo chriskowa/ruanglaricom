@@ -31,6 +31,16 @@ class EventTransactionWebhookController extends Controller
         $grossAmount = $request->input('gross_amount');
         $signatureKey = $request->input('signature_key');
 
+        Log::info('Event transaction webhook received', [
+            'order_id' => $orderId,
+            'transaction_status' => $transactionStatus,
+            'fraud_status' => $fraudStatus,
+            'payment_type' => $payload['payment_type'] ?? null,
+            'status_code' => $statusCode,
+            'ip' => $request->ip(),
+            'host' => $request->getHost(),
+        ]);
+
         // Handle Participant Support Transactions
         if (str_starts_with($orderId, 'SUPPORT-')) {
             $support = ParticipantSupport::where('midtrans_order_id', $orderId)->first();

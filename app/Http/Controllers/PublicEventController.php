@@ -291,6 +291,18 @@ class PublicEventController extends Controller
             return null;
         }
 
+        // If runner just returned from Midtrans Snap and webhook hasn't arrived yet, verify directly (10s debounce)
+        if (
+            ($tx->payment_gateway ?? null) === 'midtrans'
+            && ($tx->payment_status ?? null) === 'pending'
+            && ! empty($tx->midtrans_order_id)
+            && Cache::add('midtrans_return_sync_'.$tx->id, 1, 10)
+        ) {
+            app(\App\Services\MidtransService::class)->syncEventTransactionStatus($tx);
+            $tx->refresh();
+            $tx->load(['participants.category', 'participants.package']);
+        }
+
         // Block E-Ticket issuance for unpaid / pending / unapproved EO-review registrations
         $requiresApproval = ! empty($event->premium_amenities['requires_approval']);
         $isPaid = in_array((string) $tx->payment_status, ['paid', 'settlement', 'capture'], true);

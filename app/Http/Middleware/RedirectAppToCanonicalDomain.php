@@ -17,6 +17,20 @@ class RedirectAppToCanonicalDomain
 
     public function handle(Request $request, Closure $next)
     {
+        // Never 301-redirect server-to-server webhook callbacks (breaks POST payload delivery)
+        if ($request->is(
+            'events/transactions/webhook',
+            'midtrans/webhook',
+            'marketplace/webhook',
+            'membership/webhook',
+            'wallet/topup/callback',
+            'pacer-bookings/webhook',
+            'webhook/*',
+            'api/moota/webhook'
+        )) {
+            return $next($request);
+        }
+
         $host = $request->getHost();
         $isRuangLari = str_ends_with($host, 'ruanglari.com') || str_ends_with($host, 'ruanglari.id');
         if (! $isRuangLari) {
