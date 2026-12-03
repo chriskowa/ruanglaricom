@@ -3855,6 +3855,8 @@ class EventController extends Controller
             'overrides' => 'nullable|array',
             'single_participant_id' => 'nullable|integer|exists:participants,id',
             'is_custom_range' => 'nullable|boolean',
+            'custom_data_mode' => 'nullable|string|in:with_data,without_data',
+            'custom_include_empty' => 'nullable|boolean',
             'custom_from' => 'nullable|integer|min:0',
             'custom_to' => 'nullable|integer|min:0',
             'custom_fields' => 'nullable|array',
@@ -3871,15 +3873,12 @@ class EventController extends Controller
             'imposition.previewFirstSheetOnly' => 'nullable|boolean',
         ]);
 
-        if ($request->boolean('is_custom_range')) {
-            $from = (int) $request->custom_from;
-            $to = (int) $request->custom_to;
+        $isCustomRange = $request->boolean('is_custom_range');
+        $customDataMode = (string) $request->input('custom_data_mode', 'without_data');
+        $customIncludeEmpty = $request->boolean('custom_include_empty');
+        $customFields = is_array($request->input('custom_fields')) ? $request->input('custom_fields') : [];
 
-            if (($to - $from) > 5000) {
-                return response()->json(['success' => false, 'message' => 'Rentang kustom maksimal adalah 5000 nomor BIB sekali cetak.']);
-            }
-
-            $customFields = is_array($request->input('custom_fields')) ? $request->input('custom_fields') : [];
+        $makeVirtualParticipant = function (int $num, int $padLength) use ($customFields): \App\Models\Participant {
             $cfName = trim((string) ($customFields['name'] ?? ''));
             $cfGender = trim((string) ($customFields['gender'] ?? ''));
             $cfBlood = trim((string) ($customFields['blood_type'] ?? ''));
@@ -3889,31 +3888,46 @@ class EventController extends Controller
             $cfAgeGroup = trim((string) ($customFields['age_group'] ?? ''));
             $cfCoupon = trim((string) ($customFields['coupon_code'] ?? ''));
 
+            $bibStr = str_pad(strval($num), $padLength, '0', STR_PAD_LEFT);
+            $vp = new \App\Models\Participant([
+                'id' => $num,
+                'bib_number' => $bibStr,
+                'name' => $cfName !== '' ? $cfName : '-',
+                'bib_name' => $cfName !== '' ? $cfName : '-',
+                'gender' => $cfGender !== '' ? $cfGender : '-',
+                'blood_type' => $cfBlood !== '' ? $cfBlood : '-',
+                'emergency_contact_number' => $cfEmPhone !== '' ? $cfEmPhone : '-',
+                'emergency_contact_name' => $cfEmName !== '' ? $cfEmName : '-',
+            ]);
+            $vp->setAttribute('_is_virtual_bib', true);
+            if ($cfCategory !== '') {
+                $vp->setRelation('category', new \App\Models\RaceCategory(['name' => $cfCategory]));
+            }
+            if ($cfAgeGroup !== '') {
+                $vp->setAttribute('_custom_age_group', $cfAgeGroup);
+            }
+            if ($cfCoupon !== '') {
+                $vp->setAttribute('_custom_coupon_code', $cfCoupon);
+            }
+
+            return $vp;
+        };
+
+        if ($isCustomRange && $customDataMode === 'without_data') {
+            $from = (int) $request->custom_from;
+            $to = (int) $request->custom_to;
+
+            if ($to < $from) {
+                return response()->json(['success' => false, 'message' => 'Nomor BIB sampai dengan harus lebih besar atau sama dengan mulai dari.']);
+            }
+            if (($to - $from) > 5000) {
+                return response()->json(['success' => false, 'message' => 'Rentang kustom maksimal adalah 5000 nomor BIB sekali cetak.']);
+            }
+
+            $padLength = strlen(strval($to));
             $participants = collect();
             for ($i = $from; $i <= $to; $i++) {
-                $padLength = strlen(strval($to));
-                $bibStr = str_pad(strval($i), $padLength, '0', STR_PAD_LEFT);
-
-                $virtualParticipant = new \App\Models\Participant([
-                    'id' => $i,
-                    'bib_number' => $bibStr,
-                    'name' => $cfName !== '' ? $cfName : '-',
-                    'bib_name' => $cfName !== '' ? $cfName : '-',
-                    'gender' => $cfGender !== '' ? $cfGender : '-',
-                    'blood_type' => $cfBlood !== '' ? $cfBlood : '-',
-                    'emergency_contact_number' => $cfEmPhone !== '' ? $cfEmPhone : '-',
-                    'emergency_contact_name' => $cfEmName !== '' ? $cfEmName : '-',
-                ]);
-                if ($cfCategory !== '') {
-                    $virtualParticipant->setRelation('category', new \App\Models\RaceCategory(['name' => $cfCategory]));
-                }
-                if ($cfAgeGroup !== '') {
-                    $virtualParticipant->setAttribute('_custom_age_group', $cfAgeGroup);
-                }
-                if ($cfCoupon !== '') {
-                    $virtualParticipant->setAttribute('_custom_coupon_code', $cfCoupon);
-                }
-                $participants->push($virtualParticipant);
+                $participants->push($makeVirtualParticipant($i, $padLength));
             }
         } else {
             // Print BIB hanya mengambil peserta yang sudah Paid & Approved (bukan cancelled/rejected)
@@ -4016,7 +4030,114 @@ class EventController extends Controller
 
             $participants = $query->orderBy('bib_number')->get();
 
-            if ($participants->isEmpty()) {
+            if ($isCustomRange && $customDataMode === 'with_data') {
+                $from = (int) $request->custom_from;
+                $to = (int) $request->custom_to;
+
+                if ($to < $from) {
+                    return response()->json(['success' => false, 'message' => 'Nomor BIB sampai dengan harus lebih besar atau sama dengan mulai dari.']);
+                }
+                if ($customIncludeEmpty && ($to - $from) > 5000) {
+                    return response()->json(['success' => false, 'message' => 'Rentang kustom dengan BIB kosong maksimal adalah 5000 nomor sekali cetak.']);
+                }
+
+                $overridesInput = is_array($request->input('overrides')) ? $request->input('overrides') : [];
+                $takeLastStr = $request->filled('take_last') ? trim((string) $request->take_last) : '';
+                $prefixStr = $request->filled('prefix') ? (string) $request->prefix : '';
+                $autoFmtNum = $request->has('auto_format_number') ? $request->boolean('auto_format_number') : true;
+
+                $extractTrailingInt = static function (string $val): ?int {
+                    $clean = trim($val);
+                    if ($clean === '' || $clean === '-') {
+                        return null;
+                    }
+                    if (strpos($clean, '-') !== false) {
+                        $parts = explode('-', $clean);
+                        $clean = end($parts);
+                    }
+                    if (preg_match('/(\d+)$/', $clean, $m)) {
+                        return (int) $m[1];
+                    }
+
+                    return null;
+                };
+
+                $matched = [];
+                foreach ($participants as $p) {
+                    $pOv = isset($overridesInput[$p->id]) ? $overridesInput[$p->id] : [];
+                    $hasOvBib = array_key_exists('bib_number', $pOv);
+                    $rawBib = $hasOvBib ? trim((string) ($pOv['bib_number'] ?? '')) : trim((string) ($p->bib_number ?? ''));
+                    if ($rawBib === '') {
+                        continue;
+                    }
+
+                    $matchedNum = null;
+                    $rawNum = $extractTrailingInt($rawBib);
+                    if ($rawNum !== null && $rawNum >= $from && $rawNum <= $to) {
+                        $matchedNum = $rawNum;
+                    } elseif (!$hasOvBib && $autoFmtNum) {
+                        $dyn = $rawBib;
+                        if ($takeLastStr !== '' && !is_numeric($takeLastStr)) {
+                            $dyn = str_replace($takeLastStr, '', $dyn);
+                        } elseif (strpos($dyn, '-') !== false) {
+                            $parts = explode('-', $dyn);
+                            $dyn = end($parts);
+                        }
+                        if ($p->category && $p->category->quota > 0 && is_numeric($dyn)) {
+                            $dyn = str_pad($dyn, strlen((string) $p->category->quota), '0', STR_PAD_LEFT);
+                        }
+                        if ($takeLastStr !== '' && is_numeric($takeLastStr) && (int) $takeLastStr > 0) {
+                            $dyn = substr($dyn, -(int) $takeLastStr);
+                        }
+                        if ($prefixStr !== '') {
+                            $dyn = $prefixStr . $dyn;
+                        }
+                        $fmtNum = $extractTrailingInt($dyn);
+                        if ($fmtNum !== null && $fmtNum >= $from && $fmtNum <= $to) {
+                            $matchedNum = $fmtNum;
+                        }
+                    }
+
+                    if ($matchedNum !== null) {
+                        $matched[] = ['num' => $matchedNum, 'participant' => $p];
+                    }
+                }
+
+                usort($matched, static function ($a, $b) {
+                    if ($a['num'] === $b['num']) {
+                        return $a['participant']->id <=> $b['participant']->id;
+                    }
+                    return $a['num'] <=> $b['num'];
+                });
+
+                if ($customIncludeEmpty) {
+                    $byNum = [];
+                    foreach ($matched as $item) {
+                        $byNum[$item['num']][] = $item['participant'];
+                    }
+                    $padLength = strlen(strval($to));
+                    $filled = collect();
+                    for ($i = $from; $i <= $to; $i++) {
+                        if (!empty($byNum[$i])) {
+                            foreach ($byNum[$i] as $realP) {
+                                $filled->push($realP);
+                            }
+                        } else {
+                            $filled->push($makeVirtualParticipant($i, $padLength));
+                        }
+                    }
+                    $participants = $filled;
+                } else {
+                    $participants = collect(array_column($matched, 'participant'));
+                }
+
+                if ($participants->isEmpty()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Tidak ada peserta Paid & Approved pada rentang BIB {$from} sampai {$to}.",
+                    ]);
+                }
+            } elseif ($participants->isEmpty()) {
                 return response()->json(['success' => false, 'message' => 'Tidak ada peserta berstatus Paid & Approved yang cocok untuk dicetak.']);
             }
         }
@@ -4203,14 +4324,15 @@ class EventController extends Controller
                     $pdf->Image($tempImgPath, $offsetX, $offsetY, $bibWidthPt, $bibHeightPt, '', '', '', false, 300, '', false, false, 0);
 
                     // Get override for this participant if any
-                    $pOverride = isset($overrides[$p->id]) ? $overrides[$p->id] : [];
+                    $isVirtualParticipant = (bool) $p->getAttribute('_is_virtual_bib');
+                    $pOverride = (!$isVirtualParticipant && isset($overrides[$p->id])) ? $overrides[$p->id] : [];
 
                     $hasOverrideBib = array_key_exists('bib_number', $pOverride);
                     $bibNum = $hasOverrideBib ? trim((string) ($pOverride['bib_number'] ?? '')) : trim((string) ($p->bib_number ?? ''));
                     $dynamicBib = $bibNum;
                     $takeLastTrimmed = $takeLast !== null ? trim((string) $takeLast) : '';
 
-                    if ($dynamicBib !== '' && $isCustomRange && $autoFormatNumber) {
+                    if ($dynamicBib !== '' && $isVirtualParticipant && $autoFormatNumber) {
                         if ($takeLastTrimmed !== '' && is_numeric($takeLastTrimmed)) {
                             $numChars = (int) $takeLastTrimmed;
                             if ($numChars > 0) {
@@ -4249,7 +4371,7 @@ class EventController extends Controller
 
                     $dynamicBib = trim((string) ($dynamicBib ?? '')) === '' ? '-' : trim((string) $dynamicBib);
                     $originalBibNum = trim((string) ($p->bib_number ?? ''));
-                    $fullBibNumber = $isCustomRange
+                    $fullBibNumber = $isVirtualParticipant
                         ? (string) $dynamicBib
                         : ($originalBibNum !== '' ? (string) $originalBibNum : ($bibNum !== '' ? (string) $bibNum : (string) $dynamicBib));
 

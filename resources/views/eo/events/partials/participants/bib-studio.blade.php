@@ -169,25 +169,36 @@
                         <p class="text-[11px] text-slate-400">Nonaktifkan untuk mencetak nomor/nama apa adanya. Edit sementara di preview selalu dicetak sesuai input tanpa mengubah database.</p>
                     </div>
 
-                    <!-- 4. Mode Cetak Kustom Tanpa Data -->
+                    <!-- 4. Mode Cetak Rentang Nomor (Range) -->
                     <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2.5">
-                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-200">4. Cetak Kustom Tanpa Data</span>
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-200">4. Cetak Rentang Nomor (Range)</span>
                         <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                             <input type="checkbox" id="bibCustomRangeMode" onchange="toggleCustomRangeMode()" class="rounded border-slate-700 bg-slate-900 text-yellow-500 focus:ring-yellow-500/50">
                             <span>Aktifkan Mode Rentang Nomor (Range)</span>
                         </label>
-                        <div id="bibCustomRangeFields" class="hidden space-y-2 pt-1">
+                        <div id="bibCustomRangeFields" class="hidden space-y-2.5 pt-1">
+                            <div>
+                                <label for="bibCustomDataMode" class="text-xs text-slate-300 block mb-1">Sumber Data Rentang</label>
+                                <select id="bibCustomDataMode" onchange="onCustomRangeSettingsChange()" class="w-full bg-slate-900 border border-slate-700 rounded-md p-1.5 text-xs text-white focus:outline-none focus:border-yellow-500">
+                                    <option value="with_data">Dengan Data Peserta (Database)</option>
+                                    <option value="without_data">Tanpa Data Peserta (Nomor Urut Saja)</option>
+                                </select>
+                            </div>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label class="text-xs text-slate-300 block mb-1">Mulai (From)</label>
-                                    <input type="number" id="bibCustomFrom" min="0" placeholder="1" oninput="toggleBibPreview(); syncBibSimTotalFromInputs();" class="w-full bg-slate-900 border border-slate-700 rounded-md p-1.5 text-xs text-white font-mono">
+                                    <label for="bibCustomFrom" class="text-xs text-slate-300 block mb-1">Mulai (From)</label>
+                                    <input type="number" id="bibCustomFrom" min="0" placeholder="1" oninput="onCustomRangeSettingsChange()" class="w-full bg-slate-900 border border-slate-700 rounded-md p-1.5 text-xs text-white font-mono">
                                 </div>
                                 <div>
-                                    <label class="text-xs text-slate-300 block mb-1">Sampai (To)</label>
-                                    <input type="number" id="bibCustomTo" min="0" placeholder="430" oninput="toggleBibPreview(); syncBibSimTotalFromInputs();" class="w-full bg-slate-900 border border-slate-700 rounded-md p-1.5 text-xs text-white font-mono">
+                                    <label for="bibCustomTo" class="text-xs text-slate-300 block mb-1">Sampai (To)</label>
+                                    <input type="number" id="bibCustomTo" min="0" placeholder="430" oninput="onCustomRangeSettingsChange()" class="w-full bg-slate-900 border border-slate-700 rounded-md p-1.5 text-xs text-white font-mono">
                                 </div>
                             </div>
-                            <p class="text-[11px] text-slate-400">Mencetak urutan angka tanpa data peserta (maks. 5.000 BIB).</p>
+                            <label id="bibCustomIncludeEmptyWrap" class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+                                <input type="checkbox" id="bibCustomIncludeEmpty" onchange="onCustomRangeSettingsChange()" class="mt-0.5 rounded border-slate-700 bg-slate-900 text-yellow-500 focus:ring-yellow-500/50">
+                                <span>Tetap cetak BIB kosong jika nomor di rentang belum ada peserta</span>
+                            </label>
+                            <p id="bibCustomRangeStatus" class="text-[11px] text-slate-300 leading-relaxed">Masukkan rentang nomor BIB untuk memfilter data peserta.</p>
                         </div>
                     </div>
                 </div>
@@ -441,11 +452,219 @@
     }
 
     window.bibOverrides = loadBibOverridesFromStorage() || {};
+    window.allEligibleParticipantsList = [];
+
+    window.getBibCustomDataMode = function() {
+        return document.getElementById('bibCustomDataMode')?.value || 'with_data';
+    };
+
+    window.isBibCustomRangeActive = function() {
+        return Boolean(document.getElementById('bibCustomRangeMode')?.checked);
+    };
+
+    window.isBibCustomWithData = function() {
+        return window.isBibCustomRangeActive() && window.getBibCustomDataMode() === 'with_data';
+    };
+
+    window.isBibCustomWithoutData = function() {
+        return window.isBibCustomRangeActive() && window.getBibCustomDataMode() === 'without_data';
+    };
+
+    window.extractBibTrailingInt = function(val) {
+        let clean = String(val || '').trim();
+        if (!clean || clean === '-') return null;
+        if (clean.includes('-')) {
+            const parts = clean.split('-');
+            clean = parts[parts.length - 1];
+        }
+        const m = clean.match(/(\d+)$/);
+        return m ? parseInt(m[1], 10) : null;
+    };
+
+    window.matchBibParticipantInRange = function(p, fromNum, toNum) {
+        const overrides = (window.bibOverrides && window.bibOverrides[p.id]) ? window.bibOverrides[p.id] : {};
+        const hasOvBib = overrides.bib_number !== undefined;
+        const rawBib = String(hasOvBib ? overrides.bib_number : (p.bib_number || '')).trim();
+        if (!rawBib) return null;
+
+        const rawNum = window.extractBibTrailingInt(rawBib);
+        if (rawNum !== null && rawNum >= fromNum && rawNum <= toNum) {
+            return rawNum;
+        }
+
+        const autoFormatNumber = document.getElementById('bibAutoFormatNumber')?.checked ?? true;
+        if (!hasOvBib && autoFormatNumber) {
+            const stripVal = (document.getElementById('bibTakeLast')?.value || '').trim();
+            const prefixVal = document.getElementById('bibPrefix')?.value || '';
+            const categoryQuota = parseInt(overrides.category_quota !== undefined ? overrides.category_quota : (p.category_quota || 0), 10) || 0;
+            let dyn = rawBib;
+
+            if (stripVal !== '' && !/^\d+$/.test(stripVal)) {
+                dyn = dyn.replaceAll(stripVal, '');
+            } else if (dyn.includes('-')) {
+                const parts = dyn.split('-');
+                dyn = parts[parts.length - 1];
+            }
+            if (categoryQuota > 0 && /^\d+$/.test(dyn)) {
+                dyn = String(dyn).padStart(String(categoryQuota).length, '0');
+            }
+            if (stripVal !== '' && /^\d+$/.test(stripVal)) {
+                const numChars = parseInt(stripVal, 10);
+                if (numChars > 0) dyn = dyn.slice(-numChars);
+            }
+            if (prefixVal !== '') {
+                dyn = prefixVal + dyn;
+            }
+            const fmtNum = window.extractBibTrailingInt(dyn);
+            if (fmtNum !== null && fmtNum >= fromNum && fmtNum <= toNum) {
+                return fmtNum;
+            }
+        }
+        return null;
+    };
+
+    window.applyBibRangeFilter = function(targetParticipantId = null) {
+        const baseList = Array.isArray(window.allEligibleParticipantsList) ? window.allEligibleParticipantsList : [];
+        const statusEl = document.getElementById('bibCustomRangeStatus');
+
+        if (!window.isBibCustomRangeActive()) {
+            window.currentParticipantsList = baseList.slice();
+            let targetIdx = 0;
+            if (targetParticipantId) {
+                const found = window.currentParticipantsList.findIndex(item => Number(item.id) === Number(targetParticipantId));
+                if (found !== -1) targetIdx = found;
+            }
+            window.loadBibParticipant(targetIdx);
+            window.syncBibSimTotalFromInputs();
+            return;
+        }
+
+        const fromRaw = (document.getElementById('bibCustomFrom')?.value || '').trim();
+        const toRaw = (document.getElementById('bibCustomTo')?.value || '').trim();
+        const hasRange = fromRaw !== '' && toRaw !== '';
+        const fromNum = hasRange ? parseInt(fromRaw, 10) : NaN;
+        const toNum = hasRange ? parseInt(toRaw, 10) : NaN;
+        const validRange = hasRange && !Number.isNaN(fromNum) && !Number.isNaN(toNum) && toNum >= fromNum;
+
+        if (window.isBibCustomWithoutData()) {
+            if (statusEl) {
+                statusEl.className = 'text-[11px] text-slate-300 leading-relaxed';
+                if (validRange) {
+                    const count = (toNum - fromNum) + 1;
+                    statusEl.textContent = count > 5000
+                        ? `Rentang ${count} melebihi batas maksimal 5.000 BIB sekali cetak.`
+                        : `Mencetak ${count} nomor urut (${fromNum}–${toNum}) tanpa data peserta.`;
+                } else {
+                    statusEl.textContent = 'Mencetak urutan angka tanpa data peserta (maks. 5.000 BIB).';
+                }
+            }
+            toggleBibPreview();
+            window.syncBibSimTotalFromInputs();
+            return;
+        }
+
+        // Mode: Rentang Nomor Dengan Data Peserta (Database)
+        if (!validRange) {
+            window.currentParticipantsList = baseList.slice();
+            if (statusEl) {
+                statusEl.className = 'text-[11px] text-slate-300 leading-relaxed';
+                if (hasRange && toNum < fromNum) {
+                    statusEl.className = 'text-[11px] text-amber-300 leading-relaxed';
+                    statusEl.textContent = 'Nomor "Sampai (To)" harus lebih besar atau sama dengan "Mulai (From)".';
+                } else {
+                    const sampleBibs = baseList.slice(0, 3).map(item => item.bib_number).filter(Boolean).join(', ');
+                    statusEl.textContent = sampleBibs
+                        ? `Isi Mulai & Sampai untuk memfilter peserta (contoh BIB: ${sampleBibs}).`
+                        : 'Isi Mulai & Sampai untuk memfilter peserta berdasarkan nomor BIB.';
+                }
+            }
+            window.loadBibParticipant(0);
+            window.syncBibSimTotalFromInputs();
+            return;
+        }
+
+        const includeEmpty = Boolean(document.getElementById('bibCustomIncludeEmpty')?.checked);
+        const matched = [];
+        baseList.forEach(p => {
+            const num = window.matchBibParticipantInRange(p, fromNum, toNum);
+            if (num !== null) {
+                matched.push({ num, participant: p });
+            }
+        });
+        matched.sort((a, b) => (a.num !== b.num ? a.num - b.num : Number(a.participant.id) - Number(b.participant.id)));
+
+        let resultList = [];
+        if (includeEmpty && (toNum - fromNum) <= 5000) {
+            const byNum = new Map();
+            matched.forEach(item => {
+                if (!byNum.has(item.num)) byNum.set(item.num, []);
+                byNum.get(item.num).push(item.participant);
+            });
+            const padLen = String(toNum).length;
+            for (let i = fromNum; i <= toNum; i++) {
+                if (byNum.has(i)) {
+                    byNum.get(i).forEach(realP => resultList.push(realP));
+                } else {
+                    resultList.push({
+                        id: `virtual_${i}`,
+                        is_virtual: true,
+                        virtual_num: i,
+                        bib_number: String(i).padStart(padLen, '0'),
+                        name: '-'
+                    });
+                }
+            }
+        } else {
+            resultList = matched.map(item => item.participant);
+        }
+
+        window.currentParticipantsList = resultList;
+
+        if (statusEl) {
+            if (matched.length === 0 && !includeEmpty) {
+                const sampleBibs = baseList.slice(0, 3).map(item => item.bib_number).filter(Boolean).join(', ');
+                statusEl.className = 'text-[11px] text-amber-300 leading-relaxed';
+                statusEl.textContent = sampleBibs
+                    ? `0 peserta cocok di rentang ${fromNum}–${toNum}. Contoh BIB di event: ${sampleBibs}.`
+                    : `0 peserta Paid & Approved cocok di rentang ${fromNum}–${toNum}.`;
+            } else if (includeEmpty) {
+                const emptyCount = resultList.filter(item => item.is_virtual).length;
+                statusEl.className = 'text-[11px] text-slate-200 leading-relaxed';
+                statusEl.textContent = `Rentang ${fromNum}–${toNum}: ${matched.length} peserta DB + ${emptyCount} BIB kosong (total ${resultList.length} BIB).`;
+            } else {
+                statusEl.className = 'text-[11px] text-slate-200 leading-relaxed';
+                statusEl.textContent = `Cocok: ${matched.length} peserta Paid & Approved di rentang ${fromNum}–${toNum}.`;
+            }
+        }
+
+        let targetIdx = 0;
+        if (targetParticipantId) {
+            const found = resultList.findIndex(item => !item.is_virtual && Number(item.id) === Number(targetParticipantId));
+            if (found !== -1) targetIdx = found;
+        }
+        window.loadBibParticipant(targetIdx);
+        window.syncBibSimTotalFromInputs();
+    };
+
+    window.setBibNumberInputLocked = function(locked) {
+        const bibNumInput = document.getElementById('bibEditBibNumber');
+        if (!bibNumInput) return;
+        bibNumInput.disabled = locked;
+        bibNumInput.placeholder = locked ? 'Otomatis dari Rentang' : '';
+        bibNumInput.classList.toggle('opacity-50', locked);
+        bibNumInput.classList.toggle('cursor-not-allowed', locked);
+    };
 
     window.loadBibParticipant = function(index) {
         if (!window.currentParticipantsList || window.currentParticipantsList.length === 0) {
             const infoEl = document.getElementById('bibParticipantInfo');
-            if (infoEl) infoEl.textContent = "Tidak ada peserta";
+            if (infoEl) {
+                infoEl.textContent = window.isBibCustomWithData()
+                    ? 'Tidak ada peserta cocok di rentang BIB ini'
+                    : 'Tidak ada peserta';
+            }
+            window.setBibNumberInputLocked(false);
+            toggleBibPreview();
             return;
         }
         
@@ -455,11 +674,27 @@
         window.activeParticipantIndex = index;
         const p = window.currentParticipantsList[index];
         if (!p) return;
-        
+
         const infoEl = document.getElementById('bibParticipantInfo');
+        const rangePrefix = window.isBibCustomWithData()
+            ? `Rentang · `
+            : '';
+
+        if (p.is_virtual) {
+            if (infoEl) {
+                infoEl.textContent = `${rangePrefix}Slot ${index + 1} dari ${window.currentParticipantsList.length}: BIB #${p.bib_number} (Kosong)`;
+            }
+            window.setBibNumberInputLocked(true);
+            window.syncCustomFieldsToEditor();
+            toggleBibPreview();
+            return;
+        }
+
+        window.setBibNumberInputLocked(false);
+        
         if (infoEl) {
             const bibTag = p.bib_number ? ` (#${p.bib_number})` : '';
-            infoEl.textContent = `Peserta ${index + 1} dari ${window.currentParticipantsList.length}: ${p.name}${bibTag}`;
+            infoEl.textContent = `${rangePrefix}Peserta ${index + 1} dari ${window.currentParticipantsList.length}: ${p.name}${bibTag}`;
         }
         
         const overrides = window.bibOverrides[p.id] || {};
@@ -534,8 +769,8 @@
     };
 
     window.onBibOverrideChange = function(field, value) {
-        const isCustom = document.getElementById('bibCustomRangeMode')?.checked;
-        if (isCustom) {
+        const activeP = (window.currentParticipantsList && window.currentParticipantsList[window.activeParticipantIndex]) || null;
+        if (window.isBibCustomWithoutData() || (activeP && activeP.is_virtual)) {
             window.bibCustomFields[field] = value;
             const hasAny = Object.values(window.bibCustomFields).some(v => String(v || '').trim() !== '');
             const overrideBadge = document.getElementById('bibOverrideActiveBadge');
@@ -544,14 +779,12 @@
             return;
         }
 
-        if (!window.currentParticipantsList || window.currentParticipantsList.length === 0) return;
-        const p = window.currentParticipantsList[window.activeParticipantIndex];
-        if (!p) return;
+        if (!activeP) return;
         
-        if (!window.bibOverrides[p.id]) {
-            window.bibOverrides[p.id] = {};
+        if (!window.bibOverrides[activeP.id]) {
+            window.bibOverrides[activeP.id] = {};
         }
-        window.bibOverrides[p.id][field] = value;
+        window.bibOverrides[activeP.id][field] = value;
         saveBibOverridesToStorage();
 
         const overrideBadge = document.getElementById('bibOverrideActiveBadge');
@@ -569,7 +802,11 @@
         const enabled = autoChk ? autoChk.checked : true;
         if (takeLastInput) takeLastInput.disabled = !enabled;
         if (prefixInput) prefixInput.disabled = !enabled;
-        updateBibPreviewIfActive();
+        if (window.isBibCustomWithData()) {
+            window.applyBibRangeFilter();
+        } else {
+            updateBibPreviewIfActive();
+        }
     };
 
     window.onBibNameFormatModeChange = function() {
@@ -582,60 +819,61 @@
     };
 
     window.resetActiveParticipantOverride = function() {
-        const isCustom = document.getElementById('bibCustomRangeMode')?.checked;
-        if (isCustom) {
+        const activeP = (window.currentParticipantsList && window.currentParticipantsList[window.activeParticipantIndex]) || null;
+        if (window.isBibCustomWithoutData() || (activeP && activeP.is_virtual)) {
             window.bibCustomFields = {};
             window.syncCustomFieldsToEditor();
             toggleBibPreview();
             return;
         }
 
-        if (!window.currentParticipantsList || window.currentParticipantsList.length === 0) return;
-        const p = window.currentParticipantsList[window.activeParticipantIndex];
-        if (!p) return;
+        if (!activeP) return;
         
-        if (window.bibOverrides[p.id]) {
-            delete window.bibOverrides[p.id];
+        if (window.bibOverrides[activeP.id]) {
+            delete window.bibOverrides[activeP.id];
             saveBibOverridesToStorage();
         }
         
         window.loadBibParticipant(window.activeParticipantIndex);
     };
 
-    window.toggleCustomRangeMode = function() {
-        const isCustom = document.getElementById('bibCustomRangeMode').checked;
-        const customFields = document.getElementById('bibCustomRangeFields');
+    window.onCustomRangeSettingsChange = function() {
+        const isCustom = window.isBibCustomRangeActive();
+        const isWithoutData = window.isBibCustomWithoutData();
         const normalNavControls = document.getElementById('bibNormalNavControls');
         const temporaryFormEditor = document.getElementById('bibTemporaryFormEditor');
-        const bibNumInput = document.getElementById('bibEditBibNumber');
-        
-        if (isCustom) {
-            if (customFields) customFields.classList.remove('hidden');
+        const includeEmptyWrap = document.getElementById('bibCustomIncludeEmptyWrap');
+
+        if (includeEmptyWrap) {
+            includeEmptyWrap.classList.toggle('hidden', isWithoutData);
+            includeEmptyWrap.classList.toggle('flex', !isWithoutData);
+        }
+
+        if (isCustom && isWithoutData) {
             if (normalNavControls) normalNavControls.classList.add('opacity-50', 'pointer-events-none');
             if (temporaryFormEditor) temporaryFormEditor.classList.remove('opacity-50', 'pointer-events-none');
-            if (bibNumInput) {
-                bibNumInput.disabled = true;
-                bibNumInput.placeholder = 'Otomatis dari Rentang';
-                bibNumInput.classList.add('opacity-50', 'cursor-not-allowed');
-            }
+            window.setBibNumberInputLocked(true);
             const infoEl = document.getElementById('bibParticipantInfo');
-            if (infoEl) infoEl.textContent = "Mode Cetak Kustom Aktif (isi teks kustom di bawah bila perlu)";
+            if (infoEl) infoEl.textContent = "Mode Rentang Tanpa Data Aktif (isi teks kustom di bawah bila perlu)";
             window.syncCustomFieldsToEditor();
         } else {
-            if (customFields) customFields.classList.add('hidden');
             if (normalNavControls) normalNavControls.classList.remove('opacity-50', 'pointer-events-none');
             if (temporaryFormEditor) temporaryFormEditor.classList.remove('opacity-50', 'pointer-events-none');
-            if (bibNumInput) {
-                bibNumInput.disabled = false;
-                bibNumInput.placeholder = '';
-                bibNumInput.classList.remove('opacity-50', 'cursor-not-allowed');
-            }
-            window.loadBibParticipant(window.activeParticipantIndex || 0);
+            window.setBibNumberInputLocked(false);
         }
-        toggleBibPreview();
-        if (typeof window.syncBibSimTotalFromInputs === 'function') {
-            window.syncBibSimTotalFromInputs();
+
+        window.applyBibRangeFilter();
+    };
+
+    window.toggleCustomRangeMode = function() {
+        const isCustom = window.isBibCustomRangeActive();
+        const customFields = document.getElementById('bibCustomRangeFields');
+
+        if (customFields) {
+            customFields.classList.toggle('hidden', !isCustom);
         }
+
+        window.onCustomRangeSettingsChange();
     };
 
     /**
@@ -728,13 +966,14 @@
     window.syncBibSimTotalFromInputs = function() {
         const simEl = document.getElementById('bibImpSimTotal');
         if (!simEl) return;
-        const isCustom = document.getElementById('bibCustomRangeMode')?.checked;
-        if (isCustom) {
+        if (window.isBibCustomWithoutData && window.isBibCustomWithoutData()) {
             const f = parseInt(document.getElementById('bibCustomFrom')?.value || '0', 10);
             const t = parseInt(document.getElementById('bibCustomTo')?.value || '0', 10);
             if (!Number.isNaN(f) && !Number.isNaN(t) && t >= f && t > 0) {
                 simEl.value = String((t - f) + 1);
             }
+        } else if (Array.isArray(window.currentParticipantsList)) {
+            simEl.value = String(Math.max(1, window.currentParticipantsList.length));
         }
         window.renderBibImpositionPreview();
     };
@@ -1150,15 +1389,23 @@
     }
 
     function getPreviewData() {
-        const isCustom = document.getElementById('bibCustomRangeMode') && document.getElementById('bibCustomRangeMode').checked;
-        if (isCustom) {
-            const customFromVal = document.getElementById('bibCustomFrom').value || '1';
+        const activeItem = (window.currentParticipantsList && window.currentParticipantsList[window.activeParticipantIndex || 0]) || null;
+        const useVirtualPreview = (window.isBibCustomWithoutData && window.isBibCustomWithoutData())
+            || (window.isBibCustomWithData && window.isBibCustomWithData() && (!activeItem || activeItem.is_virtual));
+
+        if (useVirtualPreview) {
+            const customFromVal = (activeItem && activeItem.is_virtual && activeItem.bib_number)
+                ? activeItem.bib_number
+                : (document.getElementById('bibCustomFrom').value || '1');
             const autoFormatNumber = document.getElementById('bibAutoFormatNumber')?.checked ?? true;
             const prefixVal = autoFormatNumber ? (document.getElementById('bibPrefix').value || '') : '';
             const paddedTo = document.getElementById('bibCustomTo').value || '1';
             
             const padLength = paddedTo.length;
-            const bibNum = prefixVal + String(customFromVal).padStart(padLength, '0');
+            const rawSeq = (activeItem && activeItem.is_virtual && activeItem.bib_number)
+                ? String(activeItem.bib_number)
+                : String(customFromVal).padStart(padLength, '0');
+            const bibNum = prefixVal + rawSeq;
 
             const cf = window.bibCustomFields || {};
             const cName = String(cf.name || '').trim();
@@ -1439,24 +1686,11 @@
             .then(r => r.json())
             .then(res => {
                 if (res && res.success && Array.isArray(res.data)) {
-                    window.currentParticipantsList = res.data;
+                    window.allEligibleParticipantsList = res.data;
                     if (badgeEl) {
                         badgeEl.textContent = `${res.data.length} Peserta Siap Cetak (Paid & Approved)`;
                     }
-                    const isCustom = document.getElementById('bibCustomRangeMode')?.checked;
-                    const simTotalEl = document.getElementById('bibImpSimTotal');
-                    if (!isCustom && simTotalEl) {
-                        simTotalEl.value = String(Math.max(1, res.data.length));
-                    }
-                    let targetIdx = 0;
-                    if (targetParticipantId) {
-                        const found = res.data.findIndex(item => Number(item.id) === Number(targetParticipantId));
-                        if (found !== -1) targetIdx = found;
-                    }
-                    window.loadBibParticipant(targetIdx);
-                    if (typeof window.renderBibImpositionPreview === 'function') {
-                        window.renderBibImpositionPreview();
-                    }
+                    window.applyBibRangeFilter(targetParticipantId);
                 }
             })
             .catch(err => {
@@ -1521,7 +1755,8 @@
                 console.error("Error parsing row json:", e);
             }
         });
-        window.currentParticipantsList = list;
+        window.allEligibleParticipantsList = list;
+        window.currentParticipantsList = list.slice();
         
         if (!bibCanvas) {
             bibCanvas = new fabric.Canvas('bibCanvas', {
@@ -1537,11 +1772,23 @@
 
             const bibTakeLastInput = document.getElementById('bibTakeLast');
             if (bibTakeLastInput) {
-                bibTakeLastInput.addEventListener('input', updateBibPreviewIfActive);
+                bibTakeLastInput.addEventListener('input', () => {
+                    if (window.isBibCustomWithData && window.isBibCustomWithData()) {
+                        window.applyBibRangeFilter();
+                    } else {
+                        updateBibPreviewIfActive();
+                    }
+                });
             }
             const bibPrefixInput = document.getElementById('bibPrefix');
             if (bibPrefixInput) {
-                bibPrefixInput.addEventListener('input', updateBibPreviewIfActive);
+                bibPrefixInput.addEventListener('input', () => {
+                    if (window.isBibCustomWithData && window.isBibCustomWithData()) {
+                        window.applyBibRangeFilter();
+                    } else {
+                        updateBibPreviewIfActive();
+                    }
+                });
             }
             const bibMaxNameLengthInput = document.getElementById('bibMaxNameLength');
             if (bibMaxNameLengthInput) {
@@ -2140,14 +2387,74 @@
             imposition: effectiveImposition
         };
 
-        const isCustomMode = document.getElementById('bibCustomRangeMode') && document.getElementById('bibCustomRangeMode').checked;
-        if (isCustomMode) {
+        const attachPageFilters = () => {
+            const filtersForm = document.getElementById('filtersForm');
+            if (filtersForm) {
+                const formData = new FormData(filtersForm);
+                formData.forEach((value, key) => {
+                    if (value !== '' && key !== 'payment_status' && key !== 'approval_status') {
+                        payload[key] = value;
+                    }
+                });
+            }
+            const modalCatEl = document.getElementById('bibModalCategoryFilter');
+            if (modalCatEl && modalCatEl.value !== '') {
+                payload.category_id = modalCatEl.value;
+            }
+        };
+
+        const isCustomMode = window.isBibCustomRangeActive && window.isBibCustomRangeActive();
+        const customDataMode = window.getBibCustomDataMode ? window.getBibCustomDataMode() : 'without_data';
+
+        if (isCustomMode && customDataMode === 'with_data') {
+            if (isSingle) {
+                if (!window.currentParticipantsList || window.currentParticipantsList.length === 0) {
+                    alert('Tidak ada data peserta yang cocok pada rentang BIB ini.');
+                    return;
+                }
+                const activeParticipant = window.currentParticipantsList[window.activeParticipantIndex];
+                if (!activeParticipant) {
+                    alert('Peserta aktif tidak ditemukan.');
+                    return;
+                }
+                if (activeParticipant.is_virtual) {
+                    payload.is_custom_range = true;
+                    payload.custom_data_mode = 'without_data';
+                    payload.custom_from = activeParticipant.virtual_num;
+                    payload.custom_to = activeParticipant.virtual_num;
+                    payload.custom_fields = window.bibCustomFields || {};
+                } else {
+                    payload.single_participant_id = activeParticipant.id;
+                }
+            } else {
+                const customFromVal = document.getElementById('bibCustomFrom').value;
+                const customToVal = document.getElementById('bibCustomTo').value;
+                if (!customFromVal || !customToVal) {
+                    alert('Silakan isi nomor BIB Mulai (From) dan Sampai (To).');
+                    return;
+                }
+                const fromInt = parseInt(customFromVal, 10);
+                const toInt = parseInt(customToVal, 10);
+                if (toInt < fromInt) {
+                    alert('Nomor BIB sampai dengan harus lebih besar atau sama dengan mulai dari.');
+                    return;
+                }
+                payload.is_custom_range = true;
+                payload.custom_data_mode = 'with_data';
+                payload.custom_include_empty = Boolean(document.getElementById('bibCustomIncludeEmpty')?.checked);
+                payload.custom_from = fromInt;
+                payload.custom_to = toInt;
+                payload.custom_fields = window.bibCustomFields || {};
+                attachPageFilters();
+            }
+        } else if (isCustomMode) {
             const customFromVal = document.getElementById('bibCustomFrom').value;
             if (!customFromVal) {
                 alert('Silakan isi nomor BIB mulai dari.');
                 return;
             }
             payload.is_custom_range = true;
+            payload.custom_data_mode = 'without_data';
             payload.custom_from = parseInt(customFromVal, 10);
             payload.custom_fields = window.bibCustomFields || {};
             
@@ -2178,19 +2485,7 @@
                 }
                 payload.single_participant_id = activeParticipant.id;
             } else {
-                const filtersForm = document.getElementById('filtersForm');
-                if (filtersForm) {
-                    const formData = new FormData(filtersForm);
-                    formData.forEach((value, key) => {
-                        if (value !== '' && key !== 'payment_status' && key !== 'approval_status') {
-                            payload[key] = value;
-                        }
-                    });
-                }
-                const modalCatEl = document.getElementById('bibModalCategoryFilter');
-                if (modalCatEl && modalCatEl.value !== '') {
-                    payload.category_id = modalCatEl.value;
-                }
+                attachPageFilters();
             }
         }
 
