@@ -239,6 +239,65 @@
                         Warning: Less than 10% slots remaining!
                      </div>
                  </div>
+
+                 @php
+                     $repPay = $eventReport['payment_summary'] ?? [
+                         'midtrans_valid' => 0,
+                         'midtrans_non_settled' => 0,
+                         'moota' => 0,
+                         'offline' => 0,
+                         'offline_transfer' => 0,
+                         'offline_manual' => 0,
+                         'offline_csv' => 0,
+                         'offline_cod' => 0,
+                         'coupon' => (int) ($eventReport['coupon_usage'] ?? 0),
+                         'free' => 0,
+                     ];
+                     $offlineParts = [];
+                     if (($repPay['offline_transfer'] ?? 0) > 0) $offlineParts[] = 'Transfer: ' . number_format($repPay['offline_transfer']);
+                     if (($repPay['offline_manual'] ?? 0) > 0) $offlineParts[] = 'Manual: ' . number_format($repPay['offline_manual']);
+                     if (($repPay['offline_csv'] ?? 0) > 0) $offlineParts[] = 'CSV: ' . number_format($repPay['offline_csv']);
+                     if (($repPay['offline_cod'] ?? 0) > 0) $offlineParts[] = 'COD: ' . number_format($repPay['offline_cod']);
+                 @endphp
+                 <div class="bg-slate-900 rounded-lg p-4 border border-slate-800 print:bg-white print:border-gray-300">
+                     <h4 class="text-white text-sm font-bold mb-3 border-b border-slate-800 pb-2 print:text-black print:border-gray-300">Ringkasan Sumber Pembayaran (Lunas)</h4>
+                     <div class="space-y-2.5 text-sm">
+                         <div class="flex items-center justify-between gap-2">
+                             <span class="text-slate-200 print:text-gray-700">Midtrans Terbayar Valid (Settlement)</span>
+                             <span id="repPayMidtransValid" class="font-mono tabular-nums font-bold text-lime-400 print:text-black">{{ number_format($repPay['midtrans_valid'] ?? 0) }} org</span>
+                         </div>
+                         <div class="flex items-center justify-between gap-2">
+                             <span class="text-slate-200 print:text-gray-700">Midtrans Non-Settlement / Manual</span>
+                             <span id="repPayMidtransNonSettled" class="font-mono tabular-nums font-bold {{ ($repPay['midtrans_non_settled'] ?? 0) > 0 ? 'text-amber-300' : 'text-slate-200' }} print:text-black">{{ number_format($repPay['midtrans_non_settled'] ?? 0) }} org</span>
+                         </div>
+                         @if(($repPay['moota'] ?? 0) > 0)
+                             <div id="repPayMootaRow" class="flex items-center justify-between gap-2">
+                                 <span class="text-slate-200 print:text-gray-700">Moota (Mutasi Bank)</span>
+                                 <span id="repPayMoota" class="font-mono tabular-nums font-bold text-white print:text-black">{{ number_format($repPay['moota'] ?? 0) }} org</span>
+                             </div>
+                         @else
+                             <div id="repPayMootaRow" class="hidden flex items-center justify-between gap-2">
+                                 <span class="text-slate-200 print:text-gray-700">Moota (Mutasi Bank)</span>
+                                 <span id="repPayMoota" class="font-mono tabular-nums font-bold text-white print:text-black">0 org</span>
+                             </div>
+                         @endif
+                         <div class="flex items-start justify-between gap-2">
+                             <div>
+                                 <span class="text-slate-200 print:text-gray-700">Bayar Offline / Manual</span>
+                                 <div id="repPayOfflineDetail" class="text-xs text-slate-400 font-mono mt-0.5 print:text-gray-500">{{ implode(' • ', $offlineParts) }}</div>
+                             </div>
+                             <span id="repPayOffline" class="font-mono tabular-nums font-bold text-white shrink-0 print:text-black">{{ number_format($repPay['offline'] ?? 0) }} org</span>
+                         </div>
+                         <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800 print:border-gray-300">
+                             <span class="text-slate-200 print:text-gray-700">Pakai Kupon (Lunas)</span>
+                             <span id="repPayCoupon" class="font-mono tabular-nums font-bold text-yellow-400 print:text-black">{{ number_format($repPay['coupon'] ?? 0) }} org</span>
+                         </div>
+                         <div class="flex items-center justify-between gap-2">
+                             <span class="text-slate-300 text-xs print:text-gray-600">Gratis / Kupon 100% (Rp 0)</span>
+                             <span id="repPayFree" class="font-mono tabular-nums text-xs font-semibold text-slate-200 print:text-black">{{ number_format($repPay['free'] ?? 0) }} org</span>
+                         </div>
+                     </div>
+                 </div>
             </div>
 
             <div class="space-y-4">
@@ -1784,6 +1843,34 @@
             var warningEl = document.getElementById('repWarning');
             if (report.show_warning) warningEl.classList.remove('hidden');
             else warningEl.classList.add('hidden');
+
+            if (report.payment_summary) {
+                var ps = report.payment_summary;
+                var fmtOrg = function(n) { return Number(n || 0).toLocaleString('id-ID') + ' org'; };
+                var elMv = document.getElementById('repPayMidtransValid');
+                if (elMv) elMv.innerText = fmtOrg(ps.midtrans_valid);
+                var elMn = document.getElementById('repPayMidtransNonSettled');
+                if (elMn) elMn.innerText = fmtOrg(ps.midtrans_non_settled);
+                var elMootaRow = document.getElementById('repPayMootaRow');
+                var elMoota = document.getElementById('repPayMoota');
+                if (elMoota) elMoota.innerText = fmtOrg(ps.moota);
+                if (elMootaRow) elMootaRow.classList.toggle('hidden', !(ps.moota > 0));
+                var elOff = document.getElementById('repPayOffline');
+                if (elOff) elOff.innerText = fmtOrg(ps.offline);
+                var elOffDet = document.getElementById('repPayOfflineDetail');
+                if (elOffDet) {
+                    var parts = [];
+                    if (ps.offline_transfer > 0) parts.push('Transfer: ' + Number(ps.offline_transfer).toLocaleString('id-ID'));
+                    if (ps.offline_manual > 0) parts.push('Manual: ' + Number(ps.offline_manual).toLocaleString('id-ID'));
+                    if (ps.offline_csv > 0) parts.push('CSV: ' + Number(ps.offline_csv).toLocaleString('id-ID'));
+                    if (ps.offline_cod > 0) parts.push('COD: ' + Number(ps.offline_cod).toLocaleString('id-ID'));
+                    elOffDet.innerText = parts.join(' • ');
+                }
+                var elCpn = document.getElementById('repPayCoupon');
+                if (elCpn) elCpn.innerText = fmtOrg(ps.coupon);
+                var elFree = document.getElementById('repPayFree');
+                if (elFree) elFree.innerText = fmtOrg(ps.free);
+            }
 
             var breakdownHtml = '';
             for (var type in report.breakdown) {

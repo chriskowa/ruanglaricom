@@ -101,6 +101,66 @@ class EventReportService
         // though strictly it's an attribute, not a mutually exclusive type with price_type.
         // We'll pass it separately.
 
+        // 4B. Payment Method Breakdown (Paid/Sold Participants)
+        $paymentRows = (clone $baseQuery)
+            ->whereIn('transactions.payment_status', $soldStatuses)
+            ->select([
+                'transactions.payment_gateway',
+                'transactions.midtrans_mode',
+                'transactions.midtrans_order_id',
+                'transactions.midtrans_transaction_status',
+                'transactions.final_amount',
+                'transactions.coupon_id',
+            ])
+            ->get();
+
+        $paymentSummary = [
+            'midtrans_valid' => 0,
+            'midtrans_non_settled' => 0,
+            'moota' => 0,
+            'offline' => 0,
+            'offline_transfer' => 0,
+            'offline_manual' => 0,
+            'offline_csv' => 0,
+            'offline_cod' => 0,
+            'coupon' => $couponSoldCount,
+            'free' => 0,
+        ];
+
+        foreach ($paymentRows as $pr) {
+            $gw = strtolower(trim((string) ($pr->payment_gateway ?? '')));
+            $mode = strtolower(trim((string) ($pr->midtrans_mode ?? 'production')));
+            $orderId = trim((string) ($pr->midtrans_order_id ?? ''));
+            $mtStatus = strtolower(trim((string) ($pr->midtrans_transaction_status ?? '')));
+            $finalAmt = (float) ($pr->final_amount ?? 0);
+            $isSandbox = ($mode === 'sandbox')
+                || str_starts_with($orderId, 'EVENT-SBX-')
+                || str_starts_with($orderId, 'TEST-');
+
+            if ($gw === 'free' || $finalAmt <= 0) {
+                $paymentSummary['free']++;
+            } elseif ($gw === 'midtrans') {
+                if (! $isSandbox && $orderId !== '' && in_array($mtStatus, ['settlement', 'capture'], true)) {
+                    $paymentSummary['midtrans_valid']++;
+                } else {
+                    $paymentSummary['midtrans_non_settled']++;
+                }
+            } elseif ($gw === 'moota') {
+                $paymentSummary['moota']++;
+            } else {
+                $paymentSummary['offline']++;
+                if ($gw === 'manual_transfer') {
+                    $paymentSummary['offline_transfer']++;
+                } elseif ($gw === 'manual_csv') {
+                    $paymentSummary['offline_csv']++;
+                } elseif ($gw === 'cod') {
+                    $paymentSummary['offline_cod']++;
+                } else {
+                    $paymentSummary['offline_manual']++;
+                }
+            }
+        }
+
         // Calculate Percentages
         $percentages = [];
         if ($soldSlots > 0) {
@@ -354,6 +414,7 @@ class EventReportService
             'jersey_sizes_total_active' => $jerseySizeTotalActive,
             'jersey_stock_quotas' => $jerseyStockData,
             'payment_counts' => $paymentCounts,
+            'payment_summary' => $paymentSummary,
             'percentages' => $percentages,
             'show_warning' => $warning,
             'sort_dir' => $sortDir,
