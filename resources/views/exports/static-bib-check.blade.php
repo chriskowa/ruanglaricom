@@ -278,6 +278,9 @@
                 <option value="5" selected>Reset 5 dtk</option>
                 <option value="8">Reset 8 dtk</option>
                 <option value="10">Reset 10 dtk</option>
+                <option value="15">Reset 15 dtk</option>
+                <option value="30">Reset 30 dtk</option>
+                <option value="60">Reset 1 mnt</option>
             </select>
             <button type="button" id="soundToggleBtn" class="btn">Sound: On</button>
             @if($externalJsonFilename)

@@ -494,6 +494,7 @@
                         <option value="10" selected>10 dtk</option>
                         <option value="15">15 dtk</option>
                         <option value="30">30 dtk</option>
+                        <option value="60">1 mnt</option>
                         <option value="0">Off</option>
                     </select>
                 </label>
