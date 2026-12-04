@@ -1515,10 +1515,8 @@ class EventController extends Controller
         }
 
         // Filter by payment gateway / registration source
-        if (request()->has('payment_gateway') && request()->payment_gateway) {
-            $query->whereHas('transaction', function ($q) {
-                $q->where('payment_gateway', request()->payment_gateway);
-            });
+        if (request()->filled('payment_gateway')) {
+            $this->applyPaymentGatewayFilter($query, (string) request('payment_gateway'));
         }
 
         // Filter by picked up status
@@ -1971,10 +1969,7 @@ class EventController extends Controller
         }
 
         if ($request->filled('payment_gateway')) {
-            $gateway = $request->query('payment_gateway');
-            $query->whereHas('transaction', function ($q) use ($gateway) {
-                $q->where('payment_gateway', $gateway);
-            });
+            $this->applyPaymentGatewayFilter($query, (string) $request->query('payment_gateway'));
         }
 
         if ($request->has('is_picked_up') && $request->query('is_picked_up') !== '') {
@@ -3319,10 +3314,8 @@ class EventController extends Controller
             });
         }
 
-        if (request()->has('payment_gateway') && request()->payment_gateway) {
-            $query->whereHas('transaction', function ($q) {
-                $q->where('payment_gateway', request()->payment_gateway);
-            });
+        if (request()->filled('payment_gateway')) {
+            $this->applyPaymentGatewayFilter($query, (string) request('payment_gateway'));
         }
 
         if (request()->has('is_picked_up') && request()->is_picked_up !== '') {
@@ -3552,10 +3545,8 @@ class EventController extends Controller
             });
         }
 
-        if (request()->has('payment_gateway') && request()->payment_gateway) {
-            $query->whereHas('transaction', function ($q) {
-                $q->where('payment_gateway', request()->payment_gateway);
-            });
+        if (request()->filled('payment_gateway')) {
+            $this->applyPaymentGatewayFilter($query, (string) request('payment_gateway'));
         }
 
         if (request()->has('is_picked_up') && request()->is_picked_up !== '') {
@@ -5487,6 +5478,48 @@ class EventController extends Controller
         }
 
         return back()->with('success', 'Status pembayaran berhasil diperbarui');
+    }
+
+    protected function applyPaymentGatewayFilter($query, string $gateway): void
+    {
+        $gateway = strtolower(trim($gateway));
+        if ($gateway === '') {
+            return;
+        }
+
+        $query->whereHas('transaction', function ($q) use ($gateway) {
+            if ($gateway === 'midtrans_settled') {
+                $q->where('payment_gateway', 'midtrans')
+                    ->where('final_amount', '>', 0)
+                    ->where(function ($m) {
+                        $m->whereNull('midtrans_mode')->orWhere('midtrans_mode', '!=', 'sandbox');
+                    })
+                    ->whereNotNull('midtrans_order_id')
+                    ->where('midtrans_order_id', '!=', '')
+                    ->where('midtrans_order_id', 'not like', 'EVENT-SBX-%')
+                    ->where('midtrans_order_id', 'not like', 'TEST-%')
+                    ->whereIn('midtrans_transaction_status', ['settlement', 'capture']);
+            } elseif ($gateway === 'midtrans_manual') {
+                $q->where('payment_gateway', 'midtrans')
+                    ->where('final_amount', '>', 0)
+                    ->where(function ($sub) {
+                        $sub->where('midtrans_mode', 'sandbox')
+                            ->orWhereNull('midtrans_order_id')
+                            ->orWhere('midtrans_order_id', '')
+                            ->orWhere('midtrans_order_id', 'like', 'EVENT-SBX-%')
+                            ->orWhere('midtrans_order_id', 'like', 'TEST-%')
+                            ->orWhereNull('midtrans_transaction_status')
+                            ->orWhereNotIn('midtrans_transaction_status', ['settlement', 'capture']);
+                    });
+            } elseif ($gateway === 'free') {
+                $q->where(function ($sub) {
+                    $sub->where('payment_gateway', 'free')
+                        ->orWhere('final_amount', '<=', 0);
+                });
+            } else {
+                $q->where('payment_gateway', $gateway);
+            }
+        });
     }
 
     protected function authorizeEvent(Event $event)

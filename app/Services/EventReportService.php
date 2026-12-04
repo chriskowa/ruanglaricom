@@ -460,7 +460,7 @@ class EventReportService
                 'sublabel' => 'Production settlement / capture',
                 'wallet_status' => 'wallet',
                 'wallet_badge' => 'Masuk Wallet',
-                'filter_gateway' => 'midtrans',
+                'filter_gateway' => 'midtrans_settled',
                 'always_show' => true,
             ],
             'midtrans_manual' => [
@@ -469,7 +469,7 @@ class EventReportService
                 'sublabel' => 'Status pending, expire, kosong, atau sandbox',
                 'wallet_status' => 'warning',
                 'wallet_badge' => 'Tidak Masuk Wallet',
-                'filter_gateway' => 'midtrans',
+                'filter_gateway' => 'midtrans_manual',
                 'always_show' => true,
             ],
             'moota_verified' => [
