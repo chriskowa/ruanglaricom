@@ -366,6 +366,45 @@ class EventReportService
     }
 
     /**
+     * Compute clean per-transaction platform fee, effective unique code, and EO net amount.
+     * Excludes both platform fee and transfer unique_code (when embedded in final_amount)
+     * so EO rights remain exact (never skewed by 3-digit bank transfer unique codes).
+     *
+     * @return array{effective_fee: float, effective_unique_code: float, net_eo: float}
+     */
+    public static function calculateTransactionNet(Transaction $tx): array
+    {
+        $orig = max(0.0, (float) ($tx->total_original ?? 0));
+        $disc = max(0.0, (float) ($tx->discount_amount ?? 0));
+        $final = max(0.0, (float) ($tx->final_amount ?? 0));
+        $rawFee = max(0.0, (float) ($tx->admin_fee ?? 0));
+        $rawUnique = max(0.0, (float) ($tx->unique_code ?? 0));
+
+        $effectiveFee = $final > 0 ? min($final, $rawFee) : 0.0;
+        $afterFee = max(0.0, $final - $effectiveFee);
+
+        $effectiveUnique = 0.0;
+        if ($rawUnique > 0 && $afterFee >= $rawUnique) {
+            if ($orig > 0) {
+                $expectedBase = max(0.0, $orig - $disc);
+                if ($afterFee >= ($expectedBase + $rawUnique - 0.01) || abs(($afterFee - $rawUnique) - $expectedBase) < 1.0) {
+                    $effectiveUnique = $rawUnique;
+                }
+            } else {
+                $effectiveUnique = min($afterFee, $rawUnique);
+            }
+        }
+
+        $netEo = max(0.0, round($afterFee - $effectiveUnique, 2));
+
+        return [
+            'effective_fee' => round($effectiveFee, 2),
+            'effective_unique_code' => round($effectiveUnique, 2),
+            'net_eo' => $netEo,
+        ];
+    }
+
+    /**
      * Build detailed financial breakdown for EO participants page:
      * - Summary KPIs (Verified Wallet Net, Midtrans Manual/Non-Settlement, Offline/Manual, Coupon Discount, Gross & Fee)
      * - Net per Category (supports multi-category transactions proportionally)
@@ -515,6 +554,7 @@ class EventReportService
                 'total_original' => 0.0,
                 'discount_amount' => 0.0,
                 'platform_fee' => 0.0,
+                'unique_code' => 0.0,
                 'gross_paid' => 0.0,
                 'net_amount' => 0.0,
             ]);
@@ -530,6 +570,7 @@ class EventReportService
             'gross_paid' => 0.0,
             'platform_fee_total' => 0.0,
             'platform_fee_verified' => 0.0,
+            'unique_code_total' => 0.0,
             'total_net' => 0.0,
             'verified_wallet_net' => 0.0,
             'verified_wallet_tx' => 0,
@@ -552,9 +593,10 @@ class EventReportService
             $orig = max(0.0, (float) ($tx->total_original ?? 0));
             $disc = max(0.0, (float) ($tx->discount_amount ?? 0));
             $final = max(0.0, (float) ($tx->final_amount ?? 0));
-            $rawFee = max(0.0, (float) ($tx->admin_fee ?? 0));
-            $effectiveFee = $final > 0 ? min($final, $rawFee) : 0.0;
-            $net = max(0.0, $final - $effectiveFee);
+            $netCalc = self::calculateTransactionNet($tx);
+            $effectiveFee = $netCalc['effective_fee'];
+            $effectiveUnique = $netCalc['effective_unique_code'];
+            $net = $netCalc['net_eo'];
 
             $txParticipants = $tx->participants;
             $pCount = $txParticipants->count();
@@ -601,6 +643,7 @@ class EventReportService
             $summary['total_original'] += $orig;
             $summary['gross_paid'] += $final;
             $summary['platform_fee_total'] += $effectiveFee;
+            $summary['unique_code_total'] += $effectiveUnique;
             $summary['total_net'] += $net;
 
             if ($entersWallet) {
@@ -651,6 +694,7 @@ class EventReportService
             $channels[$channelKey]['total_original'] += $orig;
             $channels[$channelKey]['discount_amount'] += $disc;
             $channels[$channelKey]['platform_fee'] += $effectiveFee;
+            $channels[$channelKey]['unique_code'] += $effectiveUnique;
             $channels[$channelKey]['gross_paid'] += $final;
             $channels[$channelKey]['net_amount'] += $net;
 

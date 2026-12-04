@@ -287,8 +287,9 @@ class ProcessPaidEventTransaction implements ShouldQueue
         }
 
         $finalAmount = (float) $this->transaction->final_amount;
-        $adminFee = (float) $this->transaction->admin_fee;
-        $organizerAmount = max(0, $finalAmount - $adminFee);
+        $netCalc = \App\Services\EventReportService::calculateTransactionNet($this->transaction);
+        $adminFee = $netCalc['effective_fee'];
+        $organizerAmount = $netCalc['net_eo'];
 
         DB::transaction(function () use ($organizer, $finalAmount, $adminFee, $organizerAmount) {
             $wallet = Wallet::firstOrCreate(

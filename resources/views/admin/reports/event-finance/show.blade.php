@@ -1,54 +1,59 @@
 @extends('layouts.pacerhub')
 @php
     $withSidebar = true;
+    $fmtRp = static function ($amount): string {
+        $val = (float) ($amount ?? 0);
+        return ($val < 0 ? '- Rp ' : 'Rp ') . number_format(abs($val), 0, ',', '.');
+    };
+    $nonSettledList = $non_settled_midtrans ?? [];
+    $channelsList = $payment_channels ?? [];
+
+    $platformCh = array_filter($channelsList, fn ($c) => ($c['group'] ?? '') === 'platform');
+    $nonPlatformCh = array_filter($channelsList, fn ($c) => ($c['group'] ?? '') !== 'platform');
+    $sumCol = static fn (array $rows, string $col): float => (float) array_sum(array_column($rows, $col));
 @endphp
 
 @section('title', 'Event Finance - ' . $event->name)
 
 @section('content')
-<div class="min-h-screen pt-20 pb-10 px-4 md:px-8 relative overflow-hidden font-sans">
-    <div class="max-w-7xl mx-auto" id="finance-report-capture">
-        <div class="mb-8 relative z-10" data-aos="fade-up">
-            <nav class="flex mb-2" aria-label="Breadcrumb" data-html2canvas-ignore="true">
-                <ol class="inline-flex items-center space-x-1 md:space-x-3">
-                    <li class="inline-flex items-center">
-                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center text-sm font-medium text-slate-400 hover:text-white">
-                            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg>
-                            Dashboard
-                        </a>
-                    </li>
+<div class="min-h-screen bg-slate-950 pt-0 pb-10 px-4 md:px-8 font-sans">
+    <div class="max-w-7xl mx-auto space-y-6" id="finance-report-capture">
+        <!-- Header -->
+        <div class="pt-4 pb-2 border-b border-slate-800">
+            <nav class="flex mb-3" aria-label="Breadcrumb" data-html2canvas-ignore="true">
+                <ol class="inline-flex items-center space-x-1 md:space-x-2 text-xs text-slate-300">
                     <li>
-                        <div class="flex items-center">
-                            <svg class="w-6 h-6 text-slate-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path></svg>
-                            <a href="{{ route('admin.reports.event-finance.index') }}" class="ml-1 text-sm font-medium text-slate-400 hover:text-white md:ml-2">Event Finance</a>
-                        </div>
+                        <a href="{{ route('admin.dashboard') }}" class="hover:text-white transition duration-150">Dashboard</a>
                     </li>
+                    <li class="text-slate-600">/</li>
                     <li>
-                        <div class="flex items-center">
-                            <svg class="w-6 h-6 text-slate-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path></svg>
-                            <span class="ml-1 text-sm font-medium text-white md:ml-2">Detail</span>
-                        </div>
+                        <a href="{{ route('admin.reports.event-finance.index') }}" class="hover:text-white transition duration-150">Event Finance</a>
                     </li>
+                    <li class="text-slate-600">/</li>
+                    <li class="text-white font-semibold">Detail #{{ $event->id }}</li>
                 </ol>
             </nav>
-            <div class="flex flex-col md:flex-row justify-between items-end gap-4">
-                <div>
-                    <p class="text-red-500 font-mono text-xs tracking-widest uppercase mb-1">Admin Report</p>
-                    <h1 class="text-3xl md:text-4xl font-black text-white italic tracking-tighter">
-                        EVENT <span class="text-yellow-400">FINANCE</span>
+
+            <div class="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+                <div class="min-w-0">
+                    <h1 class="text-2xl font-bold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">
+                        Laporan Keuangan Event
                     </h1>
-                    <div class="text-slate-400 text-sm mt-1">{{ $event->name }} · EO: {{ $event->user ? $event->user->name : '-' }}</div>
+                    <p class="text-sm text-slate-300 mt-1">
+                        {{ $event->name }} &middot; EO: <span class="text-white font-semibold">{{ $event->user ? $event->user->name : '-' }}</span>
+                    </p>
                 </div>
-                <div class="flex flex-wrap gap-2" data-html2canvas-ignore="true">
-                    <a href="{{ route('admin.reports.event-finance.export-excel', $event) }}" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-black uppercase tracking-widest transition-colors flex items-center gap-1.5 shadow-lg shadow-green-500/20">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <div class="flex flex-wrap items-center gap-2" data-html2canvas-ignore="true">
+                    <a href="{{ route('admin.reports.event-finance.export-excel', $event) }}" class="px-3.5 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition duration-150">
                         Export Excel
                     </a>
-                    <button type="button" onclick="exportReportAsImage()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase tracking-widest transition-colors flex items-center gap-1.5 shadow-lg shadow-blue-500/20">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <button type="button" onclick="exportReportAsImage()" class="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold transition duration-150 cursor-pointer">
                         Export Gambar
                     </button>
-                    <a href="{{ route('admin.events.edit', $event) }}" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black uppercase tracking-widest border border-slate-700 transition-colors">
+                    <a href="{{ route('eo.events.participants', $event) }}" class="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition duration-150">
+                        Daftar Peserta
+                    </a>
+                    <a href="{{ route('admin.events.edit', $event) }}" class="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition duration-150">
                         Edit Event
                     </a>
                 </div>
@@ -56,226 +61,465 @@
         </div>
 
         @if(session('success'))
-            <div class="mb-6 p-5 rounded-2xl bg-green-900/30 border border-green-500/30 text-green-200">
-                <div class="text-sm font-bold">{{ session('success') }}</div>
+            <div class="p-4 rounded-md bg-slate-900 border border-lime-700 text-lime-300 text-sm font-semibold">
+                {{ session('success') }}
             </div>
         @endif
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-6">
-                <div class="text-xs font-mono text-slate-500 uppercase">Hak EO (Accrued)</div>
-                <div class="text-2xl font-black text-white mt-2">{{ $paid['eo_amount'] < 0 ? '- Rp ' . number_format(abs($paid['eo_amount']), 0, ',', '.') : 'Rp ' . number_format($paid['eo_amount'], 0, ',', '.') }}</div>
-                <div class="text-xs text-slate-400 mt-2">{{ number_format($paid['participants_count']) }} peserta · {{ number_format($paid['tx_count']) }} transaksi</div>
+        <!-- 4 Core KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- 1. Hak EO Terverifikasi (Dana Platform) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-300">Hak EO (Dana Platform)</span>
+                        <span class="px-2 py-0.5 rounded bg-lime-950 text-lime-300 text-xs font-semibold">Midtrans / Moota</span>
+                    </div>
+                    <div class="text-2xl font-bold font-mono tabular-nums text-white mt-2">
+                        {{ $fmtRp($paid['verified_eo_amount'] ?? 0) }}
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800 space-y-1 text-xs text-slate-300">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Terverifikasi</span>
+                        <span class="font-mono tabular-nums text-slate-200">{{ number_format($paid['verified_participants_count'] ?? 0) }} org &middot; {{ number_format($paid['verified_tx_count'] ?? 0) }} tx</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Total Net Semua Jalur</span>
+                        <span class="font-mono tabular-nums text-white font-semibold">{{ $fmtRp($paid['eo_amount'] ?? 0) }}</span>
+                    </div>
+                </div>
             </div>
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-6">
-                <div class="text-xs font-mono text-slate-500 uppercase">Sudah Dibayar</div>
-                <div class="text-2xl font-black text-white mt-2">Rp {{ number_format((float) $settled_amount, 0, ',', '.') }}</div>
-                <div class="text-xs text-slate-400 mt-2">{{ number_format($payouts->where('status','completed')->count()) }} payout</div>
+
+            <!-- 2. Offline / Manual / Non-Settlement -->
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-300">Offline / Manual / Non-Settled</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs font-medium">Luar Platform</span>
+                    </div>
+                    <div class="text-2xl font-bold font-mono tabular-nums text-white mt-2">
+                        {{ $fmtRp($paid['non_platform_eo_amount'] ?? 0) }}
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800 space-y-1 text-xs text-slate-300">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Midtrans Non-Settled</span>
+                        <span class="font-mono tabular-nums {{ ($paid['midtrans_manual_tx_count'] ?? 0) > 0 ? 'text-amber-300 font-semibold' : 'text-slate-200' }}">
+                            {{ $fmtRp($paid['midtrans_manual_eo_amount'] ?? 0) }} ({{ number_format($paid['midtrans_manual_tx_count'] ?? 0) }} tx)
+                        </span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Offline / Manual / CSV / COD</span>
+                        <span class="font-mono tabular-nums text-slate-200">
+                            {{ $fmtRp($paid['offline_manual_eo_amount'] ?? 0) }} ({{ number_format($paid['offline_manual_tx_count'] ?? 0) }} tx)
+                        </span>
+                    </div>
+                </div>
             </div>
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-6">
-                <div class="text-xs font-mono text-slate-500 uppercase">Sisa Harus Dibayar</div>
-                <div class="text-2xl font-black text-white mt-2">{{ $remaining_amount < 0 ? '- Rp ' . number_format(abs($remaining_amount), 0, ',', '.') : 'Rp ' . number_format($remaining_amount, 0, ',', '.') }}</div>
-                <div class="text-xs text-slate-400 mt-2">Platform fee: Rp {{ number_format((float) $paid['admin_fee'], 0, ',', '.') }}</div>
+
+            <!-- 3. Sudah Dibayar Admin -->
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-300">Sudah Dibayar Admin</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-xs font-mono tabular-nums">{{ number_format($payouts->where('status', 'completed')->count()) }} payout</span>
+                    </div>
+                    <div class="text-2xl font-bold font-mono tabular-nums text-white mt-2">
+                        {{ $fmtRp($settled_amount ?? 0) }}
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800 space-y-1 text-xs text-slate-300">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Total Peserta Lunas</span>
+                        <span class="font-mono tabular-nums text-slate-200">{{ number_format($paid['participants_count'] ?? 0) }} org &middot; {{ number_format($paid['tx_count'] ?? 0) }} tx</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Platform Fee Total</span>
+                        <span class="font-mono tabular-nums text-slate-200">{{ $fmtRp($paid['admin_fee'] ?? 0) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Sisa Harus Dibayar Admin -->
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-300">Sisa Harus Dibayar Admin</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-lime-300 text-xs font-semibold">Dana Platform</span>
+                    </div>
+                    <div class="text-2xl font-bold font-mono tabular-nums {{ ($remaining_amount ?? 0) > 0 ? 'text-lime-400' : 'text-white' }} mt-2">
+                        {{ $fmtRp($remaining_amount ?? 0) }}
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-800 space-y-1 text-xs text-slate-300">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-400">Kode Unik (Non-EO)</span>
+                        <span class="font-mono tabular-nums text-slate-200">{{ $fmtRp($paid['unique_code'] ?? 0) }}</span>
+                    </div>
+                    @if(abs(($remaining_all_amount ?? 0) - ($remaining_amount ?? 0)) >= 1)
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-400">Selisih Jika + Offline</span>
+                            <span class="font-mono tabular-nums text-slate-300">{{ $fmtRp($remaining_all_amount ?? 0) }}</span>
+                        </div>
+                    @else
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-400">Dasar Hitung</span>
+                            <span class="text-slate-200">Tanpa fee &amp; kode unik</span>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-700">
-                    <div class="text-white font-black uppercase tracking-widest text-sm">Ringkasan Lunas</div>
+        <!-- Laporan Sumber Pembayaran: Midtrans / Moota / Offline / Manual -->
+        <section class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">
+                        Laporan Pembayaran (Midtrans / Offline / Manual)
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        Hak EO dihitung bersih dari harga setelah diskon (tidak termasuk Platform Fee dan Kode Unik transfer).
+                    </p>
                 </div>
-                <div class="p-6 space-y-3 text-sm">
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Gross (Termasuk Addons)</span>
-                        <span class="text-white font-bold">Rp {{ number_format((float) $paid['total_original'], 0, ',', '.') }}</span>
+                <span class="text-xs font-mono tabular-nums text-slate-300">{{ count($channelsList) }} kanal tercatat</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-800 text-sm">
+                    <thead class="bg-slate-950">
+                        <tr class="text-xs font-semibold text-slate-300">
+                            <th class="px-4 py-3 text-left">Sumber Pembayaran</th>
+                            <th class="px-3 py-3 text-left">Status Dana</th>
+                            <th class="px-3 py-3 text-right">Tx</th>
+                            <th class="px-3 py-3 text-right">Peserta</th>
+                            <th class="px-3 py-3 text-right">Gross</th>
+                            <th class="px-3 py-3 text-right">Diskon</th>
+                            <th class="px-3 py-3 text-right">Platform Fee</th>
+                            <th class="px-3 py-3 text-right">Kode Unik</th>
+                            <th class="px-3 py-3 text-right">Dibayar Peserta</th>
+                            <th class="px-4 py-3 text-right">Hak EO (Net)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800">
+                        @foreach($channelsList as $ch)
+                            @php
+                                $badgeClass = match($ch['group'] ?? 'offline') {
+                                    'platform' => 'bg-lime-950 text-lime-300',
+                                    'warning' => 'bg-amber-950 text-amber-300',
+                                    'free' => 'bg-slate-800 text-slate-300',
+                                    default => 'bg-slate-800 text-slate-200',
+                                };
+                            @endphp
+                            <tr class="hover:bg-slate-950 transition duration-150">
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-white">{{ $ch['label'] }}</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">{{ $ch['sublabel'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold {{ $badgeClass }}">{{ $ch['badge'] }}</span>
+                                </td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200">{{ number_format($ch['tx_count']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200">{{ number_format($ch['participants_count']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">{{ $fmtRp($ch['total_original']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">{{ $fmtRp($ch['discount_amount']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">{{ $fmtRp($ch['admin_fee']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">{{ $fmtRp($ch['unique_code']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">{{ $fmtRp($ch['final_amount']) }}</td>
+                                <td class="px-4 py-3 text-right font-mono tabular-nums font-bold whitespace-nowrap {{ ($ch['group'] ?? '') === 'platform' ? 'text-lime-400' : 'text-white' }}">
+                                    {{ $fmtRp($ch['eo_amount']) }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot class="bg-slate-950 border-t border-slate-800 text-xs">
+                        <tr class="text-slate-200 font-semibold">
+                            <td colspan="2" class="px-4 py-2.5 text-lime-300">Subtotal Dana Platform (Midtrans / Moota Terverifikasi)</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums">{{ number_format($sumCol($platformCh, 'tx_count')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums">{{ number_format($sumCol($platformCh, 'participants_count')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($platformCh, 'total_original')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($platformCh, 'discount_amount')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($platformCh, 'admin_fee')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($platformCh, 'unique_code')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($platformCh, 'final_amount')) }}</td>
+                            <td class="px-4 py-2.5 text-right font-mono tabular-nums font-bold text-lime-400 whitespace-nowrap">{{ $fmtRp($sumCol($platformCh, 'eo_amount')) }}</td>
+                        </tr>
+                        <tr class="text-slate-300 font-semibold border-t border-slate-800">
+                            <td colspan="2" class="px-4 py-2.5">Subtotal Offline / Manual / Non-Settlement / Gratis</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums">{{ number_format($sumCol($nonPlatformCh, 'tx_count')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums">{{ number_format($sumCol($nonPlatformCh, 'participants_count')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($nonPlatformCh, 'total_original')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($nonPlatformCh, 'discount_amount')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($nonPlatformCh, 'admin_fee')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($nonPlatformCh, 'unique_code')) }}</td>
+                            <td class="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($sumCol($nonPlatformCh, 'final_amount')) }}</td>
+                            <td class="px-4 py-2.5 text-right font-mono tabular-nums font-bold text-white whitespace-nowrap">{{ $fmtRp($sumCol($nonPlatformCh, 'eo_amount')) }}</td>
+                        </tr>
+                        <tr class="text-white font-bold border-t border-slate-700 text-sm">
+                            <td colspan="2" class="px-4 py-3">Total Semua Pembayaran Lunas</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums">{{ number_format($paid['tx_count'] ?? 0) }}</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums">{{ number_format($paid['participants_count'] ?? 0) }}</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($paid['total_original'] ?? 0) }}</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums text-amber-300 whitespace-nowrap">{{ $fmtRp($paid['discount_amount'] ?? 0) }}</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($paid['admin_fee'] ?? 0) }}</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($paid['unique_code'] ?? 0) }}</td>
+                            <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp($paid['final_amount'] ?? 0) }}</td>
+                            <td class="px-4 py-3 text-right font-mono tabular-nums text-white whitespace-nowrap">{{ $fmtRp($paid['eo_amount'] ?? 0) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            @if(count($nonSettledList) > 0)
+                <div class="border-t border-slate-800 px-5 py-4 bg-slate-950">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="text-xs font-bold text-amber-300">
+                            Audit {{ count($nonSettledList) }} Transaksi Midtrans Non-Settlement (Diubah Paid Manual / Sandbox)
+                        </div>
+                        <button type="button" onclick="document.getElementById('nonSettledAuditWrap').classList.toggle('hidden')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer" data-html2canvas-ignore="true">
+                            Tampilkan / Sembunyikan
+                        </button>
                     </div>
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                        <span class="text-slate-400">Total Addons</span>
-                        <span class="text-yellow-400 font-bold">Rp {{ number_format((float) $addons['total_amount'], 0, ',', '.') }}</span>
+                    <div id="nonSettledAuditWrap" class="hidden overflow-x-auto border border-slate-800 rounded-lg bg-slate-900">
+                        <table class="min-w-full divide-y divide-slate-800 text-xs">
+                            <thead class="bg-slate-950 text-slate-300">
+                                <tr>
+                                    <th class="px-3 py-2 text-left">Ref / Order ID</th>
+                                    <th class="px-3 py-2 text-left">Peserta / PIC</th>
+                                    <th class="px-3 py-2 text-left">Alasan</th>
+                                    <th class="px-3 py-2 text-left">Tanggal</th>
+                                    <th class="px-3 py-2 text-right">Net EO</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800 text-slate-200">
+                                @foreach($nonSettledList as $ns)
+                                    <tr>
+                                        <td class="px-3 py-2 font-mono">
+                                            <div class="text-white font-semibold">{{ $ns['public_ref'] }}</div>
+                                            <div class="text-slate-400">{{ $ns['midtrans_order_id'] }}</div>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            <div class="text-white">{{ $ns['participants_names'] }}</div>
+                                            <div class="text-slate-400">PIC: {{ $ns['pic_name'] }} ({{ $ns['participants_count'] }} org)</div>
+                                        </td>
+                                        <td class="px-3 py-2 text-amber-300">{{ $ns['reason'] }}</td>
+                                        <td class="px-3 py-2 font-mono text-slate-300 whitespace-nowrap">{{ $ns['paid_at'] }}</td>
+                                        <td class="px-3 py-2 text-right font-mono font-bold text-white whitespace-nowrap">{{ $fmtRp($ns['eo_amount']) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
-                    <div class="flex items-center justify-between pt-1">
-                        <span class="text-slate-400">Net Tiket (Tanpa Addons)</span>
-                        <span class="text-white font-bold">Rp {{ number_format((float) ($paid['total_original'] - $addons['total_amount']), 0, ',', '.') }}</span>
+                </div>
+            @endif
+        </section>
+
+        <!-- Ringkasan Lunas, Pending, & Addons -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-800">
+                    <h3 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">Ringkasan Lunas</h3>
+                </div>
+                <div class="p-5 space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Gross (Termasuk Addons)</span>
+                        <span class="text-white font-mono tabular-nums font-semibold">{{ $fmtRp($paid['total_original'] ?? 0) }}</span>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Diskon Kupon</span>
-                        <span class="text-white font-bold">Rp {{ number_format((float) $paid['discount_amount'], 0, ',', '.') }}</span>
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                        <span class="text-slate-300">Total Addons</span>
+                        <span class="text-amber-300 font-mono tabular-nums font-semibold">{{ $fmtRp($addons['total_amount'] ?? 0) }}</span>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Platform Fee</span>
-                        <span class="text-white font-bold">Rp {{ number_format((float) $paid['admin_fee'], 0, ',', '.') }}</span>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <span class="text-slate-300">Net Tiket (Tanpa Addons)</span>
+                        <span class="text-white font-mono tabular-nums font-semibold">{{ $fmtRp(($paid['total_original'] ?? 0) - ($addons['total_amount'] ?? 0)) }}</span>
                     </div>
-                    <div class="flex items-center justify-between border-t border-slate-800 pt-2">
-                        <span class="text-slate-400">Dibayar Peserta</span>
-                        <span class="text-white font-black text-base">Rp {{ number_format((float) $paid['final_amount'], 0, ',', '.') }}</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Diskon Kupon</span>
+                        <span class="text-white font-mono tabular-nums font-semibold">{{ $fmtRp($paid['discount_amount'] ?? 0) }}</span>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Unique Code</span>
-                        <span class="text-white font-bold">Rp {{ number_format((float) $paid['unique_code'], 0, ',', '.') }}</span>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                        <span class="text-slate-200 font-semibold">Hak EO Bersih (Semua Jalur)</span>
+                        <span class="text-lime-400 font-mono tabular-nums font-bold">{{ $fmtRp($paid['eo_amount'] ?? 0) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Platform Fee</span>
+                        <span class="text-slate-200 font-mono tabular-nums">{{ $fmtRp($paid['admin_fee'] ?? 0) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Kode Unik Transfer (Non-EO)</span>
+                        <span class="text-slate-200 font-mono tabular-nums">{{ $fmtRp($paid['unique_code'] ?? 0) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                        <span class="text-slate-200 font-semibold">Total Dibayar Peserta</span>
+                        <span class="text-white font-mono tabular-nums font-bold text-base">{{ $fmtRp($paid['final_amount'] ?? 0) }}</span>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-700">
-                    <div class="text-white font-black uppercase tracking-widest text-sm">Pending</div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-800">
+                    <h3 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">Transaksi Pending</h3>
                 </div>
-                <div class="p-6 space-y-3 text-sm">
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Peserta Pending</span>
-                        <span class="text-white font-bold">{{ number_format($pending['participants_count']) }}</span>
+                <div class="p-5 space-y-3 text-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Peserta Pending</span>
+                        <span class="text-white font-mono tabular-nums font-bold">{{ number_format($pending['participants_count'] ?? 0) }}</span>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Transaksi Pending</span>
-                        <span class="text-white font-bold">{{ number_format($pending['tx_count']) }}</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Transaksi Pending</span>
+                        <span class="text-white font-mono tabular-nums font-bold">{{ number_format($pending['tx_count'] ?? 0) }}</span>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Nominal Pending</span>
-                        <span class="text-white font-bold">Rp {{ number_format((float) $pending['final_amount'], 0, ',', '.') }}</span>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                        <span class="text-slate-300">Nominal Pending</span>
+                        <span class="text-white font-mono tabular-nums font-bold">{{ $fmtRp($pending['final_amount'] ?? 0) }}</span>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-700">
-                    <div class="text-white font-black uppercase tracking-widest text-sm">Breakdown Addons (Lunas)</div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-800">
+                    <h3 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">Breakdown Addons (Lunas)</h3>
                 </div>
-                <div class="p-6 space-y-3 text-sm max-h-[240px] overflow-y-auto">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
-                        <span class="text-slate-300 font-bold">Nama Addon</span>
-                        <span class="text-slate-300 font-bold">Total</span>
+                <div class="p-5 space-y-2.5 text-sm max-h-[260px] overflow-y-auto">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 text-xs font-semibold text-slate-300">
+                        <span>Nama Addon</span>
+                        <span>Total</span>
                     </div>
                     @forelse($addons['by_name'] as $name => $info)
                         <div class="flex items-start justify-between gap-2">
-                            <span class="text-slate-400 break-words leading-tight">{{ $name }} <span class="text-[10px] text-slate-500 font-mono">({{ $info['count'] }}x)</span></span>
-                            <span class="text-white font-bold whitespace-nowrap">Rp {{ number_format((float) $info['total_amount'], 0, ',', '.') }}</span>
+                            <span class="text-slate-200 break-words leading-snug">{{ $name }} <span class="text-xs text-slate-400 font-mono">({{ $info['count'] }}x)</span></span>
+                            <span class="text-white font-mono tabular-nums font-semibold whitespace-nowrap">{{ $fmtRp($info['total_amount']) }}</span>
                         </div>
                     @empty
-                        <div class="text-slate-500 italic text-center py-4">Belum ada addons terjual</div>
+                        <div class="text-slate-400 text-center py-6 text-xs">Belum ada addons terjual.</div>
                     @endforelse
                 </div>
             </div>
         </div>
 
-        <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden" data-html2canvas-ignore="true">
-                <div class="px-6 py-4 border-b border-slate-700">
-                    <div class="text-white font-black uppercase tracking-widest text-sm">Catat Payout</div>
+        <!-- Catat Payout & Riwayat Payout -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden" data-html2canvas-ignore="true">
+                <div class="px-5 py-3.5 border-b border-slate-800">
+                    <h3 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">Catat Payout ke EO</h3>
                 </div>
-                <form method="POST" action="{{ route('admin.reports.event-finance.payouts.store', $event) }}" class="p-6 space-y-4">
+                <form method="POST" action="{{ route('admin.reports.event-finance.payouts.store', $event) }}" class="p-5 space-y-4">
                     @csrf
                     <div>
-                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Nominal Dibayar ke EO</label>
-                        <input name="amount" required inputmode="decimal" class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white placeholder-slate-500 focus:border-red-500 focus:outline-none" placeholder="Mis: 12500000">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nominal Dibayar ke EO (Rp)</label>
+                        <input name="amount" required inputmode="decimal" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-sm font-mono text-white placeholder-slate-400 focus:border-lime-400 focus:outline-none" placeholder="Mis: {{ max(0, (int) round($remaining_amount ?? 0)) }}">
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Jumlah Peserta (opsional)</label>
-                            <input name="participants_count" inputmode="numeric" class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white placeholder-slate-500 focus:border-red-500 focus:outline-none" placeholder="Mis: 133">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Jumlah Peserta (opsional)</label>
+                            <input name="participants_count" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-sm font-mono text-white placeholder-slate-400 focus:border-lime-400 focus:outline-none" placeholder="Mis: {{ (int) ($paid['verified_participants_count'] ?? 0) }}">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tanggal Bayar</label>
-                            <input name="paid_at" type="datetime-local" class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white focus:border-red-500 focus:outline-none">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tanggal Bayar</label>
+                            <input name="paid_at" type="datetime-local" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-sm text-white focus:border-lime-400 focus:outline-none">
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Metode (opsional)</label>
-                            <input name="method" class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white placeholder-slate-500 focus:border-red-500 focus:outline-none" placeholder="Transfer/Manual">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Metode (opsional)</label>
+                            <input name="method" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:border-lime-400 focus:outline-none" placeholder="Transfer Bank / Manual">
                         </div>
                         <div class="flex items-end">
-                            <button type="submit" class="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 text-white font-black text-sm uppercase tracking-widest hover:scale-[1.02] transition-all shadow-lg shadow-red-500/20">
-                                Simpan
+                            <button type="submit" class="w-full px-4 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition duration-150 cursor-pointer">
+                                Simpan Payout
                             </button>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Catatan (opsional)</label>
-                        <textarea name="notes" rows="3" class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"></textarea>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Catatan (opsional)</label>
+                        <textarea name="notes" rows="2" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:border-lime-400 focus:outline-none"></textarea>
                     </div>
                 </form>
             </div>
 
-            <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
-                    <div class="text-white font-black uppercase tracking-widest text-sm">Riwayat Payout</div>
-                    <div class="text-xs text-slate-400 font-mono">{{ $payouts->count() }} item</div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                    <h3 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">Riwayat Payout</h3>
+                    <span class="text-xs text-slate-300 font-mono tabular-nums">{{ $payouts->count() }} item</span>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-800">
-                        <thead class="bg-slate-900/40">
-                            <tr>
-                                <th class="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Tanggal</th>
-                                <th class="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Info</th>
-                                <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Nominal</th>
-                                <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider" data-html2canvas-ignore="true">Aksi</th>
+                    <table class="min-w-full divide-y divide-slate-800 text-sm">
+                        <thead class="bg-slate-950">
+                            <tr class="text-xs font-semibold text-slate-300">
+                                <th class="px-4 py-3 text-left">Tanggal</th>
+                                <th class="px-4 py-3 text-left">Info</th>
+                                <th class="px-4 py-3 text-right">Nominal</th>
+                                <th class="px-4 py-3 text-right" data-html2canvas-ignore="true">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800">
                             @forelse($payouts as $p)
-                                <tr class="hover:bg-slate-900/40 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div class="text-sm text-slate-200">{{ $p->paid_at ? $p->paid_at->format('d M Y H:i') : ($p->created_at ? $p->created_at->format('d M Y H:i') : '-') }}</div>
-                                        <div class="text-xs text-slate-500 mt-1">{{ strtoupper($p->status) }}</div>
+                                <tr class="hover:bg-slate-950 transition duration-150">
+                                    <td class="px-4 py-3">
+                                        <div class="text-slate-200 font-mono text-xs">{{ $p->paid_at ? $p->paid_at->format('d M Y H:i') : ($p->created_at ? $p->created_at->format('d M Y H:i') : '-') }}</div>
+                                        <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-semibold {{ $p->status === 'completed' ? 'bg-lime-950 text-lime-300' : 'bg-slate-800 text-slate-400' }}">{{ strtoupper($p->status) }}</span>
                                     </td>
-                                    <td class="px-6 py-4">
-                                        <div class="text-sm text-white font-bold">{{ $p->method ?: '-' }}</div>
-                                        <div class="text-xs text-slate-500 mt-1">{{ $p->participants_count ? number_format($p->participants_count) . ' peserta' : '' }}</div>
+                                    <td class="px-4 py-3">
+                                        <div class="text-white font-semibold">{{ $p->method ?: '-' }}</div>
+                                        @if($p->participants_count)
+                                            <div class="text-xs text-slate-300 mt-0.5 font-mono">{{ number_format($p->participants_count) }} peserta</div>
+                                        @endif
                                         @if($p->notes)
-                                            <div class="text-xs text-slate-400 mt-1 italic border-l-2 border-slate-600 pl-2 bg-slate-900/40 p-1.5 rounded-r">{{ $p->notes }}</div>
+                                            <div class="text-xs text-slate-300 mt-1 bg-slate-950 border border-slate-800 px-2 py-1 rounded">{{ $p->notes }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 text-right">
-                                        <div class="text-sm text-white font-black">Rp {{ number_format((float) $p->amount, 0, ',', '.') }}</div>
+                                    <td class="px-4 py-3 text-right font-mono tabular-nums font-bold text-white whitespace-nowrap">
+                                        {{ $fmtRp($p->amount) }}
                                     </td>
-                                    <td class="px-6 py-4 text-right" data-html2canvas-ignore="true">
+                                    <td class="px-4 py-3 text-right whitespace-nowrap" data-html2canvas-ignore="true">
                                         @if($p->status === 'completed')
-                                            <button type="button" onclick="toggleEdit({{ $p->id }})" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-xs uppercase tracking-widest border border-slate-700 transition-colors mr-2">
+                                            <button type="button" onclick="toggleEdit({{ $p->id }})" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition duration-150 mr-1.5 cursor-pointer">
                                                 Edit
                                             </button>
                                             <form method="POST" action="{{ route('admin.reports.event-finance.payouts.destroy', $p) }}" onsubmit="return confirm('Batalkan payout ini?');" class="inline">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-red-900/40 text-red-200 font-black text-xs uppercase tracking-widest border border-red-500/30 transition-colors">
+                                                <button type="submit" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-red-950 text-red-300 font-semibold text-xs border border-red-900 transition duration-150 cursor-pointer">
                                                     Cancel
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-xs text-slate-500">-</span>
+                                            <span class="text-xs text-slate-400">-</span>
                                         @endif
                                     </td>
                                 </tr>
                                 @if($p->status === 'completed')
-                                    <tr id="edit-row-{{ $p->id }}" class="hidden bg-slate-900/80 border-b border-slate-700/50" data-html2canvas-ignore="true">
-                                        <td colspan="4" class="px-6 py-4">
-                                            <form method="POST" action="{{ route('admin.reports.event-finance.payouts.update', $p) }}" class="space-y-4">
+                                    <tr id="edit-row-{{ $p->id }}" class="hidden bg-slate-950" data-html2canvas-ignore="true">
+                                        <td colspan="4" class="px-4 py-4">
+                                            <form method="POST" action="{{ route('admin.reports.event-finance.payouts.update', $p) }}" class="space-y-3">
                                                 @csrf
                                                 @method('PUT')
-                                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                                                     <div>
-                                                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tanggal</label>
-                                                        <input type="datetime-local" name="paid_at" value="{{ $p->paid_at ? $p->paid_at->format('Y-m-d\TH:i') : '' }}" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-red-500 focus:outline-none">
+                                                        <label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal</label>
+                                                        <input type="datetime-local" name="paid_at" value="{{ $p->paid_at ? $p->paid_at->format('Y-m-d\TH:i') : '' }}" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-700 text-white text-xs focus:border-lime-400 focus:outline-none">
                                                     </div>
                                                     <div>
-                                                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Metode</label>
-                                                        <input type="text" name="method" value="{{ $p->method }}" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-red-500 focus:outline-none">
+                                                        <label class="block text-xs font-semibold text-slate-300 mb-1">Metode</label>
+                                                        <input type="text" name="method" value="{{ $p->method }}" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-700 text-white text-xs focus:border-lime-400 focus:outline-none">
                                                     </div>
                                                     <div>
-                                                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Nominal (Rp)</label>
-                                                        <input type="number" step="0.01" name="amount" value="{{ $p->amount }}" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-red-500 focus:outline-none">
+                                                        <label class="block text-xs font-semibold text-slate-300 mb-1">Nominal (Rp)</label>
+                                                        <input type="number" step="0.01" name="amount" value="{{ $p->amount }}" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-700 text-white font-mono text-xs focus:border-lime-400 focus:outline-none">
                                                     </div>
                                                     <div>
-                                                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Peserta (Opsional)</label>
-                                                        <input type="number" name="participants_count" value="{{ $p->participants_count }}" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-red-500 focus:outline-none">
+                                                        <label class="block text-xs font-semibold text-slate-300 mb-1">Peserta</label>
+                                                        <input type="number" name="participants_count" value="{{ $p->participants_count }}" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-700 text-white font-mono text-xs focus:border-lime-400 focus:outline-none">
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Catatan</label>
-                                                    <textarea name="notes" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:border-red-500 focus:outline-none">{{ $p->notes }}</textarea>
+                                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Catatan</label>
+                                                    <textarea name="notes" rows="2" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-700 text-white text-xs focus:border-lime-400 focus:outline-none">{{ $p->notes }}</textarea>
                                                 </div>
                                                 <div class="flex justify-end gap-2">
-                                                    <button type="button" onclick="toggleEdit({{ $p->id }})" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-black uppercase tracking-widest border border-slate-700">Batal</button>
-                                                    <button type="submit" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase tracking-widest">Simpan</button>
+                                                    <button type="button" onclick="toggleEdit({{ $p->id }})" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer">Batal</button>
+                                                    <button type="submit" class="px-3 py-1.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold cursor-pointer">Simpan</button>
                                                 </div>
                                             </form>
                                         </td>
@@ -283,7 +527,7 @@
                                 @endif
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-10 text-center text-slate-500">Belum ada payout.</td>
+                                    <td colspan="4" class="px-4 py-8 text-center text-slate-400 text-xs">Belum ada payout tercatat.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -292,118 +536,59 @@
             </div>
         </div>
 
-        <div class="mt-8 bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-700">
-                <div class="text-white font-black uppercase tracking-widest text-sm">Breakdown Tipe Pendaftaran (Lunas)</div>
+        <!-- Breakdown Kupon (Lunas) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-800">
+                <h3 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.03em;">Breakdown Kupon (Lunas)</h3>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-800">
-                    <thead class="bg-slate-900/40">
-                        <tr>
-                            <th class="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Tipe Pendaftaran</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Tx</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Peserta</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Gross</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Diskon</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Platform Fee</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Hak EO</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800">
-                        @foreach($registration_breakdown as $type => $r)
-                            <tr class="hover:bg-slate-900/40 transition-colors">
-                                <td class="px-6 py-4">
-                                    <div class="text-sm font-bold text-white">{{ $r['name'] }}</div>
-                                </td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">{{ number_format($r['tx_count']) }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">{{ number_format($r['participants_count']) }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">Rp {{ number_format((float) $r['total_original'], 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">Rp {{ number_format((float) $r['discount_amount'], 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">Rp {{ number_format((float) $r['admin_fee'], 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-white font-black">{{ $r['eo_amount'] < 0 ? '- Rp ' . number_format(abs($r['eo_amount']), 0, ',', '.') : 'Rp ' . number_format($r['eo_amount'], 0, ',', '.') }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                    @php
-                        $totTx = array_sum(array_column($registration_breakdown, 'tx_count'));
-                        $totPart = array_sum(array_column($registration_breakdown, 'participants_count'));
-                        $totGross = array_sum(array_column($registration_breakdown, 'total_original'));
-                        $totDisc = array_sum(array_column($registration_breakdown, 'discount_amount'));
-                        $totFee = array_sum(array_column($registration_breakdown, 'admin_fee'));
-                        $totEo = array_sum(array_column($registration_breakdown, 'eo_amount'));
-                    @endphp
-                    <tfoot class="bg-slate-900/60 border-t border-slate-700">
-                        <tr class="font-bold text-white">
-                            <td class="px-6 py-4 text-xs font-black text-slate-300 uppercase">Total</td>
-                            <td class="px-6 py-4 text-right text-sm">{{ number_format($totTx) }}</td>
-                            <td class="px-6 py-4 text-right text-sm">{{ number_format($totPart) }}</td>
-                            <td class="px-6 py-4 text-right text-sm">Rp {{ number_format((float) $totGross, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 text-right text-sm text-yellow-400">Rp {{ number_format((float) $totDisc, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 text-right text-sm">Rp {{ number_format((float) $totFee, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 text-right text-sm text-green-400 font-black">{{ $totEo < 0 ? '- Rp ' . number_format(abs($totEo), 0, ',', '.') : 'Rp ' . number_format($totEo, 0, ',', '.') }}</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </div>
-
-        <div class="mt-8 bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-700">
-                <div class="text-white font-black uppercase tracking-widest text-sm">Breakdown Kupon (Lunas)</div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-800">
-                    <thead class="bg-slate-900/40">
-                        <tr>
-                            <th class="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Coupon</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Tx</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Peserta</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Diskon</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Fee</th>
-                            <th class="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Hak EO</th>
+                <table class="min-w-full divide-y divide-slate-800 text-sm">
+                    <thead class="bg-slate-950">
+                        <tr class="text-xs font-semibold text-slate-300">
+                            <th class="px-4 py-3 text-left">Kode Kupon</th>
+                            <th class="px-3 py-3 text-right">Tx</th>
+                            <th class="px-3 py-3 text-right">Peserta</th>
+                            <th class="px-3 py-3 text-right">Diskon</th>
+                            <th class="px-3 py-3 text-right">Platform Fee</th>
+                            <th class="px-3 py-3 text-right">Kode Unik</th>
+                            <th class="px-4 py-3 text-right">Hak EO (Net)</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800">
                         @forelse($coupon_rows as $r)
-                            <tr class="hover:bg-slate-900/40 transition-colors">
-                                <td class="px-6 py-4">
-                                    <div class="text-sm font-bold text-white">{{ $r['coupon_code'] }}</div>
-                                </td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">{{ number_format($r['tx_count']) }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">{{ number_format($r['participants_count']) }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">Rp {{ number_format((float) $r['discount_amount'], 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-slate-200">Rp {{ number_format((float) $r['admin_fee'], 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-white font-black">{{ $r['eo_amount'] < 0 ? '- Rp ' . number_format(abs($r['eo_amount']), 0, ',', '.') : 'Rp ' . number_format($r['eo_amount'], 0, ',', '.') }}</td>
+                            <tr class="hover:bg-slate-950 transition duration-150">
+                                <td class="px-4 py-3 font-mono font-semibold text-white">{{ $r['coupon_code'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200">{{ number_format($r['tx_count']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200">{{ number_format($r['participants_count']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">{{ $fmtRp($r['discount_amount']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">{{ $fmtRp($r['admin_fee']) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">{{ $fmtRp($r['unique_code'] ?? 0) }}</td>
+                                <td class="px-4 py-3 text-right font-mono tabular-nums font-bold text-white whitespace-nowrap">{{ $fmtRp($r['eo_amount']) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center text-slate-500">Tidak ada transaksi dengan kupon.</td>
+                                <td colspan="7" class="px-4 py-8 text-center text-slate-400 text-xs">Tidak ada transaksi lunas.</td>
                             </tr>
                         @endforelse
                     </tbody>
                     @if(count($coupon_rows) > 0)
-                        @php
-                            $totalTx = array_sum(array_column($coupon_rows, 'tx_count'));
-                            $totalParticipants = array_sum(array_column($coupon_rows, 'participants_count'));
-                            $totalDiscount = array_sum(array_column($coupon_rows, 'discount_amount'));
-                            $totalFee = array_sum(array_column($coupon_rows, 'admin_fee'));
-                            $totalEo = array_sum(array_column($coupon_rows, 'eo_amount'));
-                        @endphp
-                        <tfoot class="bg-slate-900/60 border-t border-slate-700">
-                            <tr class="font-bold text-white">
-                                <td class="px-6 py-4 text-xs font-black text-slate-300 uppercase">Total</td>
-                                <td class="px-6 py-4 text-right text-sm">{{ number_format($totalTx) }}</td>
-                                <td class="px-6 py-4 text-right text-sm">{{ number_format($totalParticipants) }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-yellow-400">Rp {{ number_format((float) $totalDiscount, 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm">Rp {{ number_format((float) $totalFee, 0, ',', '.') }}</td>
-                                <td class="px-6 py-4 text-right text-sm text-green-400 font-black">{{ $totalEo < 0 ? '- Rp ' . number_format(abs($totalEo), 0, ',', '.') : 'Rp ' . number_format($totalEo, 0, ',', '.') }}</td>
+                        <tfoot class="bg-slate-950 border-t border-slate-700 font-bold text-white">
+                            <tr>
+                                <td class="px-4 py-3 text-xs uppercase text-slate-300">Total</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums">{{ number_format(array_sum(array_column($coupon_rows, 'tx_count'))) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums">{{ number_format(array_sum(array_column($coupon_rows, 'participants_count'))) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums text-amber-300 whitespace-nowrap">{{ $fmtRp(array_sum(array_column($coupon_rows, 'discount_amount'))) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp(array_sum(array_column($coupon_rows, 'admin_fee'))) }}</td>
+                                <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">{{ $fmtRp(array_sum(array_column($coupon_rows, 'unique_code'))) }}</td>
+                                <td class="px-4 py-3 text-right font-mono tabular-nums text-lime-400 whitespace-nowrap">{{ $fmtRp(array_sum(array_column($coupon_rows, 'eo_amount'))) }}</td>
                             </tr>
                         </tfoot>
                     @endif
                 </table>
             </div>
-        </div>
+        </section>
     </div>
+</div>
 @push('scripts')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
@@ -420,17 +605,11 @@
 
         const btn = document.querySelector('button[onclick="exportReportAsImage()"]');
         const originalHtml = btn.innerHTML;
-        btn.innerHTML = `
-            <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            Generating Image...
-        `;
+        btn.textContent = 'Memproses Gambar...';
         btn.disabled = true;
 
         html2canvas(target, {
-            backgroundColor: '#0b0f19',
+            backgroundColor: '#020617',
             scale: 2,
             useCORS: true,
             logging: false
