@@ -1,23 +1,99 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" id="bibThemeColorMeta" content="#ffffff">
     <title>BIB Check (Offline) - {{ $event->name }}</title>
+    <script>
+        (function() {
+            try {
+                var saved = localStorage.getItem('bib_check_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.getElementById('bibThemeColorMeta');
+                if (meta) meta.setAttribute('content', theme === 'dark' ? '#020617' : '#ffffff');
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter+Tight:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Montserrat:wght@400;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" defer></script>
     <style>
+        :root {
+            color-scheme: light;
+            --bg-canvas: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-elevated: #f8fafc;
+            --border-subtle: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #475569;
+            --btn-bg: #ffffff;
+            --btn-hover: #f1f5f9;
+            --btn-text: #0f172a;
+            --btn-border: #cbd5e1;
+            --cta-bg: #0f172a;
+            --cta-hover: #1e293b;
+            --cta-text: #ffffff;
+            --cta-border: #0f172a;
+            --input-bg: #f8fafc;
+            --input-focus-bg: #ffffff;
+            --input-focus-border: #0f172a;
+            --modal-stage-bg: #ffffff;
+            --modal-foot-bg: #f8fafc;
+            --progress-track: #e2e8f0;
+            --progress-fill: #0f172a;
+            --err-bg: #fff1f2;
+            --err-border: #fecdd3;
+            --err-title: #9f1239;
+            --err-text: #881337;
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg-canvas: #020617;
+            --bg-surface: #0f172a;
+            --bg-elevated: #1e293b;
+            --border-subtle: #1e293b;
+            --border-strong: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #e2e8f0;
+            --text-muted: #cbd5e1;
+            --btn-bg: #1e293b;
+            --btn-hover: #334155;
+            --btn-text: #f8fafc;
+            --btn-border: #334155;
+            --cta-bg: #ccff00;
+            --cta-hover: #d9ff33;
+            --cta-text: #020617;
+            --cta-border: #ccff00;
+            --input-bg: #020617;
+            --input-focus-bg: #020617;
+            --input-focus-border: #ccff00;
+            --modal-stage-bg: #020617;
+            --modal-foot-bg: #0f172a;
+            --progress-track: #1e293b;
+            --progress-fill: #ccff00;
+            --err-bg: #0f172a;
+            --err-border: #991b1b;
+            --err-title: #f8fafc;
+            --err-text: #fecaca;
+        }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #f8fafc;
-            color: #0f172a;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             line-height: 1.5;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
         h1, h2, h3, .font-heading {
             font-family: 'Inter Tight', 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -29,81 +105,113 @@
             font-variant-numeric: tabular-nums;
         }
         header {
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
             position: sticky; top: 0; z-index: 30;
         }
         .header-inner {
-            max-width: 1120px; margin: 0 auto; padding: 12px 16px;
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            max-width: 1120px; margin: 0 auto; padding: 10px 14px;
+            display: flex; flex-direction: column; gap: 10px;
         }
-        .ev-name { font-size: 16px; color: #0f172a; }
-        .ev-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
-        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .header-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+        }
+        .ev-name { font-size: 16px; color: var(--text-primary); line-height: 1.2; }
+        .ev-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .controls {
+            display: flex; align-items: center; gap: 8px;
+            overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+            padding-bottom: 2px;
+        }
+        .controls::-webkit-scrollbar { display: none; }
+        @media (min-width: 768px) {
+            .header-inner {
+                padding: 12px 16px;
+                flex-direction: row; align-items: center; justify-content: space-between;
+            }
+            .controls { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+        }
         .btn {
-            padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
-            border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a;
-            cursor: pointer; transition: background 150ms ease;
+            padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+            border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--btn-text);
+            cursor: pointer; transition: background 150ms ease, border-color 150ms ease;
+            min-height: 38px; white-space: nowrap; flex-shrink: 0;
         }
-        .btn:hover { background: #f1f5f9; }
-        .btn-dark { background: #0f172a; border-color: #0f172a; color: #ffffff; }
-        .btn-dark:hover { background: #1e293b; }
+        .btn:hover { background: var(--btn-hover); }
+        .btn-dark { background: var(--cta-bg); border-color: var(--cta-border); color: var(--cta-text); font-weight: 700; }
+        .btn-dark:hover { background: var(--cta-hover); }
         .select {
-            padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
-            border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a;
+            padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+            border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--btn-text);
+            min-height: 38px; flex-shrink: 0;
         }
+        .select option { background: var(--bg-surface); color: var(--text-primary); }
         main {
             flex: 1; width: 100%; max-width: 960px; margin: 0 auto;
-            padding: 24px 16px 40px; display: flex; flex-direction: column; justify-content: center; gap: 20px;
+            padding: 16px 14px 32px; display: flex; flex-direction: column; justify-content: flex-start; gap: 16px;
+        }
+        @media (min-width: 640px) {
+            main { padding: 24px 16px 40px; justify-content: center; gap: 20px; }
         }
         .card {
-            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px;
+            background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 16px;
         }
-        .scan-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+        @media (min-width: 640px) { .card { padding: 18px; } }
+        .scan-label { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+        .scan-status { font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+        .scan-row { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+        .scan-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        @media (min-width: 640px) {
+            .scan-row { flex-direction: row; }
+            .scan-actions { display: flex; }
+            .mobile-only { display: none !important; }
+        }
         .scan-input {
-            flex: 1; min-width: 220px; padding: 12px 14px; border-radius: 6px;
-            border: 1px solid #cbd5e1; background: #f8fafc; font-size: 17px; color: #0f172a;
+            flex: 1; min-width: 0; padding: 12px 14px; border-radius: 6px; min-height: 48px;
+            border: 1px solid var(--border-strong); background: var(--input-bg); font-size: 16px; color: var(--text-primary);
             outline: none;
         }
-        .scan-input:focus { border-color: #0f172a; background: #ffffff; }
+        .scan-input:focus { border-color: var(--input-focus-border); background: var(--input-focus-bg); }
         .scan-btn {
-            padding: 12px 22px; border-radius: 6px; background: #0f172a; color: #ffffff;
-            border: 1px solid #0f172a; font-size: 14px; font-weight: 700; cursor: pointer;
+            padding: 12px 22px; border-radius: 6px; background: var(--cta-bg); color: var(--cta-text);
+            border: 1px solid var(--cta-border); font-size: 14px; font-weight: 700; cursor: pointer;
+            min-height: 48px; white-space: nowrap;
         }
-        .scan-btn:hover { background: #1e293b; }
+        .scan-btn:hover { background: var(--cta-hover); }
         .standby {
-            text-align: center; padding: 48px 20px; color: #475569;
+            text-align: center; padding: 36px 18px; color: var(--text-muted);
         }
-        .standby h2 { font-size: 24px; color: #0f172a; margin-bottom: 8px; }
-        .standby p { font-size: 14px; max-width: 480px; margin: 0 auto; }
+        .standby h2 { font-size: 22px; color: var(--text-primary); margin-bottom: 8px; }
+        .standby p { font-size: 14px; max-width: 480px; margin: 0 auto; color: var(--text-muted); }
         .result-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 12px; margin-top: 16px;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px; margin-top: 14px;
+        }
+        @media (min-width: 640px) {
+            .result-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
         }
         .meta-box {
-            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px;
+            background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 10px 12px;
         }
-        .meta-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; }
-        .meta-val { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 4px; word-break: break-word; }
+        .meta-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+        .meta-val { font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 4px; word-break: break-word; }
+        @media (min-width: 640px) { .meta-val { font-size: 18px; } }
         .bib-stage {
             position: relative; width: 100%; max-width: 720px; margin: 0 auto;
-            border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #0f172a;
+            border: 1px solid var(--border-subtle); border-radius: 8px; overflow: hidden; background: #020617;
             container-type: inline-size;
         }
         .bib-stage img { display: block; width: 100%; height: auto; }
         .bib-overlay { position: absolute; inset: 0; pointer-events: none; }
         .bib-text-el { position: absolute; white-space: pre; line-height: 1; }
         .not-found {
-            text-align: center; padding: 36px 20px; border-color: #fecdd3; background: #fff1f2;
+            text-align: center; padding: 32px 18px; border-color: var(--err-border); border-top: 4px solid #dc2626; background: var(--err-bg);
         }
-        .not-found h2 { color: #9f1239; font-size: 22px; margin-bottom: 6px; }
-        .not-found p { color: #881337; font-size: 14px; }
-        .camera-wrap {
-            display: grid; grid-template-columns: 1fr; gap: 14px;
-        }
+        .not-found h2 { color: var(--err-title); font-size: 22px; margin-bottom: 6px; }
+        .not-found p { color: var(--err-text); font-size: 14px; }
         .cam-box {
             position: relative; width: 100%; max-width: 420px; margin: 0 auto;
-            aspect-ratio: 4/3; background: #0f172a; border-radius: 6px; overflow: hidden;
+            aspect-ratio: 4/3; max-height: 44dvh; background: #020617; border-radius: 6px; overflow: hidden;
         }
         .cam-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
         .cam-box video.is-mirrored { transform: scaleX(-1); }
@@ -118,37 +226,52 @@
             display: flex; align-items: stretch; justify-content: center;
         }
         .modal-dialog {
-            width: 100vw; height: 100vh; display: flex; flex-direction: column;
-            background: #ffffff; overflow-y: auto;
+            width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+            background: var(--modal-stage-bg); color: var(--text-primary); overflow-y: auto;
         }
         .modal-head {
-            padding: 14px 24px; background: #0f172a; color: #ffffff;
+            padding: max(12px, env(safe-area-inset-top)) 16px 12px; background: #0f172a; color: #ffffff;
+            border-bottom: 1px solid #1e293b;
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
         }
-        .modal-head.is-err { background: #b91c1c; }
+        .modal-head.is-err { background: #b91c1c; border-bottom-color: #991b1b; }
         .modal-body {
-            flex: 1; padding: 24px; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; gap: 18px;
+            flex: 1; padding: 16px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 14px; background: var(--modal-stage-bg);
         }
+        @media (min-width: 640px) { .modal-body { padding: 24px; gap: 18px; } }
         .modal-foot {
-            padding: 14px 24px; border-top: 1px solid #e2e8f0; background: #f8fafc;
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+            border-top: 1px solid var(--border-subtle); background: var(--modal-foot-bg);
+            display: flex; flex-direction: column; align-items: stretch; gap: 10px;
         }
-        .progress-track { width: 100%; height: 4px; background: #e2e8f0; overflow: hidden; }
-        .progress-fill { height: 100%; width: 100%; background: #0f172a; transform-origin: left; }
+        @media (min-width: 640px) {
+            .modal-foot {
+                padding: 14px 24px;
+                flex-direction: row; align-items: center; justify-content: space-between;
+            }
+        }
+        .modal-next-btn { min-height: 48px; }
+        @media (min-width: 640px) { .modal-next-btn { min-height: 40px; } }
+        .progress-track { width: 100%; height: 4px; background: var(--progress-track); overflow: hidden; }
+        .progress-fill { height: 100%; width: 100%; background: var(--progress-fill); transform-origin: left; }
         .hidden { display: none !important; }
     </style>
 </head>
 <body>
 <header>
     <div class="header-inner">
-        <div>
-            <div class="ev-name font-heading">{{ $event->name }}</div>
-            <div class="ev-sub">
-                BIB Check Statis (Offline · 0 ms) · <span id="totalBadge" class="mono">{{ number_format($dataset['total']) }}</span> peserta · Snapshot <span id="genLabel" class="mono">{{ $dataset['generated_label'] }}</span>
+        <div class="header-top">
+            <div style="min-width:0">
+                <div class="ev-name font-heading">{{ $event->name }}</div>
+                <div class="ev-sub">
+                    BIB Check Statis (Offline · 0 ms) · <span id="totalBadge" class="mono">{{ number_format($dataset['total']) }}</span> peserta · Snapshot <span id="genLabel" class="mono">{{ $dataset['generated_label'] }}</span>
+                </div>
             </div>
         </div>
         <div class="controls">
+            <button type="button" id="themeToggleBtn" class="btn">Mode: Gelap</button>
+            <button type="button" id="cameraToggleBtn" class="btn">Kamera: Off</button>
             <select id="autoResetSelect" class="select" aria-label="Auto reset">
                 <option value="0">Auto Reset: Mati</option>
                 <option value="3">Reset 3 dtk</option>
@@ -156,7 +279,6 @@
                 <option value="8">Reset 8 dtk</option>
                 <option value="10">Reset 10 dtk</option>
             </select>
-            <button type="button" id="cameraToggleBtn" class="btn">Kamera: Off</button>
             <button type="button" id="soundToggleBtn" class="btn">Sound: On</button>
             @if($externalJsonFilename)
             <button type="button" id="reloadJsonBtn" class="btn">Muat Ulang JSON</button>
@@ -169,27 +291,30 @@
 <main>
     <section class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <label for="bibScanInput" style="font-size:13px;font-weight:700;color:#0f172a">
+            <label for="bibScanInput" class="scan-label">
                 Scan QR BIB / E-Ticket atau Ketik Nomor BIB
             </label>
-            <span id="focusIndicator" style="font-size:12px;font-weight:600;color:#334155">Scanner Siap</span>
+            <span id="focusIndicator" class="scan-status">Scanner Siap</span>
         </div>
         <form id="bibCheckForm" class="scan-row">
-            <input type="text" id="bibScanInput" class="scan-input mono" placeholder="Scan QR (TICKET-xxx-xxx) atau ketik nomor BIB..." autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
-            <button type="submit" class="scan-btn">Cek BIB</button>
+            <input type="text" id="bibScanInput" class="scan-input mono" placeholder="Scan QR (TICKET-xxx-xxx) atau ketik nomor BIB..." autocomplete="off" autocapitalize="off" enterkeyhint="search" spellcheck="false">
+            <div class="scan-actions">
+                <button type="button" id="mobileCameraQuickBtn" class="btn mobile-only" style="min-height:48px;font-size:14px">Scan Kamera</button>
+                <button type="submit" class="scan-btn">Cek BIB</button>
+            </div>
         </form>
     </section>
 
     <section id="cameraPanel" class="card hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
             <div>
-                <div style="font-size:12px;font-weight:800;text-transform:uppercase">Kamera QR Scanner</div>
-                <div id="cameraStatus" style="font-size:12px;color:#64748b">Menyiapkan kamera...</div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--text-primary)">Kamera QR Scanner</div>
+                <div id="cameraStatus" style="font-size:12px;color:var(--text-muted)">Menyiapkan kamera...</div>
             </div>
             <button type="button" id="cameraCloseBtn" class="btn">Tutup</button>
         </div>
         <div class="cam-box">
-            <video id="cameraVideo" class="is-mirrored" autoplay playsinline muted></video>
+            <video id="cameraVideo" autoplay playsinline muted></video>
             <div class="cam-reticle"></div>
             <canvas id="cameraCanvas" class="hidden"></canvas>
         </div>
@@ -197,9 +322,9 @@
             <select id="cameraDeviceSelect" class="select" aria-label="Pilih Kamera" style="flex:1;min-width:160px">
                 <option value="">Kamera Default</option>
             </select>
-            <button type="button" id="cameraMirrorBtn" class="btn">Mirror: On</button>
+            <button type="button" id="cameraMirrorBtn" class="btn">Mirror: Off</button>
         </div>
-        <div id="cameraErr" class="hidden" style="margin-top:8px;font-size:12px;color:#b91c1c"></div>
+        <div id="cameraErr" class="hidden" style="margin-top:8px;font-size:12px;color:#ef4444"></div>
     </section>
 
     <section id="stateStandby" class="card standby">
@@ -231,9 +356,9 @@
 <div id="bibModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-dialog">
         <div id="modalHead" class="modal-head">
-            <div>
+            <div style="min-width:0">
                 <div id="modalKicker" style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#ccff00">Data BIB Terverifikasi</div>
-                <div style="font-size:15px;font-weight:700">{{ $event->name }}</div>
+                <div style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $event->name }}</div>
             </div>
             <button type="button" id="modalCloseBtn" class="btn">Tutup</button>
         </div>
@@ -255,12 +380,12 @@
             </div>
         </div>
         <div id="modalNotFoundBody" class="modal-body hidden">
-            <h2 style="font-size:28px;color:#b91c1c">Nomor BIB Tidak Ditemukan</h2>
-            <p style="font-size:16px;color:#475569">Query: <strong id="mNfQuery" class="mono"></strong></p>
+            <h2 style="font-size:26px;color:var(--err-title)">Nomor BIB Tidak Ditemukan</h2>
+            <p style="font-size:15px;color:var(--text-muted)">Query: <strong id="mNfQuery" class="mono" style="color:var(--err-text)"></strong></p>
         </div>
         <div class="modal-foot">
-            <span id="modalCountdownText" style="font-size:12px;color:#475569"></span>
-            <button type="button" id="modalNextBtn" class="btn btn-dark">Scan Berikutnya</button>
+            <span id="modalCountdownText" style="font-size:12px;color:var(--text-muted);text-align:center"></span>
+            <button type="button" id="modalNextBtn" class="btn btn-dark modal-next-btn">Scan Berikutnya</button>
         </div>
     </div>
 </div>
@@ -430,6 +555,40 @@
     let tickTimer = null;
     const input = document.getElementById('bibScanInput');
     const modal = document.getElementById('bibModal');
+    const isTouchMobile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const themeBtn = document.getElementById('themeToggleBtn');
+    const themeMeta = document.getElementById('bibThemeColorMeta');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const mobileCamBtn = document.getElementById('mobileCameraQuickBtn');
+
+    if (fullscreenBtn && !document.documentElement.requestFullscreen) {
+        fullscreenBtn.classList.add('hidden');
+    }
+
+    function applyTheme(theme, persist) {
+        const resolved = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', resolved);
+        if (themeMeta) themeMeta.setAttribute('content', resolved === 'dark' ? '#020617' : '#ffffff');
+        if (themeBtn) {
+            themeBtn.textContent = resolved === 'dark' ? 'Mode: Gelap' : 'Mode: Terang';
+            themeBtn.setAttribute('aria-pressed', resolved === 'dark' ? 'true' : 'false');
+        }
+        if (persist) {
+            try { localStorage.setItem('bib_check_theme', resolved); } catch (e) {}
+        }
+    }
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
+    if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+            const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            applyTheme(cur === 'dark' ? 'light' : 'dark', true);
+        });
+    }
+
+    function safeFocusInput() {
+        if (!input || isTouchMobile || camStream) return;
+        input.focus({ preventScroll: true });
+    }
 
     function beep(ok) {
         if (!soundOn) return;
@@ -460,7 +619,7 @@
             document.getElementById('stateNotFound').classList.add('hidden');
             document.getElementById('stateStandby').classList.remove('hidden');
         }
-        input.focus();
+        safeFocusInput();
     }
 
     function startResetCountdown() {
@@ -536,14 +695,15 @@
 
     async function runLookup(raw) {
         const q = normalizeInput(raw);
-        if (!q) { input.focus(); return; }
+        if (!q) { safeFocusInput(); return; }
+        if (isTouchMobile && input) input.blur();
 
         // 1. Always check local JSON first (0 ms, 0 server load)
         const found = lookupLocal(q);
         if (found) {
             showFound(found);
             input.value = '';
-            input.focus();
+            safeFocusInput();
             return;
         }
 
@@ -568,7 +728,7 @@
                     if (liveP.bib_number && liveP.bib_number !== '-') indexByDisplay.set(String(liveP.bib_number).trim().toLowerCase(), liveP);
                     showFound(liveP);
                     input.value = '';
-                    input.focus();
+                    safeFocusInput();
                     return;
                 }
             } catch (e) {
@@ -578,7 +738,7 @@
 
         showNotFound(q);
         input.value = '';
-        input.focus();
+        safeFocusInput();
     }
 
     document.getElementById('bibCheckForm').addEventListener('submit', (e) => {
@@ -598,14 +758,19 @@
         else document.exitFullscreen?.();
     });
 
-    // Keep USB/hardware barcode scanner auto-focused unless user clicks interactive controls
+    // Keep USB/hardware barcode scanner auto-focused unless user clicks interactive controls (desktop only)
     document.addEventListener('click', (e) => {
         if (!e.target.closest('button, select, option, a, input, #cameraPanel')) {
-            input.focus({ preventScroll: true });
+            safeFocusInput();
         }
     });
     input.addEventListener('focus', () => { document.getElementById('focusIndicator').textContent = 'Scanner Siap'; });
-    input.addEventListener('blur', () => { document.getElementById('focusIndicator').textContent = 'Klik layar untuk fokus'; });
+    input.addEventListener('blur', () => { document.getElementById('focusIndicator').textContent = isTouchMobile ? 'Ketuk kolom / kamera' : 'Klik layar untuk fokus'; });
+    if (isTouchMobile) {
+        document.getElementById('focusIndicator').textContent = 'Ketuk kolom / kamera';
+    } else {
+        safeFocusInput();
+    }
 
     // Dual-engine webcam QR scanner: Native BarcodeDetector (100% offline, ~25 FPS) + Fast ROI jsQR fallback (~14 FPS)
     let camStream = null;
@@ -613,9 +778,25 @@
     let camDetector = null;
     let camBusy = false;
     let camLastFrame = 0;
-    let camMirror = true;
+    let camMirror = !isTouchMobile;
+    let camMirrorUserSet = false;
     let lastCamCode = '';
     let lastCamAt = 0;
+
+    function syncCameraBtnUi(isOpen) {
+        const camBtn = document.getElementById('cameraToggleBtn');
+        if (camBtn) {
+            camBtn.textContent = isOpen ? 'Kamera: On' : 'Kamera: Off';
+            camBtn.className = isOpen ? 'btn btn-dark' : 'btn';
+        }
+        if (mobileCamBtn) {
+            mobileCamBtn.textContent = isOpen ? 'Tutup Kamera' : 'Scan Kamera';
+            mobileCamBtn.className = isOpen ? 'btn btn-dark mobile-only' : 'btn mobile-only';
+        }
+        const mirBtn = document.getElementById('cameraMirrorBtn');
+        if (mirBtn) mirBtn.textContent = camMirror ? 'Mirror: On' : 'Mirror: Off';
+        document.getElementById('cameraVideo').classList.toggle('is-mirrored', camMirror);
+    }
 
     function stopCamera() {
         cancelAnimationFrame(camRaf);
@@ -624,7 +805,8 @@
         if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
         document.getElementById('cameraVideo').srcObject = null;
         document.getElementById('cameraPanel').classList.add('hidden');
-        document.getElementById('cameraToggleBtn').textContent = 'Kamera: Off';
+        syncCameraBtnUi(false);
+        safeFocusInput();
     }
 
     async function populateCameras(selectedId) {
@@ -656,7 +838,8 @@
         const canvas = document.getElementById('cameraCanvas');
         panel.classList.remove('hidden');
         errBox.classList.add('hidden');
-        document.getElementById('cameraToggleBtn').textContent = 'Kamera: On';
+        if (isTouchMobile && input) input.blur();
+        syncCameraBtnUi(true);
 
         if (camStream) {
             cancelAnimationFrame(camRaf);
@@ -691,7 +874,12 @@
             await video.play();
 
             const activeTrack = camStream.getVideoTracks()[0];
-            await populateCameras(activeTrack?.getSettings?.().deviceId || deviceId || '');
+            const trackSettings = activeTrack?.getSettings?.() || {};
+            if (!camMirrorUserSet && trackSettings.facingMode) {
+                camMirror = trackSettings.facingMode === 'user';
+                syncCameraBtnUi(true);
+            }
+            await populateCameras(trackSettings.deviceId || deviceId || '');
 
             const engineLabel = camDetector
                 ? 'Native Fast QR'
@@ -744,15 +932,22 @@
         if (camStream) stopCamera();
         else startCamera('');
     });
+    if (mobileCamBtn) {
+        mobileCamBtn.addEventListener('click', () => {
+            if (camStream) stopCamera();
+            else startCamera('');
+        });
+    }
     document.getElementById('cameraCloseBtn').addEventListener('click', stopCamera);
     document.getElementById('cameraDeviceSelect').addEventListener('change', (e) => {
         if (camStream && e.target.value) startCamera(e.target.value);
     });
     document.getElementById('cameraMirrorBtn').addEventListener('click', function () {
         camMirror = !camMirror;
-        this.textContent = camMirror ? 'Mirror: On' : 'Mirror: Off';
-        document.getElementById('cameraVideo').classList.toggle('is-mirrored', camMirror);
+        camMirrorUserSet = true;
+        syncCameraBtnUi(Boolean(camStream));
     });
+    syncCameraBtnUi(false);
 
     const reloadBtn = document.getElementById('reloadJsonBtn');
     if (reloadBtn && EXTERNAL_JSON) {
