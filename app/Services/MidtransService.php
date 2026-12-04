@@ -710,8 +710,14 @@ class MidtransService
     /**
      * Query Midtrans Status API for an Event Transaction and reconcile local DB atomically.
      * Safe to invoke from cron, EO manual check, runner return URL, and payment recovery.
+     *
+     * When $reverifyPaid is true, transactions already marked 'paid' locally (e.g. manually by admin)
+     * without Midtrans 'settlement'/'capture' status are re-checked against Midtrans API:
+     * - If settled at Midtrans: records settlement + dispatches ProcessPaidEventTransaction (idempotent).
+     * - If not settled (pending/expire/cancel/deny/404): preserves local 'paid' status but stores true
+     *   Midtrans status so EO/Admin can audit or switch payment_gateway to offline/manual.
      */
-    public function syncEventTransactionStatus(EventTransaction $transaction): array
+    public function syncEventTransactionStatus(EventTransaction $transaction, bool $reverifyPaid = false): array
     {
         $transaction->refresh();
 
@@ -726,7 +732,11 @@ class MidtransService
             ];
         }
 
-        if ($transaction->payment_status === 'paid') {
+        $isAlreadyPaid = $transaction->payment_status === 'paid';
+        $currentMtStatus = strtolower(trim((string) ($transaction->midtrans_transaction_status ?? '')));
+        $isAlreadySettled = in_array($currentMtStatus, ['settlement', 'capture'], true);
+
+        if ($isAlreadyPaid && (! $reverifyPaid || $isAlreadySettled)) {
             return [
                 'success' => true,
                 'changed' => false,
@@ -755,6 +765,11 @@ class MidtransService
             $msg = (string) ($statusResult['message'] ?? 'Unknown Midtrans error');
             $is404 = str_contains($msg, '404') || str_contains(strtolower($msg), "doesn't exist");
 
+            if ($isAlreadyPaid && $reverifyPaid && $is404 && $currentMtStatus !== 'not_found') {
+                $transaction->update(['midtrans_transaction_status' => 'not_found']);
+                $transaction->refresh();
+            }
+
             return [
                 'success' => false,
                 'changed' => false,
@@ -771,6 +786,44 @@ class MidtransService
         $fraudStatus = strtolower(trim((string) ($statusArr['fraud_status'] ?? '')));
         $resolvedChannel = $this->resolvePaymentChannel($statusArr);
         $changed = false;
+
+        if ($isAlreadyPaid && $reverifyPaid) {
+            if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))) {
+                $updateData = ['midtrans_transaction_status' => $txStatus];
+                if ($resolvedChannel !== null && empty($transaction->payment_channel)) {
+                    $updateData['payment_channel'] = $resolvedChannel;
+                }
+                $transaction->update($updateData);
+                $changed = true;
+
+                // Idempotent dispatch: credits EO wallet if not yet deposited, skips duplicate BIB/emails
+                \App\Jobs\ProcessPaidEventTransaction::dispatch($transaction->fresh());
+                Log::info('Paid Midtrans transaction re-verified as settled via status sync', [
+                    'transaction_id' => $transaction->id,
+                    'order_id' => $transaction->midtrans_order_id,
+                    'midtrans_status' => $txStatus,
+                    'payment_channel' => $resolvedChannel,
+                ]);
+            } elseif ($txStatus !== '' && $txStatus !== $currentMtStatus) {
+                $updateData = ['midtrans_transaction_status' => $txStatus];
+                if ($resolvedChannel !== null && empty($transaction->payment_channel)) {
+                    $updateData['payment_channel'] = $resolvedChannel;
+                }
+                $transaction->update($updateData);
+                $changed = true;
+            }
+
+            $transaction->refresh();
+
+            return [
+                'success' => true,
+                'changed' => $changed,
+                'payment_status' => (string) $transaction->payment_status,
+                'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+                'message' => null,
+                'http_404' => false,
+            ];
+        }
 
         if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))) {
             $shouldDispatch = false;

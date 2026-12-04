@@ -683,7 +683,12 @@
                             'transaction_id' => $participant->transaction->id,
                             'public_ref' => $participant->transaction->public_ref ?? ('REG-' . $participant->transaction_id),
                             'transaction_date' => $participant->transaction->created_at ? $participant->transaction->created_at->format('Y-m-d H:i:s') : '-',
-                            'payment_method' => $participant->transaction->payment_gateway ?? '-',
+                            'payment_method' => $participant->transaction->payment_channel ?: ($participant->transaction->payment_gateway ?? '-'),
+                            'payment_gateway' => $participant->transaction->payment_gateway ?? '',
+                            'payment_channel' => $participant->transaction->payment_channel ?? '',
+                            'midtrans_order_id' => $participant->transaction->midtrans_order_id ?? '',
+                            'midtrans_mode' => $participant->transaction->midtrans_mode ?? 'production',
+                            'midtrans_transaction_status' => $participant->transaction->midtrans_transaction_status ?? '',
                             'payment_status' => $participant->transaction->payment_status ?? 'pending',
                             'is_picked_up' => $participant->is_picked_up,
                             'picked_up_by' => $participant->picked_up_by,
@@ -827,12 +832,58 @@
 
                                 @php
                                     $payChannel = trim((string) ($participant->transaction->payment_channel ?? ''));
+                                    $mtOrderId = trim((string) ($participant->transaction->midtrans_order_id ?? ''));
+                                    $mtMode = strtolower(trim((string) ($participant->transaction->midtrans_mode ?? 'production')));
+                                    $mtStatus = strtolower(trim((string) ($participant->transaction->midtrans_transaction_status ?? '')));
+                                    $finalAmt = (float) ($participant->transaction->final_amount ?? 0);
+                                    $isMtSandbox = ($mtMode === 'sandbox') || str_starts_with($mtOrderId, 'EVENT-SBX-') || str_starts_with($mtOrderId, 'TEST-');
+                                    $isMtSettled = $gateway === 'midtrans' && $finalAmt > 0 && !$isMtSandbox && $mtOrderId !== '' && in_array($mtStatus, ['settlement', 'capture'], true);
+                                    $gatewayLabels = [
+                                        'midtrans' => 'Midtrans',
+                                        'moota' => 'Moota',
+                                        'manual_transfer' => 'Transfer Manual',
+                                        'manual' => 'Input Manual',
+                                        'manual_csv' => 'Manual CSV',
+                                        'cod' => 'COD',
+                                        'free' => 'Gratis',
+                                    ];
+                                    $gwLabel = $gatewayLabels[strtolower($gateway)] ?? ($gateway ? strtoupper(str_replace('_', ' ', $gateway)) : '-');
                                 @endphp
-                                @if($payChannel !== '')
-                                    <div class="text-[10px] text-slate-300 font-mono uppercase">
-                                        {{ str_replace('_', ' ', $payChannel) }}
-                                    </div>
-                                @endif
+                                <div class="flex items-center gap-1 flex-wrap">
+                                    @if($gateway === 'midtrans' && $finalAmt > 0)
+                                        @if($isMtSettled)
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-lime-950 text-lime-300 border border-lime-800" title="Terverifikasi Midtrans ({{ strtoupper($mtStatus) }})">
+                                                MIDTRANS · VALID
+                                            </span>
+                                        @elseif($status === 'paid')
+                                            @php
+                                                $unverifiedText = $isMtSandbox
+                                                    ? 'MIDTRANS · SANDBOX'
+                                                    : ($mtOrderId === ''
+                                                        ? 'MIDTRANS · MANUAL (NO ORDER ID)'
+                                                        : ($mtStatus !== ''
+                                                            ? 'MIDTRANS · ' . strtoupper($mtStatus) . ' (MANUAL)'
+                                                            : 'MIDTRANS · BELUM VALID'));
+                                            @endphp
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700" title="Berstatus Paid lokal, tapi belum terkonfirmasi Settlement di Midtrans. Klik baris untuk Cek Midtrans atau ubah Metode Pembayaran.">
+                                                {{ $unverifiedText }}
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                                                MIDTRANS{{ $mtStatus !== '' ? ' · ' . strtoupper($mtStatus) : '' }}
+                                            </span>
+                                        @endif
+                                    @elseif($gwLabel !== '-')
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 uppercase">
+                                            {{ $gwLabel }}
+                                        </span>
+                                    @endif
+                                    @if($payChannel !== '' && strtolower($payChannel) !== strtolower($gateway))
+                                        <span class="text-[10px] text-slate-300 font-mono uppercase">
+                                            {{ str_replace('_', ' ', $payChannel) }}
+                                        </span>
+                                    @endif
+                                </div>
 
                                 @if($gateway === 'manual_transfer')
                                     <div class="text-[10px] text-slate-400 font-mono">
@@ -1482,6 +1533,11 @@
                     public_ref: p.public_ref || ('REG-' + (p.transaction_id || p.id)),
                     transaction_date: p.transaction_date,
                     payment_method: p.payment_method,
+                    payment_gateway: p.payment_gateway || '',
+                    payment_channel: p.payment_channel || '',
+                    midtrans_order_id: p.midtrans_order_id || '',
+                    midtrans_mode: p.midtrans_mode || 'production',
+                    midtrans_transaction_status: p.midtrans_transaction_status || '',
                     payment_status: p.payment_status,
                     payment_update_url: p.payment_update_url,
                     is_picked_up: p.is_picked_up,
@@ -1539,10 +1595,46 @@
                 if ((status === 'pending' || status === 'expired' || status === 'failed') && p.transaction_id && (!p.final_amount || Number(p.final_amount) > 0)) {
                     qrisBtn = '<button type="button" onclick="event.stopPropagation(); openOfflinePaymentForTransaction('+ p.transaction_id +')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-900 text-lime-400 border border-slate-700 hover:border-lime-400 transition cursor-pointer" title="Buat / Tampilkan Link Bayar atau QRIS Midtrans">Bayar / QRIS</button>';
                 }
-                var channelText = '';
-                if (p.payment_method && p.payment_method !== '-' && p.payment_method !== p.payment_gateway) {
-                    channelText = '<div class="text-[10px] text-slate-300 font-mono uppercase">'+ String(p.payment_method).replace(/_/g, ' ') +'</div>';
+                var gwKey = String(p.payment_gateway || '').toLowerCase().trim();
+                var mtOrder = String(p.midtrans_order_id || '').trim();
+                var mtMode = String(p.midtrans_mode || 'production').toLowerCase().trim();
+                var mtSt = String(p.midtrans_transaction_status || '').toLowerCase().trim();
+                var finalAmtVal = Number(p.final_amount || 0);
+                var isMtSbx = (mtMode === 'sandbox') || mtOrder.indexOf('EVENT-SBX-') === 0 || mtOrder.indexOf('TEST-') === 0;
+                var isMtValid = (gwKey === 'midtrans' && finalAmtVal > 0 && !isMtSbx && mtOrder !== '' && (mtSt === 'settlement' || mtSt === 'capture'));
+                var gwLabels = {
+                    midtrans: 'Midtrans',
+                    moota: 'Moota',
+                    manual_transfer: 'Transfer Manual',
+                    manual: 'Input Manual',
+                    manual_csv: 'Manual CSV',
+                    cod: 'COD',
+                    free: 'Gratis'
+                };
+                var gwBadge = '';
+                if (gwKey === 'midtrans' && finalAmtVal > 0) {
+                    if (isMtValid) {
+                        gwBadge = '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-lime-950 text-lime-300 border border-lime-800" title="Terverifikasi Midtrans ('+ mtSt.toUpperCase() +')">MIDTRANS · VALID</span>';
+                    } else if (status === 'paid') {
+                        var unvTxt = isMtSbx
+                            ? 'MIDTRANS · SANDBOX'
+                            : (mtOrder === ''
+                                ? 'MIDTRANS · MANUAL (NO ORDER ID)'
+                                : (mtSt !== '' ? 'MIDTRANS · ' + mtSt.toUpperCase() + ' (MANUAL)' : 'MIDTRANS · BELUM VALID'));
+                        gwBadge = '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700" title="Paid lokal tapi belum Settlement di Midtrans. Klik baris untuk Cek Midtrans atau ubah Metode Pembayaran.">'+ unvTxt +'</span>';
+                    } else {
+                        gwBadge = '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">MIDTRANS'+ (mtSt ? ' · ' + mtSt.toUpperCase() : '') +'</span>';
+                    }
+                } else if (gwKey) {
+                    gwBadge = '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 uppercase">'+ (gwLabels[gwKey] || gwKey.replace(/_/g, ' ')) +'</span>';
                 }
+                var payChan = String(p.payment_channel || '').trim();
+                var channelExtra = (payChan && payChan.toLowerCase() !== gwKey)
+                    ? '<span class="text-[10px] text-slate-300 font-mono uppercase">'+ payChan.replace(/_/g, ' ') +'</span>'
+                    : '';
+                var channelText = (gwBadge || channelExtra)
+                    ? '<div class="flex items-center gap-1 flex-wrap">'+ gwBadge + channelExtra +'</div>'
+                    : '';
                 var amountText = '';
                 if ((p.payment_method === 'manual_transfer' || p.payment_gateway === 'midtrans') && p.final_amount) {
                     amountText = '<div class="text-[10px] text-slate-400 font-mono">Rp '+ Number(p.final_amount).toLocaleString('id-ID') +'</div>';

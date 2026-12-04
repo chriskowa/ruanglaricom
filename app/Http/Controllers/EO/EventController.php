@@ -1786,7 +1786,12 @@ class EventController extends Controller
                     'pic_phone' => $p->transaction->pic_data['phone'] ?? '-',
                     'pic_email' => $p->transaction->pic_data['email'] ?? '-',
                     'transaction_date' => $p->transaction->created_at ? $p->transaction->created_at->format('d M Y H:i') : '-',
-                    'payment_method' => $p->transaction->payment_gateway ?? '-',
+                    'payment_method' => $p->transaction->payment_channel ?: ($p->transaction->payment_gateway ?? '-'),
+                    'payment_gateway' => $p->transaction->payment_gateway ?? '',
+                    'payment_channel' => $p->transaction->payment_channel ?? '',
+                    'midtrans_order_id' => $p->transaction->midtrans_order_id ?? '',
+                    'midtrans_mode' => $p->transaction->midtrans_mode ?? 'production',
+                    'midtrans_transaction_status' => $p->transaction->midtrans_transaction_status ?? '',
                     'coupon_code' => $p->transaction->coupon?->code ?? null,
                     'coupon_id' => $p->transaction->coupon_id ?? null,
                     'addons' => $p->addons,
@@ -2132,6 +2137,10 @@ class EventController extends Controller
                 'payment_update_url' => route('eo.events.participants.payment-update', ['event' => $event->id, 'participant' => $p->id]),
                 'payment_method' => $p->transaction->payment_channel ?? $p->transaction->payment_gateway ?? '-',
                 'payment_gateway' => $p->transaction->payment_gateway ?? '',
+                'payment_channel' => $p->transaction->payment_channel ?? '',
+                'midtrans_order_id' => $p->transaction->midtrans_order_id ?? '',
+                'midtrans_mode' => $p->transaction->midtrans_mode ?? 'production',
+                'midtrans_transaction_status' => $p->transaction->midtrans_transaction_status ?? '',
                 'final_amount' => (float) ($p->transaction->final_amount ?? 0),
                 'transaction_id' => $p->transaction->id,
                 'transaction_date' => $p->transaction->created_at ? $p->transaction->created_at->format('Y-m-d H:i:s') : '-',
@@ -2378,16 +2387,21 @@ class EventController extends Controller
         $transaction->refresh();
         $transaction->load(['participants.category']);
 
-        if ($transaction->payment_status === 'paid') {
+        $currentMtStatus = strtolower(trim((string) ($transaction->midtrans_transaction_status ?? '')));
+        $isAlreadySettled = in_array($currentMtStatus, ['settlement', 'capture'], true);
+
+        if ($transaction->payment_status === 'paid' && $isAlreadySettled) {
             return response()->json([
                 'success' => true,
                 'payment_status' => 'paid',
+                'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
                 'payment' => $this->buildOfflinePaymentPayload($event, $transaction),
             ]);
         }
 
+        $syncResult = null;
         if (! empty($transaction->midtrans_order_id)) {
-            $midtransService->syncEventTransactionStatus($transaction);
+            $syncResult = $midtransService->syncEventTransactionStatus($transaction, true);
             $transaction->refresh();
             $transaction->load(['participants.category']);
         }
@@ -2396,6 +2410,7 @@ class EventController extends Controller
             'success' => true,
             'payment_status' => $transaction->payment_status,
             'midtrans_transaction_status' => $transaction->midtrans_transaction_status,
+            'sync_message' => $syncResult['message'] ?? null,
             'payment' => $this->buildOfflinePaymentPayload($event, $transaction),
         ]);
     }
@@ -2605,6 +2620,7 @@ class EventController extends Controller
             'is_picked_up' => 'nullable|boolean',
             'picked_up_by' => 'nullable|string|max:255',
             'payment_status' => 'nullable|string|in:paid,pending,cod,failed,expired,cancelled',
+            'payment_gateway' => 'nullable|string|in:midtrans,moota,manual_transfer,manual,manual_csv,cod,free',
             'coupon_id' => 'nullable|exists:coupons,id',
             'target_time' => ['nullable', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/'],
             'pic_name' => 'nullable|string|max:255',
@@ -2640,6 +2656,19 @@ class EventController extends Controller
                 $validated['picked_up_by'] = null;
             } elseif ($validated['is_picked_up'] && ! empty($validated['picked_up_by'])) {
                 $validated['picked_up_by'] = $pickedUpBy;
+            }
+        }
+
+        // Handle payment_gateway update if supplied (e.g. changing manually-paid Midtrans to offline/manual)
+        if ($participant->transaction && ! empty($validated['payment_gateway'])) {
+            $newGateway = strtolower(trim((string) $validated['payment_gateway']));
+            $oldGateway = strtolower(trim((string) ($participant->transaction->payment_gateway ?? '')));
+            if ($newGateway !== $oldGateway) {
+                $gwUpdate = ['payment_gateway' => $newGateway];
+                if ($oldGateway === 'midtrans' && $newGateway !== 'midtrans') {
+                    $gwUpdate['payment_channel'] = $newGateway;
+                }
+                $participant->transaction->update($gwUpdate);
             }
         }
 
@@ -2693,7 +2722,7 @@ class EventController extends Controller
 
         $participantData = $validated;
         $participantData['id_card'] = ! empty($participantData['id_card']) ? trim((string) $participantData['id_card']) : '-';
-        unset($participantData['coupon_id'], $participantData['pic_name'], $participantData['pic_email'], $participantData['pic_phone']);
+        unset($participantData['coupon_id'], $participantData['pic_name'], $participantData['pic_email'], $participantData['pic_phone'], $participantData['payment_status'], $participantData['payment_gateway']);
         if (array_key_exists('addons', $participantData)) {
             $eventAddonsByName = collect($event->addons ?? [])->keyBy('name');
             $normalizedAddons = [];

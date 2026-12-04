@@ -340,7 +340,27 @@
                                         </div>
                                     </div>
                                     <div><div class="text-xs text-slate-500">Transaction Date</div><div class="text-white" id="dm_trx_date"></div></div>
-                                    <div><div class="text-xs text-slate-500">Payment Method</div><div class="text-white uppercase" id="dm_payment_method"></div></div>
+                                    <div>
+                                        <div class="text-xs text-slate-500">Payment Method</div>
+                                        <div class="view-mode flex flex-wrap items-center gap-2 mt-0.5">
+                                            <span class="text-white uppercase font-semibold text-sm" id="dm_payment_method"></span>
+                                            <span id="dm_midtrans_verify_badge" class="hidden"></span>
+                                            <button type="button" id="dm_check_midtrans_btn" onclick="reverifyMidtransFromModal(this)" class="hidden px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-lime-300 text-[11px] font-semibold transition cursor-pointer" title="Cek status terbaru transaksi ini langsung ke Midtrans API">
+                                                Cek Midtrans
+                                            </button>
+                                        </div>
+                                        <div class="edit-mode hidden mt-1">
+                                            <select name="payment_gateway" id="edit_payment_gateway" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-white text-sm focus:border-blue-500 focus:outline-none">
+                                                <option value="midtrans">Midtrans</option>
+                                                <option value="moota">Moota</option>
+                                                <option value="manual_transfer">Transfer Bank Manual (Offline)</option>
+                                                <option value="manual">Input Manual / Cash (EO/Admin)</option>
+                                                <option value="manual_csv">Import CSV (Manual CSV)</option>
+                                                <option value="cod">COD (Bayar di Tempat)</option>
+                                                <option value="free">Gratis / Kupon 100%</option>
+                                            </select>
+                                        </div>
+                                    </div>
                                     <div>
                                         <div class="text-xs text-slate-500">Coupon</div>
                                         <div class="view-mode text-white font-mono" id="dm_coupon"></div>
@@ -627,6 +647,7 @@
         setValue('edit_is_picked_up', (d.is_picked_up == 1 || d.is_picked_up === true || d.is_picked_up === '1') ? '1' : '0');
         setValue('edit_picked_up_by', d.picked_up_by || '');
         setValue('edit_payment_status', d.payment_status || 'pending');
+        setValue('edit_payment_gateway', d.payment_gateway || d.payment_method || 'manual');
         
         // Explicitly set race category and log it
         var catId = d.race_category_id;
@@ -843,6 +864,67 @@
         });
     };
 
+    window.reverifyMidtransFromModal = function(btn) {
+        if (!currentParticipantData || !currentParticipantData.transaction_id) return;
+        var trxId = currentParticipantData.transaction_id;
+        var url = '{{ url("eo/events/" . $event->id . "/transactions") }}/' + trxId + '/midtrans-status';
+        var origText = btn ? btn.textContent : 'Cek Midtrans';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Mengecek...';
+        }
+
+        fetch(url, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+            if (!res || !res.success) {
+                alert((res && res.message) ? res.message : 'Gagal mengecek status ke Midtrans.');
+                return;
+            }
+            var mtSt = String(res.midtrans_transaction_status || '').toLowerCase();
+            currentParticipantData.midtrans_transaction_status = mtSt;
+            if (res.payment_status) {
+                currentParticipantData.payment_status = res.payment_status;
+                updateModalPaymentBadge(res.payment_status);
+                setValue('edit_payment_status', res.payment_status);
+            }
+            var mtBadgeEl = document.getElementById('dm_midtrans_verify_badge');
+            if (mtSt === 'settlement' || mtSt === 'capture') {
+                if (mtBadgeEl) {
+                    mtBadgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-lime-950 text-lime-300 border border-lime-800';
+                    mtBadgeEl.textContent = 'VALID (' + mtSt.toUpperCase() + ')';
+                }
+                if (btn) btn.classList.add('hidden');
+                alert('Terverifikasi! Status di Midtrans: ' + mtSt.toUpperCase() + '.');
+            } else {
+                if (mtBadgeEl) {
+                    mtBadgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700';
+                    mtBadgeEl.textContent = (mtSt ? mtSt.toUpperCase() : 'BELUM VALID') + ' (BELUM SETTLED)';
+                }
+                alert('Status asli di Midtrans: ' + (mtSt ? mtSt.toUpperCase() : 'TIDAK DITEMUKAN') + (res.sync_message ? ' (' + res.sync_message + ')' : '') + '. Jika peserta bayar tunai/transfer langsung, klik Edit lalu ubah Payment Method ke Transfer Manual / Input Manual.');
+            }
+            var p = (typeof window.currentParticipantsPage !== 'undefined') ? window.currentParticipantsPage : 1;
+            if (typeof window.fetchParticipants === 'function') {
+                window.fetchParticipants(p);
+            }
+        })
+        .catch(function(err) {
+            console.error('reverifyMidtransFromModal error:', err);
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+            alert('Terjadi kesalahan jaringan saat menghubungi Midtrans.');
+        });
+    };
+
     window.quickTogglePickupFromModal = function() {
         if (!currentParticipantData) return;
         var currentIsPicked = (currentParticipantData.is_picked_up == 1 || currentParticipantData.is_picked_up === true || currentParticipantData.is_picked_up === '1');
@@ -972,6 +1054,7 @@
             is_picked_up: document.getElementById('edit_is_picked_up') ? document.getElementById('edit_is_picked_up').value : '0',
             picked_up_by: document.getElementById('edit_picked_up_by') ? document.getElementById('edit_picked_up_by').value.trim() : '',
             payment_status: document.getElementById('edit_payment_status') ? document.getElementById('edit_payment_status').value : '',
+            payment_gateway: document.getElementById('edit_payment_gateway') ? document.getElementById('edit_payment_gateway').value : '',
             race_category_id: document.getElementById('edit_race_category_id').value,
             bib_number: document.getElementById('edit_bib_number').value.trim(),
             jersey_size: document.getElementById('edit_jersey_size').value.trim(),
@@ -1373,7 +1456,54 @@
 
         // Populate Transaction Info
         document.getElementById('dm_trx_date').textContent = data.transaction_date;
-        document.getElementById('dm_payment_method').textContent = data.payment_method;
+        var gwRaw = String(data.payment_gateway || data.payment_method || '-').toLowerCase().trim();
+        var gwMap = {
+            midtrans: 'Midtrans',
+            moota: 'Moota',
+            manual_transfer: 'Transfer Bank Manual',
+            manual: 'Input Manual (EO/Admin)',
+            manual_csv: 'Manual CSV',
+            cod: 'COD',
+            free: 'Gratis'
+        };
+        var gwText = gwMap[gwRaw] || String(data.payment_method || '-').replace(/_/g, ' ');
+        var chRaw = String(data.payment_channel || '').trim();
+        document.getElementById('dm_payment_method').textContent = (chRaw && chRaw.toLowerCase() !== gwRaw)
+            ? (gwText + ' (' + chRaw.replace(/_/g, ' ').toUpperCase() + ')')
+            : gwText;
+
+        var mtBadgeEl = document.getElementById('dm_midtrans_verify_badge');
+        var mtCheckBtn = document.getElementById('dm_check_midtrans_btn');
+        if (mtBadgeEl && mtCheckBtn) {
+            var mOrder = String(data.midtrans_order_id || '').trim();
+            var mMode = String(data.midtrans_mode || 'production').toLowerCase().trim();
+            var mSt = String(data.midtrans_transaction_status || '').toLowerCase().trim();
+            var mAmt = Number(data.final_amount || 0);
+            var isSbx = (mMode === 'sandbox') || mOrder.indexOf('EVENT-SBX-') === 0 || mOrder.indexOf('TEST-') === 0;
+            var isSettled = (gwRaw === 'midtrans' && mAmt > 0 && !isSbx && mOrder !== '' && (mSt === 'settlement' || mSt === 'capture'));
+
+            if (gwRaw === 'midtrans' && mAmt > 0) {
+                mtBadgeEl.classList.remove('hidden');
+                if (isSettled) {
+                    mtBadgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-lime-950 text-lime-300 border border-lime-800';
+                    mtBadgeEl.textContent = 'VALID (' + mSt.toUpperCase() + ')';
+                    mtCheckBtn.classList.add('hidden');
+                } else {
+                    mtBadgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-700';
+                    mtBadgeEl.textContent = isSbx
+                        ? 'SANDBOX'
+                        : (mOrder === '' ? 'NO ORDER ID' : (mSt ? mSt.toUpperCase() + ' (BELUM SETTLED)' : 'BELUM VALID'));
+                    if (mOrder !== '' && !isSbx) {
+                        mtCheckBtn.classList.remove('hidden');
+                    } else {
+                        mtCheckBtn.classList.add('hidden');
+                    }
+                }
+            } else {
+                mtBadgeEl.classList.add('hidden');
+                mtCheckBtn.classList.add('hidden');
+            }
+        }
         
         // Manual Transfer Unique Code & Total Amount
         var manualBox = document.getElementById('dm_manual_transfer_info');

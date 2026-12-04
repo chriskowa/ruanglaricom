@@ -38,6 +38,11 @@ Schedule::command('events:sync-pending-midtrans --hours=72 --limit=40')
     ->everyTwoMinutes()
     ->withoutOverlapping(5);
 
+// Re-verify paid Midtrans transactions missing settlement/capture confirmation (e.g. manually marked paid)
+Schedule::command('events:sync-pending-midtrans --reverify-paid --hours=336 --limit=40')
+    ->everyTenMinutes()
+    ->withoutOverlapping(10);
+
 // Auto-purge physical payment proofs H+7 after event ends (daily at 3 AM WIB)
 Schedule::command('events:purge-payment-proofs --days=7')
     ->dailyAt('03:00')
