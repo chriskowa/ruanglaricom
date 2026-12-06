@@ -20,20 +20,11 @@ class PublicEventReportController extends Controller
             abort(403, 'Invalid signature or session expired.');
         }
 
-        $eventModel = Event::query()
-            ->where(function($q) use ($event) {
-                if (is_numeric($event)) {
-                    $q->where('id', (int) $event);
-                } else {
-                    $q->where('slug', $event);
-                }
-            })
-            ->where('is_active', true)
-            ->where('status', 'published')
-            ->with(['categories' => function ($q) {
-                $q->where('is_active', true);
-            }])
-            ->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
+        $eventModel->load('categories');
 
         // Ensure session covers both event ID and slug
         $expectedToken = $eventModel->payment_config['report_token'] ?? null;
@@ -489,9 +480,10 @@ class PublicEventReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $eventModel = Event::query()
-            ->whereKey($event)
-            ->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
 
         $participant = Participant::whereHas('transaction', function ($q) use ($eventModel) {
             $q->where('event_id', $eventModel->id);
@@ -637,9 +629,10 @@ class PublicEventReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $eventModel = Event::query()
-            ->whereKey($event)
-            ->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
 
         $query = Participant::whereHas('transaction', function ($q) use ($eventModel) {
             $q->where('event_id', $eventModel->id);
@@ -753,9 +746,10 @@ class PublicEventReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $eventModel = Event::query()
-            ->whereKey($event)
-            ->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
 
         $query = Participant::whereHas('transaction', function ($q) use ($eventModel) {
             $q->where('event_id', $eventModel->id);
@@ -864,15 +858,10 @@ class PublicEventReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $eventModel = Event::query()
-            ->where(function($q) use ($event) {
-                if (is_numeric($event)) {
-                    $q->where('id', (int) $event);
-                } else {
-                    $q->where('slug', $event);
-                }
-            })
-            ->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
 
         // Verify participant belongs to this event
         $participantEventId = (int) ($participant?->transaction?->event_id ?? 0);
@@ -1246,15 +1235,13 @@ class PublicEventReportController extends Controller
             ], 403);
         }
 
-        $eventModel = Event::query()
-            ->where(function ($q) use ($event) {
-                if (is_numeric($event)) {
-                    $q->where('id', (int) $event);
-                } else {
-                    $q->where('slug', $event);
-                }
-            })
-            ->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Event tidak ditemukan.',
+            ], 404);
+        }
 
         $scans = Participant::query()
             ->with(['category:id,name'])
@@ -2250,7 +2237,10 @@ class PublicEventReportController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        $eventModel = Event::query()->whereKey($event)->firstOrFail();
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
         
         $query = \App\Models\Participant::whereHas('transaction', function ($q) use ($eventModel) {
             $q->where('event_id', $eventModel->id)

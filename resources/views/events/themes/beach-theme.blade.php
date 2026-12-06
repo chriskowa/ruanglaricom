@@ -352,8 +352,9 @@
         };
     </script>
 
-    @if(env('RECAPTCHA_SITE_KEY_v3'))
-        <script defer src="https://www.google.com/recaptcha/api.js?render={{ env('RECAPTCHA_SITE_KEY_v3') }}"></script>
+    @php $recaptchaSiteKey = config('services.recaptcha.site_key'); @endphp
+    @if($recaptchaSiteKey)
+        <script id="recaptcha-api-script" async defer src="https://www.google.com/recaptcha/api.js?render={{ $recaptchaSiteKey }}" onerror="this.onerror=null;this.src='https://www.recaptcha.net/recaptcha/api.js?render={{ $recaptchaSiteKey }}';"></script>
     @endif
 
     <!-- System fonts: no extra font download. -->
@@ -639,7 +640,7 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         
-        @if(env('RECAPTCHA_SITE_KEY_v3'))
+        @if($recaptchaSiteKey)
         .grecaptcha-badge { visibility: hidden !important; }
         @endif
 
@@ -2881,7 +2882,11 @@
         <div class="relative bg-white rounded-lg w-full max-w-md shadow-xl overflow-hidden z-10 border border-slate-200 p-6 text-center">
             <button type="button" onclick="closeFailureModal()" class="absolute top-3 right-3 w-8 h-8 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-lg flex items-center justify-center transition" aria-label="Tutup">&times;</button>
             <div class="w-12 h-12 rounded-md bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
-                <i class="fas fa-exclamation-triangle text-lg"></i>
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
             </div>
             <h3 id="failureModalTitle" class="font-heading text-base text-slate-900 mb-2">Pendaftaran Belum Berhasil</h3>
             <div id="registrationFailureMessage" class="text-xs text-slate-700 leading-relaxed mb-6 max-h-48 overflow-y-auto custom-scrollbar text-left bg-red-50/70 p-3 rounded border border-red-100">
@@ -4400,11 +4405,14 @@
                     } catch(err) {}
                 }
 
-                const executeRequest = () => {
+                const executeRequest = (freshToken) => {
                     const formData = new FormData(form);
                     const tokenEl = document.getElementById('recaptchaToken');
-                    if (tokenEl && tokenEl.value) {
-                        formData.set('g-recaptcha-response', tokenEl.value);
+                    const finalToken = (typeof freshToken === 'string' && freshToken.trim() !== '')
+                        ? freshToken.trim()
+                        : (tokenEl && tokenEl.value ? tokenEl.value.trim() : '');
+                    if (finalToken) {
+                        formData.set('g-recaptcha-response', finalToken);
                     }
 
                     fetch(form.action, {
@@ -4632,36 +4640,152 @@
                     });
                 };
 
-                @if(env('RECAPTCHA_SITE_KEY_v3'))
-                    if (typeof grecaptcha !== 'undefined') {
-                        let recaptchaDone = false;
-                        const recaptchaFallback = setTimeout(() => {
-                            if (!recaptchaDone) {
-                                recaptchaDone = true;
-                                executeRequest();
+                @if($recaptchaSiteKey)
+                    const recaptchaSiteKey = @json($recaptchaSiteKey);
+                    const resetSubmitOnRecaptchaFailure = (message) => {
+                        setConfirmBtnLoading(false);
+                        closeConfirmationModal();
+                        window.openFailureModal(message);
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = originalText;
+                            isConfirmed = false;
+                        }
+                    };
+
+                    const waitForGrecaptcha = (timeoutMs) => new Promise((resolve) => {
+                        const start = Date.now();
+                        const check = () => {
+                            if (typeof window.grecaptcha !== 'undefined' && typeof window.grecaptcha.ready === 'function') {
+                                resolve(true);
+                                return;
                             }
-                        }, 4000);
-                        grecaptcha.ready(function() {
-                            grecaptcha.execute('{{ env('RECAPTCHA_SITE_KEY_v3') }}', {action: 'event_register'})
-                            .then(function(token) {
-                                if (recaptchaDone) return;
-                                recaptchaDone = true;
-                                clearTimeout(recaptchaFallback);
-                                const el = document.getElementById('recaptchaToken');
-                                if (el) el.value = token;
-                                executeRequest();
-                            })
-                            .catch(function(err) {
-                                console.error('reCAPTCHA error:', err);
-                                if (recaptchaDone) return;
-                                recaptchaDone = true;
-                                clearTimeout(recaptchaFallback);
-                                executeRequest();
+                            if (Date.now() - start >= timeoutMs) {
+                                resolve(false);
+                                return;
+                            }
+                            setTimeout(check, 150);
+                        };
+                        check();
+                    });
+
+                    const injectRecaptchaScript = (src, timeoutMs) => new Promise((resolve) => {
+                        const script = document.createElement('script');
+                        script.src = src;
+                        script.async = true;
+                        script.defer = true;
+                        let settled = false;
+                        const finish = (ok) => {
+                            if (settled) return;
+                            settled = true;
+                            resolve(ok);
+                        };
+                        const timer = setTimeout(() => finish(false), timeoutMs);
+                        script.onload = () => {
+                            waitForGrecaptcha(Math.min(3500, timeoutMs)).then((ready) => {
+                                clearTimeout(timer);
+                                finish(ready);
                             });
-                        });
-                    } else {
-                        executeRequest();
-                    }
+                        };
+                        script.onerror = () => {
+                            clearTimeout(timer);
+                            finish(false);
+                        };
+                        document.head.appendChild(script);
+                    });
+
+                    const runRecaptchaExecute = (timeoutMs) => new Promise((resolve, reject) => {
+                        let done = false;
+                        const timer = setTimeout(() => {
+                            if (!done) {
+                                done = true;
+                                reject(new Error('reCAPTCHA execute timeout'));
+                            }
+                        }, timeoutMs);
+                        try {
+                            window.grecaptcha.ready(() => {
+                                window.grecaptcha.execute(recaptchaSiteKey, { action: 'event_register' })
+                                    .then((token) => {
+                                        if (done) return;
+                                        done = true;
+                                        clearTimeout(timer);
+                                        if (token && String(token).trim() !== '') {
+                                            resolve(String(token).trim());
+                                        } else {
+                                            reject(new Error('Empty reCAPTCHA token'));
+                                        }
+                                    })
+                                    .catch((err) => {
+                                        if (done) return;
+                                        done = true;
+                                        clearTimeout(timer);
+                                        reject(err);
+                                    });
+                            });
+                        } catch (err) {
+                            if (!done) {
+                                done = true;
+                                clearTimeout(timer);
+                                reject(err);
+                            }
+                        }
+                    });
+
+                    (async () => {
+                        let tokenEl = document.getElementById('recaptchaToken');
+                        if (!tokenEl) {
+                            tokenEl = document.createElement('input');
+                            tokenEl.type = 'hidden';
+                            tokenEl.name = 'g-recaptcha-response';
+                            tokenEl.id = 'recaptchaToken';
+                            form.appendChild(tokenEl);
+                        }
+                        tokenEl.value = '';
+
+                        let ready = await waitForGrecaptcha(3500);
+                        if (!ready) {
+                            ready = await injectRecaptchaScript(
+                                'https://www.recaptcha.net/recaptcha/api.js?render=' + encodeURIComponent(recaptchaSiteKey),
+                                6000
+                            );
+                        }
+                        if (!ready) {
+                            ready = await injectRecaptchaScript(
+                                'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(recaptchaSiteKey),
+                                5000
+                            );
+                        }
+
+                        if (!ready) {
+                            resetSubmitOnRecaptchaFailure(
+                                'Verifikasi keamanan (reCAPTCHA) gagal dimuat di perangkat Anda. Pastikan koneksi internet stabil, nonaktifkan pemblokir iklan (AdBlock / Private DNS) sementara, lalu muat ulang halaman dan coba lagi.'
+                            );
+                            return;
+                        }
+
+                        let token = '';
+                        try {
+                            token = await runRecaptchaExecute(10000);
+                        } catch (firstErr) {
+                            console.warn('reCAPTCHA first attempt failed, retrying:', firstErr);
+                            await new Promise((r) => setTimeout(r, 400));
+                            try {
+                                token = await runRecaptchaExecute(10000);
+                            } catch (secondErr) {
+                                console.error('reCAPTCHA retry failed:', secondErr);
+                            }
+                        }
+
+                        if (!token) {
+                            resetSubmitOnRecaptchaFailure(
+                                'Verifikasi keamanan (reCAPTCHA) tidak merespons. Silakan muat ulang halaman dan coba kembali.'
+                            );
+                            return;
+                        }
+
+                        tokenEl.value = token;
+                        executeRequest(token);
+                    })();
                 @else
                     executeRequest();
                 @endif

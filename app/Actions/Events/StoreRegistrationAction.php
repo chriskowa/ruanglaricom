@@ -250,6 +250,7 @@ class StoreRegistrationAction
             'participants.*.target_time.required' => 'Target waktu lari wajib diisi.',
             'participants.*.strava_url.required' => 'Tautan aktivitas Strava wajib diisi.',
             'participants.*.bib_name.required' => 'Nama di BIB wajib diisi.',
+            'g-recaptcha-response.required' => 'Verifikasi keamanan (reCAPTCHA) belum selesai dimuat. Pastikan koneksi internet stabil, nonaktifkan AdBlock/Private DNS sementara, lalu muat ulang halaman dan coba lagi.',
         ];
         if (! empty($approvalChecklistItems)) {
             $rules['approval_checklist_agreed'] = 'required|array';
