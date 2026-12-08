@@ -1597,12 +1597,17 @@ class EventController extends Controller
             $query->whereDate('date_of_birth', '>', $eventDate->copy()->subYears($maxAge + 1));
         }
 
-        // Filter by Reg Date
-        if (request()->filled('start_date')) {
-            $query->whereDate('participants.created_at', '>=', request()->start_date);
+        // Filter by Reg Date (supports start_date/end_date and report_start_date/report_end_date)
+        $filterStartDate = trim((string) (request('start_date') ?: request('report_start_date') ?: ''));
+        $filterEndDate = trim((string) (request('end_date') ?: request('report_end_date') ?: ''));
+        if ($filterStartDate !== '' && $filterEndDate !== '' && $filterStartDate > $filterEndDate) {
+            [$filterStartDate, $filterEndDate] = [$filterEndDate, $filterStartDate];
         }
-        if (request()->filled('end_date')) {
-            $query->whereDate('participants.created_at', '<=', request()->end_date);
+        if ($filterStartDate !== '') {
+            $query->whereDate('participants.created_at', '>=', $filterStartDate);
+        }
+        if ($filterEndDate !== '') {
+            $query->whereDate('participants.created_at', '<=', $filterEndDate);
         }
         if (request()->filled('approval_status')) {
             $appStatus = request('approval_status');
@@ -1700,6 +1705,8 @@ class EventController extends Controller
             $sortBy = 'created_at';
         }
 
+        $filteredJerseyCounts = $this->getFilteredJerseyCounts(clone $query, request());
+
         if (in_array($sortBy, ['payment_status', 'coupon_code'])) {
             $query->join('transactions', 'transactions.id', '=', 'participants.transaction_id');
             if ($sortBy === 'coupon_code') {
@@ -1728,14 +1735,19 @@ class EventController extends Controller
         if (request()->ajax() || request()->wantsJson()) {
             // Handle Report AJAX
             if (request('action') === 'get_report') {
+                $repStart = trim((string) (request('report_start_date') ?: request('start_date') ?: ''));
+                $repEnd = trim((string) (request('report_end_date') ?: request('end_date') ?: ''));
+                if ($repStart !== '' && $repEnd !== '' && $repStart > $repEnd) {
+                    [$repStart, $repEnd] = [$repEnd, $repStart];
+                }
                 $reportFilters = [
-                    'start_date' => request('report_start_date'),
-                    'end_date' => request('report_end_date'),
-                    'ticket_type' => request('report_ticket_type'),
+                    'start_date' => $repStart !== '' ? $repStart : null,
+                    'end_date' => $repEnd !== '' ? $repEnd : null,
+                    'ticket_type' => request('report_ticket_type') ?: null,
                     'sort_dir' => request('report_sort_dir'),
                 ];
                 $eventReport = $this->reportService->getEventReport($event, $reportFilters);
-                $eventReport['jersey_sizes_pending_pickup'] = $this->getJerseyPendingPickupCounts($event);
+                $eventReport['jersey_sizes_pending_pickup'] = $this->getJerseyPendingPickupCounts($event, $reportFilters);
 
                 return response()->json([
                     'success' => true,
@@ -1812,7 +1824,7 @@ class EventController extends Controller
                 'pending_pickup' => \App\Models\Participant::whereHas('transaction', function ($q) use ($event) {
                     $q->where('event_id', $event->id)->where('payment_status', 'paid');
                 })->where('is_picked_up', false)->count(),
-                'jersey_sizes_pending_pickup' => $this->getJerseyPendingPickupCounts($event),
+                'jersey_sizes_pending_pickup' => $filteredJerseyCounts,
             ];
 
             return response()->json([
@@ -1831,13 +1843,14 @@ class EventController extends Controller
             ]);
         }
 
-        // Initial Report Data
-        $eventReport = $this->reportService->getEventReport($event, [
-            'start_date' => request('report_start_date'),
-            'end_date' => request('report_end_date'),
-            'ticket_type' => request('report_ticket_type'),
-        ]);
-        $eventReport['jersey_sizes_pending_pickup'] = $this->getJerseyPendingPickupCounts($event);
+        // Initial Report Data (respects active date range & participant filters)
+        $initialReportFilters = [
+            'start_date' => $filterStartDate !== '' ? $filterStartDate : null,
+            'end_date' => $filterEndDate !== '' ? $filterEndDate : null,
+            'ticket_type' => request('report_ticket_type') ?: null,
+        ];
+        $eventReport = $this->reportService->getEventReport($event, $initialReportFilters);
+        $eventReport['jersey_sizes_pending_pickup'] = $filteredJerseyCounts;
 
         $reportLink = $this->buildReportLink($event);
 
@@ -1919,25 +1932,14 @@ class EventController extends Controller
         ]);
     }
 
-    private function getJerseyPendingPickupCounts(Event $event): array
+    private function normalizeJerseyCounts(array $raw): array
     {
-        $soldStatuses = ['paid'];
-
-        $raw = \App\Models\Participant::query()
-            ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
-            ->where('transactions.event_id', $event->id)
-            ->whereIn('transactions.payment_status', $soldStatuses)
-            ->where('participants.is_picked_up', false)
-            ->whereNotNull('participants.jersey_size')
-            ->where('participants.jersey_size', '!=', '')
-            ->selectRaw('UPPER(participants.jersey_size) as jersey_size, COUNT(*) as total')
-            ->groupBy('jersey_size')
-            ->pluck('total', 'jersey_size')
-            ->toArray();
-
         $normalized = [];
         foreach ($raw as $size => $total) {
             $key = strtoupper(trim((string) $size));
+            if ($key === '') {
+                continue;
+            }
             if ($key === 'XXL') {
                 $key = '2XL';
             } elseif ($key === 'XXXL') {
@@ -1947,6 +1949,62 @@ class EventController extends Controller
         }
 
         return $normalized;
+    }
+
+    private function getFilteredJerseyCounts($participantQuery, Request $request): array
+    {
+        $q = (clone $participantQuery)->setEagerLoads([]);
+
+        if (! $request->filled('payment_status')) {
+            $q->whereHas('transaction', function ($t) {
+                $t->where('payment_status', 'paid');
+            });
+        }
+
+        if (! $request->has('is_picked_up') || $request->query('is_picked_up') === '' || $request->query('is_picked_up') === null) {
+            $q->where('participants.is_picked_up', false);
+        }
+
+        $raw = $q
+            ->whereNotNull('participants.jersey_size')
+            ->where('participants.jersey_size', '!=', '')
+            ->selectRaw('UPPER(TRIM(participants.jersey_size)) as jersey_size, COUNT(*) as total')
+            ->groupBy(\DB::raw('UPPER(TRIM(participants.jersey_size))'))
+            ->pluck('total', 'jersey_size')
+            ->toArray();
+
+        return $this->normalizeJerseyCounts($raw);
+    }
+
+    private function getJerseyPendingPickupCounts(Event $event, array $filters = []): array
+    {
+        $soldStatuses = ['paid'];
+
+        $query = \App\Models\Participant::query()
+            ->join('transactions', 'transactions.id', '=', 'participants.transaction_id')
+            ->where('transactions.event_id', $event->id)
+            ->whereIn('transactions.payment_status', $soldStatuses)
+            ->where('participants.is_picked_up', false)
+            ->whereNotNull('participants.jersey_size')
+            ->where('participants.jersey_size', '!=', '');
+
+        if (! empty($filters['start_date'])) {
+            $query->whereDate('participants.created_at', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $query->whereDate('participants.created_at', '<=', $filters['end_date']);
+        }
+        if (! empty($filters['ticket_type'])) {
+            $query->where('participants.price_type', $filters['ticket_type']);
+        }
+
+        $raw = $query
+            ->selectRaw('UPPER(TRIM(participants.jersey_size)) as jersey_size, COUNT(*) as total')
+            ->groupBy(\DB::raw('UPPER(TRIM(participants.jersey_size))'))
+            ->pluck('total', 'jersey_size')
+            ->toArray();
+
+        return $this->normalizeJerseyCounts($raw);
     }
 
     public function participantsApi(Request $request, Event $event)

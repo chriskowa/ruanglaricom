@@ -1770,17 +1770,7 @@
                                     <h4 class="text-sm font-heading text-slate-900">Kualifikasi Finisher COT</h4>
                                     <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Dianugerahkan di garis finish bagi peserta resmi dalam batas waktu.</p>
                                 </div>
-                            </div>
-
-                            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm flex items-start gap-3.5">
-                                <div class="w-9 h-9 rounded-md bg-theme-light text-theme-primary flex items-center justify-center shrink-0 text-sm">
-                                    <i class="fas fa-certificate"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-sm font-heading text-slate-900">Hasil & E-Certificate</h4>
-                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Terhubung langsung dengan rekapitulasi waktu resmi lomba.</p>
-                                </div>
-                            </div>
+                            </div>                          
                         </div>
 
                         <!-- Important Note Notice -->

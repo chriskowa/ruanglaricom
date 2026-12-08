@@ -178,20 +178,30 @@
                 </h3>
                 <p class="text-slate-400 text-sm">Real-time slot usage and category breakdown</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-                 <input type="date" id="reportStartDate" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg p-2 focus:ring-neon-cyan focus:border-neon-cyan" placeholder="Start Date">
-                 <input type="date" id="reportEndDate" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg p-2 focus:ring-neon-cyan focus:border-neon-cyan" placeholder="End Date">
-                 <select id="reportTicketType" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg p-2 focus:ring-neon-cyan focus:border-neon-cyan">
+            <div class="flex flex-wrap items-center gap-2">
+                 @php
+                     $activeReportStart = request('report_start_date', request('start_date'));
+                     $activeReportEnd = request('report_end_date', request('end_date'));
+                 @endphp
+                 <div class="flex items-center gap-1.5">
+                     <input type="date" id="reportStartDate" value="{{ $activeReportStart }}" aria-label="Tanggal mulai" title="Tanggal mulai pendaftaran" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-md px-2.5 py-1.5 focus:ring-neon-cyan focus:border-neon-cyan">
+                     <span class="text-slate-400 text-xs">s/d</span>
+                     <input type="date" id="reportEndDate" value="{{ $activeReportEnd }}" aria-label="Tanggal selesai" title="Tanggal selesai pendaftaran" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-md px-2.5 py-1.5 focus:ring-neon-cyan focus:border-neon-cyan">
+                 </div>
+                 <select id="reportTicketType" aria-label="Tipe tiket" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-md px-2.5 py-1.5 focus:ring-neon-cyan focus:border-neon-cyan">
                      <option value="">All Types</option>
-                     <option value="early_bird">Early Bird</option>
-                     <option value="regular">Regular</option>
-                     <option value="late">Late</option>
+                     <option value="early_bird" {{ request('report_ticket_type') === 'early_bird' ? 'selected' : '' }}>Early Bird</option>
+                     <option value="regular" {{ request('report_ticket_type') === 'regular' ? 'selected' : '' }}>Regular</option>
+                     <option value="late" {{ request('report_ticket_type') === 'late' ? 'selected' : '' }}>Late</option>
                  </select>
-                 <button onclick="refreshReport()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-1.5 rounded-lg transition-colors flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg></button>
-                 <button onclick="exportReportCSV()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1">
+                 <button type="button" id="btnResetReportDates" onclick="resetDateRangeFilters()" class="{{ ($activeReportStart || $activeReportEnd) ? '' : 'hidden' }} bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors">
+                     Reset Tanggal
+                 </button>
+                 <button type="button" onclick="refreshReport()" title="Muat ulang laporan" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-md transition-colors flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg></button>
+                 <button type="button" onclick="exportReportCSV()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors flex items-center gap-1">
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg> Excel
                  </button>
-                 <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1">
+                 <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors flex items-center gap-1">
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg> PDF
                  </button>
             </div>
@@ -322,9 +332,20 @@
                     </div>
                 </div>
 
-                <div class="bg-slate-900/50 rounded-lg p-4 border border-slate-700 print:bg-white print:border-gray-300">
-                    <h4 class="text-white text-sm font-bold mb-1 border-b border-slate-700 pb-2 print:text-black print:border-gray-300">Jersey Breakdown</h4>
-                    <p class="text-slate-500 text-xs mb-3 print:text-gray-500">Terpakai = paid only. Stok = kuota dari master event.</p>
+                <div class="bg-slate-900 rounded-lg p-4 border border-slate-800 print:bg-white print:border-gray-300">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1 border-b border-slate-800 pb-2 print:border-gray-300">
+                        <h4 class="text-white text-sm font-bold print:text-black">Jersey Breakdown</h4>
+                        <span id="repJerseyFilterBadge" class="{{ ($activeReportStart || $activeReportEnd) ? '' : 'hidden' }} text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-yellow-400 print:bg-gray-100 print:text-black">
+                            @if($activeReportStart && $activeReportEnd)
+                                {{ $activeReportStart }} s/d {{ $activeReportEnd }}
+                            @elseif($activeReportStart)
+                                Mulai {{ $activeReportStart }}
+                            @elseif($activeReportEnd)
+                                Sampai {{ $activeReportEnd }}
+                            @endif
+                        </span>
+                    </div>
+                    <p class="text-slate-300 text-xs mb-3 print:text-gray-500">Terpakai = paid only (mengikuti filter aktif). Stok = kuota dari master event.</p>
                     @php
                         $jerseyCounts = $eventReport['jersey_sizes_pending_pickup'] ?? ($eventReport['jersey_sizes'] ?? []);
                         $jerseyStockQuotas = $eventReport['jersey_stock_quotas'] ?? [];
@@ -338,28 +359,29 @@
                     @endphp
                     <div class="space-y-2">
                         {{-- Header --}}
-                        <div class="grid grid-cols-4 gap-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider px-1 print:text-gray-400">
+                        <div class="grid grid-cols-4 gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 print:text-gray-400">
                             <span>Ukuran</span>
                             <span class="text-right">Stok</span>
                             <span class="text-right">Terpakai</span>
                             <span class="text-right">Sisa</span>
                         </div>
+                        <div id="repJerseyBreakdownBody" class="space-y-1.5">
                         @foreach($jerseyActiveSizes as $size)
                             @php
                                 $used  = (int) ($jerseyCounts[$size] ?? $jerseyCounts[strtolower($size)] ?? $jerseyCounts[strtoupper($size)] ?? 0);
                                 $quota = isset($jerseyStockQuotas[$size]) ? (int) $jerseyStockQuotas[$size] : null;
                                 $sisa  = $quota !== null ? max(0, $quota - $used) : null;
-                                $pctUsed = ($quota > 0) ? round(($used / $quota) * 100) : null;
                             @endphp
                             <div class="grid grid-cols-4 gap-1 items-center text-sm px-1 py-1 rounded {{ $sisa !== null && $sisa == 0 ? 'bg-red-900/20' : ($sisa !== null && $sisa <= 5 ? 'bg-yellow-900/20' : '') }} print:border-b print:border-gray-200">
-                                <span class="text-slate-300 font-bold print:text-black">{{ $size }}</span>
-                                <span class="text-right text-slate-400 font-mono print:text-gray-600">{{ $quota !== null ? number_format($quota) : '∞' }}</span>
-                                <span class="text-right font-mono font-bold text-white print:text-black" id="repJerseySize_{{ $size }}">{{ $used }}</span>
-                                <span class="text-right font-mono font-bold print:text-black {{ $sisa !== null && $sisa == 0 ? 'text-red-400' : ($sisa !== null && $sisa <= 5 ? 'text-yellow-400' : 'text-green-400') }}">
+                                <span class="text-slate-200 font-bold print:text-black">{{ $size }}</span>
+                                <span class="text-right text-slate-300 font-mono tabular-nums print:text-gray-600">{{ $quota !== null ? number_format($quota) : '∞' }}</span>
+                                <span class="text-right font-mono tabular-nums font-bold text-white print:text-black" id="repJerseySize_{{ $size }}">{{ $used }}</span>
+                                <span class="text-right font-mono tabular-nums font-bold print:text-black {{ $sisa !== null && $sisa == 0 ? 'text-red-400' : ($sisa !== null && $sisa <= 5 ? 'text-yellow-400' : 'text-green-400') }}">
                                     {{ $sisa !== null ? $sisa : '∞' }}
                                 </span>
                             </div>
                         @endforeach
+                        </div>
                         {{-- Total row --}}
                         @php
                             $totalUsed  = array_sum(array_map(fn($s) => (int)($jerseyCounts[$s] ?? $jerseyCounts[strtolower($s)] ?? $jerseyCounts[strtoupper($s)] ?? 0), $jerseyActiveSizes));
@@ -367,10 +389,10 @@
                             $totalSisa  = $totalQuota !== null ? max(0, $totalQuota - $totalUsed) : null;
                         @endphp
                         <div class="grid grid-cols-4 gap-1 items-center text-sm px-1 pt-2 mt-1 border-t border-slate-700 print:border-gray-300">
-                            <span class="text-slate-400 font-bold text-xs uppercase print:text-gray-500">TOTAL</span>
-                            <span class="text-right font-mono font-bold text-slate-300 print:text-black">{{ $totalQuota !== null ? number_format($totalQuota) : '∞' }}</span>
-                            <span class="text-right font-mono font-bold text-white print:text-black">{{ $totalUsed }}</span>
-                            <span class="text-right font-mono font-bold text-green-400 print:text-black">{{ $totalSisa !== null ? $totalSisa : '∞' }}</span>
+                            <span class="text-slate-300 font-bold text-xs uppercase print:text-gray-500">TOTAL</span>
+                            <span id="repJerseyTotalQuota" class="text-right font-mono tabular-nums font-bold text-slate-200 print:text-black">{{ $totalQuota !== null ? number_format($totalQuota) : '∞' }}</span>
+                            <span id="repJerseyTotalUsed" class="text-right font-mono tabular-nums font-bold text-white print:text-black">{{ $totalUsed }}</span>
+                            <span id="repJerseyTotalSisa" class="text-right font-mono tabular-nums font-bold text-green-400 print:text-black">{{ $totalSisa !== null ? $totalSisa : '∞' }}</span>
                         </div>
                     </div>
                 </div>
@@ -507,12 +529,12 @@
                     <input type="number" name="max_age" value="{{ request('max_age') }}" placeholder="Max" class="w-20 bg-slate-800 border border-slate-600 text-white text-sm rounded-lg px-3 py-2 focus:border-yellow-400 focus:outline-none" min="1" max="150">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Start Reg Date</label>
-                    <input type="date" name="start_date" value="{{ request('start_date') }}" class="bg-slate-800 border border-slate-600 text-white text-sm rounded-lg px-3 py-2 focus:border-yellow-400 focus:outline-none">
+                    <label for="filterStartDate" class="block text-xs font-medium text-slate-300 mb-1">Start Reg Date</label>
+                    <input type="date" id="filterStartDate" name="start_date" value="{{ request('start_date', request('report_start_date')) }}" class="bg-slate-800 border border-slate-600 text-white text-sm rounded-md px-3 py-2 focus:border-yellow-400 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">End Reg Date</label>
-                    <input type="date" name="end_date" value="{{ request('end_date') }}" class="bg-slate-800 border border-slate-600 text-white text-sm rounded-lg px-3 py-2 focus:border-yellow-400 focus:outline-none">
+                    <label for="filterEndDate" class="block text-xs font-medium text-slate-300 mb-1">End Reg Date</label>
+                    <input type="date" id="filterEndDate" name="end_date" value="{{ request('end_date', request('report_end_date')) }}" class="bg-slate-800 border border-slate-600 text-white text-sm rounded-md px-3 py-2 focus:border-yellow-400 focus:outline-none">
                 </div>
                 <div class="flex-1 min-w-[200px]">
                     <label class="block text-xs font-medium text-slate-400 mb-1">Search</label>
@@ -1697,18 +1719,120 @@
             return s;
         }
 
-        function updateJerseyBreakdown(counts) {
-            var jersey = counts || {};
-            ['XS','S','M','L','XL','2XL','3XL'].forEach(function(size){
-                var el = document.getElementById('repJerseySize_' + size);
-                if (!el) return;
-                var v = jersey[size];
-                if (v === undefined || v === null) v = jersey[String(size).toLowerCase()];
-                if (v === undefined || v === null) v = jersey[String(size).toUpperCase()];
-                if (v === undefined || v === null && size === '2XL') v = jersey['XXL'];
-                if (v === undefined || v === null && size === '3XL') v = jersey['XXXL'];
-                el.innerText = Number(v || 0);
+        var jerseyStockQuotas = @json($eventReport['jersey_stock_quotas'] ?? []);
+        var ALL_JERSEY_SIZES = ['XXS','XS','S','M','L','XL','2XL','3XL','4XL','5XL'];
+
+        function getJerseyCountForSize(jersey, size) {
+            var v = jersey[size];
+            if (v === undefined || v === null) v = jersey[String(size).toLowerCase()];
+            if (v === undefined || v === null) v = jersey[String(size).toUpperCase()];
+            if ((v === undefined || v === null) && size === '2XL') v = jersey['XXL'];
+            if ((v === undefined || v === null) && size === '3XL') v = jersey['XXXL'];
+            return Number(v || 0);
+        }
+
+        function updateJerseyFilterBadge() {
+            var badge = document.getElementById('repJerseyFilterBadge');
+            var resetBtn = document.getElementById('btnResetReportDates');
+            var startVal = (document.getElementById('filterStartDate')?.value || document.getElementById('reportStartDate')?.value || '').trim();
+            var endVal = (document.getElementById('filterEndDate')?.value || document.getElementById('reportEndDate')?.value || '').trim();
+            if (resetBtn) {
+                resetBtn.classList.toggle('hidden', !(startVal || endVal));
+            }
+            if (!badge) return;
+            var hasOtherFilter = hasNonDateTableFilters();
+            var label = '';
+            if (startVal && endVal) {
+                label = startVal + ' s/d ' + endVal;
+            } else if (startVal) {
+                label = 'Mulai ' + startVal;
+            } else if (endVal) {
+                label = 'Sampai ' + endVal;
+            }
+            if (hasOtherFilter) {
+                label = label ? (label + ' + Filter') : 'Filter Peserta Aktif';
+            }
+            if (label) {
+                badge.textContent = label;
+                badge.classList.remove('hidden');
+            } else {
+                badge.textContent = '';
+                badge.classList.add('hidden');
+            }
+        }
+
+        function hasNonDateTableFilters() {
+            var data = serializeForm();
+            var nonDateKeys = ['payment_status', 'approval_status', 'payment_gateway', 'is_picked_up', 'gender', 'category_id', 'coupon_id', 'addon', 'jersey_size', 'age_group', 'min_age', 'max_age', 'search'];
+            return nonDateKeys.some(function(k) {
+                return data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '';
             });
+        }
+
+        function updateJerseyBreakdown(counts, quotasOverride) {
+            var jersey = counts || {};
+            if (quotasOverride && typeof quotasOverride === 'object') {
+                jerseyStockQuotas = quotasOverride;
+            }
+            var quotas = jerseyStockQuotas || {};
+            var bodyEl = document.getElementById('repJerseyBreakdownBody');
+
+            var activeSizes = ALL_JERSEY_SIZES.filter(function(size) {
+                return getJerseyCountForSize(jersey, size) > 0 || (quotas[size] !== undefined && quotas[size] !== null);
+            });
+            if (activeSizes.length === 0) {
+                activeSizes = ALL_JERSEY_SIZES.slice();
+            }
+
+            var totalUsed = 0;
+            var hasAnyQuota = Object.keys(quotas).length > 0;
+            var totalQuota = 0;
+            if (hasAnyQuota) {
+                Object.keys(quotas).forEach(function(k) {
+                    totalQuota += Number(quotas[k] || 0);
+                });
+            }
+
+            if (bodyEl) {
+                var rowsHtml = '';
+                activeSizes.forEach(function(size) {
+                    var used = getJerseyCountForSize(jersey, size);
+                    totalUsed += used;
+                    var hasQuota = quotas[size] !== undefined && quotas[size] !== null;
+                    var quota = hasQuota ? Number(quotas[size]) : null;
+                    var sisa = hasQuota ? Math.max(0, quota - used) : null;
+                    var rowBg = (sisa !== null && sisa === 0)
+                        ? 'bg-red-900/20'
+                        : ((sisa !== null && sisa <= 5) ? 'bg-yellow-900/20' : '');
+                    var sisaColor = (sisa !== null && sisa === 0)
+                        ? 'text-red-400'
+                        : ((sisa !== null && sisa <= 5) ? 'text-yellow-400' : 'text-green-400');
+
+                    rowsHtml += '<div class="grid grid-cols-4 gap-1 items-center text-sm px-1 py-1 rounded ' + rowBg + ' print:border-b print:border-gray-200">'
+                        + '<span class="text-slate-200 font-bold print:text-black">' + size + '</span>'
+                        + '<span class="text-right text-slate-300 font-mono tabular-nums print:text-gray-600">' + (hasQuota ? quota.toLocaleString('id-ID') : '∞') + '</span>'
+                        + '<span class="text-right font-mono tabular-nums font-bold text-white print:text-black" id="repJerseySize_' + size + '">' + used + '</span>'
+                        + '<span class="text-right font-mono tabular-nums font-bold print:text-black ' + sisaColor + '">' + (sisa !== null ? sisa : '∞') + '</span>'
+                        + '</div>';
+                });
+                bodyEl.innerHTML = rowsHtml;
+            } else {
+                ALL_JERSEY_SIZES.forEach(function(size) {
+                    var used = getJerseyCountForSize(jersey, size);
+                    totalUsed += used;
+                    var el = document.getElementById('repJerseySize_' + size);
+                    if (el) el.innerText = used;
+                });
+            }
+
+            var totalQuotaEl = document.getElementById('repJerseyTotalQuota');
+            var totalUsedEl = document.getElementById('repJerseyTotalUsed');
+            var totalSisaEl = document.getElementById('repJerseyTotalSisa');
+            if (totalQuotaEl) totalQuotaEl.textContent = hasAnyQuota ? totalQuota.toLocaleString('id-ID') : '∞';
+            if (totalUsedEl) totalUsedEl.textContent = String(totalUsed);
+            if (totalSisaEl) totalSisaEl.textContent = hasAnyQuota ? String(Math.max(0, totalQuota - totalUsed)) : '∞';
+
+            updateJerseyFilterBadge();
         }
 
         function updateExportLink(data) {
@@ -1830,6 +1954,9 @@
         function fetchParticipants(page) {
             var q = buildQuery(page);
             var url = baseUrl + (q ? ('?' + q) : '');
+            try {
+                window.history.replaceState(null, '', url);
+            } catch (e) {}
             fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(function(r){ return r.json(); })
             .then(function(res){
@@ -1838,6 +1965,37 @@
             .catch(function(){ alert('Terjadi kesalahan'); });
         }
         window.fetchParticipants = fetchParticipants;
+
+        function syncDateInputsFromTableToReport() {
+            var fStart = document.getElementById('filterStartDate');
+            var fEnd = document.getElementById('filterEndDate');
+            var rStart = document.getElementById('reportStartDate');
+            var rEnd = document.getElementById('reportEndDate');
+            if (fStart && rStart) rStart.value = fStart.value || '';
+            if (fEnd && rEnd) rEnd.value = fEnd.value || '';
+            updateJerseyFilterBadge();
+        }
+
+        function syncDateInputsFromReportToTable() {
+            var fStart = document.getElementById('filterStartDate');
+            var fEnd = document.getElementById('filterEndDate');
+            var rStart = document.getElementById('reportStartDate');
+            var rEnd = document.getElementById('reportEndDate');
+            if (fStart && rStart) fStart.value = rStart.value || '';
+            if (fEnd && rEnd) fEnd.value = rEnd.value || '';
+            updateJerseyFilterBadge();
+        }
+
+        window.resetDateRangeFilters = function() {
+            var ids = ['reportStartDate', 'reportEndDate', 'filterStartDate', 'filterEndDate'];
+            ids.forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            updateJerseyFilterBadge();
+            refreshReport();
+            fetchParticipants(1);
+        };
 
         window.setTableSort = function (key) {
             if (!sortByInput || !sortDirInput) return;
@@ -1856,12 +2014,43 @@
 
         setSortIndicators();
 
-        form.addEventListener('submit', function(e){ e.preventDefault(); fetchParticipants(1); });
+        form.addEventListener('submit', function(e){
+            e.preventDefault();
+            syncDateInputsFromTableToReport();
+            fetchParticipants(1);
+            refreshReport({ skipJersey: hasNonDateTableFilters() });
+        });
         form.querySelectorAll('select').forEach(function(sel){
             sel.addEventListener('change', function(){ fetchParticipants(1); });
         });
+        form.querySelectorAll('input[type="date"]').forEach(function(dateInput){
+            dateInput.addEventListener('change', function(){
+                syncDateInputsFromTableToReport();
+                fetchParticipants(1);
+                refreshReport({ skipJersey: hasNonDateTableFilters() });
+            });
+        });
+        form.querySelectorAll('input[name="min_age"], input[name="max_age"]').forEach(function(numInput){
+            numInput.addEventListener('input', debounce(function(){ fetchParticipants(1); }, 400));
+        });
         var searchInput = form.querySelector('input[name="search"]');
-        if (searchInput) searchInput.addEventListener('input', debounce(fetchParticipants, 400));
+        if (searchInput) searchInput.addEventListener('input', debounce(function(){ fetchParticipants(1); }, 400));
+
+        ['reportStartDate', 'reportEndDate'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('change', function() {
+                syncDateInputsFromReportToTable();
+                fetchParticipants(1);
+                refreshReport({ skipJersey: hasNonDateTableFilters() });
+            });
+        });
+        var reportTicketTypeEl = document.getElementById('reportTicketType');
+        if (reportTicketTypeEl) {
+            reportTicketTypeEl.addEventListener('change', function() {
+                refreshReport({ skipJersey: false });
+            });
+        }
 
         if (pagination) {
             pagination.addEventListener('click', function(e){
@@ -1882,15 +2071,18 @@
         }
 
         // Report Functions
-        window.refreshReport = function() {
+        window.refreshReport = function(options) {
+            options = options || {};
             var start = document.getElementById('reportStartDate').value;
             var end = document.getElementById('reportEndDate').value;
             var type = document.getElementById('reportTicketType').value;
             
             var btn = document.querySelector('button[onclick="refreshReport()"]');
-            var originalContent = btn.innerHTML;
-            btn.innerHTML = '<svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6.366 2.634l-.707.707M20 12h-1m-2.634 6.366l-.707-.707M12 20v-1m-6.366-2.634l.707-.707M4 12H3m2.634-6.366l.707-.707" /></svg>';
-            btn.disabled = true;
+            var originalContent = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6.366 2.634l-.707.707M20 12h-1m-2.634 6.366l-.707-.707M12 20v-1m-6.366-2.634l.707-.707M4 12H3m2.634-6.366l.707-.707" /></svg>';
+                btn.disabled = true;
+            }
 
             var params = new URLSearchParams({
                 action: 'get_report',
@@ -1907,20 +2099,25 @@
             })
             .then(response => response.json())
             .then(data => {
-                btn.innerHTML = originalContent;
-                btn.disabled = false;
+                if (btn) {
+                    btn.innerHTML = originalContent;
+                    btn.disabled = false;
+                }
                 if (data.success && data.report) {
-                    updateReportUI(data.report);
+                    updateReportUI(data.report, options);
                 }
             })
             .catch(err => {
-                btn.innerHTML = originalContent;
-                btn.disabled = false;
+                if (btn) {
+                    btn.innerHTML = originalContent;
+                    btn.disabled = false;
+                }
                 console.error(err);
             });
         };
 
-        function updateReportUI(report) {
+        function updateReportUI(report, options) {
+            options = options || {};
             document.getElementById('repTotalSlots').innerText = report.total_slots;
             document.getElementById('repSoldSlots').innerText = report.sold_slots;
             if(document.getElementById('repPendingSlots')) {
@@ -1988,17 +2185,12 @@
             
             document.getElementById('repBreakdown').innerHTML = breakdownHtml;
 
-            var jersey = report.jersey_sizes_pending_pickup || report.jersey_sizes || {};
-            ['XS','S','M','L','XL','2XL','3XL'].forEach(function(size){
-                var el = document.getElementById('repJerseySize_' + size);
-                if (!el) return;
-                var v = jersey[size];
-                if (v === undefined || v === null) v = jersey[String(size).toLowerCase()];
-                if (v === undefined || v === null) v = jersey[String(size).toUpperCase()];
-                if (v === undefined || v === null && size === '2XL') v = jersey['XXL'];
-                if (v === undefined || v === null && size === '3XL') v = jersey['XXXL'];
-                el.innerText = Number(v || 0);
-            });
+            if (!options.skipJersey) {
+                var jersey = report.jersey_sizes_pending_pickup || report.jersey_sizes || {};
+                updateJerseyBreakdown(jersey, report.jersey_stock_quotas);
+            } else {
+                updateJerseyFilterBadge();
+            }
         }
 
         window.exportReportCSV = function() {
