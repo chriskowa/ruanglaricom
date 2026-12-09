@@ -466,6 +466,8 @@
         }
 
         $formFields = $event->premium_amenities['form_fields'] ?? [];
+        $regRulesCfg = $event->getRegistrationRules();
+        $isSingleParticipantOnly = !empty($regRulesCfg['single_participant_only']);
         $showTargetTime = !empty($formFields['target_time']);
         $showStravaField = !empty($formFields['strava_activity']) || !empty($formFields['strava_url']);
 
@@ -2262,8 +2264,8 @@
                             <!-- Left: PIC and Participants (8 cols) -->
                             <div class="lg:col-span-8 space-y-8">
                                 
-                                <!-- Step 1: Data PIC -->
-                                <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
+                                <!-- Step 1: Data PIC (hidden in 1-form direct mode; auto-synced from participant #1) -->
+                                <div id="picStepCard" class="{{ $isSingleParticipantOnly ? 'hidden' : 'bg-white border border-slate-200 rounded-lg p-6 shadow-sm' }}">
                                     <div class="border-b border-slate-100 pb-3 mb-5 flex items-center justify-between">
                                         <div class="flex items-center gap-2.5">
                                             <span class="w-7 h-7 rounded-md bg-theme-primary text-white font-heading text-xs flex items-center justify-center">1</span>
@@ -2275,15 +2277,15 @@
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div>
                                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nama Lengkap PIC</label>
-                                            <input type="text" name="pic_name" value="{{ old('pic_name') }}" required class="input-light w-full px-3 py-2.5" placeholder="Sesuai KTP">
+                                            <input type="text" name="pic_name" value="{{ old('pic_name') }}" {{ $isSingleParticipantOnly ? '' : 'required' }} class="input-light w-full px-3 py-2.5" placeholder="Sesuai KTP">
                                         </div>
                                         <div>
                                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Email PIC</label>
-                                            <input type="email" name="pic_email" value="{{ old('pic_email') }}" required class="input-light w-full px-3 py-2.5" placeholder="email@contoh.com">
+                                            <input type="email" name="pic_email" value="{{ old('pic_email') }}" {{ $isSingleParticipantOnly ? '' : 'required' }} class="input-light w-full px-3 py-2.5" placeholder="email@contoh.com">
                                         </div>
                                         <div>
                                             <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">No. WhatsApp PIC</label>
-                                            <input type="text" name="pic_phone" value="{{ old('pic_phone') }}" required minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2.5" placeholder="0812xxxxxxxx">
+                                            <input type="text" name="pic_phone" value="{{ old('pic_phone') }}" {{ $isSingleParticipantOnly ? '' : 'required' }} minlength="10" maxlength="15" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="input-light w-full px-3 py-2.5" placeholder="0812xxxxxxxx">
                                         </div>
                                     </div>
                                 </div>
@@ -2292,13 +2294,15 @@
                                 <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
                                     <div class="border-b border-slate-100 pb-3 mb-5 flex flex-wrap items-center justify-between gap-3">
                                         <div class="flex items-center gap-2.5">
-                                            <span class="w-7 h-7 rounded-md bg-theme-primary text-white font-heading text-xs flex items-center justify-center">2</span>
+                                            <span class="w-7 h-7 rounded-md bg-theme-primary text-white font-heading text-xs flex items-center justify-center">{{ $isSingleParticipantOnly ? '1' : '2' }}</span>
                                             <h3 class="text-base font-heading text-slate-900">Data Peserta Lomba</h3>
                                         </div>
+                                        @if(!$isSingleParticipantOnly)
                                         <button type="button" id="addParticipantTop" class="px-3.5 py-1.5 rounded-md bg-theme-light border border-theme-light text-theme-primary hover-bg-theme-primary hover:text-white text-xs font-bold transition flex items-center gap-1.5">
                                             <i class="fas fa-plus text-[10px]"></i>
                                             <span>Tambah Peserta</span>
                                         </button>
+                                        @endif
                                     </div>
 
                                     <!-- Participants Wrapper -->
@@ -2308,7 +2312,7 @@
                                         <div class="participant-item bg-slate-50 border border-slate-200 rounded-lg p-5 transition hover:border-slate-300" data-index="0">
                                             
                                             <!-- Participant Top Bar -->
-                                            <div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 mb-4 gap-2">
+                                            <div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 mb-4 gap-2 {{ $isSingleParticipantOnly ? 'hidden' : '' }}">
                                                 <div class="flex items-center gap-2">
                                                     <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-heading participant-title">
                                                         PESERTA #1
@@ -2317,7 +2321,7 @@
                                                         Isi Data PIC
                                                     </button>
                                                     <button type="button" class="copy-prev-btn text-[10px] font-bold px-2 py-1 rounded bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition hidden" onclick="copyFromPrev(this)">
-                                                        Salin Peserta Sebelumnya
+                                                        Salin Alamat &amp; Kontak Darurat
                                                     </button>
                                                 </div>
                                                 <button type="button" class="remove-participant text-xs font-bold text-red-600 hover:text-red-800 transition hidden">
@@ -2526,6 +2530,7 @@
 
                                     </div>
 
+                                    @if(!$isSingleParticipantOnly)
                                     <!-- Bottom Add Participant Button -->
                                     <div class="pt-5 flex justify-center">
                                         <button type="button" id="addParticipantBottom" class="px-5 py-2.5 rounded-md border border-theme-primary text-theme-primary hover:bg-theme-light text-xs font-bold transition flex items-center gap-2">
@@ -2533,6 +2538,7 @@
                                             <span>Tambah Peserta Lainnya</span>
                                         </button>
                                     </div>
+                                    @endif
 
                                 </div>
 
@@ -3403,24 +3409,39 @@
 
         window.copyFromPrev = function(btn) {
             const currentItem = btn.closest('.participant-item');
-            const currentIndex = parseInt(currentItem.dataset.index);
-            if (currentIndex > 0) {
-                const prevItem = document.querySelector(`.participant-item[data-index="${currentIndex - 1}"]`);
-                if (prevItem) {
-                    const fields = ['emergency_contact_name', 'emergency_contact_number', 'address'];
-                    fields.forEach(f => {
-                        const prevEl = prevItem.querySelector(`[name*="[${f}]"]`);
-                        const curEl = currentItem.querySelector(`[name*="[${f}]"]`);
-                        if (prevEl && curEl && prevEl.value) {
-                            curEl.value = prevEl.value;
-                        }
-                    });
-                }
+            if (!currentItem) return;
+            const prevItem = currentItem.previousElementSibling;
+            if (prevItem && prevItem.classList.contains('participant-item')) {
+                const fields = ['emergency_contact_name', 'emergency_contact_number', 'address'];
+                fields.forEach(f => {
+                    const prevEl = prevItem.querySelector(`[name*="[${f}]"]`);
+                    const curEl = currentItem.querySelector(`[name*="[${f}]"]`);
+                    if (prevEl && curEl && prevEl.value) {
+                        curEl.value = prevEl.value;
+                    }
+                });
             }
         };
 
-        // Realtime Mirroring: Data PIC ke Peserta #1
+        // Realtime Mirroring: Data PIC <-> Peserta #1
         (function() {
+            const isSingleParticipantOnly = {{ $isSingleParticipantOnly ? 'true' : 'false' }};
+
+            window.syncSingleParticipantToPic = function() {
+                if (!isSingleParticipantOnly) return;
+                const picName = document.querySelector('input[name="pic_name"]');
+                const picEmail = document.querySelector('input[name="pic_email"]');
+                const picPhone = document.querySelector('input[name="pic_phone"]');
+                const p1Item = document.querySelector('.participant-item[data-index="0"]');
+                if (!p1Item) return;
+                const p1Name = p1Item.querySelector('input[name="participants[0][name]"]');
+                const p1Email = p1Item.querySelector('input[name="participants[0][email]"]');
+                const p1Phone = p1Item.querySelector('input[name="participants[0][phone]"]');
+                if (picName && p1Name) picName.value = p1Name.value.trim();
+                if (picEmail && p1Email) picEmail.value = p1Email.value.trim();
+                if (picPhone && p1Phone) picPhone.value = p1Phone.value.replace(/[^0-9]/g, '');
+            };
+
             function initPicMirroring() {
                 const picName = document.querySelector('input[name="pic_name"]');
                 const picEmail = document.querySelector('input[name="pic_email"]');
@@ -3434,6 +3455,19 @@
                 const p1Phone = p1Item.querySelector('input[name="participants[0][phone]"]');
 
                 if (!p1Name || !p1Email || !p1Phone) return;
+
+                if (isSingleParticipantOnly) {
+                    const bindReverse = (el) => {
+                        el.addEventListener('input', window.syncSingleParticipantToPic);
+                        el.addEventListener('change', window.syncSingleParticipantToPic);
+                        el.addEventListener('paste', () => setTimeout(window.syncSingleParticipantToPic, 10));
+                    };
+                    bindReverse(p1Name);
+                    bindReverse(p1Email);
+                    bindReverse(p1Phone);
+                    window.syncSingleParticipantToPic();
+                    return;
+                }
 
                 const isCustomized = {
                     name: false,
@@ -3671,6 +3705,265 @@
                 }
             }
 
+            // Fast, rate-limited live pre-check for unique fields configured in Edit Event (NIK / Phone / Email)
+            const uniqueCheckUrl = "{{ route('events.register.check-unique', ['slug' => $event->slug]) }}";
+            const uniqueRules = {
+                id_card: {{ !empty($regRulesCfg['unique_id_card']) ? 'true' : 'false' }},
+                phone: {{ !empty($regRulesCfg['unique_phone']) ? 'true' : 'false' }},
+                email: {{ !empty($regRulesCfg['unique_email']) ? 'true' : 'false' }},
+                show_id_card: {{ !empty($showIdCard) ? 'true' : 'false' }}
+            };
+            const uniqueEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const uniqueResultCache = new Map();
+            const uniqueInputTimers = new WeakMap();
+            const uniqueInputControllers = new WeakMap();
+
+            const canonicalizeUniqueIdCard = (v) => String(v || '').trim().toLowerCase().replace(/[\s\-]+/g, '');
+            const canonicalizeUniquePhone = (v) => {
+                const d = String(v || '').replace(/[^0-9]/g, '');
+                if (!d) return '';
+                return d.startsWith('0') ? '62' + d.slice(1) : d;
+            };
+            const canonicalizeUniqueEmail = (v) => String(v || '').trim().toLowerCase();
+
+            function getUniqueFieldType(input) {
+                const name = input?.getAttribute('name') || '';
+                if (name.includes('[id_card]')) return 'id_card';
+                if (name.includes('[phone]')) return 'phone';
+                if (name.includes('[email]')) return 'email';
+                return null;
+            }
+
+            function setUniqueFeedback(input, state, message) {
+                if (!input || !input.parentElement) return;
+                const container = input.parentElement;
+                let fb = container.querySelector('.unique-check-feedback');
+
+                if (state === 'clear') {
+                    delete input.dataset.uniqueInvalid;
+                    delete input.dataset.uniqueErrorMsg;
+                    if (fb) fb.remove();
+                    return;
+                }
+
+                if (!fb) {
+                    fb = document.createElement('p');
+                    fb.className = 'unique-check-feedback mt-1 text-[11px] leading-snug';
+                    if (input.nextSibling) {
+                        container.insertBefore(fb, input.nextSibling);
+                    } else {
+                        container.appendChild(fb);
+                    }
+                }
+
+                if (state === 'checking') {
+                    delete input.dataset.uniqueInvalid;
+                    delete input.dataset.uniqueErrorMsg;
+                    fb.removeAttribute('role');
+                    fb.className = 'unique-check-feedback mt-1 text-[11px] text-slate-600 leading-snug';
+                    fb.textContent = 'Memeriksa ketersediaan...';
+                } else if (state === 'available') {
+                    delete input.dataset.uniqueInvalid;
+                    delete input.dataset.uniqueErrorMsg;
+                    input.classList.remove('input-error');
+                    fb.removeAttribute('role');
+                    fb.className = 'unique-check-feedback mt-1 text-[11px] text-slate-600 font-medium leading-snug';
+                    fb.textContent = 'Tersedia';
+                } else if (state === 'taken') {
+                    input.dataset.uniqueInvalid = '1';
+                    input.dataset.uniqueErrorMsg = message || 'Data ini sudah terdaftar pada event ini.';
+                    input.classList.add('input-error');
+                    const existingFieldErr = container.querySelector('.field-error-msg');
+                    if (existingFieldErr) existingFieldErr.remove();
+                    fb.setAttribute('role', 'alert');
+                    fb.className = 'unique-check-feedback mt-1 text-xs text-rose-600 font-semibold leading-snug';
+                    fb.textContent = input.dataset.uniqueErrorMsg;
+                }
+            }
+
+            function hasLocalDuplicate(input, field, canonical) {
+                const shouldCheckLocal = field === 'id_card'
+                    || (field === 'phone' && uniqueRules.phone)
+                    || (field === 'email' && uniqueRules.email);
+                if (!shouldCheckLocal || !canonical) return false;
+
+                const selector = field === 'id_card'
+                    ? 'input[name*="[id_card]"]'
+                    : (field === 'phone' ? 'input[name*="[phone]"]' : 'input[name*="[email]"]');
+                const allInputs = form.querySelectorAll('.participant-item ' + selector);
+                for (const other of allInputs) {
+                    if (other === input) continue;
+                    const otherCanon = field === 'id_card'
+                        ? canonicalizeUniqueIdCard(other.value)
+                        : (field === 'phone' ? canonicalizeUniquePhone(other.value) : canonicalizeUniqueEmail(other.value));
+                    if (otherCanon && otherCanon === canonical) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            async function runUniqueFieldCheck(input, triggerSource) {
+                const field = getUniqueFieldType(input);
+                if (!field) return;
+
+                const enabledForField = (field === 'email' && uniqueRules.email)
+                    || (field === 'phone' && uniqueRules.phone)
+                    || (field === 'id_card' && uniqueRules.show_id_card);
+                if (!enabledForField) return;
+
+                const rawValue = (input.value || '').trim();
+                if (!rawValue || rawValue === '-') {
+                    setUniqueFeedback(input, 'clear');
+                    return;
+                }
+
+                let canonical = '';
+                if (field === 'email') {
+                    if (!uniqueEmailPattern.test(rawValue)) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+                    canonical = canonicalizeUniqueEmail(rawValue);
+                } else if (field === 'phone') {
+                    const digits = rawValue.replace(/[^0-9]/g, '');
+                    if (digits.length < 10 || digits.length > 15) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+                    canonical = canonicalizeUniquePhone(rawValue);
+                } else if (field === 'id_card') {
+                    if (rawValue.length < 5) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+                    canonical = canonicalizeUniqueIdCard(rawValue);
+                }
+
+                if (hasLocalDuplicate(input, field, canonical)) {
+                    const labelMap = { id_card: 'Nomor identitas', phone: 'No. HP', email: 'Email' };
+                    setUniqueFeedback(input, 'taken', `${labelMap[field]} sudah digunakan peserta lain dalam formulir ini.`);
+                    return;
+                }
+
+                const item = input.closest('.participant-item');
+                const catRadio = item ? item.querySelector('input[type="radio"].cat-radio:checked') : null;
+                const categoryId = catRadio ? parseInt(catRadio.value, 10) : null;
+
+                if (field === 'id_card' && !uniqueRules.id_card && !categoryId) {
+                    setUniqueFeedback(input, 'clear');
+                    return;
+                }
+
+                const cacheKey = `${field}|${canonical}|${(field === 'id_card' && !uniqueRules.id_card) ? (categoryId || '') : ''}`;
+                if (uniqueResultCache.has(cacheKey)) {
+                    const cached = uniqueResultCache.get(cacheKey);
+                    if (cached.skipped) setUniqueFeedback(input, 'clear');
+                    else if (cached.available) setUniqueFeedback(input, 'available');
+                    else setUniqueFeedback(input, 'taken', cached.message);
+                    return;
+                }
+
+                const prevController = uniqueInputControllers.get(input);
+                if (prevController) prevController.abort();
+                const controller = new AbortController();
+                uniqueInputControllers.set(input, controller);
+
+                setUniqueFeedback(input, 'checking');
+
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    || form.querySelector('input[name="_token"]')?.value
+                    || '';
+
+                try {
+                    const res = await fetch(uniqueCheckUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            field: field,
+                            value: rawValue,
+                            category_id: categoryId
+                        }),
+                        signal: controller.signal
+                    });
+
+                    if (!res.ok) {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+
+                    const data = await res.json().catch(() => null);
+                    if (!data || typeof data.available !== 'boolean') {
+                        setUniqueFeedback(input, 'clear');
+                        return;
+                    }
+
+                    const currentCanonical = field === 'id_card'
+                        ? canonicalizeUniqueIdCard(input.value)
+                        : (field === 'phone' ? canonicalizeUniquePhone(input.value) : canonicalizeUniqueEmail(input.value));
+                    if (currentCanonical !== canonical) return;
+
+                    uniqueResultCache.set(cacheKey, data);
+                    if (data.skipped) setUniqueFeedback(input, 'clear');
+                    else if (data.available) setUniqueFeedback(input, 'available');
+                    else setUniqueFeedback(input, 'taken', data.message);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    setUniqueFeedback(input, 'clear');
+                }
+            }
+
+            function scheduleUniqueFieldCheck(input, triggerSource) {
+                const existingTimer = uniqueInputTimers.get(input);
+                if (existingTimer) clearTimeout(existingTimer);
+
+                if (triggerSource === 'blur' || triggerSource === 'category') {
+                    runUniqueFieldCheck(input, triggerSource);
+                    return;
+                }
+
+                setUniqueFeedback(input, 'clear');
+                const timer = setTimeout(() => {
+                    runUniqueFieldCheck(input, 'input');
+                }, 550);
+                uniqueInputTimers.set(input, timer);
+            }
+
+            function attachUniqueCheckListeners(context) {
+                const selectors = [];
+                if (uniqueRules.email) selectors.push('input[name*="[email]"]');
+                if (uniqueRules.phone) selectors.push('input[name*="[phone]"]');
+                if (uniqueRules.show_id_card) selectors.push('input[name*="[id_card]"]');
+                if (selectors.length === 0) return;
+
+                context.querySelectorAll(selectors.join(', ')).forEach(input => {
+                    if (input.dataset.uniqueBound === '1') return;
+                    input.dataset.uniqueBound = '1';
+                    input.addEventListener('input', () => scheduleUniqueFieldCheck(input, 'input'));
+                    input.addEventListener('blur', () => scheduleUniqueFieldCheck(input, 'blur'));
+                    input.addEventListener('change', () => scheduleUniqueFieldCheck(input, 'blur'));
+                });
+
+                if (uniqueRules.show_id_card && !uniqueRules.id_card) {
+                    context.querySelectorAll('input[type="radio"].cat-radio').forEach(radio => {
+                        if (radio.dataset.uniqueCatBound === '1') return;
+                        radio.dataset.uniqueCatBound = '1';
+                        radio.addEventListener('change', () => {
+                            const item = radio.closest('.participant-item');
+                            const idInput = item ? item.querySelector('input[name*="[id_card]"]') : null;
+                            if (idInput && idInput.value.trim()) {
+                                scheduleUniqueFieldCheck(idInput, 'category');
+                            }
+                        });
+                    });
+                }
+            }
+
             function attachListeners(context) {
                 context.querySelectorAll('input[type="radio"], input.addon-checkbox').forEach(input => {
                     input.addEventListener('change', () => {
@@ -3678,11 +3971,19 @@
                         updateCalc();
                     });
                 });
+                attachUniqueCheckListeners(context);
             }
 
             document.querySelectorAll('input[name="payment_method"]').forEach(input => {
                 input.addEventListener('change', updateCalc);
             });
+
+            function refreshParticipantTitles() {
+                participantsWrapper.querySelectorAll('.participant-item').forEach((card, pos) => {
+                    const titleEl = card.querySelector('.participant-title');
+                    if (titleEl) titleEl.textContent = `PESERTA #${pos + 1}`;
+                });
+            }
 
             function addParticipant() {
                 resetCoupon();
@@ -3690,41 +3991,53 @@
                 const idx = participantCount++;
 
                 clone.setAttribute('data-index', idx);
-                clone.querySelector('.participant-title').textContent = `PESERTA #${idx + 1}`;
 
-                // Show remove button & copy prev
+                // Show remove button & copy prev; hide Isi Data PIC on participant #2+ to avoid accidental duplicate names
                 const removeBtn = clone.querySelector('.remove-participant');
                 if (removeBtn) removeBtn.classList.remove('hidden');
+
+                const copyPicBtn = clone.querySelector('.copy-pic-btn');
+                if (copyPicBtn) copyPicBtn.classList.add('hidden');
 
                 const copyPrev = clone.querySelector('.copy-prev-btn');
                 if (copyPrev) copyPrev.classList.remove('hidden');
 
-                // Update input names
+                // Update input names and strictly clear values
+                clone.querySelectorAll('.unique-check-feedback, .field-error-msg').forEach(el => el.remove());
                 clone.querySelectorAll('input, select, textarea').forEach(el => {
+                    delete el.dataset.uniqueBound;
+                    delete el.dataset.uniqueCatBound;
+                    delete el.dataset.uniqueInvalid;
+                    delete el.dataset.uniqueErrorMsg;
+                    el.classList.remove('input-error');
                     const name = el.getAttribute('name');
                     if (name) {
                         el.setAttribute('name', name.replace(/participants\[\d+\]/, `participants[${idx}]`));
                     }
                     if (el.type === 'radio') {
                         // Keep radios grouped per participant
-                        const isFirstRadio = el.closest('.grid').firstElementChild.contains(el);
-                        el.checked = isFirstRadio;
+                        const firstEnabledRadio = el.closest('.grid')?.querySelector('input[type="radio"]:not(:disabled)');
+                        el.checked = firstEnabledRadio ? (el === firstEnabledRadio) : false;
                     } else if (el.type === 'checkbox') {
                         el.checked = false;
                     } else if (el.tagName === 'SELECT') {
                         el.selectedIndex = 0;
                     } else if (el.type !== 'hidden') {
                         el.value = '';
+                        el.defaultValue = '';
+                        el.removeAttribute('value');
                     }
                 });
 
                 removeBtn?.addEventListener('click', function() {
                     clone.remove();
+                    refreshParticipantTitles();
                     resetCoupon();
                     updateCalc();
                 });
 
                 participantsWrapper.appendChild(clone);
+                refreshParticipantTitles();
                 attachListeners(clone);
                 updateCalc();
 
@@ -3978,8 +4291,13 @@
                 errorCount = 0;
 
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const singleFormMode = {{ $isSingleParticipantOnly ? 'true' : 'false' }};
+                if (singleFormMode && typeof window.syncSingleParticipantToPic === 'function') {
+                    window.syncSingleParticipantToPic();
+                }
 
-                // 1. Validate PIC Data
+                // 1. Validate PIC Data (skipped visually in 1-form direct mode since participant #1 mirrors to PIC)
+                if (!singleFormMode) {
                 const picNameInput = form.querySelector('[name="pic_name"]');
                 const picEmailInput = form.querySelector('[name="pic_email"]');
                 const picPhoneInput = form.querySelector('[name="pic_phone"]');
@@ -4013,6 +4331,7 @@
                         showFieldError(picPhoneInput, 'Nomor WhatsApp PIC maksimal 15 digit angka.', 'Nomor WhatsApp PIC maksimal 15 digit angka.');
                     }
                 }
+                }
 
                 // 2. Validate Participants Data
                 const participantItems = form.querySelectorAll('.participant-item');
@@ -4022,7 +4341,9 @@
                 }
 
                 const participantEmails = [];
+                const participantPhones = [];
                 const participantNikList = [];
+                const seenExactParticipantKeys = new Map();
 
                 participantItems.forEach((item, index) => {
                     const participantNum = index + 1;
@@ -4062,6 +4383,13 @@
                             showFieldError(emailInput, 'Email peserta wajib diisi.', `${labelPrefix}Email peserta wajib diisi.`);
                         } else if (!emailRegex.test(val)) {
                             showFieldError(emailInput, 'Format email tidak valid.', `${labelPrefix}Format email tidak valid.`);
+                        } else if (uniqueRules.email && participantEmails.includes(val)) {
+                            showFieldError(emailInput, 'Email sudah digunakan peserta lain dalam pendaftaran ini.', `${labelPrefix}Email sudah digunakan peserta lain dalam pendaftaran ini.`);
+                        } else if (emailInput.dataset.uniqueInvalid === '1') {
+                            const msg = emailInput.dataset.uniqueErrorMsg || 'Email ini sudah terdaftar pada event ini.';
+                            showFieldError(emailInput, msg, `${labelPrefix}${msg}`);
+                        } else if (uniqueRules.email) {
+                            participantEmails.push(val);
                         }
                     }
 
@@ -4069,12 +4397,20 @@
                     const phoneInput = item.querySelector('input[name*="[phone]"]');
                     if (phoneInput) {
                         const digits = phoneInput.value.trim().replace(/[^0-9]/g, '');
+                        const canonPhone = canonicalizeUniquePhone(digits);
                         if (!digits) {
                             showFieldError(phoneInput, 'Nomor WhatsApp/HP wajib diisi.', `${labelPrefix}Nomor WhatsApp/HP wajib diisi.`);
                         } else if (digits.length < 10) {
                             showFieldError(phoneInput, 'Nomor WhatsApp minimal 10 digit angka.', `${labelPrefix}Nomor WhatsApp minimal 10 digit angka.`);
                         } else if (digits.length > 15) {
                             showFieldError(phoneInput, 'Nomor WhatsApp maksimal 15 digit angka.', `${labelPrefix}Nomor WhatsApp maksimal 15 digit angka.`);
+                        } else if (uniqueRules.phone && canonPhone && participantPhones.includes(canonPhone)) {
+                            showFieldError(phoneInput, 'No. HP sudah digunakan peserta lain dalam pendaftaran ini.', `${labelPrefix}No. HP sudah digunakan peserta lain dalam pendaftaran ini.`);
+                        } else if (phoneInput.dataset.uniqueInvalid === '1') {
+                            const msg = phoneInput.dataset.uniqueErrorMsg || 'No. HP ini sudah terdaftar pada event ini.';
+                            showFieldError(phoneInput, msg, `${labelPrefix}${msg}`);
+                        } else if (uniqueRules.phone && canonPhone) {
+                            participantPhones.push(canonPhone);
                         }
                     }
 
@@ -4082,14 +4418,18 @@
                     const idCardInput = item.querySelector('input[name*="[id_card]"]');
                     if (idCardInput && (idCardInput.hasAttribute('required') || idCardInput.value.trim())) {
                         const val = idCardInput.value.trim();
+                        const canonNik = canonicalizeUniqueIdCard(val);
                         if (!val) {
                             showFieldError(idCardInput, 'Nomor identitas (NIK/KTP/SIM) wajib diisi.', `${labelPrefix}Nomor identitas (NIK/KTP/SIM) wajib diisi.`);
                         } else if (val.length < 5) {
                             showFieldError(idCardInput, 'Nomor identitas minimal 5 karakter.', `${labelPrefix}Nomor identitas minimal 5 karakter.`);
-                        } else if (participantNikList.includes(val)) {
+                        } else if (participantNikList.includes(canonNik)) {
                             showFieldError(idCardInput, `Nomor identitas "${val}" sudah digunakan peserta lain.`, `${labelPrefix}Nomor identitas "${val}" sudah digunakan peserta lain.`);
+                        } else if (idCardInput.dataset.uniqueInvalid === '1') {
+                            const msg = idCardInput.dataset.uniqueErrorMsg || 'Nomor identitas ini sudah terdaftar pada event ini.';
+                            showFieldError(idCardInput, msg, `${labelPrefix}${msg}`);
                         } else {
-                            participantNikList.push(val);
+                            participantNikList.push(canonNik);
                         }
                     }
 
@@ -4181,6 +4521,26 @@
                             showFieldError(targetTimeInput, 'Format target waktu harus JJ:MM:DD (contoh: 01:30:00).', `${labelPrefix}Format target waktu harus JJ:MM:DD.`);
                         }
                     }
+
+                    // Guard against exact duplicate participant data within the same multi-participant submission
+                    const exactNameVal = (nameInput?.value || '').trim().toLowerCase();
+                    const exactEmailVal = (emailInput?.value || '').trim().toLowerCase();
+                    const exactPhoneVal = (phoneInput?.value || '').trim().replace(/[^0-9]/g, '');
+                    const exactDobVal = (dobInput?.value || '').trim();
+                    const exactCatVal = catChecked ? String(catChecked.value || '') : '';
+                    if (exactNameVal && exactCatVal) {
+                        const exactKey = [exactNameVal, genderVal, exactDobVal, exactEmailVal, exactPhoneVal, exactCatVal].join('|');
+                        if (seenExactParticipantKeys.has(exactKey)) {
+                            const prevNum = seenExactParticipantKeys.get(exactKey);
+                            showFieldError(
+                                nameInput,
+                                `Data peserta ini sama persis dengan Peserta #${prevNum}. Mohon pastikan data setiap peserta berbeda.`,
+                                `${labelPrefix}Data peserta sama persis dengan Peserta #${prevNum}.`
+                            );
+                        } else {
+                            seenExactParticipantKeys.set(exactKey, participantNum);
+                        }
+                    }
                 });
 
                 // 3. Payment Method (Only required if grand total > 0)
@@ -4237,9 +4597,12 @@
             }
 
             form.addEventListener('submit', function(e) {
+                e.preventDefault();
                 if (isConfirmed) return;
 
-                e.preventDefault();
+                if (typeof window.syncSingleParticipantToPic === 'function') {
+                    window.syncSingleParticipantToPic();
+                }
 
                 // Run Strict Pre-Submit Client-Side Validation
                 if (!validateRegistrationForm()) {
@@ -4356,7 +4719,10 @@
             }
             if (confirmBtn) {
                 confirmBtn.addEventListener('click', function() {
-                    if (confirmBtn.disabled) return;
+                    if (confirmBtn.disabled || isConfirmed) return;
+                    if (typeof window.syncSingleParticipantToPic === 'function') {
+                        window.syncSingleParticipantToPic();
+                    }
                     isConfirmed = true;
                     setConfirmBtnLoading(true);
                     processSubmission();

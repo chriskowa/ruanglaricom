@@ -127,6 +127,7 @@ class StoreRegistrationAction
                     }
                 }
             }
+            unset($p);
             $request->merge(['participants' => $participants]);
         }
 
@@ -424,21 +425,43 @@ class StoreRegistrationAction
             'payment_method' => $validated['payment_method'] ?? null,
             'participants' => collect($validated['participants'])->map(function ($p) {
                 return [
+                    'name' => strtolower(trim((string) ($p['name'] ?? ''))),
                     'email' => strtolower($p['email']),
                     'id_card' => $p['id_card'] ?? null,
+                    'date_of_birth' => $p['date_of_birth'] ?? null,
                     'category_id' => $p['category_id'],
                 ];
-            })->sortBy(fn ($p) => $p['email'].':'.$p['category_id'])->values()->toArray(),
+            })->sortBy(fn ($p) => $p['name'].':'.$p['email'].':'.$p['category_id'])->values()->toArray(),
             'coupon' => $validated['coupon_code'] ?? null,
         ];
         $idKey = 'reg:idempoten:'.md5(json_encode($fingerprint));
-        $existingTxId = Cache::get($idKey);
-        if ($existingTxId) {
-            $existing = Transaction::find($existingTxId);
-            if ($existing && ($existing->payment_status === 'pending' || $existing->payment_status === 'paid')) {
-                return $existing;
-            }
+        $idempotencyLock = Cache::lock($idKey.':lock', 20);
+        try {
+            $idempotencyLock->block(6);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+            throw new \Exception('Pendaftaran Anda sedang diproses. Mohon tunggu beberapa detik sebelum mencoba lagi.');
         }
+
+        $releaseIdempotencyLock = function () use ($idempotencyLock) {
+            static $released = false;
+            if ($released) {
+                return;
+            }
+            $released = true;
+            try {
+                $idempotencyLock->release();
+            } catch (\Throwable $e) {
+            }
+        };
+
+        try {
+            $existingTxId = Cache::get($idKey);
+            if ($existingTxId) {
+                $existing = Transaction::find($existingTxId);
+                if ($existing && ($existing->payment_status === 'pending' || $existing->payment_status === 'paid')) {
+                    return $existing;
+                }
+            }
 
         // Validate coupon if provided
         $coupon = null;
@@ -466,6 +489,7 @@ class StoreRegistrationAction
         $seenIdCards = [];
         $seenPhones = [];
         $seenEmails = [];
+        $seenExactParticipants = [];
 
         $canonicalIdCard = static fn (?string $v): string => self::canonicalizeIdCard($v);
         $canonicalPhone = static fn (?string $v): string => self::canonicalizePhone($v);
@@ -582,6 +606,22 @@ class StoreRegistrationAction
                     }
                 }
             }
+
+            $exactParticipantKey = implode('|', [
+                strtolower(trim((string) ($participant['name'] ?? ''))),
+                strtolower(trim((string) ($participant['gender'] ?? ''))),
+                trim((string) ($participant['date_of_birth'] ?? '')),
+                $canonicalEmail($participant['email'] ?? ''),
+                $canonicalPhone($participant['phone'] ?? ''),
+                (string) ($participant['category_id'] ?? ''),
+            ]);
+            if (isset($seenExactParticipants[$exactParticipantKey])) {
+                $prevParticipantNum = $seenExactParticipants[$exactParticipantKey] + 1;
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "participants.{$index}.name" => ["Data peserta {$participant['name']} sama persis dengan Peserta #{$prevParticipantNum} dalam pendaftaran ini. Mohon pastikan setiap peserta memiliki data yang berbeda."],
+                ]);
+            }
+            $seenExactParticipants[$exactParticipantKey] = $index;
 
             $categoryId = $participant['category_id'];
             if (! isset($categoryQuantities[$categoryId])) {
@@ -1012,6 +1052,9 @@ class StoreRegistrationAction
             $releaseAllLocks();
 
             throw $e;
+        }
+        } finally {
+            $releaseIdempotencyLock();
         }
     }
 
