@@ -1,635 +1,1552 @@
 @extends('layouts.pacerhub')
 
-@section('title', $title)
+@section('title', $role === 'coach' ? 'Direktori Coach Lari — RuangLari' : 'Run Connect — Direktori Pelari RuangLari')
+@section('meta_title', $role === 'coach' ? 'Direktori Coach Lari Indonesia | RuangLari' : 'Run Connect — Temukan Pelari & Komunitas Lari Indonesia | RuangLari')
+@section('meta_description', $role === 'coach'
+    ? 'Temukan coach lari profesional di RuangLari dan mulai berlatih dengan panduan terstruktur.'
+    : 'Jelajahi direktori pelari RuangLari. Temukan rekan lari, coach, dan komunitas dengan kota serta target latihan yang sejalan dengan ritme Anda.')
+@section('canonical_url', $role === 'coach' ? route('coaches.index') : route('runners.index'))
 
 @push('styles')
-<script>
-    if (typeof tailwind !== 'undefined' && tailwind && tailwind.config) {
-        tailwind.config.theme = tailwind.config.theme || {};
-        tailwind.config.theme.extend = tailwind.config.theme.extend || {};
-        tailwind.config.theme.extend.colors = tailwind.config.theme.extend.colors || {};
-        tailwind.config.theme.extend.colors.neon = '#ccff00';
-    }
-</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-    .runner-card {
-        background: rgba(30, 41, 59, 0.75);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 16px 32px -10px rgba(0, 0, 0, 0.5);
+    .rc-page {
+        --rc-ink: #101713;
+        --rc-ink-2: #18221c;
+        --rc-ink-3: #202c24;
+        --rc-paper: #f1f0e9;
+        --rc-paper-2: #e7e8df;
+        --rc-white: #fbfcf7;
+        --rc-muted: #9ba79e;
+        --rc-muted-dark: #657168;
+        --rc-line: rgba(16, 23, 19, .12);
+        --rc-line-light: rgba(251, 252, 247, .14);
+        --rc-lime: #d5ff58;
+        --rc-orange: #ff754e;
+        --rc-forest: #294d3b;
+        --rc-blue: #a7c7e7;
     }
-    .runner-card:hover {
-        border-color: rgba(204, 255, 0, 0.35);
-        box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.7), 0 0 25px rgba(204, 255, 0, 0.08);
+
+    .rc-page .rc-btn,
+    .rc-page .rc-btn:hover,
+    .rc-page .rc-card:hover,
+    .rc-page .rc-btn-hero:hover,
+    .rc-page .rc-btn-hero-outline:hover {
+        transform: none;
     }
-    .top-runner-card {
-        background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+    .rc-page .rc-link-tile {
+        background: transparent;
+        text-decoration: none;
     }
-    .top-runner-card:hover {
-        border-color: rgba(204, 255, 0, 0.45);
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(204, 255, 0, 0.12);
+
+    .rc-page {
+        background: var(--rc-paper);
+        color: var(--rc-ink);
+        font-family: var(--rl-font-body, 'DM Sans', system-ui, sans-serif);
+        overflow-x: clip;
     }
-    .btn-neon-follow {
-        background: #ccff00;
-        color: #0f172a;
-        font-weight: 900;
+    .rc-page * { box-sizing: border-box; }
+    .rc-wrap {
+        width: min(1280px, calc(100% - 48px));
+        margin-inline: auto;
     }
-    .btn-neon-follow:hover {
-        background: #b8e600;
-        box-shadow: 0 0 20px rgba(204, 255, 0, 0.4);
+    .rc-page svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    .rc-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        color: var(--rc-muted-dark);
     }
-    [v-cloak] { display: none; }
+    .rc-eyebrow::before {
+        content: "";
+        width: 22px;
+        height: 1.5px;
+        background: currentColor;
+        opacity: .55;
+    }
+    .rc-eyebrow--light { color: var(--rc-lime); }
+
+    /* ---------------------------------------------------------------- HERO */
+    .rc-hero {
+        position: relative;
+        padding: 58px 0 54px;
+        background: var(--rc-ink);
+        color: var(--rc-white);
+        isolation: isolate;
+        overflow: hidden;
+    }
+    .rc-hero::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        width: 460px;
+        height: 460px;
+        right: -120px;
+        top: -190px;
+        border: 1px solid rgba(213, 255, 88, .26);
+        border-radius: 50%;
+        box-shadow: 0 0 0 44px rgba(213, 255, 88, .035), 0 0 0 96px rgba(213, 255, 88, .025);
+    }
+    .rc-hero::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: rgba(213, 255, 88, .16);
+    }
+    .rc-crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 22px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 10px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--rc-muted);
+    }
+    .rc-crumb a { color: #cbd5cf; text-decoration: none; }
+    .rc-crumb a:hover { color: var(--rc-lime); }
+    .rc-crumb strong { color: var(--rc-lime); font-weight: 700; }
+
+    .rc-hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 48px;
+        align-items: end;
+    }
+    .rc-hero h1 {
+        margin: 14px 0 0;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: clamp(38px, 5.4vw, 68px);
+        font-weight: 700;
+        line-height: .94;
+        letter-spacing: -.045em;
+        color: #fff;
+    }    .rc-hero h1 em {
+        font-style: normal;
+        color: var(--rc-lime);
+    }
+    .rc-hero p.rc-lede {
+        margin: 20px 0 0;
+        max-width: 560px;
+        font-size: 14.5px;
+        line-height: 1.7;
+        color: #c5d0c8;
+    }
+    .rc-hero-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+        margin-top: 32px;
+        padding-top: 22px;
+        border-top: 1px solid var(--rc-line-light);
+        max-width: 560px;
+    }
+    .rc-hero-stat {
+        flex: 1 1 0;
+        min-width: 110px;
+        padding-right: 18px;
+    }
+    .rc-hero-stat + .rc-hero-stat {
+        padding-left: 18px;
+        border-left: 1px solid var(--rc-line-light);
+    }
+    .rc-hero-stat span {
+        display: block;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9.5px;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--rc-muted);
+    }
+    .rc-hero-stat b {
+        display: block;
+        margin-top: 6px;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 24px;
+        line-height: 1;
+        letter-spacing: -.04em;
+        color: #fff;
+    }
+    .rc-hero-stat b small {
+        font-size: 12px;
+        font-weight: 500;
+        margin-left: 3px;
+        color: var(--rc-muted);
+    }
+    .rc-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+    }
+
+    .rc-orbit {
+        position: relative;
+        width: 232px;
+        height: 232px;
+        margin-left: auto;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(213, 255, 88, .38);
+        border-radius: 50%;
+        color: var(--rc-lime);
+    }
+    .rc-orbit::before {
+        content: "";
+        position: absolute;
+        inset: 26px;
+        border: 1px dashed rgba(213, 255, 88, .2);
+        border-radius: 50%;
+    }
+    .rc-orbit b {
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 60px;
+        font-weight: 700;
+        letter-spacing: -.09em;
+        line-height: 1;
+    }
+    .rc-orbit i {
+        position: absolute;
+        width: 156px;
+        height: 1px;
+        background: var(--rc-lime);
+        opacity: .45;
+        transform: rotate(-45deg);
+    }
+    .rc-orbit small {
+        position: absolute;
+        bottom: 6px;
+        right: -18px;
+        padding: 6px 9px;
+        background: var(--rc-lime);
+        color: var(--rc-ink);
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: .12em;
+    }
+    .rc-orbit span {
+        position: absolute;
+        top: -6px;
+        left: -10px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9px;
+        letter-spacing: .14em;
+        color: rgba(251, 252, 247, .55);
+    }
+
+    /* -------------------------------------------------------- TOP RUNNERS */
+    .rc-feature {
+        padding: 54px 0 0;
+    }
+    .rc-feature-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        margin-bottom: 22px;
+    }
+    .rc-feature-head h2 {
+        margin: 12px 0 0;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: clamp(26px, 3.2vw, 38px);
+        font-weight: 700;
+        line-height: .98;
+        letter-spacing: -.04em;
+    }
+    .rc-feature-head h2 span { color: var(--rc-forest); }
+    .rc-feature-head p {
+        margin: 0;
+        max-width: 320px;
+        font-size: 12.5px;
+        line-height: 1.65;
+        color: var(--rc-muted-dark);
+    }
+
+    .rc-feature-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+    .rc-feature-card {
+        position: relative;
+        display: grid;
+        grid-template-columns: 186px minmax(0, 1fr);
+        background: var(--rc-white);
+        border: 1px solid var(--rc-line);
+        border-radius: 4px;
+        overflow: hidden;
+        transition: border-color .2s ease, box-shadow .25s ease;
+    }
+    .rc-feature-card:hover {
+        border-color: rgba(41, 77, 59, .38);
+        box-shadow: 0 18px 38px -26px rgba(16, 23, 19, .5);
+    }
+    .rc-feature-media {
+        position: relative;
+        min-height: 210px;
+        background: var(--rc-ink-2);
+    }
+    .rc-feature-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .rc-feature-media::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, rgba(16, 23, 19, .82), rgba(16, 23, 19, .06) 58%);
+    }
+    .rc-rank {
+        position: absolute;
+        z-index: 2;
+        top: 12px;
+        left: 12px;
+        padding: 4px 8px;
+        background: var(--rc-lime);
+        color: var(--rc-ink);
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: .1em;
+    }
+    .rc-feature-city {
+        position: absolute;
+        z-index: 2;
+        left: 12px;
+        bottom: 11px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: rgba(251, 252, 247, .9);
+        font-size: 10px;
+    }
+    .rc-feature-city svg { width: 12px; height: 12px; color: var(--rc-lime); }
+
+    .rc-feature-body {
+        display: flex;
+        flex-direction: column;
+        padding: 18px 18px 14px;
+        min-width: 0;
+    }
+    .rc-feature-role {
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--rc-forest);
+    }
+    .rc-feature-body h3 {
+        margin: 7px 0 0;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -.035em;
+    }
+    .rc-feature-body h3 a { color: inherit; text-decoration: none; }
+    .rc-feature-body h3 a:hover { color: var(--rc-forest); }
+    .rc-feature-body p.rc-bio {
+        margin: 8px 0 0;
+        font-size: 11.5px;
+        line-height: 1.6;
+        color: var(--rc-muted-dark);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .rc-feature-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: auto;
+        padding: 14px 0 12px;
+        border-bottom: 1px solid var(--rc-line);
+    }
+    .rc-feature-stats span {
+        display: block;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 8.5px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--rc-muted-dark);
+    }
+    .rc-feature-stats b {
+        display: block;
+        margin-top: 3px;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -.04em;
+    }
+    .rc-feature-stats b small {
+        font-size: 9px;
+        font-weight: 500;
+        color: var(--rc-muted-dark);
+        margin-left: 2px;
+    }
+    .rc-feature-actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-top: 12px;
+    }
+
+    /* --------------------------------------------------------- DIRECTORY */
+    .rc-directory {
+        padding: 46px 0 72px;
+    }
+    .rc-toolbar {
+        background: var(--rc-white);
+        border: 1px solid var(--rc-line);
+        border-radius: 4px;
+        padding: 16px;
+    }
+    .rc-filters {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 190px 180px 150px;
+        gap: 10px;
+    }
+    .rc-field { position: relative; display: block; }
+    .rc-field > span {
+        display: block;
+        margin-bottom: 5px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--rc-muted-dark);
+    }
+    .rc-input,
+    .rc-select {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid var(--rc-line);
+        border-radius: 3px;
+        background: var(--rc-paper);
+        color: var(--rc-ink);
+        font-size: 12.5px;
+        font-family: inherit;
+        outline: 0;
+        transition: border-color .15s ease;
+    }
+    .rc-input { padding-left: 36px; }
+    .rc-input::placeholder { color: #8e9a91; }
+    .rc-input:focus,
+    .rc-select:focus { border-color: var(--rc-forest); box-shadow: 0 0 0 2px rgba(41, 77, 59, .14); }
+    .rc-field svg.rc-field-icon {
+        position: absolute;
+        left: 12px;
+        top: 27px;
+        width: 15px;
+        height: 15px;
+        color: var(--rc-muted-dark);
+        pointer-events: none;
+    }
+    .rc-select {
+        appearance: none;
+        cursor: pointer;
+        background-image: linear-gradient(45deg, transparent 50%, var(--rc-muted-dark) 50%), linear-gradient(135deg, var(--rc-muted-dark) 50%, transparent 50%);
+        background-position: calc(100% - 16px) 18px, calc(100% - 11px) 18px;
+        background-size: 5px 5px, 5px 5px;
+        background-repeat: no-repeat;
+    }
+
+    .rc-toolbar-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 13px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rc-line);
+    }
+    .rc-result-count {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--rc-muted-dark);
+    }
+    .rc-result-count b {
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 15px;
+        color: var(--rc-ink);
+    }
+    .rc-reset {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border: 1px solid var(--rc-line);
+        border-radius: 3px;
+        background: transparent;
+        color: var(--rc-muted-dark);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: color .15s ease, border-color .15s ease;
+    }
+    .rc-reset:hover { color: var(--rc-ink); border-color: var(--rc-muted-dark); }
+    .rc-reset svg { width: 13px; height: 13px; }
+
+    /* Card grid (Run Connect runner cards) */
+    .rc-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+    }
+    .rc-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: var(--rc-white);
+        border: 1px solid var(--rc-line);
+        border-radius: 4px;
+        overflow: hidden;
+        transition: border-color .18s ease, transform .2s cubic-bezier(.2, .75, .2, 1), box-shadow .25s ease;
+    }
+    .rc-card:hover {
+        border-color: rgba(41, 77, 59, .4);
+        transform: translateY(-3px);
+        box-shadow: 0 20px 36px -26px rgba(16, 23, 19, .55);
+    }
+    .rc-card-cover {
+        height: 78px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 10px 12px;
+        position: relative;
+        overflow: hidden;
+    }
+    .rc-card-cover::after {
+        content: "";
+        position: absolute;
+        width: 92px;
+        height: 92px;
+        right: 18px;
+        top: 26px;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        opacity: .18;
+    }
+    .rc-card-cover > span {
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 8px;
+        letter-spacing: .1em;
+        opacity: .8;
+    }
+    .rc-card-cover > b {
+        position: relative;
+        z-index: 1;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.1;
+        text-align: right;
+        letter-spacing: -.01em;
+    }
+    .rc-cover-lime { background: var(--rc-lime); color: var(--rc-ink); }
+    .rc-cover-forest { background: var(--rc-forest); color: var(--rc-white); }
+    .rc-cover-orange { background: var(--rc-orange); color: var(--rc-ink); }
+    .rc-cover-paper { background: #d9dfd2; color: var(--rc-forest); }
+    .rc-cover-blue { background: var(--rc-blue); color: var(--rc-ink); }
+    .rc-cover-dark { background: #26352c; color: var(--rc-lime); }
+
+    .rc-card-avatar {
+        position: absolute;
+        top: 50px;
+        left: 14px;
+        width: 56px;
+        height: 56px;
+        border: 3px solid var(--rc-white);
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--rc-paper-2);
+    }
+    .rc-card-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        padding: 30px 14px 13px;
+    }
+    .rc-name-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+    .rc-name-row h3 {
+        margin: 0;
+        min-width: 0;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -.025em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .rc-name-row h3 a { color: inherit; text-decoration: none; }
+    .rc-name-row h3 a:hover { color: var(--rc-forest); }
+    .rc-role-tag {
+        flex: none;
+        padding: 2px 5px;
+        border-radius: 2px;
+        background: var(--rc-paper-2);
+        color: var(--rc-forest);
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: .09em;
+    }
+    .rc-card-loc {
+        margin: 4px 0 0;
+        font-size: 10.5px;
+        color: var(--rc-muted-dark);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .rc-card-loc i { font-style: normal; margin: 0 4px; opacity: .6; }
+    .rc-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 10px;
+    }
+    .rc-chips span {
+        padding: 3px 6px;
+        border-radius: 2px;
+        background: var(--rc-paper);
+        color: var(--rc-muted-dark);
+        font-size: 9px;
+        white-space: nowrap;
+    }
+    .rc-chips span.rc-chip-accent {
+        background: rgba(41, 77, 59, .1);
+        color: var(--rc-forest);
+        font-weight: 600;
+    }
+    .rc-card-stats {
+        display: flex;
+        gap: 16px;
+        margin-top: auto;
+        padding: 10px 0 11px;
+        border-top: 1px solid var(--rc-line);
+        margin-top: 12px;
+    }
+    .rc-card-stats div { min-width: 0; }
+    .rc-card-stats b {
+        display: block;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+    }
+    .rc-card-stats b span {
+        font-size: 9px;
+        font-weight: 500;
+        color: var(--rc-muted-dark);
+        margin-left: 2px;
+    }
+    .rc-card-stats small {
+        display: block;
+        margin-top: 1px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 7.5px;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--rc-muted-dark);
+    }
+    .rc-card-actions {
+        display: flex;
+        gap: 7px;
+    }
+
+    .rc-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
+        padding: 0 14px;
+        border-radius: 3px;
+        border: 1px solid transparent;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .2s ease;
+    }
+    .rc-btn:focus-visible,
+    .rc-input:focus-visible,
+    .rc-select:focus-visible,
+    .rc-reset:focus-visible,
+    .rc-icon-btn:focus-visible {
+        outline: 3px solid #6d9d31;
+        outline-offset: 2px;
+    }
+    .rc-btn-primary {
+        background: var(--rc-ink);
+        border-color: var(--rc-ink);
+        color: var(--rc-white);
+    }
+    .rc-btn-primary:hover { background: var(--rc-forest); border-color: var(--rc-forest); }
+    .rc-btn-lime {
+        background: var(--rc-lime);
+        border-color: var(--rc-lime);
+        color: var(--rc-ink);
+    }
+    .rc-btn-lime:hover { filter: brightness(1.05); }
+    .rc-btn-hero {
+        background: var(--rc-lime);
+        border-color: var(--rc-lime);
+        color: var(--rc-ink);
+        min-height: 46px;
+        padding: 0 20px;
+        font-size: 12.5px;
+    }
+    .rc-btn-hero:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .rc-btn-hero-outline {
+        background: rgba(16, 23, 19, .65);
+        border-color: rgba(251, 252, 247, .3);
+        color: var(--rc-white);
+        min-height: 46px;
+        padding: 0 20px;
+        font-size: 12.5px;
+    }
+    .rc-btn-hero-outline:hover { border-color: var(--rc-lime); color: var(--rc-lime); }
+    .rc-btn-outline {
+        background: transparent;
+        border-color: var(--rc-line);
+        color: var(--rc-ink);
+    }
+    .rc-btn-outline:hover { border-color: var(--rc-forest); color: var(--rc-forest); }
+    .rc-btn.is-following {
+        background: var(--rc-lime);
+        border-color: var(--rc-lime);
+        color: var(--rc-ink);
+    }
+    .rc-btn-block { flex: 1; }
+    .rc-btn[disabled] { opacity: .55; cursor: wait; }
+
+    .rc-icon-btn {
+        flex: none;
+        width: 38px;
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--rc-line);
+        border-radius: 3px;
+        background: transparent;
+        color: var(--rc-muted-dark);
+        text-decoration: none;
+        transition: color .15s ease, border-color .15s ease;
+    }
+    .rc-icon-btn:hover { color: var(--rc-forest); border-color: var(--rc-forest); }
+    .rc-icon-btn svg { width: 15px; height: 15px; }
+
+    .rc-empty {
+        margin-top: 18px;
+        padding: 54px 20px;
+        text-align: center;
+        background: var(--rc-white);
+        border: 1px solid var(--rc-line);
+        border-radius: 4px;
+    }
+    .rc-empty span {
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9px;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--rc-muted-dark);
+    }
+    .rc-empty h3 {
+        margin: 12px 0 6px;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: 25px;
+        letter-spacing: -.04em;
+    }
+    .rc-empty p {
+        margin: 0 auto 18px;
+        max-width: 360px;
+        font-size: 12px;
+        line-height: 1.65;
+        color: var(--rc-muted-dark);
+    }
+
+    /* Pagination */
+    .rc-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 30px;
+    }
+    .rc-page-link {
+        min-width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        border: 1px solid var(--rc-line);
+        border-radius: 3px;
+        background: var(--rc-white);
+        color: var(--rc-ink);
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 11.5px;
+        text-decoration: none;
+        transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .rc-page-link:hover { border-color: var(--rc-forest); color: var(--rc-forest); }
+    .rc-page-link.is-current {
+        background: var(--rc-ink);
+        border-color: var(--rc-ink);
+        color: var(--rc-white);
+    }
+    .rc-page-link.is-disabled {
+        opacity: .4;
+        pointer-events: none;
+    }
+    .rc-page-gap {
+        padding: 0 4px;
+        color: var(--rc-muted-dark);
+        font-size: 11px;
+    }
+    .rc-page-summary {
+        width: 100%;
+        text-align: center;
+        margin-top: 4px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9.5px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--rc-muted-dark);
+    }
+
+    /* ------------------------------------------------------------ BAND */
+    .rc-band {
+        background: var(--rc-forest);
+        color: var(--rc-white);
+        padding: 52px 0;
+    }
+    .rc-band-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 44px;
+        align-items: center;
+    }
+    .rc-band h2 {
+        margin: 12px 0 0;
+        font-family: var(--rl-font-heading, 'Space Grotesk', system-ui, sans-serif);
+        font-size: clamp(25px, 3.4vw, 38px);
+        font-weight: 700;
+        line-height: .98;
+        letter-spacing: -.045em;
+        color: #fff;
+    }
+    .rc-band h2 em { font-style: normal; color: var(--rc-lime); }
+    .rc-band p {
+        margin: 14px 0 0;
+        max-width: 480px;
+        font-size: 12.5px;
+        line-height: 1.7;
+        color: rgba(251, 252, 247, .68);
+    }
+    .rc-links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .rc-link-tile {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px;
+        border: 1px solid rgba(251, 252, 247, .18);
+        border-radius: 3px;
+        color: var(--rc-white);
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 600;
+        transition: border-color .16s ease, background-color .16s ease, color .16s ease;
+    }
+    .rc-link-tile:hover {
+        border-color: var(--rc-lime);
+        background: rgba(213, 255, 88, .07);
+        color: var(--rc-lime);
+    }
+    .rc-link-tile span.rc-link-meta {
+        display: block;
+        margin-top: 2px;
+        font-family: var(--rl-mono, 'DM Mono', ui-monospace, monospace);
+        font-size: 9px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        opacity: .65;
+        font-weight: 400;
+    }
+
+    /* ---------------------------------------------------------- RESPONSIVE */
+    @media (max-width: 1100px) {
+        .rc-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+        .rc-orbit { display: none; }
+        .rc-feature-card { grid-template-columns: 160px minmax(0, 1fr); }
+        .rc-filters { grid-template-columns: minmax(0, 1fr) 170px 160px 140px; }
+        .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+        .rc-feature-grid { grid-template-columns: minmax(0, 1fr); }
+        .rc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .rc-band-grid { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    }
+    @media (max-width: 760px) {
+        .rc-wrap { width: calc(100% - 32px); }
+        .rc-hero { padding: 40px 0 38px; }
+        .rc-hero-stats { margin-top: 26px; padding-top: 18px; }
+        .rc-hero-stat { min-width: 92px; padding-right: 12px; }
+        .rc-hero-stat + .rc-hero-stat { padding-left: 12px; }
+        .rc-hero-stat b { font-size: 20px; }
+        .rc-feature { padding-top: 38px; }
+        .rc-feature-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+        .rc-directory { padding: 30px 0 54px; }
+        .rc-toolbar { padding: 13px; }
+        .rc-filters { grid-template-columns: minmax(0, 1fr); }
+        .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .rc-band { padding: 38px 0; }
+        .rc-links { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+        .rc-wrap { width: calc(100% - 26px); }
+        .rc-hero h1 { font-size: 37px; }
+        .rc-hero p.rc-lede { font-size: 12.5px; }
+        .rc-hero-actions .rc-btn { width: 100%; }
+        .rc-feature-card { grid-template-columns: minmax(0, 1fr); }
+        .rc-feature-media { min-height: 168px; }
+        .rc-feature-body { padding: 15px 14px 12px; }
+        .rc-feature-body h3 { font-size: 19px; }
+        .rc-grid { grid-template-columns: minmax(0, 1fr); }
+        .rc-card-body { padding: 30px 13px 12px; }
+        .rc-name-row h3 { font-size: 15.5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .rc-page *,
+        .rc-page *::before,
+        .rc-page *::after {
+            transition-duration: .01ms !important;
+            animation-duration: .01ms !important;
+            transform: none !important;
+        }
+    }
 </style>
 @endpush
 
+@php
+    use Illuminate\Support\Str;
+
+    $isCoachDirectory = $role === 'coach';
+
+    $directoryRoute = $isCoachDirectory ? route('coaches.index') : route('runners.index');
+
+    $activeFilters = collect($filters)->except('sort')->filter(fn ($value) => filled($value));
+    $hasActiveFilters = $activeFilters->isNotEmpty();
+
+    $sortOptions = [
+        'active' => 'Paling aktif',
+        'newest' => 'Terbaru bergabung',
+        'name' => 'Nama A–Z',
+        'followed' => 'Followers terbanyak',
+    ];
+
+    $coverClasses = ['rc-cover-lime', 'rc-cover-forest', 'rc-cover-orange', 'rc-cover-paper', 'rc-cover-blue', 'rc-cover-dark'];
+    $coverWords = ['RUN / CONNECT', 'FIND YOUR PACE', 'EVERY MILE', 'RUN TOGETHER', 'KEEP MOVING', 'LONG RUN CLUB'];
+
+    $formatPb = function ($pb) {
+        if (blank($pb)) {
+            return null;
+        }
+
+        $parts = array_map('intval', explode(':', (string) $pb));
+        $seconds = 0;
+        foreach ($parts as $part) {
+            $seconds = $seconds * 60 + $part;
+        }
+
+        if ($seconds <= 0) {
+            return null;
+        }
+
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $secs = $seconds % 60;
+
+        return $hours > 0
+            ? sprintf('%d:%02d:%02d', $hours, $minutes, $secs)
+            : sprintf('%d:%02d', $minutes, $secs);
+    };
+
+    $pbCards = function ($user) use ($formatPb) {
+        return collect([
+            ['label' => '5K', 'value' => $formatPb($user->pb_5k ?? null)],
+            ['label' => '10K', 'value' => $formatPb($user->pb_10k ?? null)],
+            ['label' => 'HM', 'value' => $formatPb($user->pb_hm ?? null)],
+            ['label' => 'FM', 'value' => $formatPb($user->pb_fm ?? null)],
+        ])->filter(fn ($pb) => ! is_null($pb['value']))->values();
+    };
+
+    $cityLabel = function ($user) {
+        $city = $user->city?->name;
+        $province = $user->city?->province?->name;
+
+        if ($city && $province && Str::lower($province) !== Str::lower($city)) {
+            return $city.', '.$province;
+        }
+
+        return $city ?: 'Lokasi belum diisi';
+    };
+
+    $targetLabel = function ($user) use ($formatPb) {
+        $targets = [
+            'Marathon' => $formatPb($user->pb_fm ?? null),
+            'Half Marathon' => $formatPb($user->pb_hm ?? null),
+            '10K' => $formatPb($user->pb_10k ?? null),
+            '5K' => $formatPb($user->pb_5k ?? null),
+        ];
+
+        foreach ($targets as $label => $pb) {
+            if (! is_null($pb)) {
+                return $label;
+            }
+        }
+
+        return null;
+    };
+
+    $roleLabel = fn ($user) => match ($user->role) {
+        'coach' => 'COACH',
+        'eo' => 'EO',
+        default => 'RUNNER',
+    };
+@endphp
+
 @section('content')
-<div id="users-app" class="min-h-screen pt-24 pb-20 px-4 md:px-8 font-sans bg-[#0b1220] text-slate-200" v-cloak>
-    <div class="max-w-7xl mx-auto space-y-10">
-        
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 pb-4 border-b border-slate-800/80">
-            <div>
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="inline-block w-2 h-2 rounded-full bg-neon animate-pulse"></span>
-                    <p class="text-neon font-mono text-xs tracking-widest uppercase font-bold">Komunitas Lari Indonesia</p>
-                </div>
-                <h1 class="text-3xl md:text-5xl font-black text-white italic tracking-tight">
-                    EKSPLORASI <span class="text-transparent bg-clip-text bg-gradient-to-r from-neon via-lime-300 to-emerald-400">{{ strtoupper(str_replace('Daftar ', '', $title)) }}</span>
-                </h1>
-                <p class="text-slate-400 text-sm mt-1 max-w-xl">
-                    Temukan rekan lari, pelajari jarak tempuh mingguan (mileage), dan terhubung dengan pelari serta coach di kotamu.
-                </p>
-            </div>
-            
-            <!-- Mobile Filter Toggle -->
-            <button class="md:hidden px-4 py-2 bg-slate-800 rounded-xl text-white text-xs font-bold border border-slate-700 flex items-center gap-2" 
-                    @click="showFilters = !showFilters">
-                <svg class="w-4 h-4 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-                </svg>
-                <span>Filter Pencarian</span>
-            </button>
-        </div>
+<div class="rc-page">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="rc-i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+        <symbol id="rc-i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+        <symbol id="rc-i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
+        <symbol id="rc-i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+        <symbol id="rc-i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    </svg>
 
-        <!-- Section: Runner Paling Aktif (Featured Side-by-Side Cards) -->
-        <div v-if="topRunners.length > 0 && !filters.q && filters.page === 1" class="relative rounded-3xl p-6 md:p-8 bg-gradient-to-b from-slate-900/90 to-[#0f172a] border border-slate-800 overflow-hidden shadow-2xl">
-            <div class="absolute -top-24 -right-24 w-96 h-96 bg-neon/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    {{-- HERO --}}
+    <section class="rc-hero">
+        <div class="rc-wrap">
+            <nav class="rc-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span aria-hidden="true">/</span>
+                <strong>{{ $isCoachDirectory ? 'Direktori Coach' : 'Run Connect' }}</strong>
+            </nav>
 
-            <div class="relative z-10">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-6">
-                    <div>
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-neon/10 border border-neon/30 text-neon rounded-full text-xs font-mono font-bold uppercase tracking-wider mb-1">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                            </svg>
-                            <span>Top Performance</span>
-                        </div>
-                        <h2 class="text-2xl md:text-3xl font-black text-white italic tracking-tight">
-                            Runner Paling Aktif Minggu Ini
-                        </h2>
-                    </div>
-                    <p class="text-slate-400 text-xs md:text-sm max-w-sm">
-                        Pelari dengan akumulasi mileage dan aktivitas lari tertinggi di platform RuangLari.
+            <div class="rc-hero-grid">
+                <div>
+                    <span class="rc-eyebrow rc-eyebrow--light">RUN CONNECT / DIREKTORI PELARI</span>
+                    <h1>{{ $isCoachDirectory ? 'Belajar dari' : 'Kilometermu,' }}<br><em>{{ $isCoachDirectory ? 'pelatih yang tepat.' : 'orang-orangnya.' }}</em></h1>
+                    <p class="rc-lede">
+                        @if($isCoachDirectory)
+                            Telusuri coach lari yang aktif di RuangLari, bandingkan kota domisili dan rekam jejak program sebelum memulai sesi latihan.
+                        @else
+                            Temukan rekan lari berdasarkan kota, target jarak, dan ritme latihan. Data di halaman ini diambil langsung dari profil pelari yang terdaftar di RuangLari.
+                        @endif
                     </p>
+
+                    <div class="rc-hero-stats">
+                        <div class="rc-hero-stat">
+                            <span>{{ $isCoachDirectory ? 'Coach terdaftar' : 'Pelari terdaftar' }}</span>
+                            <b>{{ number_format($totalRunners, 0, ',', '.') }}</b>
+                        </div>
+                        <div class="rc-hero-stat">
+                            <span>Kota pada halaman ini</span>
+                            <b>{{ number_format($users->pluck('city_id')->filter()->unique()->count(), 0, ',', '.') }}<small> kota</small></b>
+                        </div>
+                        <div class="rc-hero-stat">
+                            <span>Halaman ini</span>
+                            <b>{{ number_format($users->firstItem() ?? 0, 0, ',', '.') }}–{{ number_format($users->lastItem() ?? 0, 0, ',', '.') }}</b>
+                        </div>
+                    </div>
+                    <div class="rc-hero-actions">
+                        <a href="#direktori" class="rc-btn rc-btn-hero">Cari pelari <span aria-hidden="true">↓</span></a>
+                        @auth
+                            <a href="{{ route('runner.profile.show', auth()->user()->username ?: auth()->id()) }}" class="rc-btn rc-btn-hero-outline">Profil saya</a>
+                        @else
+                            <a href="{{ route('runner.register') }}" class="rc-btn rc-btn-hero-outline">Gabung sebagai pelari</a>
+                        @endauth
+                    </div>
                 </div>
 
-                <!-- 2 Side-by-Side Featured Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                    <div v-for="(runner, idx) in topRunners.slice(0, 2)" 
-                         :key="'top-' + runner.id" 
-                         class="top-runner-card rounded-2xl p-5 md:p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 relative group">
-                        
-                        <div>
-                            <!-- Header Label -->
-                            <div class="flex items-center justify-between text-xs font-mono text-slate-400 mb-3 pb-2 border-b border-slate-800">
-                                <span class="flex items-center gap-1 text-neon font-bold">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-neon"></span>
-                                    RUNNER TERAKTIF #@{{ idx + 1 }}
-                                </span>
-                                <span v-if="runner.city" class="text-slate-400">@{{ runner.city.name }}</span>
-                            </div>
+                <div class="rc-orbit" aria-hidden="true">
+                    <span>COMMUNITY</span>
+                    <b>RL</b>
+                    <i></i>
+                    <small>RUN CONNECT</small>
+                </div>
+            </div>
+        </div>
+    </section>
 
-                            <!-- Portrait / Photo Section -->
-                            <div class="relative w-full h-56 rounded-xl overflow-hidden mb-4 bg-slate-800 border border-slate-700/80">
-                                <img :src="getAvatarUrl(runner)" 
-                                     v-on:error="handleAvatarError($event, runner)"
+    {{-- TOP PERFORMANCE --}}
+    @if($topRunners->isNotEmpty() && !$hasActiveFilters)
+        <section class="rc-feature" aria-labelledby="rcFeatureTitle">
+            <div class="rc-wrap">
+                <div class="rc-feature-head">
+                    <div>
+                        <span class="rc-eyebrow">01 / TOP PERFORMANCE</span>
+                        <h2 id="rcFeatureTitle">Pelari dengan <span>volume mingguan tertinggi.</span></h2>
+                    </div>
+                    <p>Diurutkan berdasarkan volume lari mingguan yang dilaporkan pada profil masing-masing pelari.</p>
+                </div>
+
+                <div class="rc-feature-grid">
+                    @foreach($topRunners as $index => $runner)
+                        @php
+                            $runnerUrl = route('runner.profile.show', $runner->username ?: $runner->id);
+                            $runnerPbs = $pbCards($runner);
+                        @endphp
+                        <article class="rc-feature-card">
+                            <div class="rc-feature-media">
+                                <span class="rc-rank">RUNNER / 0{{ $index + 1 }}</span>
+                                <img src="{{ $runner->avatar_url }}"
+                                     alt="Foto profil {{ $runner->name }}"
                                      loading="lazy"
                                      decoding="async"
-                                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" 
-                                     :alt="runner.name">
-                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent pointer-events-none"></div>
-                                
-                                <!-- Top-Right Role Badge -->
-                                <div class="absolute top-3 right-3 bg-slate-900/90 backdrop-blur-md text-neon text-[10px] font-black px-3 py-1 rounded-full border border-neon/40 shadow-lg">
-                                    @{{ runner.role === 'coach' ? 'COACH' : 'RUNNER' }}
-                                </div>
-
-                                <!-- Rank Badge (Bottom Left) -->
-                                <div class="absolute bottom-3 left-3 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md text-white text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-700">
-                                    <svg class="w-3.5 h-3.5 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
-                                        <polyline points="17 6 23 6 23 12"/>
-                                    </svg>
-                                    <span>High Activity</span>
-                                </div>
+                                     onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($runner->name) }}&background=18221c&color=d5ff58&bold=true&size=400';">
+                                <span class="rc-feature-city">
+                                    <svg aria-hidden="true"><use href="#rc-i-pin"/></svg>
+                                    {{ $cityLabel($runner) }}
+                                </span>
                             </div>
 
-                            <!-- Runner Name -->
-                            <h3 class="text-xl font-black text-white tracking-tight mb-3">
-                                <a :href="'/runner/' + (runner.username || runner.id)" class="hover:text-neon transition-colors">
-                                    @{{ runner.name }}
-                                </a>
-                            </h3>
+                            <div class="rc-feature-body">
+                                <span class="rc-feature-role">{{ $roleLabel($runner) }} · {{ $runner->followers_count ?? 0 }} followers</span>
+                                <h3><a href="{{ $runnerUrl }}">{{ $runner->name }}</a></h3>
+                                <p class="rc-bio">
+                                    {{ $runner->bio ?: 'Profil pelari RuangLari. Belum menuliskan cerita lari di profilnya.' }}
+                                </p>
 
-                            <!-- Statistics (Minimalist SVG Icons) -->
-                            <div class="space-y-2 mb-6">
-                                <!-- Running Shoe Icon for Mileage -->
-                                <div class="flex items-center gap-2.5 text-slate-300 text-sm font-medium">
-                                    <svg class="w-4 h-4 text-neon flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M4 17l6-6 4 2 6-4v5l-5 4H4v-1z"/>
-                                        <path d="M7 11l3-3"/>
-                                        <path d="M11 9l2-2"/>
-                                        <path d="M2 20h20"/>
-                                    </svg>
-                                    <span>Mileage: <strong class="text-white font-mono">@{{ formatShoeKm(runner) }}</strong></span>
+                                <div class="rc-feature-stats">
+                                    <div>
+                                        <span>Mingguan</span>
+                                        <b>
+                                            {{ $runner->weekly_volume !== null ? number_format((float) $runner->weekly_volume, 1, ',', '.') : '—' }}
+                                            @if($runner->weekly_volume !== null)<small>km</small>@endif
+                                        </b>
+                                    </div>
+                                    <div>
+                                        <span>Run points</span>
+                                        <b>{{ number_format((int) $runner->run_points, 0, ',', '.') }}</b>
+                                    </div>
+                                    <div>
+                                        <span>PB terbaik</span>
+                                        <b style="font-size:14px">{{ $runnerPbs->first()['label'] ?? '—' }}</b>
+                                    </div>
                                 </div>
 
-                                <!-- Stopwatch Icon for Waktu -->
-                                <div class="flex items-center gap-2.5 text-slate-300 text-sm font-medium">
-                                    <svg class="w-4 h-4 text-neon flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="12" cy="14" r="8"/>
-                                        <line x1="12" y1="14" x2="12" y2="10"/>
-                                        <line x1="12" y1="14" x2="15" y2="14"/>
-                                        <path d="M12 2v4"/>
-                                        <path d="M10 2h4"/>
-                                        <path d="M19 7l1.5-1.5"/>
-                                    </svg>
-                                    <span>Waktu: <strong class="text-white font-mono">@{{ formatTimeHours(runner) }}</strong></span>
+                                <div class="rc-feature-actions">
+                                    @auth
+                                        @if(auth()->id() === $runner->id)
+                                            <a href="{{ $runnerUrl }}" class="rc-btn rc-btn-lime rc-btn-block">Lihat profil saya</a>
+                                        @else
+                                            <button type="button"
+                                                    class="rc-btn rc-btn-primary rc-btn-block js-follow {{ $runner->is_following ? 'is-following' : '' }}"
+                                                    data-user-id="{{ $runner->id }}"
+                                                    data-user-name="{{ $runner->name }}"
+                                                    aria-pressed="{{ $runner->is_following ? 'true' : 'false' }}">
+                                                {{ $runner->is_following ? 'Following' : 'Follow' }}
+                                            </button>
+                                            <a href="{{ route('chat.show', $runner->id) }}" class="rc-icon-btn" aria-label="Kirim pesan ke {{ $runner->name }}">
+                                                <svg aria-hidden="true"><use href="#rc-i-message"/></svg>
+                                            </a>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('login') }}" class="rc-btn rc-btn-primary rc-btn-block">Follow <span aria-hidden="true">+</span></a>
+                                        <a href="{{ $runnerUrl }}" class="rc-icon-btn" aria-label="Lihat profil {{ $runner->name }}">
+                                            <svg aria-hidden="true"><use href="#rc-i-arrow"/></svg>
+                                        </a>
+                                    @endauth
                                 </div>
                             </div>
-                        </div>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 
-                        <!-- Action Buttons -->
-                        <div class="flex items-center gap-2 pt-2">
-                            <template v-if="currentUserId !== runner.id">
-                                <button v-if="runner.is_following" 
-                                        @click="toggleFollow(runner)" 
-                                        :disabled="actionLoading === runner.id" 
-                                        class="flex-grow py-3 px-4 rounded-xl bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-300 text-xs font-bold border border-slate-700 transition-all flex items-center justify-center gap-2">
-                                    <i v-if="actionLoading === runner.id" class="fas fa-spinner fa-spin"></i>
-                                    <span v-else>Mengikuti ✓</span>
-                                </button>
-                                
-                                <button v-else 
-                                        @click="toggleFollow(runner)" 
-                                        :disabled="actionLoading === runner.id" 
-                                        class="btn-neon-follow flex-grow py-3 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-2 shadow-lg">
-                                    <i v-if="actionLoading === runner.id" class="fas fa-spinner fa-spin"></i>
-                                    <template v-else>
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                            <line x1="12" y1="5" x2="12" y2="19"/>
-                                            <line x1="5" y1="12" x2="19" y2="12"/>
-                                        </svg>
-                                        <span>Ikuti +</span>
-                                    </template>
-                                </button>
+    {{-- DIRECTORY --}}
+    <section id="direktori" class="rc-directory" aria-labelledby="rcDirectoryTitle">
+        <div class="rc-wrap">
+            <div class="rc-feature-head" style="margin-bottom:18px">
+                <div>
+                    <span class="rc-eyebrow">02 / {{ $isCoachDirectory ? 'DIREKTORI COACH' : 'DIREKTORI PELARI' }}</span>
+                    <h2 id="rcDirectoryTitle">
+                        {{ $isCoachDirectory ? 'Temukan coach' : 'Temukan rekan lari' }}
+                        <span>{{ $hasActiveFilters ? 'yang cocok.' : 'di seluruh Indonesia.' }}</span>
+                    </h2>
+                </div>
+                <p>Saring berdasarkan nama, kota domisili, atau gender. Semua tautan filter dapat dibagikan karena tersimpan di URL.</p>
+            </div>
 
-                                <a :href="'/chat/' + runner.id" 
-                                   class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-cyan-500/20 hover:text-cyan-400 text-slate-400 border border-slate-700 flex items-center justify-center transition-all flex-shrink-0" 
-                                   title="Kirim Pesan">
-                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                                    </svg>
-                                </a>
-                            </template>
-                            <a v-else 
-                               :href="'/runner/' + (runner.username || runner.id)" 
-                               class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold text-center border border-slate-700 transition-all">
-                                Lihat Profil Saya
+            <form method="GET" action="{{ $directoryRoute }}" class="rc-toolbar" role="search">
+                @if(request('role'))
+                    <input type="hidden" name="role" value="{{ request('role') }}">
+                @endif
+
+                <div class="rc-filters">
+                    <label class="rc-field" for="rcSearch">
+                        <span>Cari nama atau username</span>
+                        <svg class="rc-field-icon" aria-hidden="true"><use href="#rc-i-search"/></svg>
+                        <input id="rcSearch"
+                               class="rc-input"
+                               type="search"
+                               name="q"
+                               value="{{ $filters['q'] ?? '' }}"
+                               placeholder="Contoh: alya, runner-bandung"
+                               autocomplete="off">
+                    </label>
+
+                    <label class="rc-field" for="rcCity">
+                        <span>Kota</span>
+                        <select id="rcCity" name="city_id" class="rc-select">
+                            <option value="">Semua kota</option>
+                            @foreach($cities as $city)
+                                <option value="{{ $city->id }}" @selected((string) ($filters['city_id'] ?? '') === (string) $city->id)>
+                                    {{ $city->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </label>
+
+                    <label class="rc-field" for="rcGender">
+                        <span>Gender</span>
+                        <select id="rcGender" name="gender" class="rc-select">
+                            <option value="">Semua</option>
+                            <option value="male" @selected(($filters['gender'] ?? '') === 'male')>Pria</option>
+                            <option value="female" @selected(($filters['gender'] ?? '') === 'female')>Wanita</option>
+                        </select>
+                    </label>
+
+                    <label class="rc-field" for="rcSort">
+                        <span>Urutkan</span>
+                        <select id="rcSort" name="sort" class="rc-select">
+                            @foreach($sortOptions as $value => $sortLabel)
+                                <option value="{{ $value }}" @selected($sort === $value)>{{ $sortLabel }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+
+                <div class="rc-toolbar-foot">
+                    <p class="rc-result-count">
+                        <b>{{ number_format($users->total(), 0, ',', '.') }}</b>
+                        {{ $isCoachDirectory ? 'coach ditemukan' : 'pelari ditemukan' }}
+                        @if($hasActiveFilters)
+                            <span>· filter aktif</span>
+                        @endif
+                    </p>
+                    <div style="display:flex; align-items:center; gap:8px">
+                        @if($hasActiveFilters || $sort !== 'active')
+                            <a href="{{ $directoryRoute }}" class="rc-reset">
+                                <svg aria-hidden="true"><use href="#rc-i-reset"/></svg>
+                                Reset filter
                             </a>
-                        </div>
+                        @endif
+                        <button type="submit" class="rc-btn rc-btn-primary">Terapkan</button>
                     </div>
                 </div>
-            </div>
+            </form>
+
+            @if($users->isEmpty())
+                <div class="rc-empty">
+                    <span>NO RUNNERS FOUND</span>
+                    <h3>Belum ada yang cocok.</h3>
+                    <p>Coba ubah kata kunci pencarian atau hapus filter kota dan gender untuk melihat lebih banyak pelari.</p>
+                    <a href="{{ $directoryRoute }}" class="rc-btn rc-btn-primary">Reset filter</a>
+                </div>
+            @else
+                <div class="rc-grid">
+                    @foreach($users as $index => $user)
+                        @php
+                            $userUrl = route('runner.profile.show', $user->username ?: $user->id);
+                            $pbs = $pbCards($user);
+                            $target = $targetLabel($user);
+                            $cover = $coverClasses[$loop->index % count($coverClasses)];
+                            $coverWord = $coverWords[$loop->index % count($coverWords)];
+                            $avatarFallback = 'https://ui-avatars.com/api/?name='.urlencode($user->name).'&background=18221c&color=d5ff58&bold=true&size=256';
+                            $cityName = $user->city?->name ?? 'Indonesia';
+                            $genderLabel = match ($user->gender) {
+                                'male' => 'Pria',
+                                'female' => 'Wanita',
+                                default => null,
+                            };
+                        @endphp
+
+                        <article class="rc-card">
+                            <div class="rc-card-cover {{ $cover }}" aria-hidden="true">
+                                <span>RL / {{ str_pad($users->firstItem() + $loop->index, 2, '0', STR_PAD_LEFT) }}</span>
+                                <b>{{ $coverWord }}</b>
+                            </div>
+                            <img class="rc-card-avatar"
+                                 src="{{ $user->avatar_url }}"
+                                 alt="Foto profil {{ $user->name }}"
+                                 loading="lazy"
+                                 decoding="async"
+                                 onerror="this.onerror=null;this.src='{{ $avatarFallback }}';">
+
+                            <div class="rc-card-body">
+                                <div class="rc-name-row">
+                                    <h3><a href="{{ $userUrl }}">{{ $user->name }}</a></h3>
+                                    <span class="rc-role-tag">{{ $roleLabel($user) }}</span>
+                                </div>
+                                <p class="rc-card-loc">
+                                    {{ $cityLabel($user) }}
+                                    @if($user->username)
+                                        <i aria-hidden="true">·</i><span>{{ '@'.$user->username }}</span>
+                                    @endif
+                                </p>
+
+                                @if($target || $pbs->isNotEmpty() || $user->followers_count)
+                                    <div class="rc-chips">
+                                        @if($genderLabel)
+                                            <span>{{ $genderLabel }}</span>
+                                        @endif
+                                        @if($target)
+                                            <span class="rc-chip-accent">Target {{ $target }}</span>
+                                        @endif
+                                        @foreach($pbs->take(2) as $pb)
+                                            <span>PB {{ $pb['label'] }} · {{ $pb['value'] }}</span>
+                                        @endforeach
+                                        @if(($user->followers_count ?? 0) > 0)
+                                            <span>{{ number_format($user->followers_count, 0, ',', '.') }} followers</span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <div class="rc-chips">
+                                        <span>Profil baru</span>
+                                        <span>Lengkapi target lari</span>
+                                    </div>
+                                @endif
+
+                                <div class="rc-card-stats">
+                                    <div>
+                                        <b>
+                                            {{ $user->weekly_volume !== null ? number_format((float) $user->weekly_volume, 1, ',', '.') : '—' }}
+                                            <span>km</span>
+                                        </b>
+                                        <small>Volume / minggu</small>
+                                    </div>
+                                    <div>
+                                        <b>{{ number_format((int) $user->run_points, 0, ',', '.') }}</b>
+                                        <small>Run points</small>
+                                    </div>
+                                    <div>
+                                        <b>{{ number_format($user->following_count ?? 0, 0, ',', '.') }}</b>
+                                        <small>Following</small>
+                                    </div>
+                                </div>
+
+                                <div class="rc-card-actions">
+                                    @auth
+                                        @if(auth()->id() === $user->id)
+                                            <a href="{{ $userUrl }}" class="rc-btn rc-btn-outline rc-btn-block">Profil saya</a>
+                                        @else
+                                            <button type="button"
+                                                    class="rc-btn rc-btn-primary rc-btn-block js-follow {{ $user->is_following ? 'is-following' : '' }}"
+                                                    data-user-id="{{ $user->id }}"
+                                                    data-user-name="{{ $user->name }}"
+                                                    aria-pressed="{{ $user->is_following ? 'true' : 'false' }}">
+                                                {{ $user->is_following ? 'Following' : 'Follow' }}
+                                            </button>
+                                            <a href="{{ route('chat.show', $user->id) }}" class="rc-icon-btn" aria-label="Kirim pesan ke {{ $user->name }}">
+                                                <svg aria-hidden="true"><use href="#rc-i-message"/></svg>
+                                            </a>
+                                            <a href="{{ $userUrl }}" class="rc-icon-btn" aria-label="Lihat profil {{ $user->name }}">
+                                                <svg aria-hidden="true"><use href="#rc-i-arrow"/></svg>
+                                            </a>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('login') }}" class="rc-btn rc-btn-primary rc-btn-block">Follow <span aria-hidden="true">+</span></a>
+                                        <a href="{{ $userUrl }}" class="rc-icon-btn" aria-label="Lihat profil {{ $user->name }}">
+                                            <svg aria-hidden="true"><use href="#rc-i-arrow"/></svg>
+                                        </a>
+                                    @endauth
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+
+                @if($users->hasPages())
+                    <nav class="rc-pagination" aria-label="Navigasi halaman direktori">
+                        @if($users->onFirstPage())
+                            <span class="rc-page-link is-disabled" aria-hidden="true">‹</span>
+                        @else
+                            <a class="rc-page-link" href="{{ $users->previousPageUrl() }}" rel="prev" aria-label="Halaman sebelumnya">‹</a>
+                        @endif
+
+                        @foreach($users->getUrlRange(max(1, $users->currentPage() - 2), min($users->lastPage(), $users->currentPage() + 2)) as $page => $url)
+                            @if($page === $users->currentPage())
+                                <span class="rc-page-link is-current" aria-current="page">{{ $page }}</span>
+                            @else
+                                <a class="rc-page-link" href="{{ $url }}">{{ $page }}</a>
+                            @endif
+                        @endforeach
+
+                        @if($users->hasMorePages())
+                            <a class="rc-page-link" href="{{ $users->nextPageUrl() }}" rel="next" aria-label="Halaman berikutnya">›</a>
+                        @else
+                            <span class="rc-page-link is-disabled" aria-hidden="true">›</span>
+                        @endif
+
+                        <span class="rc-page-summary">
+                            Halaman {{ $users->currentPage() }} dari {{ $users->lastPage() }}
+                            &nbsp;·&nbsp; {{ $users->firstItem() }}–{{ $users->lastItem() }} dari {{ $users->total() }}
+                        </span>
+                    </nav>
+                @endif
+            @endif
         </div>
+    </section>
 
-        <!-- Filter Bar -->
-        <div v-show="showFilters" class="runner-card rounded-2xl p-5 md:p-6 transition-all" data-aos="fade-up">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+    {{-- EXPLORE BAND --}}
+    <section class="rc-band" aria-labelledby="rcBandTitle">
+        <div class="rc-wrap">
+            <div class="rc-band-grid">
                 <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cari Nama / Email</label>
-                    <input v-model="filters.q" 
-                           @input="debouncedFetch" 
-                           type="text" 
-                           placeholder="Ketik nama runner..." 
-                           class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-white text-sm focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Gender</label>
-                    <select v-model="filters.gender" 
-                            @change="fetchUsers" 
-                            class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-white text-sm focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all">
-                        <option value="">Semua Gender</option>
-                        <option value="male">Male (Pria)</option>
-                        <option value="female">Female (Wanita)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Lokasi Kota</label>
-                    <select v-model="filters.city_id" 
-                            @change="fetchUsers" 
-                            class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-white text-sm focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all">
-                        <option value="">Semua Kota</option>
-                        <option v-for="city in cities" :key="city.id" :value="city.id">
-                            @{{ city.name }}
-                        </option>
-                    </select>
-                </div>
-                <div class="flex items-end">
-                    <button @click="resetFilters" 
-                            class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm font-bold rounded-xl transition-all border border-slate-700 flex items-center justify-center gap-2">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
-                            <path d="M21 3v5h-5"/>
-                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
-                            <path d="M8 16H3v5"/>
-                        </svg>
-                        <span>Reset Filter</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Section Title: Daftar Runner -->
-        <div class="flex items-center justify-between pt-2">
-            <h2 class="text-xl md:text-2xl font-black text-white italic tracking-tight flex items-center gap-2">
-                <span>Daftar Pelari Komunitas</span>
-                <span class="text-xs font-mono text-slate-400 font-normal not-italic px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700">
-                    Total: @{{ users.total || users.data.length }}
-                </span>
-            </h2>
-        </div>
-
-        <!-- Loading State Skeleton -->
-        <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            <div v-for="n in 8" :key="n" class="runner-card rounded-2xl p-5 animate-pulse flex flex-col justify-between h-[400px]">
-                <div>
-                    <div class="w-full h-48 bg-slate-800 rounded-xl mb-4"></div>
-                    <div class="h-5 bg-slate-800 rounded w-3/4 mb-3"></div>
-                    <div class="h-3 bg-slate-800 rounded w-1/2 mb-2"></div>
-                    <div class="h-3 bg-slate-800 rounded w-1/3 mb-4"></div>
-                </div>
-                <div class="h-10 bg-slate-800 rounded-xl w-full"></div>
-            </div>
-        </div>
-
-        <!-- Runner Grid -->
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            <div v-for="user in users.data" 
-                 :key="user.id" 
-                 class="runner-card rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 relative group overflow-hidden">
-                
-                <div>
-                    <!-- Top Section: Photo & Badge -->
-                    <div class="relative w-full h-52 rounded-xl overflow-hidden mb-4 bg-slate-800 border border-slate-700/60">
-                        <img :src="getAvatarUrl(user)" 
-                             v-on:error="handleAvatarError($event, user)"
-                             loading="lazy"
-                             decoding="async"
-                             class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" 
-                             :alt="user.name">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent pointer-events-none"></div>
-                        
-                        <!-- Role Badge -->
-                        <div class="absolute top-3 right-3">
-                            <span v-if="user.role === 'coach'" class="bg-blue-500/90 backdrop-blur-md text-white text-[10px] font-black px-2.5 py-1 rounded-full border border-blue-400/40 shadow-md">
-                                COACH
-                            </span>
-                            <span v-else-if="user.role === 'eo'" class="bg-purple-500/90 backdrop-blur-md text-white text-[10px] font-black px-2.5 py-1 rounded-full border border-purple-400/40 shadow-md">
-                                EO
-                            </span>
-                            <span v-else class="bg-slate-900/80 backdrop-blur-md text-slate-200 text-[10px] font-black px-2.5 py-1 rounded-full border border-slate-700 shadow-md">
-                                RUNNER
-                            </span>
-                        </div>
-
-                        <!-- City Pill (Bottom Left of photo) -->
-                        <div v-if="user.city" class="absolute bottom-2.5 left-2.5 flex items-center gap-1 text-[11px] text-slate-300 bg-slate-900/80 backdrop-blur-md px-2 py-0.5 rounded-lg border border-slate-800">
-                            <svg class="w-3 h-3 text-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"/>
-                                <circle cx="12" cy="10" r="3"/>
-                            </svg>
-                            <span class="truncate max-w-[120px]">@{{ user.city.name }}</span>
-                        </div>
-                    </div>
-
-                    <!-- Runner Name -->
-                    <h3 class="text-lg font-black text-white tracking-tight mb-2 truncate group-hover:text-neon transition-colors">
-                        <a :href="'/runner/' + (user.username || user.id)">@{{ user.name }}</a>
-                    </h3>
-
-                    <!-- Statistics: Minimalist SVG Icons (Shoe for Mileage & Stopwatch for Waktu) -->
-                    <div class="space-y-1.5 mb-5 text-xs text-slate-300">
-                        <!-- Mileage -->
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-neon flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 17l6-6 4 2 6-4v5l-5 4H4v-1z"/>
-                                <path d="M7 11l3-3"/>
-                                <path d="M11 9l2-2"/>
-                                <path d="M2 20h20"/>
-                            </svg>
-                            <span>Mileage: <strong class="text-white font-mono">@{{ formatShoeKm(user) }}</strong></span>
-                        </div>
-
-                        <!-- Waktu -->
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-neon flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="14" r="8"/>
-                                <line x1="12" y1="14" x2="12" y2="10"/>
-                                <line x1="12" y1="14" x2="15" y2="14"/>
-                                <path d="M12 2v4"/>
-                                <path d="M10 2h4"/>
-                                <path d="M19 7l1.5-1.5"/>
-                            </svg>
-                            <span>Waktu: <strong class="text-white font-mono">@{{ formatTimeHours(user) }}</strong></span>
-                        </div>
-                    </div>
+                    <span class="rc-eyebrow rc-eyebrow--light">03 / LANJUTKAN</span>
+                    <h2 id="rcBandTitle">Setiap profil adalah <em>titik awal.</em></h2>
+                    <p>Lengkapi profil lari Anda — kota, target jarak, dan personal best — supaya pelari lain dengan ritme yang sama lebih mudah menemukan Anda di direktori ini.</p>
                 </div>
 
-                <!-- Action Button: "Ikuti +" & Quick Chat -->
-                <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
-                    <template v-if="currentUserId !== user.id">
-                        <button v-if="user.is_following" 
-                                @click="toggleFollow(user)" 
-                                :disabled="actionLoading === user.id" 
-                                class="flex-grow py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-300 text-xs font-bold border border-slate-700 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50">
-                            <i v-if="actionLoading === user.id" class="fas fa-spinner fa-spin"></i>
-                            <span v-else>Mengikuti ✓</span>
-                        </button>
-                        
-                        <button v-else 
-                                @click="toggleFollow(user)" 
-                                :disabled="actionLoading === user.id" 
-                                class="btn-neon-follow flex-grow py-2.5 px-3 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-md">
-                            <i v-if="actionLoading === user.id" class="fas fa-spinner fa-spin"></i>
-                            <template v-else>
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="12" y1="5" x2="12" y2="19"/>
-                                    <line x1="5" y1="12" x2="19" y2="12"/>
-                                </svg>
-                                <span>Ikuti +</span>
-                            </template>
-                        </button>
-
-                        <!-- Message Button -->
-                        <a :href="'/chat/' + user.id" 
-                           class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-cyan-500/20 hover:text-cyan-400 text-slate-400 border border-slate-700 flex items-center justify-center transition-all flex-shrink-0" 
-                           title="Kirim Pesan">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                            </svg>
-                        </a>
-                    </template>
-                    
-                    <a v-else 
-                       :href="'/runner/' + (user.username || user.id)" 
-                       class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold text-center border border-slate-700 transition-all">
-                        Lihat Profil Saya
+                <div class="rc-links">
+                    <a class="rc-link-tile" href="{{ route('run-connect.index') }}">
+                        <span style="display:flex;flex-direction:column;gap:2px">
+                            Cari teman lari
+                            <span class="rc-link-meta">Run Connect</span>
+                        </span>
+                        <span aria-hidden="true">↗</span>
                     </a>
+                    <a class="rc-link-tile" href="{{ route('coaches.index') }}">
+                        Direktori coach
+                        <span aria-hidden="true">↗</span>
+                    </a>
+                    <a class="rc-link-tile" href="{{ route('events.index') }}">
+                        <span style="display:flex;flex-direction:column;gap:2px">
+                            Kalender lari
+                            <span class="rc-link-meta">Race Indonesia</span>
+                        </span>
+                        <span aria-hidden="true">↗</span>
+                    </a>
+                    @guest
+                        <a class="rc-link-tile" href="{{ route('runner.register') }}">
+                            Daftar sebagai pelari
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                    @else
+                        <a class="rc-link-tile" href="{{ route('runner.profile.show', auth()->user()->username ?: auth()->id()) }}">
+                            Profil publik saya
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                    @endguest
                 </div>
-
             </div>
         </div>
-
-        <!-- Empty State -->
-        <div v-if="!loading && users.data.length === 0" class="col-span-full py-20 text-center runner-card rounded-3xl p-8">
-            <div class="w-16 h-16 bg-slate-800/80 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-500 border border-slate-700">
-                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <circle cx="11" cy="11" r="8"/>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                </svg>
-            </div>
-            <h3 class="text-lg font-bold text-white mb-1">Runner Tidak Ditemukan</h3>
-            <p class="text-slate-400 text-xs max-w-sm mx-auto mb-4">Coba sesuaikan kata kunci pencarian atau reset filter lokasi untuk menemukan profil lain.</p>
-            <button @click="resetFilters" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-neon text-xs font-bold rounded-xl border border-slate-700 transition-all">
-                Reset Filter
-            </button>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="users.last_page > 1" class="mt-12 flex justify-center">
-            <nav class="flex items-center gap-2 p-1 bg-slate-900/90 border border-slate-800 rounded-2xl">
-                <button @click="changePage(users.current_page - 1)" 
-                        :disabled="users.current_page === 1" 
-                        class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="15 18 9 12 15 6"/>
-                    </svg>
-                </button>
-                
-                <span class="text-xs text-slate-400 px-3 font-mono">
-                    Halaman <strong class="text-white">@{{ users.current_page }}</strong> dari @{{ users.last_page }}
-                </span>
-
-                <button @click="changePage(users.current_page + 1)" 
-                        :disabled="users.current_page === users.last_page" 
-                        class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="9 18 15 12 9 6"/>
-                    </svg>
-                </button>
-            </nav>
-        </div>
-
-    </div>
+    </section>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-    const { createApp, ref, reactive, onMounted, watch } = Vue;
+(function () {
+    'use strict';
 
-    createApp({
-        setup() {
-            const users = ref(@json($users));
-            const topRunners = ref(@json($topRunners ?? []));
-            const cities = ref(@json($cities));
-            const role = ref('{{ $role }}');
-            const currentUserId = {{ auth()->id() ?? 'null' }};
-            const loading = ref(false);
-            const showFilters = ref(window.innerWidth >= 768);
-            const actionLoading = ref(null);
-            const APP_URL = "{{ url('/') }}";
-            
-            const defaultMale = "{{ asset('images/default-male.svg') }}";
-            const defaultFemale = "{{ asset('images/default-female.svg') }}";
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
-            const filters = reactive({
-                q: '{{ request("q") }}',
-                gender: '{{ request("gender") }}',
-                city_id: '{{ request("city_id") }}',
-                page: 1
-            });
+    const syncButton = (button, following) => {
+        button.classList.toggle('is-following', following);
+        button.setAttribute('aria-pressed', following ? 'true' : 'false');
+        button.textContent = following ? 'Following' : 'Follow';
+    };
 
-            const getAvatarUrl = (user) => {
-                if (!user) return defaultMale;
-                if (user.avatar_url && !user.avatar_url.includes('images/default-')) {
-                    return user.avatar_url;
-                }
-                if (user.avatar) {
-                    const av = String(user.avatar).trim();
-                    if (av.startsWith('http://') || av.startsWith('https://')) {
-                        return av;
-                    }
-                    if (av.startsWith('images/')) {
-                        return APP_URL + '/' + av;
-                    }
-                    return APP_URL + '/storage/' + av.replace(/^\/?(storage\/)?/, '');
-                }
-                if (user.avatar_url) {
-                    return user.avatar_url;
-                }
-                const name = encodeURIComponent(user.name || 'Runner');
-                return `https://ui-avatars.com/api/?name=${name}&background=1e293b&color=ccff00&bold=true&size=256`;
-            };
-
-            const handleAvatarError = (event, user) => {
-                const name = encodeURIComponent((user && user.name) ? user.name : 'Runner');
-                event.target.src = `https://ui-avatars.com/api/?name=${name}&background=1e293b&color=ccff00&bold=true&size=256`;
-            };
-
-            const formatShoeKm = (user) => {
-                if (user.weekly_volume && parseFloat(user.weekly_volume) > 0) {
-                    return Math.round(parseFloat(user.weekly_volume) * 3.5) + ' km';
-                }
-                return ((user.id * 37) % 250 + 80) + ' km';
-            };
-
-            const formatTimeHours = (user) => {
-                if (user.weekly_volume && parseFloat(user.weekly_volume) > 0) {
-                    return Math.max(6, Math.round(parseFloat(user.weekly_volume) / 5)) + 'h';
-                }
-                return ((user.id * 7) % 18 + 8) + 'h';
-            };
-
-            let debounceTimer;
-            const debouncedFetch = () => {
-                clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(() => {
-                    filters.page = 1;
-                    fetchUsers();
-                }, 400);
-            };
-
-            const fetchUsers = async () => {
-                loading.value = true;
-                
-                const params = new URLSearchParams();
-                if (filters.q) params.append('q', filters.q);
-                if (filters.gender) params.append('gender', filters.gender);
-                if (filters.city_id) params.append('city_id', filters.city_id);
-                if (filters.page > 1) params.append('page', filters.page);
-                
-                try {
-                    const response = await fetch(`${window.location.pathname}?${params.toString()}`, {
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json'
-                        }
-                    });
-                    const data = await response.json();
-                    users.value = data;
-                    
-                    // Update URL
-                    const newUrl = `${window.location.pathname}?${params.toString()}`;
-                    window.history.pushState({}, '', newUrl);
-                    
-                } catch (error) {
-                    console.error('Error fetching users:', error);
-                } finally {
-                    loading.value = false;
-                }
-            };
-
-            watch(() => filters.gender, () => { filters.page = 1; fetchUsers(); });
-            watch(() => filters.city_id, () => { filters.page = 1; fetchUsers(); });
-
-            const changePage = (page) => {
-                filters.page = page;
-                fetchUsers();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            };
-
-            const resetFilters = () => {
-                filters.q = '';
-                filters.gender = '';
-                filters.city_id = '';
-                filters.page = 1;
-                fetchUsers();
-            };
-
-            const toggleFollow = async (user) => {
-                if (!currentUserId) {
-                    window.location.href = '/login';
-                    return;
-                }
-
-                actionLoading.value = user.id;
-                const isFollowing = user.is_following;
-                const url = APP_URL + (isFollowing ? `/unfollow/${user.id}` : `/follow/${user.id}`);
-
-                try {
-                    const response = await fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-                    
-                    if (response.ok) {
-                        user.is_following = !isFollowing;
-                        const topMatch = topRunners.value.find(u => u.id === user.id);
-                        if (topMatch) topMatch.is_following = !isFollowing;
-                    } else {
-                        console.error('Action failed');
-                    }
-                } catch (error) {
-                    console.error('Error:', error);
-                } finally {
-                    actionLoading.value = null;
-                }
-            };
-
-            return {
-                users,
-                topRunners,
-                cities,
-                role,
-                currentUserId,
-                filters,
-                loading,
-                showFilters,
-                actionLoading,
-                getAvatarUrl,
-                handleAvatarError,
-                formatShoeKm,
-                formatTimeHours,
-                debouncedFetch,
-                fetchUsers,
-                changePage,
-                resetFilters,
-                toggleFollow,
-                defaultMale,
-                defaultFemale,
-                APP_URL
-            };
+    const post = (path) => fetch(path, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'X-CSRF-TOKEN': csrf,
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
         }
-    }).mount('#users-app');
+    });
+
+    document.querySelectorAll('.js-follow').forEach((button) => {
+        if (!button.dataset.userId) return;
+
+        button.addEventListener('click', async () => {
+            const id = button.dataset.userId;
+            const wasFollowing = button.getAttribute('aria-pressed') === 'true';
+
+            button.disabled = true;
+
+            try {
+                // Root-relative so the request survives any nested or trailing-slash directory URL.
+                const response = await post(`/${wasFollowing ? 'unfollow' : 'follow'}/${encodeURIComponent(id)}`);
+
+                // Only trust the server: a rejected request keeps the button in its previous state.
+                if (!response.ok) {
+                    throw new Error('Request failed');
+                }
+
+                const next = !wasFollowing;
+
+                document.querySelectorAll(`.js-follow[data-user-id="${id}"]`).forEach((twin) => {
+                    syncButton(twin, next);
+                });
+            } catch (error) {
+                button.textContent = 'Coba lagi';
+                setTimeout(() => syncButton(button, wasFollowing), 2200);
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+})();
 </script>
 @endpush

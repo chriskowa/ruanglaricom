@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Ruang Lari Tools - Buat Rute Lari')
 
@@ -7,9 +7,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .rl-custom-icon-btn.active {
-            background-color: rgba(255, 255, 255, 0.08) !important;
-            border-color: #ffffff !important;
-            box-shadow: 0 0 8px rgba(255, 255, 255, 0.1) !important;
+            background-color: var(--rl-accent-soft) !important;
+            border-color: var(--rl-accent) !important;
         }
         .leaflet-control{display: none;}
         #rl-route-map { height: calc(100vh - 190px); min-height: 520px; }
@@ -26,10 +25,9 @@
                 right: 0 !important;
                 margin-bottom: 0 !important;
                 z-index: 9999 !important;
-                border-top: 1px solid rgba(51, 65, 85, 0.5) !important;
-                border-radius: 20px 20px 0 0 !important;
-                background-color: rgba(15, 23, 42, 0.98) !important;
-                backdrop-filter: blur(12px) !important;
+                border-top: 1px solid var(--rl-border) !important;
+                border-radius: 12px 12px 0 0 !important;
+                background-color: var(--rl-surface) !important;
                 box-shadow: 0 -10px 25px -5px rgba(0, 0, 0, 0.3), 0 -8px 10px -6px rgba(0, 0, 0, 0.3) !important;
                 padding: 10px 12px !important;
                 padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
@@ -125,14 +123,15 @@
            RUANGLARI ROUTE LAB — PROFESSIONAL WORKSPACE
            ========================================================= */
         #route-builder-workspace {
-            --route-bg: #07101c;
-            --route-surface: #0b1522;
-            --route-surface-soft: #0f1b2a;
-            --route-line: rgba(255,255,255,.09);
-            --route-line-strong: rgba(255,255,255,.16);
-            --route-text: #f5f7fa;
-            --route-muted: #8290a3;
-            --route-accent: #b8ff00;
+            --route-bg: var(--rl-bg);
+            --route-surface: var(--rl-surface);
+            --route-surface-soft: var(--rl-surface-2);
+            --route-line: var(--rl-border);
+            --route-line-strong: var(--rl-border-strong);
+            --route-text: var(--rl-text);
+            --route-muted: var(--rl-muted);
+            --route-accent: var(--rl-accent);
+            --route-accent-fg: var(--rl-accent-fg);
             font-variant-numeric: tabular-nums;
         }
 
@@ -147,7 +146,7 @@
             align-items: flex-end;
             justify-content: space-between;
             gap: 2rem;
-            padding: 1.75rem 0;
+            padding: 1.5rem 0;
         }
 
         .route-lab-kicker {
@@ -170,19 +169,20 @@
 
         .route-lab-title {
             margin-top: .55rem;
-            color: #fff;
-            font-size: clamp(2.4rem, 5vw, 4.9rem);
-            font-weight: 900;
-            line-height: .88;
-            letter-spacing: -.06em;
+            color: var(--rl-text);
+            font-family: var(--rl-font-heading, 'Inter Tight', 'Sora', sans-serif);
+            font-size: clamp(2.2rem, 4.5vw, 4.2rem);
+            font-weight: 800;
+            line-height: .95;
+            letter-spacing: -.03em;
             text-transform: uppercase;
         }
 
         .route-lab-subtitle {
             margin-top: .85rem;
             max-width: 42rem;
-            color: rgba(255,255,255,.42);
-            font-size: 12px;
+            color: var(--rl-text-secondary);
+            font-size: 13px;
             line-height: 1.65;
         }
 
@@ -201,32 +201,32 @@
             gap: .55rem;
             padding: 0 1rem;
             border: 1px solid var(--route-line-strong);
-            border-radius: 3px;
-            background: transparent;
-            color: rgba(255,255,255,.7);
-            font-size: 10px;
-            font-weight: 900;
-            letter-spacing: .07em;
+            border-radius: 6px;
+            background: var(--rl-surface);
+            color: var(--rl-text);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .05em;
             text-transform: uppercase;
             transition: .18s ease;
         }
 
         .route-lab-action:hover {
-            color: #fff;
-            border-color: rgba(255,255,255,.28);
-            background: rgba(255,255,255,.025);
+            color: var(--rl-text);
+            border-color: var(--rl-accent);
+            background: var(--rl-surface-hover);
         }
 
         .route-lab-action--primary {
-            color: #07101c;
+            color: var(--route-accent-fg);
             border-color: var(--route-accent);
             background: var(--route-accent);
         }
 
         .route-lab-action--primary:hover {
-            color: #07101c;
-            border-color: #d2ff65;
-            background: #d2ff65;
+            color: var(--route-accent-fg);
+            border-color: var(--rl-accent-hover);
+            background: var(--rl-accent-hover);
         }
 
         .route-lab-context {
@@ -247,18 +247,18 @@
         .route-context-item:last-child { border-right: 0; }
 
         .route-context-label {
-            color: rgba(255,255,255,.25);
-            font-size: 8px;
-            font-weight: 900;
-            letter-spacing: .14em;
+            color: var(--rl-muted);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .12em;
             text-transform: uppercase;
         }
 
         .route-context-value {
             margin-top: .3rem;
-            color: rgba(255,255,255,.72);
-            font-size: 10px;
-            font-weight: 800;
+            color: var(--rl-text);
+            font-size: 11px;
+            font-weight: 700;
         }
 
         .route-context-value--accent { color: var(--route-accent); }
@@ -279,28 +279,28 @@
                 overflow-y: auto;
                 padding-right: .15rem;
                 scrollbar-width: thin;
-                scrollbar-color: rgba(255,255,255,.13) transparent;
+                scrollbar-color: var(--rl-border-strong) transparent;
             }
         }
 
         /* Kill the "AI card soup" visual language inside the builder. */
         #route-builder-workspace .bg-slate-900\/60,
         #route-builder-workspace .bg-card\/50 {
-            background: rgba(11,21,34,.82) !important;
+            background: var(--rl-surface) !important;
             backdrop-filter: none !important;
         }
 
         #route-builder-workspace .rounded-3xl,
         #route-builder-workspace .rounded-2xl {
-            border-radius: 6px !important;
+            border-radius: 8px !important;
         }
 
         #route-builder-workspace .rounded-xl {
-            border-radius: 4px !important;
+            border-radius: 6px !important;
         }
 
         #route-builder-workspace .rounded-lg {
-            border-radius: 3px !important;
+            border-radius: 6px !important;
         }
 
         #route-builder-workspace [class*="shadow-neon"],
@@ -321,23 +321,24 @@
         #route-builder-workspace input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not([type="file"]),
         #route-builder-workspace select,
         #route-builder-workspace textarea {
-            border-radius: 3px !important;
-            background-color: rgba(3,8,15,.46) !important;
+            border-radius: 6px !important;
+            background-color: var(--rl-surface-2) !important;
             border-color: var(--route-line) !important;
+            color: var(--rl-text) !important;
             box-shadow: none !important;
         }
 
         #route-builder-workspace input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
         #route-builder-workspace select:focus,
         #route-builder-workspace textarea:focus {
-            border-color: rgba(184,255,0,.5) !important;
-            box-shadow: 0 0 0 3px rgba(184,255,0,.045) !important;
+            border-color: var(--rl-accent) !important;
+            box-shadow: 0 0 0 2px var(--rl-accent-soft) !important;
             outline: none !important;
         }
 
         /* Section headings become operational labels instead of decorative cards. */
         .route-builder-sidebar > div {
-            border-radius: 5px !important;
+            border-radius: 8px !important;
             box-shadow: none !important;
         }
 
@@ -349,24 +350,24 @@
         /* AI generator: product feature, not neon novelty. */
         #route-builder-workspace .rl-ai-dist-btn,
         #route-builder-workspace .rl-shape-btn {
-            border-radius: 3px !important;
+            border-radius: 6px !important;
             box-shadow: none !important;
         }
 
         #route-builder-workspace .rl-ai-dist-btn.active {
             border-color: var(--route-accent) !important;
-            background: rgba(184,255,0,.06) !important;
+            background: var(--rl-accent-soft) !important;
             color: var(--route-accent) !important;
         }
 
         #route-builder-workspace .rl-shape-btn:hover {
-            border-color: rgba(255,255,255,.25) !important;
+            border-color: var(--route-line-strong) !important;
         }
 
         /* Summary becomes a compact telemetry strip. */
         #rl-summary-panel {
-            border-radius: 5px !important;
-            background: rgba(11,21,34,.9) !important;
+            border-radius: 8px !important;
+            background: var(--rl-surface) !important;
             border-color: var(--route-line) !important;
             box-shadow: none !important;
         }
@@ -385,10 +386,10 @@
 
         /* Map becomes the visual hero. */
         .route-builder-canvas > .bg-card\/50 {
-            border-radius: 5px !important;
+            border-radius: 8px !important;
             border-color: var(--route-line) !important;
-            background: #08111f !important;
-            box-shadow: 0 24px 70px rgba(0,0,0,.25) !important;
+            background: var(--rl-surface) !important;
+            box-shadow: var(--rl-shadow-card) !important;
         }
 
         #rl-route-map {
@@ -398,14 +399,14 @@
 
         .leaflet-container {
             font-family: inherit;
-            background: #08111f;
+            background: var(--rl-surface-2);
         }
 
         /* Floating map controls: compact instrument controls. */
         #route-builder-workspace .absolute.z-\[500\] button,
         #route-builder-workspace #rl-marker-palette button {
-            border-radius: 3px !important;
-            box-shadow: 0 8px 22px rgba(0,0,0,.25) !important;
+            border-radius: 6px !important;
+            box-shadow: var(--rl-shadow-card) !important;
         }
 
         #route-builder-workspace #rl-marker-palette button {
@@ -425,23 +426,23 @@
         #route-builder-workspace #rl-mode-toggle {
             background: var(--route-accent) !important;
             border-color: var(--route-accent) !important;
-            color: #07101c !important;
+            color: var(--route-accent-fg) !important;
         }
 
         #route-builder-workspace #rl-floating-summary-badge,
         #route-builder-workspace .group.bg-slate-900\/90 {
-            border-radius: 3px !important;
-            border-color: rgba(255,255,255,.14) !important;
-            background: rgba(7,16,28,.92) !important;
-            backdrop-filter: blur(10px) !important;
-            box-shadow: 0 10px 28px rgba(0,0,0,.28) !important;
+            border-radius: 6px !important;
+            border-color: var(--route-line-strong) !important;
+            background: var(--rl-surface) !important;
+            backdrop-filter: none !important;
+            box-shadow: var(--rl-shadow-card) !important;
         }
 
         /* Actions: one primary, the rest quiet. */
         #rl-share {
             background: var(--route-accent) !important;
-            color: #07101c !important;
-            border-radius: 3px !important;
+            color: var(--route-accent-fg) !important;
+            border-radius: 6px !important;
             box-shadow: none !important;
         }
 
@@ -449,35 +450,35 @@
         #rl-load,
         #rl-export-gpx,
         #rl-import-gpx {
-            border-radius: 3px !important;
+            border-radius: 6px !important;
             box-shadow: none !important;
         }
 
         /* Strava is integration branding, not the visual theme. */
         #strava-form-panel {
-            border-radius: 4px !important;
-            background: rgba(255,255,255,.014) !important;
+            border-radius: 6px !important;
+            background: var(--rl-surface-2) !important;
         }
 
         /* Elevation panel reads like data analysis. */
         .route-builder-canvas > div:last-child {
-            border-radius: 5px !important;
+            border-radius: 8px !important;
             box-shadow: none !important;
         }
 
         #rl-elev-svg {
             background:
-                linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px);
+                linear-gradient(var(--rl-border) 1px, transparent 1px);
             background-size: 100% 44px;
         }
 
         /* Modal language */
         #rl-modal > .relative {
-            border-radius: 5px !important;
+            border-radius: 8px !important;
         }
 
         #rl-modal-close {
-            border-radius: 3px !important;
+            border-radius: 6px !important;
         }
 
         @media (max-width: 1023px) {
@@ -505,12 +506,12 @@
 
             .rl-mobile-sticky-ringkasan {
                 border-radius: 8px 8px 0 0 !important;
-                background: rgba(7,16,28,.98) !important;
-                box-shadow: 0 -18px 45px rgba(0,0,0,.4) !important;
+                background: var(--rl-surface) !important;
+                box-shadow: 0 -10px 30px rgba(0,0,0,.22) !important;
             }
 
             .rl-mobile-sticky-ringkasan.rl-minimized {
-                border-radius: 5px 5px 0 0 !important;
+                border-radius: 6px 6px 0 0 !important;
             }
         }
 
@@ -540,53 +541,65 @@
 @endpush
 
 @section('content')
-    <div class="min-h-screen pt-20 pb-10 px-4 md:px-8">
-        <div id="route-builder-workspace" class="max-w-[1480px] mx-auto">
-            <!-- ROUTE LAB MASTHEAD -->
-            <header class="route-lab-header">
-                <div class="route-lab-header__main">
+    <div class="rl27-page rl-page min-h-screen pt-0 pb-12">
+        <!-- ROUTE LAB 2027 MASTHEAD -->
+        <section class="rl27-tool-masthead">
+            <div class="rl27-container">
+                <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                    <a href="{{ url('/') }}">Beranda</a>
+                    <span>/</span>
+                    <a href="{{ route('tools.index') }}">Running Tools</a>
+                    <span>/</span>
+                    <strong>Route Builder</strong>
+                </nav>
+
+                <div class="rl27-tool-masthead-grid">
                     <div class="min-w-0">
-                        <div class="route-lab-kicker">RuangLari / Route Lab</div>
-                        <h1 class="route-lab-title">Buat Rute Lari</h1>
-                        <p class="route-lab-subtitle">
-                            Rancang jalur lari, ukur jarak dan elevasi, lalu simpan atau kirim ke perangkat pilihanmu.
+                        <h1>Buat Rute <span class="accent">Lari.</span></h1>
+                        <p>
+                            Rancang jalur lari custom dengan snap-to-road otomatis, analisis jarak dan profil elevasi, lalu ekspor file GPX atau unggah langsung ke Strava.
                         </p>
                     </div>
 
-                    <div class="route-lab-header__actions">
-                        <a href="{{ route('gpx.index') }}" class="route-lab-action">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="{{ route('gpx.index') }}" class="rl27-btn rl27-btn-hero-outline" style="min-height: 44px;">
                             <span>GPX Library</span>
-                            <i class="fas fa-arrow-right text-[9px]"></i>
+                            <span class="rl27-arrow" aria-hidden="true">-&gt;</span>
                         </a>
 
-                        <button id="btn-open-submit-gpx-modal" type="button" class="route-lab-action route-lab-action--primary">
+                        <button id="btn-open-submit-gpx-modal" type="button" class="rl27-btn rl27-btn-hero" style="min-height: 44px;">
                             <span>Submit GPX</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="route-lab-context">
-                    <div class="route-context-item">
-                        <span class="route-context-label">Mode</span>
-                        <span class="route-context-value">Route Builder</span>
+                <div class="mt-6 pt-5 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                        <span class="rl27-mono text-[10px] text-slate-400 block">Mode</span>
+                        <span class="text-xs font-bold text-white mt-0.5 block">Route Builder</span>
                     </div>
-                    <div class="route-context-item">
-                        <span class="route-context-label">Routing</span>
-                        <span class="route-context-value">OSRM / Manual</span>
+                    <div>
+                        <span class="rl27-mono text-[10px] text-slate-400 block">Routing</span>
+                        <span class="text-xs font-bold text-white mt-0.5 block">OSRM / Manual</span>
                     </div>
-                    <div class="route-context-item">
-                        <span class="route-context-label">Output</span>
-                        <span class="route-context-value">GPX / Share / Strava</span>
+                    <div>
+                        <span class="rl27-mono text-[10px] text-slate-400 block">Output</span>
+                        <span class="text-xs font-bold text-white mt-0.5 block">GPX / Share / Strava</span>
                     </div>
-                    <div class="route-context-item">
-                        <span class="route-context-label">Map</span>
-                        <span class="route-context-value route-context-value--accent">Interactive</span>
+                    <div>
+                        <span class="rl27-mono text-[10px] text-slate-400 block">Map</span>
+                        <span class="text-xs font-bold mt-0.5 block" style="color: var(--rl27-hero-accent);">Interactive</span>
                     </div>
                 </div>
-            </header>
+            </div>
+        </section>
+
+        @include('tools.partials.tool-quickbar', ['active' => 'route'])
+
+        <div id="route-builder-workspace" class="max-w-[1480px] mx-auto px-4 md:px-8 pt-6">
 
             @if(session('success'))
-                <div class="mb-4 bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 px-4 py-3 rounded-xl text-sm font-semibold">
+                <div class="mb-4 bg-rl-accent-soft border border-rl-accent text-rl-text px-4 py-3 rounded-md text-sm font-semibold">
                     {{ session('success') }}
                 </div>
             @endif
@@ -934,8 +947,8 @@
                                 @endphp
                                 <div class="flex items-center justify-between gap-3">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-xl bg-[#FC4C02]/15 border border-[#FC4C02]/40 flex items-center justify-center shrink-0">
-                                            <svg class="w-4 h-4 text-[#FC4C02]" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+                                        <div class="w-8 h-8 rounded-md rl27-strava-badge flex items-center justify-center shrink-0">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
                                         </div>
                                         <div>
                                             <div class="text-xs font-black text-white">Export ke Strava</div>
@@ -1038,9 +1051,9 @@
                                     <div id="rl-strava-split-slider-container" class="hidden space-y-2 pt-1.5 border-t border-slate-800">
                                         <div class="flex items-center justify-between text-xs">
                                             <span class="text-slate-300 font-medium">Perubahan Pace Tiap Km</span>
-                                            <span id="rl-strava-split-pct-label" class="font-mono font-bold text-emerald-400">2.0% / km</span>
+                                            <span id="rl-strava-split-pct-label" class="font-mono font-bold text-rl-accent">2.0% / km</span>
                                         </div>
-                                        <input id="rl-strava-split-slider" type="range" min="0.5" max="8.0" step="0.5" value="2.0" class="w-full accent-emerald-500 cursor-pointer">
+                                        <input id="rl-strava-split-slider" type="range" min="0.5" max="8.0" step="0.5" value="2.0" class="w-full accent-rl-accent cursor-pointer">
                                         <div class="flex items-center justify-between text-[10px] text-slate-400">
                                             <span>0.5% (Halus)</span>
                                             <span>4.0% (Sedang)</span>
@@ -1085,7 +1098,7 @@
                                                 <span>{{ session('error') }}</span>
                                             </div>
                                             <a href="{{ route('calendar.strava.connect', ['force' => 1, 'return_to' => '/tools/buat-rute-lari#strava-form-panel']) }}" 
-                                               class="px-3 py-1.5 rounded-lg bg-[#FC4C02] text-white font-bold text-[11px] hover:bg-[#FC4C02]/90 transition whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-md">
+                                               class="px-3 py-1.5 rounded-md rl27-strava-btn font-bold text-[11px] whitespace-nowrap shrink-0 flex items-center gap-1.5">
                                                 <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
                                                 <span>Re-sync Strava Now</span>
                                             </a>
@@ -1094,8 +1107,8 @@
 
                                     @if($hasStrava)
                                         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1 py-0.5">
-                                            <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
-                                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Strava Terhubung
+                                            <span class="flex items-center gap-1.5 text-rl-accent font-semibold">
+                                                <span class="w-2 h-2 rounded-full bg-rl-accent"></span> Strava Terhubung
                                             </span>
                                             <div class="flex items-center gap-2.5">
                                                 <a href="{{ route('calendar.strava.connect', ['force' => 1, 'return_to' => '/tools/buat-rute-lari#strava-form-panel']) }}" 
@@ -1124,7 +1137,7 @@
                                             <input type="hidden" name="split_type" id="rl-strava-split-type-direct" value="even">
                                             <input type="hidden" name="split_pct" id="rl-strava-split-pct-direct" value="2.0">
                                             <input type="hidden" name="private" id="rl-strava-private-direct" value="0">
-                                            <button id="rl-strava-submit-direct" type="submit" class="w-full px-3 py-2 rounded-xl bg-[#FC4C02] text-white font-bold hover:bg-[#FC4C02]/90 transition text-xs cursor-pointer">
+                                            <button id="rl-strava-submit-direct" type="submit" class="w-full px-3 py-2 rounded-md rl27-strava-btn font-bold text-xs cursor-pointer">
                                                 Export ke Strava
                                             </button>
                                         </form>
@@ -1142,7 +1155,7 @@
                                             <input type="hidden" name="split_type" id="rl-strava-split-type-auth" value="even">
                                             <input type="hidden" name="split_pct" id="rl-strava-split-pct-auth" value="2.0">
                                             <input type="hidden" name="private" id="rl-strava-private-auth" value="0">
-                                            <button id="rl-strava-submit-auth" type="submit" class="w-full px-3 py-2.5 rounded-xl bg-[#FC4C02] text-white font-bold hover:bg-[#FC4C02]/90 transition text-xs flex items-center justify-center gap-2 cursor-pointer">
+                                            <button id="rl-strava-submit-auth" type="submit" class="w-full px-3 py-2.5 rounded-md rl27-strava-btn font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
                                                 <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
                                                 <span>Hubungkan Strava & Export</span>
                                             </button>
@@ -1151,7 +1164,7 @@
                                 @else
                                     <button type="button" 
                                             onclick="if (typeof window.openLoginModal === 'function') { window.openLoginModal(); } else { window.location.href='{{ route('login') }}'; }" 
-                                            class="w-full px-3 py-2.5 rounded-xl bg-[#FC4C02] text-white font-bold hover:bg-[#FC4C02]/90 transition text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#FC4C02]/20 cursor-pointer">
+                                            class="w-full px-3 py-2.5 rounded-md rl27-strava-btn font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
                                         <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
                                         <span>Login untuk Export ke Strava</span>
                                     </button>
@@ -1287,8 +1300,8 @@
 
         <div id="rl-modal" class="fixed inset-0 z-[9999] hidden items-center justify-center p-4">
             <div class="fixed inset-0 bg-black/80 backdrop-blur-sm" onclick="if (typeof closeModal === 'function') closeModal();"></div>
-            <div class="relative w-full max-w-2xl max-h-[90vh] bg-[#0c121e] border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col z-10">
-                <div class="px-6 py-4 border-b border-slate-800 bg-[#090D16] flex items-center justify-between shrink-0">
+            <div class="relative w-full max-w-2xl max-h-[90vh] bg-rl-surface border border-rl-border rounded-lg overflow-hidden shadow-2xl flex flex-col z-10">
+                <div class="px-6 py-4 border-b border-rl-border bg-rl-surface-2 flex items-center justify-between shrink-0">
                     <div id="rl-modal-title" class="text-base font-bold text-white tracking-tight flex items-center gap-2">
                         Muat Rute
                     </div>
@@ -3290,7 +3303,7 @@
                                                 </button>
                                             </div>
                                             <!-- Feedback Salin -->
-                                            <div id="modal-copy-feedback" class="hidden text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                                            <div id="modal-copy-feedback" class="hidden text-xs font-semibold text-rl-accent flex items-center gap-1.5">
                                                 <i class="fa-solid fa-circle-check"></i>
                                                 <span>Link berhasil disalin!</span>
                                             </div>
@@ -3301,16 +3314,16 @@
                                     <div>
                                         <div class="text-xs text-slate-400 mb-2 font-medium">Atau bagikan langsung ke:</div>
                                         <div class="grid grid-cols-3 gap-2">
-                                            <a id="btn-share-wa" href="${shareWaUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                                <i class="fa-brands fa-whatsapp text-[#25D366]"></i>
+                                            <a id="btn-share-wa" href="${shareWaUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-md rl27-wa-btn text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                                <i class="fa-brands fa-whatsapp rl27-wa-icon"></i>
                                                 <span>WhatsApp</span>
                                             </a>
-                                            <a id="btn-share-x" href="${shareXUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                            <a id="btn-share-x" href="${shareXUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
                                                 <i class="fa-brands fa-x-twitter text-slate-200"></i>
                                                 <span>X</span>
                                             </a>
-                                            <a id="btn-share-fb" href="${shareFbUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-lg bg-[#1877F2]/15 hover:bg-[#1877F2]/25 border border-[#1877F2]/30 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                                <i class="fa-brands fa-facebook text-[#1877F2]"></i>
+                                            <a id="btn-share-fb" href="${shareFbUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-md rl27-fb-btn text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                                <i class="fa-brands fa-facebook rl27-fb-icon"></i>
                                                 <span>Facebook</span>
                                             </a>
                                         </div>
@@ -3404,7 +3417,7 @@
                         copyBtn.addEventListener('click', function() {
                             copyText(shareUrl).then(function() {
                                 if (copyFeedback) copyFeedback.classList.remove('hidden');
-                                copyBtn.className = 'px-3.5 py-2 rounded-lg bg-emerald-600 border border-emerald-500 text-white font-bold text-xs whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 shrink-0';
+                                copyBtn.className = 'px-3.5 py-2 rounded-md bg-rl-accent border border-rl-accent text-rl-accent-fg font-bold text-xs whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 shrink-0';
                                 copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Tersalin</span>';
                                 setStatus('Link berhasil disalin');
                                 setTimeout(() => {
@@ -4771,7 +4784,7 @@
                     if (els.stravaSplitBadge) {
                         els.stravaSplitBadge.textContent = isNeg ? 'Negative Split' : 'Positive Split';
                         els.stravaSplitBadge.className = isNeg 
-                            ? 'text-[10px] font-medium text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-2 py-0.5 rounded'
+                            ? 'text-[10px] font-medium text-rl-accent bg-rl-accent-soft border border-rl-accent/40 px-2 py-0.5 rounded'
                             : 'text-[10px] font-medium text-amber-400 bg-amber-950/80 border border-amber-800/60 px-2 py-0.5 rounded';
                     }
                     if (els.stravaSplitHint) {
@@ -6163,7 +6176,7 @@
 
     <!-- Modal Submit GPX -->
     <div id="modal-submit-gpx" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="relative w-full max-w-xl max-h-[90vh] bg-[#0b1220] border border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 font-sans" @click.outside="closeGpxModal()">
+        <div class="relative w-full max-w-xl max-h-[90vh] bg-rl-surface border border-rl-border rounded-lg shadow-2xl flex flex-col overflow-hidden text-rl-text font-sans" @click.outside="closeGpxModal()">
             
             <!-- Header -->
             <div class="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between flex-shrink-0 bg-slate-900/50">
@@ -6215,7 +6228,7 @@
                             </div>
                             <div class="bg-slate-950/70 border border-slate-800/80 p-2.5 rounded-xl text-center">
                                 <div class="text-[10px] uppercase font-bold text-slate-400">Elev Gain</div>
-                                <div id="modal-stat-gain" class="text-xs font-black text-emerald-400 mt-0.5">+0m</div>
+                                <div id="modal-stat-gain" class="text-xs font-extrabold text-rl-accent mt-0.5">+0m</div>
                             </div>
                             <div class="bg-slate-950/70 border border-slate-800/80 p-2.5 rounded-xl text-center">
                                 <div class="text-[10px] uppercase font-bold text-slate-400">Elev Loss</div>
@@ -6285,8 +6298,8 @@
             function showAlert(msg, isSuccess = false) {
                 if (!alertBox) return;
                 alertBox.className = isSuccess 
-                    ? 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
-                    : 'p-3 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-300';
+                    ? 'p-3 rounded-md text-xs font-semibold bg-rl-accent-soft border border-rl-accent text-rl-text'
+                    : 'p-3 rounded-md text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400';
                 alertBox.innerHTML = msg;
                 alertBox.classList.remove('hidden');
             }

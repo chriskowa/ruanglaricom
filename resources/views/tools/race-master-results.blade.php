@@ -1,9 +1,14 @@
+@php
+    $resolvedTheme = \App\Models\AppSettings::resolvePageTheme(false, true);
+    $isLightTheme = ($resolvedTheme['mode'] ?? 'dark') === 'light';
+@endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-rl-theme="{{ $resolvedTheme['key'] }}" data-rl-mode="{{ $resolvedTheme['mode'] }}" class="{{ $isLightTheme ? '' : 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="theme-color" content="{{ $resolvedTheme['meta_color'] ?? '#0f172a' }}">
 
     <title>{{ $metaTitle ?? ('Hasil Lomba ' . ($raceName ?? 'Lari') . ' | Leaderboard & Kartu Finisher') }}</title>
     <meta name="title" content="{{ $metaTitle ?? ('Hasil Lomba ' . ($raceName ?? 'Lari') . ' | Leaderboard & Kartu Finisher') }}">
@@ -48,62 +53,43 @@
     <noscript><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"></noscript>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            /* Default Dark Theme */
-            --page: #0a0d11;
-            --surface: #10151b;
-            --surface-2: #151b22;
-            --surface-3: #1a212a;
-            --line: #252d37;
-            --line-soft: #1d242c;
-            --text: #f4f6f8;
-            --muted: #8f9aa8;
-            --muted-2: #687482;
-            --accent: #fc5200;
-            --accent-hover: #ff651a;
-            --success: #43c78f;
+            --page: var(--rl-bg);
+            --surface: var(--rl-surface);
+            --surface-2: var(--rl-surface-2);
+            --surface-3: var(--rl-surface-hover);
+            --line: var(--rl-border-strong);
+            --line-soft: var(--rl-border);
+            --text: var(--rl-text);
+            --muted: var(--rl-text-secondary);
+            --muted-2: var(--rl-muted);
+            --accent: var(--rl-accent);
+            --accent-hover: var(--rl-accent-hover);
+            --accent-fg: var(--rl-accent-fg);
+            --success: var(--rl-success, #22c55e);
             --gold: #f3b94f;
             --silver: #bac2cc;
             --bronze: #c67b4e;
-            --topbar-bg: rgba(10, 13, 17, .94);
-            --table-head-bg: #0e1318;
-            --table-hover-bg: #141a21;
-            --modal-bg: #0f141a;
-            --modal-border: #2b333d;
-            --radius: 10px;
+            --topbar-bg: var(--rl-nav-bg);
+            --table-head-bg: var(--rl-surface-2);
+            --table-hover-bg: var(--rl-surface-hover);
+            --modal-bg: var(--rl-surface);
+            --modal-border: var(--rl-border-strong);
+            --radius: 8px;
         }
 
-        @media (prefers-color-scheme: light) {
-            :root {
-                --page: #f6f8fa;
-                --surface: #ffffff;
-                --surface-2: #f0f3f6;
-                --surface-3: #e5ebf1;
-                --line: #d2d9e1;
-                --line-soft: #e5ebf1;
-                --text: #13171d;
-                --muted: #596574;
-                --muted-2: #7c8a99;
-                --accent: #fc5200;
-                --accent-hover: #e04900;
-                --success: #1b8352;
-                --gold: #c9850c;
-                --silver: #64707d;
-                --bronze: #9c5427;
-                --topbar-bg: rgba(246, 248, 250, .94);
-                --table-head-bg: #edf2f7;
-                --table-hover-bg: #f3f6f9;
-                --modal-bg: #ffffff;
-                --modal-border: #d2d9e1;
-            }
-            .status.dnf { color: #dc2626 !important; }
-            .status.dnf::before { background: #dc2626 !important; }
-            .status.running { color: #0284c7 !important; }
-            .status.running::before { background: #0284c7 !important; }
+        html[data-rl-mode="light"] {
+            --gold: #c9850c;
+            --silver: #64707d;
+            --bronze: #9c5427;
         }
+        html[data-rl-mode="light"] .status.dnf { color: #dc2626 !important; }
+        html[data-rl-mode="light"] .status.dnf::before { background: #dc2626 !important; }
+        html[data-rl-mode="light"] .status.running { color: #0284c7 !important; }
+        html[data-rl-mode="light"] .status.running::before { background: #0284c7 !important; }
 
         * { box-sizing: border-box; }
         body {
@@ -111,14 +97,14 @@
             min-height: 100vh;
             background: var(--page);
             color: var(--text);
-            font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: var(--rl-font-body, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
             -webkit-font-smoothing: antialiased;
             text-rendering: optimizeLegibility;
         }
         button, input { font: inherit; }
         button, a { -webkit-tap-highlight-color: transparent; }
         [v-cloak] { display: none; }
-        .mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+        .mono { font-family: var(--rl-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace); font-variant-numeric: tabular-nums; }
         .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
 
         .topbar {
@@ -126,8 +112,13 @@
             top: 0;
             z-index: 50;
             background: var(--topbar-bg);
+            color: #fbfcf7;
             border-bottom: 1px solid var(--line-soft);
-            backdrop-filter: blur(12px);
+        }
+        html[data-rl-theme="editorial-2027"] .topbar {
+            background: #101713;
+            color: #fbfcf7;
+            border-bottom-color: #25332a;
         }
         .topbar-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
         .brand-lockup { display: flex; align-items: center; min-width: 0; gap: 14px; text-decoration: none; color: inherit; }
@@ -157,7 +148,7 @@
         .btn:active { transform: translateY(1px); }
         .btn-secondary { background: var(--surface); border-color: var(--line); color: var(--text); }
         .btn-secondary:hover { background: var(--surface-2); border-color: var(--line); }
-        .btn-primary { background: var(--accent); color: #ffffff; }
+        .btn-primary { background: var(--accent); color: var(--accent-fg, #ffffff); }
         .btn-primary:hover { background: var(--accent-hover); }
         .btn-quiet { background: transparent; border-color: var(--line); color: var(--text); }
         .btn-quiet:hover { background: var(--surface-2); }
@@ -191,7 +182,7 @@
             transition: border-color .16s ease, box-shadow .16s ease;
         }
         .search-input::placeholder { color: var(--muted-2); }
-        .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(252, 82, 0, .12); }
+        .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--rl-accent-soft); }
         .filter-group { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--surface); }
         .filter-btn { height: 36px; border: 0; border-radius: 6px; padding: 0 13px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
         .filter-btn:hover { color: var(--text); }

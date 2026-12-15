@@ -1,17 +1,16 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Analisis Form Lari AI')
 
 @push('styles')
 <style>
     .glass-panel {
-        background: rgba(30, 41, 59, 0.6);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--rl-surface);
+        border: 1px solid var(--rl-border);
+        box-shadow: var(--rl-shadow-card);
     }
-    .neon-glow { box-shadow: 0 0 15px rgba(204, 255, 0, 0.3); }
-    .text-glow { text-shadow: 0 0 10px rgba(204, 255, 0, 0.4); }
+    .neon-glow { box-shadow: none; }
+    .text-glow { text-shadow: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .mask-image-gradient {
@@ -35,85 +34,85 @@
 
 
 @section('content')
-<div class="relative overflow-hidden">
-    <div class="absolute inset-0 z-0 pointer-events-none">
-        <img src="https://ruanglari.com/storage/blog/media/kP2oNYsx0wEzCGJMQYKN1xxUBW3oaUMTCfydDSig.webp" class="w-full h-full object-cover opacity-20" alt="Hero Background">
-        <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-950/40 to-slate-950 opacity-80"></div>
-    </div>
+<div class="rl27-page rl-page relative overflow-hidden pt-0">
+    <section class="rl27-tool-masthead rl-keep-dark">
+        <div class="rl27-container">
+            <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('tools.index') }}">Running Tools</a>
+                <span>/</span>
+                <strong>Form Analyzer AI</strong>
+            </nav>
 
-    <section class="relative pt-20 pb-16 lg:pt-28 lg:pb-24">
-        <div class="max-w-5xl mx-auto px-4 relative z-10 text-center">
-            <div class="inline-flex items-center px-3 py-1 rounded-full border border-neon/30 bg-neon/5 text-neon text-xs font-bold tracking-wide uppercase mb-8">
-                <span class="w-2 h-2 bg-neon rounded-full mr-2 animate-pulse"></span>
-                AI Biomechanics Engine (Beta)
-            </div>
-
-            <h1 class="text-4xl md:text-6xl font-black tracking-tight leading-[1.1] mb-6 text-white">
-                Analisis Form Lari                
-            </h1>
-
-            <p class="text-base md:text-lg text-slate-400 mb-10 leading-relaxed max-w-2xl mx-auto">
-                Upload video lari 5–10 detik, tampak samping. Sistem mengecek kualitas video, mengoptimalkan ukuran file, dan memberi feedback yang bisa langsung dipraktikkan.
-            </p>
-
-            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                <button type="button" onclick="document.getElementById('rl-formanalyzer-demo').scrollIntoView({behavior: 'smooth'})" class="w-full sm:w-auto bg-neon text-dark font-black px-8 py-4 rounded-full hover:bg-white hover:scale-105 transition transform shadow-[0_0_25px_rgba(204,255,0,0.4)]">
-                    COBA ANALISIS SEKARANG
-                </button>
-                <div class="text-xs text-slate-500 font-mono mt-2 sm:mt-0">
-                    *Beta — hasil makin akurat jika video sesuai panduan
+            <div class="rl27-tool-masthead-grid">
+                <div class="max-w-2xl">
+                    <h1>Analisis Form <span class="accent">Lari AI.</span></h1>
+                    <p>
+                        Upload video lari 5–10 detik tampak samping atau gunakan mode 5 foto. Sistem mengecek kelayakan rekaman, mengoptimalkan ukuran file, dan memberikan evaluasi postur yang langsung bisa dipraktikkan.
+                    </p>
                 </div>
-            </div>            
+
+                <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                    <button type="button" onclick="document.getElementById('rl-formanalyzer-demo').scrollIntoView({behavior: 'smooth'})" class="rl27-btn rl27-btn-hero">
+                        <span>Mulai Analisis Sekarang</span>
+                        <span class="rl27-arrow" aria-hidden="true">-&gt;</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </section>
 
-    <section id="rl-formanalyzer-demo" class="py-14 md:py-18 relative border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div class="grid lg:grid-cols-12 gap-12 items-center">
-                <div class="lg:col-span-5 space-y-8 order-2 lg:order-1">
-                    <h2 class="text-2xl md:text-3xl font-bold text-white">Laboratorium Biomekanik<br>di Saku Anda.</h2>
-                    <p class="text-slate-400">
-                        Fokus utama: video yang layak dianalisis. Sistem akan memberi skor kelayakan, rekomendasi perbaikan rekaman, dan ringkasan yang mudah dipahami.
-                    </p>
+    @include('tools.partials.tool-quickbar', ['active' => 'form'])
 
-                    <div class="space-y-4">
-                        <div class="flex items-start gap-4 p-4 rounded-xl hover:bg-white/5 transition border border-transparent hover:border-slate-700 cursor-default">
-                            <div class="w-10 h-10 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-bolt"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-bold text-white">Quality Gate</h4>
-                                <p class="text-sm text-slate-400">Cek durasi, resolusi, FPS, orientasi, dan ukuran file sebelum analisis.</p>
-                            </div>
+    <section id="rl-formanalyzer-demo" class="py-10 md:py-14 relative">
+        <div class="rl27-container relative z-10">
+            <div class="grid lg:grid-cols-12 gap-10 items-start">
+                <div class="lg:col-span-5 space-y-6 order-2 lg:order-1">
+                    <div>
+                        <span class="rl27-eyebrow">01 / Biomechanics Lab</span>
+                        <h2 class="mt-3 text-2xl md:text-3xl font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text); letter-spacing: -0.03em;">
+                            Laboratorium Biomekanik di Saku Anda.
+                        </h2>
+                        <p class="mt-3 text-sm leading-relaxed" style="color: var(--rl27-secondary);">
+                            Fokus utama dimulai dari rekaman yang layak dianalisis. Sistem memberikan skor kelayakan, panduan perbaikan sudut kamera, dan ringkasan biomekanik yang praktis.
+                        </p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="rl27-tool-card" style="padding: 18px;">
+                            <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Step 01 · Quality Gate</span>
+                            <h3 class="font-bold text-base mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Validasi Rekaman Otomatis</h3>
+                            <p class="text-xs sm:text-sm mt-1 leading-relaxed" style="color: var(--rl27-secondary);">
+                                Cek durasi, resolusi, FPS, orientasi kamera, dan ukuran file sebelum analisis biomekanik berjalan.
+                            </p>
                         </div>
-                        <div class="flex items-start gap-4 p-4 rounded-xl hover:bg-white/5 transition border border-transparent hover:border-slate-700 cursor-default">
-                            <div class="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-compress"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-bold text-white">Optimasi Upload</h4>
-                                <p class="text-sm text-slate-400">Jika tersedia, video dikompres otomatis (tanpa merusak kelayakan analisis).</p>
-                            </div>
+                        <div class="rl27-tool-card" style="padding: 18px;">
+                            <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Step 02 · Optimasi</span>
+                            <h3 class="font-bold text-base mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Kompresi &amp; Evaluasi Cepat</h3>
+                            <p class="text-xs sm:text-sm mt-1 leading-relaxed" style="color: var(--rl27-secondary);">
+                                Video dioptimalkan otomatis di perangkat tanpa merusak detail lutut dan pergelangan kaki untuk pembacaan pose.
+                            </p>
                         </div>
                     </div>
 
-                    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-5">
-                        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Checklist Rekaman (Golden Rules)</div>
-                        <ul class="text-sm text-slate-300 space-y-2">
-                            <li class="flex gap-2"><span class="text-neon">•</span> Tampak samping (sagittal plane), kamera sejajar pinggang.</li>
-                            <li class="flex gap-2"><span class="text-neon">•</span> 5–10 detik lari stabil, 1 orang di frame.</li>
-                            <li class="flex gap-2"><span class="text-neon">•</span> Pencahayaan cukup, lutut & ankle terlihat jelas.</li>
-                            <li class="flex gap-2"><span class="text-neon">•</span> Hindari zoom digital berlebihan & motion blur.</li>
+                    <div class="rl27-tool-panel">
+                        <div class="rl27-mono text-[10px] font-bold mb-3" style="color: var(--rl27-accent-text);">Checklist Rekaman (Golden Rules)</div>
+                        <ul class="text-xs sm:text-sm space-y-2.5" style="color: var(--rl27-secondary);">
+                            <li class="flex gap-2.5"><span class="font-mono font-bold" style="color: var(--rl27-accent-text);">01</span><span>Tampak samping (sagittal plane), kamera sejajar pinggang.</span></li>
+                            <li class="flex gap-2.5"><span class="font-mono font-bold" style="color: var(--rl27-accent-text);">02</span><span>Durasi 5–10 detik lari stabil, 1 pelari di dalam frame.</span></li>
+                            <li class="flex gap-2.5"><span class="font-mono font-bold" style="color: var(--rl27-accent-text);">03</span><span>Pencahayaan cukup terang, lutut dan ankle terlihat utuh.</span></li>
+                            <li class="flex gap-2.5"><span class="font-mono font-bold" style="color: var(--rl27-accent-text);">04</span><span>Hindari zoom digital berlebih dan motion blur.</span></li>
                         </ul>
                     </div>
                 </div>
 
                 <div class="lg:col-span-7 flex justify-center order-1 lg:order-2 w-full">
-                    <div class="relative w-full min-h-[85vh] md:min-h-0 md:w-[340px] md:h-[680px] bg-slate-950 md:border-[8px] md:border-slate-800 rounded-2xl md:rounded-[3rem] shadow-2xl overflow-hidden ring-1 ring-slate-800 md:ring-slate-700 flex flex-col">
+                    <div class="rl-keep-dark relative w-full min-h-[85vh] md:min-h-0 md:w-[340px] md:h-[680px] bg-slate-950 md:border-[8px] md:border-slate-800 rounded-2xl md:rounded-[3rem] shadow-2xl overflow-hidden ring-1 ring-slate-800 md:ring-slate-700 flex flex-col">
                         <div class="absolute top-0 w-full h-8 bg-black/50 z-50 flex justify-between items-center px-6 hidden md:flex">
                             <span class="text-[10px] font-bold text-white">RUANGLARI AI</span>
                             <div class="flex items-center gap-2">
-                                <div id="rlfa-supporter-badge" class="hidden text-[9px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/60">
+                                <div id="rlfa-supporter-badge" class="hidden text-[9px] font-semibold px-2 py-0.5 rounded bg-rl-accent/20 text-rl-accent border border-rl-accent/60">
                                     Supporter mode
                                 </div>
                                 <div class="w-3 h-3 bg-green-500 rounded-full"></div>
@@ -361,7 +360,7 @@
 
                                     <details id="rlfa-positives-wrap" class="group bg-slate-900/40 border border-slate-800 rounded-xl hidden" open>
                                         <summary class="flex justify-between items-center font-bold cursor-pointer list-none p-4 text-xs text-slate-300 uppercase tracking-widest">
-                                            <span><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Yang Sudah Bagus</span>
+                                            <span><i class="fa-solid fa-check text-rl-accent mr-2"></i> Yang Sudah Bagus</span>
                                             <span class="transition group-open:rotate-180">
                                                 <i class="fa-solid fa-chevron-down text-slate-500"></i>
                                             </span>
@@ -471,7 +470,7 @@
                                             </button>
                                         </div>
                                         <div class="grid grid-cols-2 gap-1.5">
-                                            <button id="rlfa-download-gif-btn" type="button" class="hidden w-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold py-1.5 rounded-lg text-[11px] hover:from-emerald-500 hover:to-teal-500 transition flex items-center justify-center gap-1 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                                            <button id="rlfa-download-gif-btn" type="button" class="hidden rl-btn rl-btn-primary w-full py-1.5 !text-[11px] gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                                                 <i class="fa-solid fa-film"></i> GIF (Skeleton)
                                             </button>
                                             <button id="rlfa-download-mp4-btn" type="button" class="hidden w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold py-1.5 rounded-lg text-[11px] hover:from-indigo-500 hover:to-violet-500 transition flex items-center justify-center gap-1 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
@@ -663,7 +662,7 @@
                 <button type="submit" class="w-full mt-1 bg-neon text-dark font-bold py-2.5 rounded-lg text-xs hover:bg-white transition">
                     Saya sudah donasi & kirim data
                 </button>
-                <div id="rlfa-qris-feedback" class="text-[11px] text-emerald-400 mt-1 hidden"></div>
+                <div id="rlfa-qris-feedback" class="text-[11px] text-rl-accent mt-1 hidden"></div>
             </form>
         </div>
     </div>
@@ -698,7 +697,7 @@
                 <button id="rlfa-expert-submit" type="submit" class="w-full mt-1 bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black font-bold py-3 rounded-xl transition">
                     Bayar Sekarang
                 </button>
-                <div id="rlfa-expert-feedback" class="text-[11px] text-emerald-400 mt-1 hidden"></div>
+                <div id="rlfa-expert-feedback" class="text-[11px] text-rl-accent mt-1 hidden"></div>
             </form>
         </div>
     </div>
@@ -2500,7 +2499,7 @@
                 return {
                     label: 'Normal',
                     badgeText: 'NORMAL',
-                    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                    badgeClass: 'bg-rl-accent-soft text-rl-accent border-rl-accent/40',
                     description: 'Garis lutut dan pergelangan relatif sejajar dari tampak depan.',
                     solutions: [
                         { title: 'Pertahankan stabilitas', message: 'Lanjutkan latihan hip stability dan kontrol knee tracking.', severity: 'good' }
@@ -2944,7 +2943,7 @@
         };
 
             const scoreToBadge = (score) => {
-            if (score >= 85) return { text: 'SIAP ANALISIS', className: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' };
+            if (score >= 85) return { text: 'SIAP ANALISIS', className: 'bg-rl-accent-soft text-rl-accent border-rl-accent/40' };
             if (score >= 70) return { text: 'CUKUP OK', className: 'bg-blue-500/20 text-blue-300 border-blue-500/30' };
             if (score >= 55) return { text: 'PERLU PERBAIKAN', className: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' };
             return { text: 'RISIKO TINGGI', className: 'bg-red-500/20 text-red-300 border-red-500/30' };
@@ -2956,7 +2955,7 @@
             let classes = 'bg-slate-900/60 p-3 rounded-lg border text-xs';
             if (severity === 'high' || severity === 'error') classes += ' border-red-500/30 text-slate-200';
             else if (severity === 'medium' || severity === 'warn' || severity === 'warning') classes += ' border-yellow-500/30 text-slate-200';
-            else if (severity === 'good' || severity === 'success') classes += ' border-emerald-500/30 text-slate-200';
+            else if (severity === 'good' || severity === 'success') classes += ' border-rl-accent/40 text-slate-200';
             else classes += ' border-slate-800 text-slate-200';
             wrap.className = classes;
 
@@ -2983,7 +2982,7 @@
             if (status === 'issue') badge.className += ' bg-red-500/15 text-red-300 border-red-500/30';
             else if (status === 'warn') badge.className += ' bg-yellow-500/15 text-yellow-300 border-yellow-500/30';
             else if (status === 'missing') badge.className += ' bg-slate-500/15 text-slate-300 border-slate-500/30';
-            else badge.className += ' bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+            else badge.className += ' bg-rl-accent-soft text-rl-accent border-rl-accent/40';
             badge.textContent = status.toUpperCase();
 
             const head = document.createElement('div');
@@ -3815,7 +3814,7 @@
                 if (qrisFeedback) {
                     qrisFeedback.classList.add('hidden');
                     qrisFeedback.classList.remove('text-red-400');
-                    qrisFeedback.classList.add('text-emerald-400');
+                    qrisFeedback.classList.add('text-rl-accent');
                     qrisFeedback.textContent = '';
                 }
                 const payload = {
@@ -3858,7 +3857,7 @@
                     if (qrisFeedback) {
                         qrisFeedback.textContent = err?.message || 'Terjadi kesalahan saat mengirim data.';
                         qrisFeedback.classList.remove('hidden');
-                        qrisFeedback.classList.remove('text-emerald-400');
+                        qrisFeedback.classList.remove('text-rl-accent');
                         qrisFeedback.classList.add('text-red-400');
                     }
                 } finally {
@@ -3898,7 +3897,7 @@
                 if (expertFeedback) {
                     expertFeedback.classList.add('hidden');
                     expertFeedback.classList.remove('text-red-400');
-                    expertFeedback.classList.add('text-emerald-400');
+                    expertFeedback.classList.add('text-rl-accent');
                     expertFeedback.textContent = '';
                 }
                 const payload = {
@@ -3975,7 +3974,7 @@
                             if (expertFeedback) {
                                 expertFeedback.textContent = 'Pembayaran gagal. Coba lagi.';
                                 expertFeedback.classList.remove('hidden');
-                                expertFeedback.classList.remove('text-emerald-400');
+                                expertFeedback.classList.remove('text-rl-accent');
                                 expertFeedback.classList.add('text-red-400');
                             }
                         },
@@ -3985,7 +3984,7 @@
                     if (expertFeedback) {
                         expertFeedback.textContent = err?.message || 'Terjadi kesalahan saat memproses pembayaran.';
                         expertFeedback.classList.remove('hidden');
-                        expertFeedback.classList.remove('text-emerald-400');
+                        expertFeedback.classList.remove('text-rl-accent');
                         expertFeedback.classList.add('text-red-400');
                     }
                 } finally {

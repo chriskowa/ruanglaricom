@@ -50,11 +50,17 @@ class WalletController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
+        $rawReturnTo = trim((string) request()->query('return_to', ''));
+        $safeReturnTo = (str_starts_with($rawReturnTo, '/') && ! str_starts_with($rawReturnTo, '//')) ? $rawReturnTo : null;
+        $prefillAmount = request()->filled('amount') ? max(10000, min(10000000, (int) request()->query('amount'))) : null;
+
         return view('wallet.index', [
             'wallet' => $wallet,
             'transactions' => $transactions,
             'topups' => $topups,
             'withdrawals' => $withdrawals,
+            'returnTo' => $safeReturnTo,
+            'prefillAmount' => $prefillAmount,
         ]);
     }
 

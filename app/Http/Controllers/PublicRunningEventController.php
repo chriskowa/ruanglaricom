@@ -68,10 +68,33 @@ class PublicRunningEventController extends Controller
                 $q->where('event_distances.race_distance_id', $request->race_distance_id);
             });
         } elseif ($request->filled('category')) {
-            $categorySearch = str_replace('-', ' ', $request->category);
-            $query->whereHas('categories', function ($q) use ($categorySearch) {
-                $q->where('name', 'like', "%{$categorySearch}%")
-                  ->orWhere('distance_label', 'like', "%{$categorySearch}%");
+            $rawCat = strtolower(trim((string) $request->category));
+            $terms = match ($rawCat) {
+                'half-marathon', 'hm', '21k' => ['21K', '21.1K', 'Half Marathon', 'HM'],
+                'marathon', 'fm', '42k' => ['42K', '42.2K', 'Full Marathon', 'Marathon', 'FM'],
+                'trail', 'trail-run' => ['Trail', 'Ultra'],
+                default => [str_replace('-', ' ', $rawCat)],
+            };
+            $query->where(function ($outer) use ($terms) {
+                $outer->whereHas('raceDistances', function ($q) use ($terms) {
+                    $q->where(function ($sq) use ($terms) {
+                        foreach ($terms as $t) {
+                            $sq->orWhere('name', 'like', "%{$t}%");
+                        }
+                    });
+                })->orWhereHas('categories', function ($q) use ($terms) {
+                    $q->where(function ($sq) use ($terms) {
+                        foreach ($terms as $t) {
+                            $sq->orWhere('name', 'like', "%{$t}%");
+                        }
+                    });
+                })->orWhereHas('raceType', function ($q) use ($terms) {
+                    $q->where(function ($sq) use ($terms) {
+                        foreach ($terms as $t) {
+                            $sq->orWhere('name', 'like', "%{$t}%");
+                        }
+                    });
+                });
             });
         }
 
@@ -169,6 +192,7 @@ class PublicRunningEventController extends Controller
                     'url' => $event->public_url,
                     'hero_image' => $event->getHeroImageUrl() ?: asset('images/hero/jadwal-lari.webp'),
                     'start_at' => $event->start_at ? $event->start_at->translatedFormat('d M Y') : null,
+                    'start_date_iso' => $event->start_at ? $event->start_at->format('Y-m-d') : null,
                     'city' => $event->city?->name ?: ($event->location_name ?: 'Indonesia'),
                     'location_name' => $event->location_name ?: ($event->city?->name ?: ''),
                     'race_type' => $event->raceType?->name ?: 'Road Run',

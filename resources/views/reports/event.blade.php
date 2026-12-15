@@ -4,12 +4,9 @@
 
 @push('styles')
 <meta name="robots" content="noindex,nofollow,noarchive">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <style>
     .font-brand-heading {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
         letter-spacing: -0.03em;
     }
     .tabular-nums {

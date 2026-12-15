@@ -1,11 +1,16 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true])
 
-@section('title', $product->title . ' - RuangLari Market')
+@section('title', $product->title . ' — RuangLari Market')
 @section('meta_title', $product->title . ' | Verified Running Gear')
 @section('meta_description', Str::limit(strip_tags($product->description), 160))
 
 @section('content')
-<div class="min-h-screen pt-24 pb-20 px-4 md:px-8 bg-[#090D16] text-slate-200 font-sans selection:bg-neon selection:text-dark"
+@php
+    $displayPrice = $product->sale_type === 'auction'
+        ? ($product->current_price ?? $product->starting_price ?? $product->price)
+        : $product->price;
+@endphp
+<div class="rl27-page min-h-screen pt-0 pb-20"
      x-data="{
          activeImage: '{{ $product->primaryImage ? asset('storage/' . $product->primaryImage->image_path) : ($product->images->first() ? asset('storage/' . $product->images->first()->image_path) : '') }}',
          qty: 1,
@@ -42,172 +47,154 @@
      @keydown.arrow-right.window="lightboxOpen && nextImage()"
      @keydown.arrow-left.window="lightboxOpen && prevImage()">
 
-    <div class="max-w-7xl mx-auto">
-        
-        <!-- Breadcrumb & Top Bar -->
-        <nav class="flex flex-wrap items-center justify-between gap-3 mb-8 border-b border-slate-800/80 pb-4 text-xs font-sans">
-            <a href="{{ route('marketplace.index') }}" class="inline-flex items-center gap-2 text-slate-300 hover:text-white transition group">
-                <i class="fas fa-arrow-left text-[11px] group-hover:-translate-x-0.5 transition-transform"></i>
-                <span class="uppercase tracking-wider font-semibold">Kembali ke Katalog</span>
+    {{-- COMPACT EDITORIAL MASTHEAD --}}
+    <section class="rl27-tool-masthead" style="padding: 24px 0;">
+        <div class="rl27-container flex flex-wrap items-center justify-between gap-4">
+            <nav class="rl27-tool-crumb mb-0" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('marketplace.index') }}">Marketplace</a>
+                <span>/</span>
+                <a href="{{ route('marketplace.index', ['category' => optional($product->category)->slug]) }}">{{ $product->category ? $product->category->name : 'Gear' }}</a>
+                <span>/</span>
+                <strong class="truncate max-w-[180px] sm:max-w-xs">{{ $product->title }}</strong>
+            </nav>
+
+            <a href="{{ route('marketplace.index') }}" class="rl27-btn rl27-btn-hero-outline" style="min-height: 38px; padding: 0 14px; font-size: 12px;">
+                <span>&lt;- Kembali ke Katalog</span>
             </a>
-            
-            <div class="flex items-center gap-2 text-slate-300 uppercase tracking-wider text-[11px]">
-                <span>Market</span>
-                <span>/</span>
-                <a href="{{ route('marketplace.index', ['category' => optional($product->category)->slug]) }}" class="hover:text-neon transition font-semibold">
-                    {{ $product->category ? $product->category->name : 'Gear' }}
-                </a>
-                <span>/</span>
-                <span class="text-slate-200 font-bold truncate max-w-[180px] sm:max-w-[280px]">{{ $product->title }}</span>
-            </div>
-        </nav>
+        </div>
+    </section>
 
-        <!-- Main Product Layout Grid (2 Columns) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-16">
-            
-            <!-- Left Column: Gallery & Images (6 Columns) -->
-            <div class="lg:col-span-6 space-y-4">
-                <div class="sticky top-28 space-y-4">
-                    
-                    <!-- Main Frame (Clickable for Lightbox) -->
-                    <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#131b2c] border border-slate-800 shadow-2xl group flex items-center justify-center cursor-zoom-in"
-                         @click="openLightbox(activeImage)">
-                        @if($product->primaryImage || $product->images->count() > 0)
-                            <img :src="activeImage" 
-                                 alt="{{ $product->title }}" 
-                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                        @else
-                            <div class="w-full h-full flex flex-col items-center justify-center text-slate-600 bg-slate-900/60">
-                                <i class="fas fa-running text-5xl mb-3 text-slate-700"></i>
-                                <span class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Gambar Tidak Tersedia</span>
-                            </div>
-                        @endif
+    <div class="rl27-container pt-8">
+        {{-- Main Product Layout Grid --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 mb-16 items-start">
 
-                        <!-- Top Left Floating Badges -->
-                        <div class="absolute top-4 left-4 flex flex-col gap-2 z-10">
-                            @if($product->condition === 'new')
-                                <span class="px-3 py-1 rounded-md bg-white text-dark text-[10px] font-black uppercase tracking-wider shadow-md">
-                                    BARU
-                                </span>
-                            @else
-                                <span class="px-3 py-1 rounded-md bg-slate-950/80 backdrop-blur border border-slate-700 text-slate-200 text-[10px] font-black uppercase tracking-wider shadow-md">
-                                    BEKAS
-                                </span>
-                            @endif
-
-                            @if($product->is_sold)
-                                <span class="px-3 py-1 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider shadow-md">
-                                    TERJUAL (SOLD)
-                                </span>
-                            @endif
-
-                            @if($product->sale_type === 'auction')
-                                <span class="px-3 py-1 rounded-md bg-amber-400 text-dark text-[10px] font-black uppercase tracking-wider shadow-md">
-                                    LELANG
-                                </span>
-                            @endif
-
-                            @if($product->fulfillment_mode === 'consignment')
-                                <span class="px-3 py-1 rounded-md bg-white text-dark text-[10px] font-black uppercase tracking-wider shadow-md">
-                                    TITIP JUAL
-                                </span>
-                            @endif
-
-                            @if($product->isFeaturedActive())
-                                <span class="px-3 py-1 rounded-md bg-neon text-dark text-[10px] font-black uppercase tracking-wider shadow-md">
-                                    FEATURED
-                                </span>
-                            @endif
-                        </div>
-
-                        <!-- Top Right Floating Action Buttons -->
-                        <div class="absolute top-4 right-4 flex items-center gap-2 z-10" @click.stop>
-                            <button type="button" 
-                                    @click="window.openShareModal ? window.openShareModal('{{ route('marketplace.show', $product->slug) }}', '{{ addslashes($product->title) }}') : (navigator.clipboard.writeText(window.location.href) && alert('Link produk disalin!'))" 
-                                    class="w-10 h-10 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-center transition shadow-lg"
-                                    title="Bagikan Produk">
-                                <i class="fas fa-share-alt text-xs"></i>
-                            </button>
-                        </div>
-
-                        <!-- Bottom Right Zoom Badge -->
-                        <div class="absolute bottom-4 right-4 z-10 pointer-events-none">
-                            <span class="px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-md border border-slate-700 text-white text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg group-hover:border-neon group-hover:text-neon transition">
-                                <i class="fas fa-expand text-[10px]"></i>
-                                <span>Perbesar Foto</span>
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Thumbnails Carousel/Selector -->
-                    @if($product->images && $product->images->count() > 1)
-                        <div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
-                            @foreach($product->images as $img)
-                                <button type="button" 
-                                        @click="activeImage = '{{ asset('storage/' . $img->image_path) }}'" 
-                                        class="w-20 h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 bg-[#131b2c]"
-                                        :class="activeImage === '{{ asset('storage/' . $img->image_path) }}' ? 'border-neon ring-2 ring-neon/20' : 'border-slate-800 opacity-70 hover:opacity-100 hover:border-slate-600'">
-                                    <img src="{{ asset('storage/' . $img->image_path) }}" alt="Thumbnail" class="w-full h-full object-cover">
-                                </button>
-                            @endforeach
+            {{-- Left Column: Sticky Gallery --}}
+            <div class="lg:col-span-6 rl27-sticky-aside space-y-3">
+                <div class="relative aspect-square w-full rounded-lg overflow-hidden border border-[var(--rl27-line)] group flex items-center justify-center cursor-zoom-in"
+                     style="background: var(--rl27-card-2);"
+                     @click="openLightbox(activeImage)">
+                    @if($product->primaryImage || $product->images->count() > 0)
+                        <img :src="activeImage"
+                             alt="{{ $product->title }}"
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    @else
+                        <div class="w-full h-full flex flex-col items-center justify-center" style="color: var(--rl27-muted);">
+                            <span class="rl27-mono text-xs font-bold">Gambar Tidak Tersedia</span>
                         </div>
                     @endif
 
-                </div>
-            </div>
+                    {{-- Top Left Badges --}}
+                    <div class="absolute top-3.5 left-3.5 flex flex-col gap-1.5 z-10">
+                        @if($product->condition === 'new')
+                            <span class="rl27-tag-status rl27-tag-status--accent">Baru</span>
+                        @else
+                            <span class="rl27-tag-status rl27-tag-status--ink">Bekas</span>
+                        @endif
 
-            <!-- Right Column: Specs, Seller & Purchase (6 Columns) -->
-            <div class="lg:col-span-6 space-y-6">
-                
-                <!-- Category, Brand & Views Meta -->
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-                    <div class="flex items-center gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-200 bg-slate-850 px-3 py-1 rounded-md border border-slate-700">
-                            {{ $product->brand ? $product->brand->name : 'GENUINE GEAR' }} • {{ $product->category ? $product->category->name : 'RUNNING' }}
+                        @if($product->is_sold)
+                            <span class="px-2.5 py-1 rounded bg-rose-600 text-white font-mono text-[10px] font-bold uppercase">
+                                Terjual
+                            </span>
+                        @endif
+
+                        @if($product->sale_type === 'auction')
+                            <span class="px-2.5 py-1 rounded bg-amber-400 text-slate-950 font-mono text-[10px] font-bold uppercase">
+                                Lelang
+                            </span>
+                        @endif
+
+                        @if($product->fulfillment_mode === 'consignment')
+                            <span class="rl27-tag-status rl27-tag-status--ink">Titip Jual Resmi</span>
+                        @endif
+
+                        @if($product->isFeaturedActive())
+                            <span class="rl27-tag-status rl27-tag-status--accent">Featured</span>
+                        @endif
+                    </div>
+
+                    {{-- Top Right Share Action --}}
+                    <div class="absolute top-3.5 right-3.5 flex items-center gap-2 z-10" @click.stop>
+                        <button type="button"
+                                @click="window.openShareModal ? window.openShareModal('{{ addslashes($product->title) }}', '{{ route('marketplace.show', $product->slug) }}') : (navigator.clipboard.writeText(window.location.href) && alert('Link produk disalin!'))"
+                                class="w-9 h-9 rounded-md border border-white/25 text-white flex items-center justify-center transition cursor-pointer hover:border-white"
+                                style="background: rgba(16, 23, 19, 0.86);"
+                                title="Bagikan Produk"
+                                aria-label="Bagikan Produk">
+                            <i class="fas fa-share-alt text-xs"></i>
+                        </button>
+                    </div>
+
+                    {{-- Bottom Right Zoom Label --}}
+                    <div class="absolute bottom-3.5 right-3.5 z-10 pointer-events-none">
+                        <span class="px-2.5 py-1 rounded border border-white/25 text-white font-mono text-[10px] font-bold uppercase" style="background: rgba(16, 23, 19, 0.86);">
+                            Perbesar Foto
                         </span>
                     </div>
-
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300 text-xs font-semibold">
-                        <i class="fas fa-eye text-slate-400"></i>
-                        <span>{{ number_format($product->views_count ?? 0) }} Dilihat</span>
-                    </div>
                 </div>
 
-                <!-- Product Title -->
-                <h1 class="text-2xl sm:text-4xl font-black text-white uppercase tracking-tight leading-tight font-sans">
+                {{-- Thumbnails --}}
+                @if($product->images && $product->images->count() > 1)
+                    <div class="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+                        @foreach($product->images as $img)
+                            <button type="button"
+                                    @click="activeImage = '{{ asset('storage/' . $img->image_path) }}'"
+                                    class="w-20 h-20 rounded-md overflow-hidden border-2 transition-all shrink-0 cursor-pointer"
+                                    style="background: var(--rl27-card-2);"
+                                    :style="activeImage === '{{ asset('storage/' . $img->image_path) }}' ? 'border-color: var(--rl27-accent-text); opacity: 1;' : 'border-color: var(--rl27-line); opacity: 0.72;'">
+                                <img src="{{ asset('storage/' . $img->image_path) }}" alt="Thumbnail produk" class="w-full h-full object-cover">
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            {{-- Right Column: Specs, Seller & Checkout --}}
+            <div class="lg:col-span-6 space-y-5">
+
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rl27-line)] pb-4">
+                    <span class="rl27-tool-row-tag">
+                        {{ $product->brand ? $product->brand->name : 'Genuine Gear' }} · {{ $product->category ? $product->category->name : 'Running' }}
+                    </span>
+                    <span class="rl27-mono text-[11px]" style="color: var(--rl27-muted);">
+                        {{ number_format($product->views_count ?? 0) }} dilihat
+                    </span>
+                </div>
+
+                <h1 class="text-2xl sm:text-4xl font-bold leading-tight" style="font-family: var(--rl27-display); color: var(--rl27-text); letter-spacing: -0.035em;">
                     {{ $product->title }}
                 </h1>
 
-                <!-- Price Box -->
-                <div class="p-6 rounded-lg bg-slate-900/90 border border-slate-800 shadow-xl space-y-3">
-                    <div class="text-xs text-slate-300 font-bold uppercase tracking-wider">
-                        {{ $product->sale_type === 'auction' ? 'Current Bid (Penawaran Tertinggi)' : 'Harga' }}
+                {{-- Price Box --}}
+                <div class="rl27-tool-card space-y-3">
+                    <div class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-muted);">
+                        {{ $product->sale_type === 'auction' ? 'Current Bid (Penawaran Tertinggi)' : 'Harga Listing' }}
                     </div>
-                    
-                    <div class="text-3xl sm:text-4xl font-black text-white tracking-tight flex items-baseline gap-2">
-                        <span class="text-white">Rp</span>
-                        <span>{{ number_format($product->sale_type === 'auction' ? ($product->current_price ?? $product->starting_price ?? $product->price) : $product->price, 0, ',', '.') }}</span>
+
+                    <div class="text-3xl sm:text-4xl font-bold font-mono tabular-nums" style="font-family: var(--rl27-display); color: var(--rl27-text);">
+                        Rp {{ number_format($displayPrice, 0, ',', '.') }}
                     </div>
 
                     @if($product->is_sold)
-                        <div class="pt-2 border-t border-slate-800/80 flex items-center gap-2 text-rose-400 text-xs font-bold uppercase">
-                            <span>Item ini sudah laku terjual {{ $product->sold_channel ? '(' . strtoupper($product->sold_channel) . ')' : '' }}</span>
+                        <div class="pt-3 border-t border-[var(--rl27-line)] text-rose-500 text-xs font-bold uppercase font-mono">
+                            Item ini sudah terjual {{ $product->sold_channel ? '(' . strtoupper($product->sold_channel) . ')' : '' }}
                         </div>
                     @elseif($product->stock > 0)
-                        <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-medium">
+                        <div class="pt-3 border-t border-[var(--rl27-line)] flex items-center justify-between text-xs font-semibold">
                             @if($product->isReservedByOther())
-                                <span class="text-amber-300 flex items-center gap-1.5 font-bold">
+                                <span class="text-amber-500 flex items-center gap-1.5 font-bold">
                                     <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                                     Sedang Diproses Pembeli Lain (Sisa {{ $product->getReservationRemainingMinutes() }} Menit)
                                 </span>
                             @else
-                                <span class="text-slate-200 flex items-center gap-1.5 font-bold">
-                                    <span class="w-2 h-2 rounded-full bg-neon"></span>
+                                <span class="flex items-center gap-1.5 font-bold" style="color: var(--rl27-text);">
+                                    <span class="w-2 h-2 rounded-full" style="background: var(--rl27-accent-text);"></span>
                                     Stok Siap Kirim ({{ $product->stock }} Unit)
                                 </span>
                             @endif
                             @if(optional($product->seller)->city)
-                                <span class="text-slate-300 font-semibold">
+                                <span style="color: var(--rl27-muted);">
                                     {{ $product->seller->city->name }}
                                 </span>
                             @endif
@@ -215,84 +202,84 @@
                     @endif
                 </div>
 
-                <!-- Auction Interface (if auction) -->
+                {{-- Auction Info --}}
                 @if($product->sale_type === 'auction' && !$product->is_sold)
-                    <div class="p-5 rounded-lg bg-amber-500/10 border border-amber-500/20 space-y-3">
+                    <div class="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-amber-400 uppercase font-bold tracking-wider">Status Lelang</span>
-                            <span class="text-slate-200 font-semibold font-mono">Kelipatan Bid: Rp {{ number_format($product->min_increment ?? 50000, 0, ',', '.') }}</span>
+                            <span class="text-amber-500 uppercase font-mono font-bold">Status Lelang</span>
+                            <span class="font-semibold font-mono" style="color: var(--rl27-text);">Kelipatan Bid: Rp {{ number_format($product->min_increment ?? 50000, 0, ',', '.') }}</span>
                         </div>
                         @if($product->auction_end_at)
-                            <p class="text-xs text-slate-300">
-                                Berakhir pada: <strong class="text-white">{{ $product->auction_end_at->format('d M Y, H:i') }} WIB</strong>
+                            <p class="text-xs" style="color: var(--rl27-secondary);">
+                                Berakhir pada: <strong style="color: var(--rl27-text);">{{ $product->auction_end_at->format('d M Y, H:i') }} WIB</strong>
                             </p>
                         @endif
                     </div>
                 @endif
 
-                <!-- Key Specifications Metric Grid -->
+                {{-- Key Specifications Grid --}}
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div class="p-3.5 rounded-md bg-slate-900/80 border border-slate-800">
-                        <span class="block text-[11px] font-bold uppercase text-slate-300 tracking-wider">Kondisi</span>
-                        <span class="block text-sm font-bold text-white uppercase mt-0.5">{{ $product->condition === 'new' ? 'Baru' : 'Bekas' }}</span>
+                    <div class="rl27-surface-sub p-3.5">
+                        <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Kondisi</span>
+                        <span class="block text-sm font-bold mt-1" style="color: var(--rl27-text);">{{ $product->condition === 'new' ? 'Baru' : 'Bekas' }}</span>
                     </div>
 
-                    <div class="p-3.5 rounded-md bg-slate-900/80 border border-slate-800">
-                        <span class="block text-[11px] font-bold uppercase text-slate-300 tracking-wider">Ukuran / Size</span>
-                        <span class="block text-sm font-bold text-white uppercase mt-0.5 font-mono">{{ $product->size ?: '-' }}</span>
+                    <div class="rl27-surface-sub p-3.5">
+                        <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Ukuran / Size</span>
+                        <span class="block text-sm font-bold font-mono mt-1" style="color: var(--rl27-text);">{{ $product->size ?: '-' }}</span>
                         @if(!empty($product->meta_data['shoe_sizes']))
-                            <div class="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-slate-800">
+                            <div class="flex flex-wrap gap-1 mt-2 pt-2 border-t border-[var(--rl27-line)]">
                                 @if(!empty($product->meta_data['shoe_sizes']['us']))
-                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">US {{ $product->meta_data['shoe_sizes']['us'] }}</span>
+                                    <span class="rl27-tool-row-tag">US {{ $product->meta_data['shoe_sizes']['us'] }}</span>
                                 @endif
                                 @if(!empty($product->meta_data['shoe_sizes']['uk']))
-                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">UK {{ $product->meta_data['shoe_sizes']['uk'] }}</span>
+                                    <span class="rl27-tool-row-tag">UK {{ $product->meta_data['shoe_sizes']['uk'] }}</span>
                                 @endif
                                 @if(!empty($product->meta_data['shoe_sizes']['eu']))
-                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">EU {{ $product->meta_data['shoe_sizes']['eu'] }}</span>
+                                    <span class="rl27-tool-row-tag">EU {{ $product->meta_data['shoe_sizes']['eu'] }}</span>
                                 @endif
                                 @if(!empty($product->meta_data['shoe_sizes']['cm']))
-                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">{{ $product->meta_data['shoe_sizes']['cm'] }} CM</span>
+                                    <span class="rl27-tool-row-tag">{{ $product->meta_data['shoe_sizes']['cm'] }} CM</span>
                                 @endif
                             </div>
                         @endif
                     </div>
 
-                    <div class="p-3.5 rounded-md bg-slate-900/80 border border-slate-800">
-                        <span class="block text-[11px] font-bold uppercase text-slate-300 tracking-wider">Brand</span>
-                        <span class="block text-sm font-bold text-white uppercase mt-0.5">{{ optional($product->brand)->name ?: '-' }}</span>
+                    <div class="rl27-surface-sub p-3.5">
+                        <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Brand</span>
+                        <span class="block text-sm font-bold mt-1 truncate" style="color: var(--rl27-text);">{{ optional($product->brand)->name ?: '-' }}</span>
                     </div>
 
-                    <div class="p-3.5 rounded-md bg-slate-900/80 border border-slate-800">
-                        <span class="block text-[11px] font-bold uppercase text-slate-300 tracking-wider">Kategori</span>
-                        <span class="block text-sm font-bold text-white uppercase mt-0.5">{{ optional($product->category)->name ?: '-' }}</span>
+                    <div class="rl27-surface-sub p-3.5">
+                        <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Kategori</span>
+                        <span class="block text-sm font-bold mt-1 truncate" style="color: var(--rl27-text);">{{ optional($product->category)->name ?: '-' }}</span>
                     </div>
 
-                    <div class="p-3.5 rounded-md bg-slate-900/80 border border-slate-800">
-                        <span class="block text-[11px] font-bold uppercase text-slate-300 tracking-wider">Tipe Gear</span>
-                        <span class="block text-sm font-bold text-white uppercase mt-0.5">{{ $product->type ?: 'Running Gear' }}</span>
+                    <div class="rl27-surface-sub p-3.5">
+                        <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Tipe Gear</span>
+                        <span class="block text-sm font-bold mt-1 truncate" style="color: var(--rl27-text);">{{ $product->type ?: 'Running Gear' }}</span>
                     </div>
 
-                    <div class="p-3.5 rounded-md bg-slate-900/80 border border-slate-800">
-                        <span class="block text-[11px] font-bold uppercase text-slate-300 tracking-wider">Lokasi Seller</span>
-                        <span class="block text-sm font-bold text-white uppercase mt-0.5 truncate">{{ optional(optional($product->seller)->city)->name ?: 'Indonesia' }}</span>
+                    <div class="rl27-surface-sub p-3.5">
+                        <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Lokasi Seller</span>
+                        <span class="block text-sm font-bold mt-1 truncate" style="color: var(--rl27-text);">{{ optional(optional($product->seller)->city)->name ?: 'Indonesia' }}</span>
                     </div>
                 </div>
 
-                <!-- Seller Profile Card -->
-                <div class="p-4 rounded-lg bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                {{-- Seller Profile Card --}}
+                <div class="rl27-tool-card p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-3.5">
-                        <div class="w-12 h-12 rounded-full overflow-hidden border border-slate-700 bg-slate-950 shrink-0">
-                            <img src="{{ optional($product->seller)->avatar_url }}" 
-                                 alt="{{ optional($product->seller)->name ?? 'Seller' }}" 
+                        <div class="w-12 h-12 rounded-full overflow-hidden border border-[var(--rl27-line-strong)] shrink-0" style="background: var(--rl27-card-2);">
+                            <img src="{{ optional($product->seller)->avatar_url }}"
+                                 alt="{{ optional($product->seller)->name ?? 'Seller' }}"
                                  class="w-full h-full object-cover">
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <p class="text-sm font-bold text-white">{{ optional($product->seller)->name ?? 'Runner' }}</p>
-                                <span class="text-[10px] font-bold text-neon bg-neon/10 px-2 py-0.5 rounded border border-neon/20 uppercase">Verified</span>
+                                <p class="text-sm font-bold" style="color: var(--rl27-text);">{{ optional($product->seller)->name ?? 'Runner' }}</p>
+                                <span class="rl27-tag-status rl27-tag-status--accent">Verified</span>
                             </div>
-                            <p class="text-xs text-slate-300 font-medium mt-0.5">
+                            <p class="text-xs mt-0.5" style="color: var(--rl27-muted);">
                                 {{ optional(optional($product->seller)->city)->name ?: 'Member Komunitas' }}
                             </p>
                         </div>
@@ -300,41 +287,42 @@
 
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         @if($product->seller)
-                            <a href="{{ route('marketplace.seller.store', $product->seller->username ?: $product->seller->id) }}" 
-                               class="flex-1 sm:flex-none text-center px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-bold border border-slate-700 transition">
+                            <a href="{{ route('marketplace.seller.store', $product->seller->username ?: $product->seller->id) }}"
+                               class="rl27-btn rl27-btn-outline flex-1 sm:flex-none" style="min-height: 38px; padding: 0 14px; font-size: 12px;">
                                 Profil Seller
                             </a>
                         @endif
 
                         @if(optional($product->seller)->phone)
-                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $product->seller->phone) }}?text={{ urlencode('Halo ' . optional($product->seller)->name . ', saya tertarik dengan produk lari Anda di RuangLari: ' . $product->title . ' (' . route('marketplace.show', $product->slug) . ')') }}" 
+                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $product->seller->phone) }}?text={{ urlencode('Halo ' . optional($product->seller)->name . ', saya tertarik dengan produk lari Anda di RuangLari: ' . $product->title . ' (' . route('marketplace.show', $product->slug) . ')') }}"
                                target="_blank"
-                               class="flex-1 sm:flex-none text-center px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition flex items-center justify-center gap-1.5">
-                                <span>Tanya Seller</span>
+                               rel="noopener noreferrer"
+                               class="rl27-btn rl27-btn-outline flex-1 sm:flex-none" style="min-height: 38px; padding: 0 14px; font-size: 12px;">
+                                Tanya Seller
                             </a>
                         @endif
                     </div>
                 </div>
 
-                <!-- Primary Action Buttons (Buy Now / Add to Cart) -->
+                {{-- Primary Checkout Actions --}}
                 @if(!$product->is_sold && $product->stock > 0)
-                    <div class="space-y-3 pt-2">
+                    <div class="space-y-3 pt-1">
                         @auth
                             @if(auth()->id() !== $product->user_id)
                                 @if($product->isReservedByOther())
                                     <div class="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-1">
-                                        <div class="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                                        <div class="text-xs font-bold text-amber-500 uppercase font-mono">
                                             Sedang Dalam Proses Transaksi Pembeli Lain
                                         </div>
-                                        <p class="text-xs text-slate-300 font-medium">
-                                            Barang ini sedang dalam tahap checkout oleh calon pembeli lain. Jika pembayaran tidak diselesaikan dalam <span class="text-white font-bold">{{ $product->getReservationRemainingMinutes() }} menit</span>, barang akan otomatis tersedia kembali.
+                                        <p class="text-xs leading-relaxed" style="color: var(--rl27-secondary);">
+                                            Barang ini sedang dalam tahap checkout. Jika pembayaran tidak diselesaikan dalam <strong style="color: var(--rl27-text);">{{ $product->getReservationRemainingMinutes() }} menit</strong>, barang akan tersedia kembali.
                                         </p>
                                     </div>
                                     <div class="flex flex-col sm:flex-row gap-3">
-                                        <button type="button" disabled class="flex-1 py-3 rounded-md bg-slate-850 text-slate-500 font-bold text-xs uppercase tracking-wider border border-slate-800 cursor-not-allowed text-center">
+                                        <button type="button" disabled class="rl27-btn rl27-btn-outline flex-1 opacity-50 cursor-not-allowed">
                                             + Keranjang (Terkunci)
                                         </button>
-                                        <button type="button" disabled class="flex-1 py-3 rounded-md bg-slate-850 text-slate-500 font-bold text-xs uppercase tracking-wider border border-slate-800 cursor-not-allowed text-center">
+                                        <button type="button" disabled class="rl27-btn rl27-btn-outline flex-1 opacity-50 cursor-not-allowed">
                                             Beli Sekarang (Terkunci)
                                         </button>
                                     </div>
@@ -342,156 +330,155 @@
                                     <div class="flex flex-col sm:flex-row gap-3">
                                         <form method="POST" action="{{ route('marketplace.cart.add-product', $product->id) }}" class="flex-1">
                                             @csrf
-                                            <button type="submit" class="w-full py-3.5 rounded-md bg-slate-850 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider border border-slate-700 transition flex items-center justify-center gap-2">
-                                                <span>+ Keranjang</span>
+                                            <button type="submit" class="rl27-btn rl27-btn-outline w-full">
+                                                + Keranjang
                                             </button>
                                         </form>
 
                                         <form method="POST" action="{{ route('marketplace.checkout.init') }}" class="flex-1">
                                             @csrf
                                             <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                            <button type="submit" class="w-full py-3.5 rounded-md bg-white hover:bg-slate-200 text-dark font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-sm">
-                                                <span>Beli Sekarang</span>
+                                            <button type="submit" class="rl27-btn rl27-btn-primary w-full">
+                                                Beli Sekarang
                                             </button>
                                         </form>
                                     </div>
                                 @endif
                             @else
-                                <div class="p-4 rounded-lg bg-slate-850 border border-slate-750 text-center">
-                                    <span class="text-xs text-slate-200">Ini adalah produk listing milik Anda sendiri.</span>
-                                    <div class="mt-2 flex items-center justify-center gap-2">
-                                        <a href="{{ route('marketplace.seller.products.edit', $product->id) }}" class="text-xs text-neon hover:underline font-bold">
-                                            Edit Produk Ini
+                                <div class="rl27-surface-sub p-4 text-center">
+                                    <span class="text-xs" style="color: var(--rl27-secondary);">Ini adalah listing produk milik Anda sendiri.</span>
+                                    <div class="mt-2">
+                                        <a href="{{ route('marketplace.seller.products.edit', $product->id) }}" class="text-xs font-bold hover:underline" style="color: var(--rl27-accent-text);">
+                                            Edit Produk Ini -&gt;
                                         </a>
                                     </div>
                                 </div>
                             @endif
                         @else
-                            <a href="{{ route('login', ['redirect' => route('marketplace.show', $product->slug)]) }}" class="block w-full py-3.5 rounded-md bg-white hover:bg-slate-200 text-dark font-black text-xs uppercase tracking-wider text-center transition shadow-sm">
+                            <a href="{{ route('login', ['redirect' => route('marketplace.show', $product->slug)]) }}" class="rl27-btn rl27-btn-primary w-full">
                                 Login untuk Melakukan Pembelian
                             </a>
                         @endauth
                     </div>
                 @endif
 
-                <!-- Product Description Section -->
-                <div class="p-6 rounded-lg bg-slate-900/60 border border-slate-800 space-y-4">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-white border-b border-slate-800/80 pb-3">
-                        Deskripsi & Detail Produk
+                {{-- Product Description --}}
+                <div class="rl27-tool-card space-y-3">
+                    <h2 class="rl27-mono text-[11px] font-bold border-b border-[var(--rl27-line)] pb-3" style="color: var(--rl27-text);">
+                        Deskripsi &amp; Detail Produk
                     </h2>
-                    <div class="text-slate-200 text-sm leading-relaxed whitespace-pre-line font-sans">
+                    <div class="text-sm leading-relaxed whitespace-pre-line" style="color: var(--rl27-secondary);">
                         {{ $product->description }}
                     </div>
                 </div>
 
-                <!-- Guarantee & Shipping Assurance Note -->
-                <div class="p-4 rounded-lg bg-slate-900/40 border border-slate-800/80 flex items-start gap-3 text-xs text-slate-300 font-sans leading-relaxed">
-                    <i class="fas fa-shield-alt text-neon text-sm mt-0.5 shrink-0"></i>
+                {{-- Escrow Assurance Note --}}
+                <div class="rl27-surface-sub p-4 flex items-start justify-between gap-4 text-xs leading-relaxed">
                     <div>
-                        <strong class="text-slate-100 block font-bold mb-0.5">Keamanan Transaksi RuangLari</strong>
-                        Semua transaksi dilindungi sistem escrow rekening bersama platform. Dana seller baru diteruskan setelah pembeli menerima gear sesuai deskripsi.
+                        <strong class="block font-bold mb-1" style="color: var(--rl27-text);">Keamanan Transaksi Escrow RuangLari</strong>
+                        <span style="color: var(--rl27-secondary);">Dana pembayaran ditahan di rekening bersama platform dan baru diteruskan ke seller setelah Anda mengonfirmasi barang sesuai deskripsi.</span>
                     </div>
+                    <a href="{{ route('marketplace.policy') }}" class="rl27-mono text-[10px] font-bold shrink-0 hover:underline" style="color: var(--rl27-accent-text);">
+                        Kebijakan -&gt;
+                    </a>
                 </div>
-
             </div>
         </div>
 
-        <!-- Related Products Carousel/Grid -->
+        {{-- Related Products --}}
         @if(isset($relatedProducts) && $relatedProducts->count() > 0)
-            <div class="mt-20 pt-10 border-t border-slate-800/80">
-                <div class="flex items-center justify-between mb-8">
+            <div class="mt-16 pt-10 border-t border-[var(--rl27-line)]">
+                <div class="flex items-end justify-between mb-6 gap-4">
                     <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-neon">Koleksi Terkait</span>
-                        <h2 class="text-xl sm:text-2xl font-black text-white uppercase tracking-tight font-sans mt-1">
-                            GEAR SERUPA LAINNYA
+                        <span class="rl27-eyebrow">Koleksi Terkait</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold mt-2" style="font-family: var(--rl27-display); color: var(--rl27-text); letter-spacing: -0.03em;">
+                            Gear Serupa Lainnya
                         </h2>
                     </div>
-                    <a href="{{ route('marketplace.index', ['category' => optional($product->category)->slug]) }}" class="text-xs font-bold text-slate-300 hover:text-white transition uppercase tracking-wider">
-                        Lihat Semua <i class="fas fa-arrow-right ml-1"></i>
+                    <a href="{{ route('marketplace.index', ['category' => optional($product->category)->slug]) }}" class="rl27-mono text-xs font-bold hover:underline" style="color: var(--rl27-accent-text);">
+                        Lihat Semua -&gt;
                     </a>
                 </div>
 
                 @include('marketplace.partials.product-grid', [
                     'products' => $relatedProducts,
-                    'gridClass' => 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4 md:gap-6'
+                    'gridClass' => 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5'
                 ])
             </div>
         @endif
-
     </div>
 
-    <!-- Fullscreen Product Image Lightbox Modal -->
-    <div x-show="lightboxOpen" 
+    {{-- Fullscreen Solid Lightbox Modal --}}
+    <div x-show="lightboxOpen"
          x-cloak
-         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-6 select-none"
+         class="fixed inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 select-none"
+         style="background: rgba(10, 17, 13, 0.96);"
          @click.self="closeLightbox()">
-        
-        <!-- Top Lightbox Header -->
+
         <div class="flex items-center justify-between z-10">
             <div class="flex items-center gap-3">
-                <span class="px-3 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-200 text-xs font-bold">
+                <span class="px-3 py-1 rounded-md border border-white/20 text-white text-xs font-mono font-bold" style="background: #18221c;">
                     <span x-text="lightboxIndex + 1"></span> / <span x-text="imagesList.length || 1"></span>
                 </span>
-                <span class="text-xs font-bold text-slate-200 uppercase truncate max-w-[200px] sm:max-w-md">
+                <span class="text-xs font-bold text-white truncate max-w-[200px] sm:max-w-md">
                     {{ $product->title }}
                 </span>
             </div>
 
-            <!-- Close Lightbox Button -->
             <button type="button" @click="closeLightbox()"
-                    class="w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700 hover:border-white text-slate-300 hover:text-white flex items-center justify-center transition shadow-lg"
-                    title="Tutup (ESC)">
-                <i class="fas fa-times text-sm"></i>
+                    class="w-10 h-10 rounded-md border border-white/25 hover:border-white text-white flex items-center justify-center transition cursor-pointer"
+                    style="background: #18221c;"
+                    title="Tutup (ESC)"
+                    aria-label="Tutup Lightbox">
+                &times;
             </button>
         </div>
 
-        <!-- Center Main Image Stage with Prev/Next Controls -->
         <div class="relative my-auto flex items-center justify-center max-h-[75vh] w-full">
-            
-            <!-- Prev Button -->
-            <button type="button" 
-                    x-show="imagesList.length > 1" 
+            <button type="button"
+                    x-show="imagesList.length > 1"
                     @click.stop="prevImage()"
-                    class="absolute left-2 sm:left-6 z-20 w-12 h-12 rounded-full bg-slate-900/80 hover:bg-white hover:text-dark text-white border border-slate-700 flex items-center justify-center transition shadow-2xl"
+                    class="absolute left-2 sm:left-6 z-20 w-11 h-11 rounded-md border border-white/25 hover:border-white text-white flex items-center justify-center transition cursor-pointer"
+                    style="background: #18221c;"
                     title="Foto Sebelumnya">
-                <i class="fas fa-chevron-left text-sm"></i>
+                &lt;-
             </button>
 
-            <!-- Active Large Image -->
-            <div class="max-w-4xl max-h-[72vh] rounded-2xl overflow-hidden shadow-2xl flex items-center justify-center p-2">
-                <img :src="imagesList[lightboxIndex] || activeImage" 
-                     :alt="'Foto ' + (lightboxIndex + 1)" 
-                     class="max-w-full max-h-[70vh] object-contain rounded-xl shadow-2xl">
+            <div class="max-w-4xl max-h-[72vh] rounded-lg overflow-hidden flex items-center justify-center p-2">
+                <img :src="imagesList[lightboxIndex] || activeImage"
+                     :alt="'Foto ' + (lightboxIndex + 1)"
+                     class="max-w-full max-h-[70vh] object-contain rounded-md">
             </div>
 
-            <!-- Next Button -->
-            <button type="button" 
-                    x-show="imagesList.length > 1" 
+            <button type="button"
+                    x-show="imagesList.length > 1"
                     @click.stop="nextImage()"
-                    class="absolute right-2 sm:right-6 z-20 w-12 h-12 rounded-full bg-slate-900/80 hover:bg-white hover:text-dark text-white border border-slate-700 flex items-center justify-center transition shadow-2xl"
+                    class="absolute right-2 sm:right-6 z-20 w-11 h-11 rounded-md border border-white/25 hover:border-white text-white flex items-center justify-center transition cursor-pointer"
+                    style="background: #18221c;"
                     title="Foto Berikutnya">
-                <i class="fas fa-chevron-right text-sm"></i>
+                -&gt;
             </button>
         </div>
 
-        <!-- Bottom Lightbox Thumbnails Strip -->
         <div class="flex items-center justify-center gap-2 overflow-x-auto py-2 z-10 scrollbar-none">
             <template x-for="(imgSrc, idx) in imagesList" :key="idx">
-                <button type="button" 
-                        @click="lightboxIndex = idx" 
-                        class="w-14 h-14 rounded-lg overflow-hidden border-2 transition-all shrink-0 bg-slate-900"
-                        :class="lightboxIndex === idx ? 'border-neon ring-2 ring-neon/40 scale-105' : 'border-slate-800 opacity-60 hover:opacity-100'">
-                    <img :src="imgSrc" class="w-full h-full object-cover">
+                <button type="button"
+                        @click="lightboxIndex = idx"
+                        class="w-14 h-14 rounded-md overflow-hidden border-2 transition-all shrink-0 cursor-pointer"
+                        style="background: #18221c;"
+                        :style="lightboxIndex === idx ? 'border-color: #d5ff58; opacity: 1;' : 'border-color: #26352c; opacity: 0.6;'">
+                    <img :src="imgSrc" alt="Thumb" class="w-full h-full object-cover">
                 </button>
             </template>
         </div>
-
     </div>
 </div>
+
+@include('marketplace.partials.share-modal')
 @endsection

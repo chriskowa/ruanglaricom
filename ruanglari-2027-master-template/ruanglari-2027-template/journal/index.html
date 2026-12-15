@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f0e9">
+  <meta name="description" content="RuangLari Journal — cerita, ilmu, panduan latihan, gear, nutrisi, dan budaya lari untuk setiap langkah.">
+  <title>Journal — RuangLari</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/journal.css">
+</head>
+<body data-page="journal">
+  <div class="progress" id="scrollProgress"></div>
+  <div class="topline"><span class="dot"></span> RUANGLARI JOURNAL <span>—</span> STORIES FOR EVERY STRIDE <span class="dot"></span></div>
+  <header class="site-header" id="siteHeader">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="RuangLari Journal home"><span class="brand-symbol" aria-hidden="true"></span><span class="brand-word">ruang<span>lari</span></span></a>
+      <nav class="nav-links" id="navLinks" aria-label="Navigasi utama">
+        <a href="../races/index.html">Race Calendar</a>
+        <a href="../buat-program-lari/index.html">Training Lab</a>
+        <a href="../users/runners/index.html">Run Connect</a>
+        <a class="active" href="index.html" aria-current="page">Journal</a>
+      </nav>
+      <div class="nav-actions"><a class="nav-login" href="https://ruanglari.com/login">Masuk</a><a class="nav-cta" href="https://ruanglari.com/register">Join RuangLari <span>↗</span></a><button class="menu-toggle" id="menuToggle" aria-label="Buka navigasi" aria-expanded="false">☰</button></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="container journal-intro">
+      <div>
+        <div class="eyebrow section-kicker">The running journal / 2027</div>
+        <h1>Stories for<br><span>every stride.</span></h1>
+      </div>
+      <div class="intro-aside">
+        <p>Wawasan yang membuat setiap langkah lebih berarti. Dari latihan dan recovery sampai gear, race day, dan cerita komunitas pelari Indonesia.</p>
+        <label class="search-box" for="articleSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          <input id="articleSearch" type="search" placeholder="Cari cerita, panduan, atau topik..." autocomplete="off">
+          <span class="search-hint">ENTER ↵</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="container" aria-label="Featured story">
+      <a class="featured-story" id="featuredStory" href="article.html?slug=aerobic-base">
+        <div class="featured-photo" id="featuredPhoto"></div>
+        <div class="featured-copy">
+          <div class="featured-label">The long run / Featured story</div>
+          <div class="story-meta" id="featuredMeta"></div>
+          <h2 id="featuredTitle">Lari Pelan, Fondasi Kuat: Cara Membangun Aerobic Base</h2>
+          <p id="featuredExcerpt">Tidak semua sesi harus terasa cepat. Pelajari mengapa easy run yang konsisten menjadi fondasi untuk berlari lebih jauh dan lebih kuat.</p>
+          <span class="text-link">Read the story <span>↗</span></span>
+        </div>
+        <div class="featured-bottom">01 / Editor's selection</div>
+      </a>
+    </section>
+
+    <section class="container topic-bar" aria-label="Filter kategori artikel">
+      <span class="topic-label">Explore by topic</span>
+      <div class="topic-list" id="topicList">
+        <button class="topic-chip active" data-category="All" aria-pressed="true">All stories</button>
+        <button class="topic-chip" data-category="Training" aria-pressed="false">Training</button>
+        <button class="topic-chip" data-category="Nutrition" aria-pressed="false">Nutrition</button>
+        <button class="topic-chip" data-category="Gear" aria-pressed="false">Gear & Review</button>
+        <button class="topic-chip" data-category="Race & Event" aria-pressed="false">Race & Event</button>
+        <button class="topic-chip" data-category="Recovery" aria-pressed="false">Recovery</button>
+        <button class="topic-chip" data-category="Community" aria-pressed="false">Running Culture</button>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="editorsTitle">
+      <div class="section-head reveal">
+        <div><div class="eyebrow section-kicker">A considered read</div><h2 id="editorsTitle">Editor's picks.</h2></div>
+        <p>Beberapa bacaan pilihan untuk membangun pemahaman, menemukan perspektif baru, dan menikmati proses berlari.</p>
+      </div>
+      <div class="editors-grid" id="editorsGrid">
+        <a class="editor-feature" href="article.html?slug=carbo-loading"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1300&q=85" alt="Pilihan makanan untuk mendukung aktivitas olahraga" loading="lazy"><div class="editor-feature-copy"><div class="category">Nutrition / 06 min read</div><h3>Carbo-Loading Tanpa Panik: Panduan 48 Jam Sebelum Race</h3><p>Strategi makan menjelang lomba bukan soal makan sebanyak mungkin. Kenali persiapan yang lebih terencana dan familiar untuk tubuh.</p><span class="text-link">Explore the guide <span>↗</span></span></div></a>
+        <div class="editor-stack">
+          <a class="editor-small" href="article.html?slug=daily-trainer-vs-race-day"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=85" alt="Sepatu lari merah" loading="lazy"><div class="editor-small-copy"><span class="category">Gear / 08 min read</span><h3>Daily Trainer vs Race Day Shoes</h3><span class="small-meta">10 DEC 2026 · GEAR DESK</span></div></a>
+          <a class="editor-small" href="article.html?slug=race-calendar"><img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=700&q=85" alt="Pelari mengikuti event lari" loading="lazy"><div class="editor-small-copy"><span class="category">Race & Event / 05 min read</span><h3>Build a race calendar that makes sense</h3><span class="small-meta">08 DEC 2026 · RACE DESK</span></div></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="latest-section section" aria-labelledby="latestTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><div class="eyebrow section-kicker">Fresh from the journal</div><h2 id="latestTitle">Latest stories.</h2></div>
+          <p>Ide, panduan, dan kabar terbaru dari dunia lari. Pilih topik yang sedang kamu butuhkan.</p>
+        </div>
+        <div class="latest-layout">
+          <div>
+            <div class="latest-toolbar"><span id="resultCount">Latest / 05 stories</span><select class="sort-control" id="sortSelect" aria-label="Urutkan artikel"><option value="latest">Newest first</option><option value="popular">Most read</option></select></div>
+            <div class="article-list" id="articleList" aria-live="polite">
+              <a class="article-row" href="article.html?slug=strength-for-runners"><div class="article-thumb"><img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=500&q=80" alt="Latihan kekuatan" loading="lazy"></div><div class="article-row-copy"><span class="category">Training & Performance</span><h3>Latihan Kekuatan yang Membantu Pelari Tetap Konsisten</h3><p>Latihan kekuatan tidak harus rumit. Mulai dari gerakan dasar untuk mendukung rutinitas lari yang lebih seimbang.</p><div class="row-meta"><span>05 DEC 2026</span><i></i><span>7 MIN READ</span><span class="row-arrow">↗</span></div></div></a>
+            </div>
+            <div class="empty-state" id="emptyState">Belum ada artikel yang cocok. Coba kata kunci atau kategori lain.</div>
+            <div class="load-more-wrap"><button class="load-more" id="loadMore">Load more stories <span>＋</span></button></div>
+          </div>
+          <aside class="latest-sidebar">
+            <div class="sidebar-block"><div class="sidebar-title"><h3>Most read</h3><span>THIS WEEK</span></div><ol class="trending-list" id="trendingList"><li><a href="article.html?slug=aerobic-base">Lari Pelan, Fondasi Kuat<small>Training · 2.4k reads</small></a></li><li><a href="article.html?slug=carbo-loading">Carbo-Loading Tanpa Panik<small>Nutrition · 1.8k reads</small></a></li><li><a href="article.html?slug=daily-trainer-vs-race-day">Daily Trainer vs Race Day Shoes<small>Gear · 1.5k reads</small></a></li></ol></div>
+            <div class="tool-promo"><div class="eyebrow">RuangLari tools</div><h3>Train with a little more clarity.</h3><p>Ubah target dan data latihan menjadi langkah berikutnya yang lebih terarah.</p><a href="../buat-program-lari/index.html">Explore Training Lab <span>↗</span></a></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="newsletter">
+      <div class="container newsletter-inner">
+        <div><div class="eyebrow" style="color:var(--lime)">The Sunday long read</div><h2>Good reads.<br><span>Better miles.</span></h2></div>
+        <div class="newsletter-copy"><p>Dapatkan artikel pilihan, panduan latihan, dan kabar komunitas langsung ke inbox. Ringkas, relevan, dan dikirim berkala.</p><form class="newsletter-form" data-newsletter><input type="email" name="email" placeholder="Alamat email kamu" aria-label="Alamat email" required><button type="submit">JOIN THE LIST ↗</button></form><div class="form-message" aria-live="polite"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-main">
+    <div class="footer-brand"><a class="brand" href="index.html"><span class="brand-symbol" aria-hidden="true"></span><span class="brand-word">ruang<span>lari</span></span></a><p>Ekosistem lari Indonesia untuk berkembang, terhubung, dan menemukan ritme terbaikmu.</p><div class="footer-social"><a href="https://instagram.com/ruanglari" aria-label="Instagram RuangLari">IG</a><a href="../index.html" aria-label="Website RuangLari">↗</a></div></div>
+    <div class="footer-col"><h4>Explore</h4><a href="../races/index.html">Race Calendar</a><a href="../buat-program-lari/index.html">Training Lab</a><a href="../users/runners/index.html">Run Connect</a></div>
+    <div class="footer-col"><h4>Journal</h4><a href="index.html">All stories</a><a href="#latestTitle">Latest articles</a><a href="#editorsTitle">Editor's picks</a></div>
+    <div class="footer-col"><h4>RuangLari</h4><a href="https://ruanglari.com/about">About</a><a href="../index.html">For organizers</a><a href="../index.html">Contact</a></div>
+  </div><div class="footer-bottom"><span>© 2027 RUANGLARI — JOURNAL CONCEPT</span><span>RUN TOGETHER. GROW STRONGER. GO FURTHER.</span><span>Made for every pace.</span></div></div></footer>
+  <button class="back-top" id="backTop" aria-label="Kembali ke atas">↑</button>
+  <script src="assets/js/articles.js"></script><script src="assets/js/shared.js"></script><script src="assets/js/journal.js"></script>
+</body>
+</html>

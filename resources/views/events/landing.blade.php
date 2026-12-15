@@ -1,3383 +1,887 @@
+@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true, 'supportsLightTheme' => true])
+
 @php
     $pageSuffix = request()->has('page') && request('page') > 1 ? ' - Halaman ' . request('page') : '';
-    $title = 'Jadwal Lari Indonesia 2026: 5K, 10K & Marathon | Ruang Lari' . $pageSuffix;
-    $metaDescription = 'Temukan jadwal lari Indonesia 2026 terbaru: fun run, 5K, 10K, half marathon, marathon, trail run, dan virtual run. Cek tanggal, kota, kategori jarak, serta link pendaftaran resmi di Ruang Lari.';
+    $currentYear = (int) date('Y');
+    $title = 'Jadwal Lari Indonesia ' . $currentYear . ': 5K, 10K, Half Marathon & Marathon | RuangLari' . $pageSuffix;
+    $metaDescription = 'Temukan jadwal lari Indonesia terbaru: fun run, 5K, 10K, half marathon, marathon, trail run, dan virtual run. Cek tanggal, kota, kategori jarak, serta link pendaftaran resmi di RuangLari.';
+    $canonicalUrl = request()->url() . (request()->has('page') && request('page') > 1 ? '?page=' . request('page') : '');
 
-    $canonicalUrl = request()->url();
-    if (request()->has('page') && request('page') > 1) {
-        $canonicalUrl .= '?page=' . request('page');
+    $nextFeatured = ($featuredEvents ?? collect())->first() ?: $events->first();
+    $heroImage = ($nextFeatured && method_exists($nextFeatured, 'getHeroImageUrl') && $nextFeatured->getHeroImageUrl())
+        ? $nextFeatured->getHeroImageUrl()
+        : asset('images/hero/jadwal-lari.webp');
+
+    $monthsList = [];
+    $startMonthCursor = now()->startOfMonth();
+    for ($mIdx = 0; $mIdx < 12; $mIdx++) {
+        $mDt = $startMonthCursor->copy()->addMonths($mIdx);
+        $monthsList[] = [
+            'val' => $mDt->format('Y-m'),
+            'short' => strtoupper($mDt->translatedFormat('M')) . ' ' . $mDt->format('y'),
+            'label' => $mDt->translatedFormat('F Y'),
+        ];
     }
 
-    // Fallback image untuk event card hero placeholder jika event tidak punya cover
-    $heroFallbackImg = asset('images/hero/jadwal-lari.webp');
+    $selectedMonth = (string) request('month', '');
+    $selectedCity = (string) request('city_id', '');
+    $selectedRaceType = (string) request('race_type_id', '');
+    $selectedDistance = (string) request('race_distance_id', '');
+    $selectedTime = (string) request('time', 'upcoming');
 @endphp
-
-@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true, 'navHeight' => '64px'])
 
 @section('title', $title)
 @section('meta_title', $title)
 @section('meta_description', $metaDescription)
-@section('meta_keywords', 'jadwal lari 2026, submit event lari gratis, kalender event lari indonesia, event lari 5k 10k, marathon indonesia, publikasi event lari gratis, registration page event lari, ruang lari eo')
+@section('meta_keywords', 'jadwal lari indonesia, kalender event lari, submit event lari gratis, event lari 5k 10k, half marathon, marathon indonesia, trail run, ruanglari')
 @section('canonical_url', $canonicalUrl)
 @section('og_image', 'https://ruanglari.com/storage/blog/media/012cce42-9e25-41b8-9e03-dc3a177fd595.webp')
 
-@push('styles')
-<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"></noscript>
-
-<style>
-    #events-page {
-        --ep-bg: #020617;
-        --ep-surface: #0f172a;
-        --ep-input: #020617;
-        --ep-line: #1e293b;
-        --ep-line-strong: #334155;
-        --ep-accent: #a3e635;
-        --ep-accent-hover: #bef264;
-        min-height: 100vh;
-        background: var(--ep-bg);
-        color: #f8fafc;
-        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-variant-numeric: tabular-nums;
-    }
-
-    #events-page * { box-sizing: border-box; }
-    #events-page .ep-shell { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
-    @media (min-width: 640px) {
-        #events-page .ep-shell { padding: 0 1.5rem; }
-    }
-    @media (min-width: 1024px) {
-        #events-page .ep-shell { padding: 0 2rem; }
-    }
-
-    #events-page h1,
-    #events-page h2,
-    #events-page h3 {
-        font-family: 'Inter Tight', 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
-        letter-spacing: -0.025em;
-    }
-
-    #events-page .ep-btn {
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        padding: 0 1.15rem;
-        border: 1px solid var(--ep-line-strong);
-        border-radius: 6px;
-        color: #f8fafc;
-        background: #0f172a;
-        font-size: 13px;
-        font-weight: 600;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-        text-decoration: none;
-        cursor: pointer;
-    }
-    #events-page .ep-btn:hover {
-        background: #1e293b;
-        border-color: #475569;
-        color: #ffffff;
-    }
-    #events-page .ep-btn--primary {
-        background: var(--ep-accent);
-        border-color: var(--ep-accent);
-        color: #020617 !important;
-        font-weight: 700 !important;
-    }
-    #events-page .ep-btn--primary:hover {
-        background: var(--ep-accent-hover);
-        border-color: var(--ep-accent-hover);
-    }
-
-    /* OPERATIONS STRIP (BELOW EVENT RESULTS) */
-    #events-page .ep-ops {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        padding: 1.25rem 1.5rem;
-        border: 1px solid var(--ep-line);
-        border-radius: 8px;
-        background: var(--ep-surface);
-        margin-top: 2.5rem;
-    }
-    @media (min-width: 768px) {
-        #events-page .ep-ops {
-            flex-direction: row;
-            align-items: center;
-            justify-content: space-between;
-        }
-    }
-    #events-page .ep-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.65rem;
-    }
-
-    /* STICKY SEARCH & FILTER BAR */
-    #events-page .ep-sticky-bar {
-        position: sticky;
-        top: 64px;
-        z-index: 30;
-        background: #020617;
-        border-bottom: 1px solid var(--ep-line);
-    }
-    #events-page .ep-sticky-bar.is-stuck {
-        box-shadow: 0 6px 20px rgba(2, 6, 23, 0.7);
-    }
-    #events-page .ep-scroll-row {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-    }
-    #events-page .ep-scroll-row::-webkit-scrollbar { display: none; }
-
-    #events-page .ep-chip-btn {
-        flex: 0 0 auto;
-        min-height: 34px;
-        padding: 0 0.75rem;
-        border: 1px solid var(--ep-line);
-        border-radius: 6px;
-        background: var(--ep-surface);
-        color: #cbd5e1;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-    #events-page .ep-chip-btn:hover {
-        border-color: var(--ep-line-strong);
-        color: #ffffff;
-    }
-    #events-page .ep-chip-btn.is-active {
-        background: var(--ep-accent);
-        border-color: var(--ep-accent);
-        color: #020617;
-        font-weight: 700;
-    }
-
-    /* FILTER FORM CONTROLS */
-    #events-page .ep-control,
-    #filter-drawer-modal .ep-control {
-        width: 100%;
-        height: 44px;
-        padding: 0 0.85rem;
-        border: 1px solid var(--ep-line-strong);
-        border-radius: 6px;
-        background: #0f172a;
-        color: #f8fafc;
-        font-size: 13px;
-        font-family: inherit;
-        outline: none;
-        color-scheme: dark;
-        transition: border-color 0.15s ease;
-    }
-    #events-page .ep-control:focus,
-    #filter-drawer-modal .ep-control:focus {
-        border-color: var(--ep-accent);
-        box-shadow: 0 0 0 1px var(--ep-accent);
-    }
-    #events-page .ep-control::placeholder,
-    #filter-drawer-modal .ep-control::placeholder {
-        color: #94a3b8;
-    }
-    #filter-drawer-modal .ep-drawer-option {
-        min-height: 40px;
-        padding: 0.45rem 0.75rem;
-        border: 1px solid #334155;
-        border-radius: 6px;
-        background: #020617;
-        color: #cbd5e1;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-    #filter-drawer-modal .ep-drawer-option:hover {
-        border-color: #64748b;
-        color: #ffffff;
-    }
-    #filter-drawer-modal .ep-drawer-option.is-active {
-        background: #a3e635;
-        border-color: #a3e635;
-        color: #020617;
-        font-weight: 700;
-    }
-
-    /* MAP */
-    #events-page .ep-section { padding-top: 1.5rem; }
-    #events-page .ep-map-shell {
-        border: 1px solid var(--ep-line);
-        border-radius: 8px;
-        background: var(--ep-surface);
-        overflow: hidden;
-    }
-    #events-page .ep-map-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.65rem 0.85rem;
-        border-bottom: 1px solid var(--ep-line);
-        background: #020617;
-    }
-    #events-page .ep-map-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-    #events-page .ep-tool-btn {
-        min-height: 36px;
-        padding: 0 0.75rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        border: 1px solid var(--ep-line-strong);
-        border-radius: 6px;
-        color: #e2e8f0;
-        background: #0f172a;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-    #events-page .ep-tool-btn:hover { color: #ffffff; background: #1e293b; border-color: #475569; }
-    #events-page #events-explorer-map { height: clamp(380px, 50vh, 460px); background: #020617; }
-    #events-page .ep-map-filter {
-        display: flex;
-        gap: 0.4rem;
-        overflow-x: auto;
-        padding: 0.65rem 0.85rem;
-        border-top: 1px solid var(--ep-line);
-        background: #020617;
-        scrollbar-width: none;
-    }
-    #events-page .ep-map-filter::-webkit-scrollbar { display: none; }
-    #events-page .btn-event-map-pill {
-        flex: 0 0 auto;
-        min-height: 34px;
-        padding: 0 0.75rem;
-        border: 1px solid var(--ep-line);
-        border-radius: 6px;
-        background: #0f172a;
-        color: #cbd5e1;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-    #events-page .btn-event-map-pill:hover {
-        border-color: var(--ep-line-strong);
-        color: #ffffff;
-    }
-    #events-page .btn-event-map-pill.is-active {
-        background: var(--ep-accent);
-        border-color: var(--ep-accent);
-        color: #020617;
-        font-weight: 700;
-    }
-
-    /* EVENT LIST & VIEW SWITCHER */
-    #events-page .ep-list-head {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 1rem;
-    }
-    .ep-view-switcher {
-        display: inline-flex;
-        align-items: center;
-        background: #0f172a;
-        border: 1px solid var(--ep-line-strong);
-        border-radius: 6px;
-        padding: 2px;
-        gap: 2px;
-        flex-shrink: 0;
-    }
-    .ep-view-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 34px;
-        padding: 0 11px;
-        border-radius: 4px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #cbd5e1;
-        background: transparent;
-        border: 1px solid transparent;
-        cursor: pointer;
-        transition: background-color 0.15s ease, color 0.15s ease;
-        user-select: none;
-    }
-    .ep-view-btn:hover {
-        color: #ffffff;
-        background: #1e293b;
-    }
-    .ep-view-btn.is-active {
-        background: #a3e635;
-        color: #020617;
-        border-color: #a3e635;
-        font-weight: 700;
-    }
-    .ep-view-btn svg {
-        flex-shrink: 0;
-    }
-
-    /* DEFAULT LIST VIEW */
-    #events-page #events-container {
-        display: flex;
-        flex-direction: column;
-        gap: 0.9rem;
-    }
-
-    /* CARD VIEW (GRID) */
-    #events-page #events-container.view-card {
-        display: grid;
-        grid-template-columns: repeat(1, minmax(0, 1fr));
-        gap: 1.25rem;
-    }
-    @media (min-width: 640px) {
-        #events-page #events-container.view-card {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-    @media (min-width: 1024px) {
-        #events-page #events-container.view-card {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-    }
-    #events-page #events-container.view-card .event-card {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-    }
-    #events-page #events-container.view-card .event-card-inner {
-        flex-direction: column !important;
-        align-items: stretch !important;
-        height: 100%;
-        gap: 1rem !important;
-    }
-    #events-page #events-container.view-card .event-card-thumb {
-        width: 100% !important;
-        height: 185px !important;
-    }
-    #events-page #events-container.view-card .event-card-body {
-        display: flex;
-        flex-direction: column;
-        flex-grow: 1;
-    }
-    #events-page #events-container.view-card .event-card-body h3 {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        min-height: 2.8rem;
-    }
-    #events-page #events-container.view-card .event-card-actions {
-        width: 100% !important;
-        margin-top: auto !important;
-        padding-top: 0.9rem !important;
-        border-top: 1px solid #1e293b;
-        flex-direction: row !important;
-        align-items: center !important;
-    }
-    #events-page #events-container.view-card .event-card-actions a {
-        flex: 1 1 0%;
-        text-align: center;
-    }
-    #events-page #events-container.view-card > div:only-child {
-        grid-column: 1 / -1;
-    }
-
-    /* SEO DIRECTORY */
-    #events-page .ep-seo {
-        margin-top: 3rem;
-        padding-top: 2.25rem;
-        border-top: 1px solid var(--ep-line);
-    }
-    #events-page .ep-directory {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 0.5rem;
-        margin-top: 0.85rem;
-    }
-    #events-page .ep-directory a {
-        min-height: 44px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--ep-line);
-        border-radius: 6px;
-        background: var(--ep-surface);
-        color: #e2e8f0;
-        font-size: 12px;
-        font-weight: 500;
-        text-align: center;
-        line-height: 1.3;
-        text-decoration: none;
-        transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-    }
-    #events-page .ep-directory a:hover {
-        color: var(--ep-accent);
-        border-color: var(--ep-accent);
-        background: #1e293b;
-    }
-    #events-page .ep-copy-panel {
-        margin-top: 2rem;
-        padding: 1.5rem;
-        border: 1px solid var(--ep-line);
-        border-radius: 8px;
-        background: var(--ep-surface);
-    }
-    #events-page .ep-copy-panel p {
-        color: #cbd5e1;
-        font-size: 14px;
-        line-height: 1.7;
-    }
-    #events-page .ep-faq {
-        margin-top: 2rem;
-    }
-    #events-page .ep-faq-item {
-        border: 1px solid var(--ep-line);
-        border-radius: 8px;
-        background: var(--ep-surface);
-        margin-bottom: 0.5rem;
-        overflow: hidden;
-    }
-    #events-page .ep-faq-item button {
-        width: 100%;
-        min-height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.8rem 1rem;
-        color: #ffffff;
-        background: transparent;
-        border: none;
-        text-align: left;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-    }
-    #events-page .ep-faq-answer {
-        padding: 0.75rem 1rem 1rem;
-        color: #cbd5e1;
-        font-size: 13px;
-        line-height: 1.65;
-        border-top: 1px solid var(--ep-line);
-    }
-
-    /* MODAL SUBMIT EVENT */
-    #submit-event-modal .ep-modal {
-        width: 100%;
-        max-width: 1040px;
-        max-height: 92vh;
-        display: flex;
-        flex-direction: column;
-        border: 1px solid #1e293b;
-        border-radius: 8px;
-        background: #020617;
-        color: #ffffff;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
-        overflow: hidden;
-    }
-    #submit-event-modal .ep-modal-head {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1rem 1.25rem;
-        border-bottom: 1px solid #1e293b;
-        background: #0f172a;
-    }
-    #submit-event-modal .ep-modal-foot {
-        flex: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1rem 1.25rem;
-        border-top: 1px solid #1e293b;
-        background: #0f172a;
-        z-index: 10;
-    }
-    #submit-event-modal .ep-modal-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow-y: auto;
-        padding: 1.25rem;
-        background: #020617;
-    }
-    #submit-event-modal .ep-form-section {
-        padding: 1.25rem;
-        border: 1px solid #1e293b;
-        border-radius: 8px;
-        background: #0f172a;
-    }
-    #submit-event-modal .ep-form-section-title {
-        padding-bottom: 0.5rem;
-        margin-bottom: 0.85rem;
-        border-bottom: 1px solid #1e293b;
-        color: #a3e635;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
-    #submit-event-modal label {
-        display: block;
-        font-size: 12px;
-        font-weight: 600;
-        color: #e2e8f0;
-        margin-bottom: 5px;
-    }
-    #submit-event-modal input[type="text"],
-    #submit-event-modal input[type="date"],
-    #submit-event-modal input[type="time"],
-    #submit-event-modal input[type="email"],
-    #submit-event-modal select,
-    #submit-event-modal textarea {
-        width: 100%;
-        height: 40px;
-        padding: 6px 12px;
-        background: #020617;
-        border: 1px solid #334155;
-        border-radius: 6px;
-        color: #ffffff;
-        font-size: 13px;
-        font-family: inherit;
-        outline: none;
-        box-sizing: border-box;
-        transition: border-color 0.15s ease;
-        color-scheme: dark;
-    }
-    #submit-event-modal textarea {
-        height: auto;
-        min-height: 68px;
-        resize: vertical;
-    }
-    #submit-event-modal input:focus,
-    #submit-event-modal select:focus,
-    #submit-event-modal textarea:focus {
-        border-color: #a3e635;
-        box-shadow: 0 0 0 1px #a3e635;
-    }
-    #submit-event-modal .race-distance-cb {
-        width: 15px;
-        height: 15px;
-        accent-color: #a3e635;
-        cursor: pointer;
-    }
-    #submit-event-modal .ep-form-section label.race-distance-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        border: 1px solid #334155;
-        background: #020617;
-        border-radius: 6px;
-        padding: 8px 10px;
-        color: #f1f5f9;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        margin-bottom: 0 !important;
-        user-select: none;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-    #submit-event-modal .ep-form-section label.race-distance-item:hover {
-        border-color: #a3e635;
-        background: #1e293b;
-    }
-    #submit-event-modal #banner-dropzone {
-        border: 1.5px dashed #334155;
-        border-radius: 6px;
-        background: #020617;
-        padding: 1.25rem;
-        text-align: center;
-        cursor: pointer;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-    #submit-event-modal #banner-dropzone:hover {
-        border-color: #a3e635;
-        background: #1e293b;
-    }
-    #submit-event-modal #map-search-results {
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 6px;
-        max-height: 160px;
-        overflow-y: auto;
-        color: #ffffff;
-        font-size: 12px;
-        margin-top: 4px;
-    }
-    #submit-event-modal #map-search-results div {
-        padding: 8px 12px;
-        border-bottom: 1px solid #1e293b;
-        cursor: pointer;
-    }
-    #submit-event-modal #map-search-results div:hover {
-        background: #1e293b;
-        color: #a3e635;
-    }
-    #submit-event-modal #event-map {
-        border-radius: 6px;
-        border: 1px solid #334155;
-    }
-    #submit-event-modal #btn-submit-event-cancel,
-    #submit-event-modal #btn-submit-event-send-otp {
-        background: #1e293b !important;
-        color: #f8fafc !important;
-        border: 1px solid #334155 !important;
-        font-weight: 600 !important;
-        padding: 8px 16px !important;
-        border-radius: 6px !important;
-        cursor: pointer !important;
-        transition: background-color 0.15s ease !important;
-    }
-    #submit-event-modal #btn-submit-event-cancel:hover,
-    #submit-event-modal #btn-submit-event-send-otp:hover {
-        background: #334155 !important;
-        color: #ffffff !important;
-    }
-    #submit-event-modal #btn-submit-event-submit {
-        background: #a3e635 !important;
-        color: #020617 !important;
-        border: 1px solid #a3e635 !important;
-        font-weight: 700 !important;
-        padding: 8px 20px !important;
-        border-radius: 6px !important;
-        cursor: pointer !important;
-        transition: background-color 0.15s ease !important;
-    }
-    #submit-event-modal #btn-submit-event-submit:hover {
-        background: #bef264 !important;
-        border-color: #bef264 !important;
-    }
-
-    /* MAPBOX & LEAFLET CUSTOM STYLES */
-    .mapboxgl-ctrl-bottom-right, .mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib { display: none !important; }
-    .mapboxgl-ctrl-group {
-        background: #020617 !important;
-        border: 1px solid var(--ep-line) !important;
-        border-radius: 6px !important;
-        overflow: hidden;
-    }
-    .mapboxgl-ctrl-group button { border-bottom: 1px solid var(--ep-line) !important; }
-    .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon { filter: invert(1) brightness(2); }
-    .mapboxgl-popup { max-width: min(270px, 86vw) !important; z-index: 1000 !important; }
-    .mapboxgl-popup-content {
-        background: #0f172a !important;
-        color: #ffffff !important;
-        border-radius: 8px !important;
-        border: 1px solid #334155 !important;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75) !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        scroll-margin: 5rem;
-    }
-    .mapboxgl-popup-anchor-top .mapboxgl-popup-tip { border-bottom-color: #0f172a !important; }
-    .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip { border-top-color: #0f172a !important; }
-    .mapboxgl-popup-anchor-left .mapboxgl-popup-tip { border-right-color: #0f172a !important; }
-    .mapboxgl-popup-anchor-right .mapboxgl-popup-tip { border-left-color: #0f172a !important; }
-    .mapboxgl-popup-close-button {
-        color: #ffffff !important;
-        font-size: 13px !important;
-        padding: 3px 6px !important;
-        background: rgba(2, 6, 23, 0.85) !important;
-        border-radius: 0 0 0 6px !important;
-        right: 0 !important;
-        top: 0 !important;
-        z-index: 10 !important;
-        line-height: 1 !important;
-    }
-    .mapboxgl-popup-close-button:hover { color: var(--ep-accent) !important; }
-    .leaflet-popup-content-wrapper {
-        background: #0f172a !important;
-        color: #ffffff !important;
-        padding: 0 !important;
-        border-radius: 6px !important;
-        border: 1px solid #334155 !important;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75) !important;
-    }
-    .leaflet-popup-content { margin: 0 !important; width: auto !important; }
-    .leaflet-popup-tip { background: #0f172a !important; }
-    .leaflet-container a.leaflet-popup-close-button { color: #ffffff !important; top: 4px !important; right: 4px !important; }
-
-    @media (max-width: 1023px) {
-        #events-page .ep-directory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-    @media (max-width: 767px) {
-        #events-page #events-explorer-map { height: clamp(320px, 52vh, 420px); }
-    }
-    @media (max-width: 639px) {
-        #events-page .ep-actions { display: grid; grid-template-columns: 1fr; width: 100%; }
-        #events-page .ep-btn { width: 100%; }
-        #events-page .ep-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    /* THE STARTING LINE — scoped, no extra runtime dependencies */
-    #events-page .rl-start { border-bottom:1px solid var(--ep-line); overflow:hidden; }
-    #events-page .rl-start-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:2rem; padding-top:48px; padding-bottom:42px; }
-    #events-page .rl-start-copy { position:relative; z-index:1; }
-    #events-page .rl-kicker { display:flex; align-items:center; gap:9px; color:#cbd5e1; font:600 11px/1.5 monospace; text-transform:uppercase; letter-spacing:.1em; }
-    #events-page .rl-kicker span { width:18px; height:3px; background:var(--ep-accent); }
-    #events-page #rl-start-title { font-size:clamp(52px,6.5vw,96px); line-height:.94; letter-spacing:-.065em; font-weight:900; margin:18px 0; color:#f8fafc; }
-    #events-page #rl-start-title em { color:var(--ep-accent); font-style:normal; }
-    #events-page .rl-intro { max-width:440px; color:#cbd5e1; font-size:15px; line-height:1.65; }
-    #events-page .rl-start-actions { display:flex; align-items:center; gap:20px; margin-top:24px; }
-    #events-page .rl-text-btn { color:#e2e8f0; font-size:13px; font-weight:600; min-height:44px; background:none; border:0; cursor:pointer; }
-    #events-page .rl-text-btn:hover { color:var(--ep-accent); }
-    #events-page .rl-start-visual { position:relative; min-height:310px; display:flex; flex-direction:column; justify-content:flex-end; padding:24px 0; isolation:isolate; }
-    #events-page .rl-track { position:absolute; inset:0; width:100%; height:100%; color:#334155; z-index:-1; pointer-events:none; }
-    #events-page .rl-track-caption { position:absolute; top:0; right:0; font:11px monospace; letter-spacing:.1em; color:#94a3b8; }
-    #events-page .rl-track-motion { transition:stroke-dashoffset .9s ease; }
-    #events-page .rl-start-visual:hover .rl-track-motion, #events-page .rl-start-visual:focus-within .rl-track-motion { stroke-dashoffset:-420; }
-    #events-page .rl-spotlight { background:var(--ep-bg); border-top:2px solid var(--ep-accent); border-bottom:1px solid var(--ep-line-strong); padding:12px 0; }
-    #events-page .rl-spot-head { display:flex; justify-content:space-between; align-items:center; min-height:44px; color:#cbd5e1; font:600 11px monospace; text-transform:uppercase; letter-spacing:.08em; }
-    #events-page .rl-spot-nav { display:flex; align-items:center; gap:8px; }
-    #events-page .rl-spot-nav button { width:44px; height:44px; color:#f8fafc; border:1px solid var(--ep-line); background:transparent; cursor:pointer; }
-    #events-page .rl-race { display:flex; align-items:center; gap:16px; text-decoration:none; color:#f8fafc; min-height:112px; }
-    #events-page .rl-race img { width:112px; height:112px; object-fit:cover; flex-shrink:0; }
-    #events-page .rl-race-info { display:grid; gap:6px; flex:1; min-width:0; }
-    #events-page .rl-race-info strong { font-size:clamp(17px,2vw,25px); line-height:1.2; overflow-wrap:anywhere; }
-    #events-page .rl-race-date { color:var(--ep-accent); font:600 12px monospace; }
-    #events-page .rl-race-location { color:#cbd5e1; font-size:12px; }
-    #events-page .rl-race-arrow { font-size:24px; color:var(--ep-accent); padding-right:8px; }
-    #events-page .rl-race:hover strong { color:var(--ep-accent); }
-    #events-page .rl-start :focus-visible { outline:2px solid var(--ep-accent); outline-offset:4px; }
-    #events-page #filter-search-input { padding-left:2.5rem; padding-right:2.5rem; }
-    @media(max-width:767px) {
-        #events-page .rl-start-grid { grid-template-columns:1fr; gap:16px; padding-top:28px; padding-bottom:16px; }
-        #events-page #rl-start-title { font-size:clamp(48px,12vw,68px); }
-        #events-page .rl-start-actions .ep-btn { width:auto; }
-        #events-page .rl-start-visual { min-height:0; padding:0; }
-        #events-page .rl-track, #events-page .rl-track-caption { display:none; }
-        #events-page .rl-race { min-height:72px; gap:12px; }
-        #events-page .rl-race img { width:72px; height:72px; }
-    }
-    @media(prefers-reduced-motion:reduce) { #events-page .rl-track-motion { transition:none; } }
-
-</style>
-@endpush
-
 @section('content')
-<div id="events-page" class="pt-0 pb-16">
+<div class="rl27-page pt-0 min-h-screen">
+    <div class="rl27-scroll-progress" id="rl27RaceProgress" aria-hidden="true"></div>
 
-    @php
-        $upcomingRaceList = (isset($featuredEvents) && $featuredEvents->isNotEmpty())
-            ? $featuredEvents
-            : ((isset($events) && $events->isNotEmpty()) ? $events->take(3) : collect());
+    {{-- =========================================================
+        1. EDITORIAL RACE HERO + NEXT FEATURED RACE CARD
+    ========================================================== --}}
+    <section class="rl27-race-hero" aria-label="Kalender Event Lari Indonesia">
+        <div class="rl27-hero-photo" aria-hidden="true">
+            <img src="{{ $heroImage }}" alt="Kalender Lari Indonesia RuangLari" fetchpriority="high" width="1600" height="900" onerror="this.onerror=null; this.style.display='none';">
+        </div>
 
-        $monthsId = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
-
-        $thisMonthYm = now()->format('Y-m');
-        $nextMonthYm = now()->addMonth()->format('Y-m');
-        $rawMonthReq = (string) request('month', '');
-        $selectedMonthNum = '';
-        if (preg_match('/^\d{4}-(\d{2})$/', $rawMonthReq, $mMatch)) {
-            $selectedMonthNum = (string) ((int) $mMatch[1]);
-        } elseif ($rawMonthReq !== '' && ctype_digit($rawMonthReq)) {
-            $selectedMonthNum = (string) ((int) $rawMonthReq);
-        }
-    @endphp
-
-    <!-- RuangLari / The Starting Line -->
-    <section class="rl-start" aria-labelledby="rl-start-title">
-        <div class="ep-shell rl-start-grid">
-            <div class="rl-start-copy">
-                <p class="rl-kicker"><span></span> Jadwal Lari Indonesia / {{ now()->year }}</p>
-                <h1 id="rl-start-title"><span class="sr-only">Jadwal Lari Indonesia: </span>Lari ke mana<br><em>lagi?</em></h1>
-                <p class="rl-intro">Dari 5K pertama hingga marathon berikutnya. Temukan jadwal race, lokasi, dan pendaftaran event lari di Indonesia.</p>
-                <div class="rl-start-actions">
-                    <button type="button" id="btn-hero-focus-search" class="ep-btn ep-btn--primary">Cari event <span aria-hidden="true">↘</span></button>
-                    <button type="button" id="btn-open-submit-event" class="rl-text-btn">+ Submit event</button>
+        <div class="rl27-container rl27-race-hero-grid">
+            <div>
+                <div class="rl27-eyebrow rl27-eyebrow--light">
+                    <span>RuangLari Race Calendar {{ $currentYear }}</span>
+                </div>
+                <h1>Find your next<br><em>start line.</em></h1>
+                <p class="rl27-hero-desc">
+                    Direktori jadwal lari Indonesia terlengkap — filter berdasarkan kota, bulan, jenis lintasan, hingga kategori 5K, 10K, Half Marathon, Full Marathon, dan Trail.
+                </p>
+                <div class="rl27-hero-actions">
+                    <a href="#race-directory" class="rl27-btn rl27-btn-hero">
+                        Jelajahi Jadwal <span class="rl27-arrow">&darr;</span>
+                    </a>
+                    <button type="button" id="open-submit-event-modal" class="rl27-btn rl27-btn-hero-outline">
+                        + Submit Event Gratis
+                    </button>
                 </div>
             </div>
-            <div class="rl-start-visual">
-                <svg class="rl-track" viewBox="0 0 620 340" fill="none" aria-hidden="true">
-                    @for($lane = 0; $lane < 6; $lane++)
-                    <path d="M -40 {{ 260 + $lane * 19 }} H 280 A {{ 115 + $lane * 19 }} {{ 115 + $lane * 19 }} 0 0 0 280 {{ 30 - $lane * 19 }} H 100" stroke="currentColor" stroke-width="1.3" />
-                    @endfor
-                    <path class="rl-track-motion" d="M -40 298 H 280 A 153 153 0 0 0 280 -8 H 100" stroke="#a3e635" stroke-width="3" stroke-dasharray="22 950" />
-                </svg>
-                <div class="rl-track-caption" aria-hidden="true">RUANGLARI / RACE INDEX</div>
-                @if($upcomingRaceList->isNotEmpty())
-                    <div class="rl-spotlight" x-data="{ currentIndex: 0, total: {{ $upcomingRaceList->count() }} }">
-                        <div class="rl-spot-head"><span>Race mendatang</span>
-                            @if($upcomingRaceList->count() > 1)
-                            <div class="rl-spot-nav">
-                                <button type="button" @click="currentIndex = (currentIndex + total - 1) % total" aria-label="Race sebelumnya">←</button>
-                                <span x-text="(currentIndex + 1) + '/' + total"></span>
-                                <button type="button" @click="currentIndex = (currentIndex + 1) % total" aria-label="Race selanjutnya">→</button>
-                            </div>
-                            @endif
-                        </div>
-                        @foreach($upcomingRaceList as $idx => $race)
-                            @php
-                                $daysUntil = $race->start_at ? (int) now()->startOfDay()->diffInDays($race->start_at->copy()->startOfDay(), false) : null;
-                            @endphp
-                            <a href="{{ $race->public_url }}" class="rl-race" x-show="currentIndex === {{ $idx }}" @if($idx !== 0) style="display:none" @endif>
-                                <img src="{{ $race->getHeroImageUrl() ?: $heroFallbackImg }}" alt="" width="112" height="112" loading="{{ $idx === 0 ? 'eager' : 'lazy' }}" decoding="async">
-                                <div class="rl-race-info">
-                                    <span class="rl-race-date">{{ $race->start_at ? $race->start_at->format('d') . ' ' . $monthsId[(int) $race->start_at->format('n')] : 'Segera' }} @if($daysUntil !== null && $daysUntil >= 0) · {{ $daysUntil === 0 ? 'Hari ini' : 'H-' . $daysUntil }} @endif</span>
-                                    <strong>{{ $race->name }}</strong>
-                                    <span class="rl-race-location">{{ $race->city?->name ?: ($race->location_name ?: 'Indonesia') }}</span>
-                                </div><span class="rl-race-arrow" aria-hidden="true">↗</span>
-                            </a>
-                        @endforeach
+
+            @if($nextFeatured)
+                @php
+                    $nfDate = $nextFeatured->event_date ?? $nextFeatured->start_at;
+                    $nfDist = $nextFeatured->raceDistances->pluck('name')->take(3);
+                @endphp
+                <aside class="rl27-race-feature-card" aria-label="Event Pilihan Berikutnya">
+                    <div class="flex items-center justify-between text-[10px] rl27-mono">
+                        <span class="text-slate-400">NEXT UPCOMING</span>
+                        <span style="color: var(--rl27-hero-accent);">{{ $nextFeatured->raceType?->name ?? 'Road Run' }}</span>
                     </div>
-                @endif
+
+                    <div class="flex items-center gap-4 my-5">
+                        <strong class="text-6xl font-bold leading-none text-white" style="font-family: var(--rl27-display); font-variant-numeric: tabular-nums;">
+                            {{ $nfDate ? $nfDate->format('d') : '--' }}
+                        </strong>
+                        <div class="rl27-mono text-xs leading-snug" style="color: var(--rl27-hero-accent);">
+                            {{ $nfDate ? strtoupper($nfDate->translatedFormat('F')) : 'SEGERA' }}<br>
+                            {{ $nfDate ? $nfDate->format('Y') : $currentYear }}
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700 pt-4">
+                        <h2 class="text-xl font-bold text-white leading-snug" style="font-family: var(--rl27-display);">
+                            {{ $nextFeatured->name }}
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-1.5">
+                            {{ $nextFeatured->city?->name ?? $nextFeatured->location_name ?? 'Indonesia' }}
+                            @if($nfDist->isNotEmpty())
+                                &middot; {{ $nfDist->implode(', ') }}
+                            @endif
+                        </p>
+                    </div>
+
+                    <a href="{{ $nextFeatured->public_url }}" class="mt-5 pt-4 border-t border-slate-700 flex items-center justify-between text-xs font-bold hover:underline" style="color: var(--rl27-hero-accent);">
+                        <span>Lihat Detail Event</span>
+                        <span>&nearr;</span>
+                    </a>
+                </aside>
+            @endif
+        </div>
+
+        <div class="rl27-hero-bottom">
+            <div class="rl27-container rl27-hero-bottom-inner">
+                <span class="rl27-mono text-[11px] text-slate-400">Filter berdasarkan kota, bulan &amp; jarak</span>
+                <div class="rl27-hero-stats">
+                    <div class="rl27-hero-stat">
+                        <strong id="hero-total-events">{{ number_format($events->total()) }}</strong>
+                        <span>Event Ditemukan</span>
+                    </div>
+                    <div class="rl27-hero-stat">
+                        <strong>{{ number_format($cities->count()) }}</strong>
+                        <span>Kota</span>
+                    </div>
+                    <div class="rl27-hero-stat">
+                        <strong>{{ number_format($raceDistances->count()) }}</strong>
+                        <span>Kategori Jarak</span>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- Sticky Mobile-First Search & Filter Command Bar -->
-    <div id="events-sticky-filter" class="ep-sticky-bar">
-        <div class="ep-shell py-3">
-            <form id="filter-form" autocomplete="off">
-                @if(request('city'))
-                    <input type="hidden" name="city" value="{{ request('city') }}">
-                @endif
-                @if(request('category'))
-                    <input type="hidden" name="category" value="{{ request('category') }}">
-                @endif
-                <input type="hidden" name="time" id="filter-input-time" value="{{ request('time') === 'all' ? 'all' : '' }}">
-                <input type="hidden" name="month" id="filter-input-month" value="{{ request('month') }}">
-                <input type="hidden" name="date_from" id="filter-input-date-from" value="{{ request('date_from') }}">
-                <input type="hidden" name="date_to" id="filter-input-date-to" value="{{ request('date_to') }}">
-                <input type="hidden" name="city_id" id="filter-input-city-id" value="{{ request('city_id') }}">
-                <input type="hidden" name="race_distance_id" id="filter-input-distance-id" value="{{ request('race_distance_id') }}">
-                <input type="hidden" name="race_type_id" id="filter-input-type-id" value="{{ request('race_type_id') }}">
+    {{-- =========================================================
+        2. QUICK SEARCH ACCENT STRIP
+    ========================================================== --}}
+    <section class="rl27-quick-search" aria-label="Pencarian cepat event lari">
+        <div class="rl27-container rl27-quick-search-shell">
+            <div>
+                <div class="rl27-mono text-[10px] font-bold opacity-80">QUICK SEARCH</div>
+                <h2 class="text-2xl font-bold leading-tight mt-1" style="font-family: var(--rl27-display);">Cari race cepat.</h2>
+            </div>
 
-                <!-- Primary Command Row: Always Accessible on Mobile & Desktop -->
-                <div class="flex items-center gap-2">
-                    <div class="relative flex-1 min-w-0">
-                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-                        </svg>
-                        <input type="search"
-                               name="search"
-                               id="filter-search-input"
-                               value="{{ request('search') }}"
-                               enterkeyhint="search"
-                               placeholder="Cari nama event, kota, atau lokasi..."
-                               aria-label="Cari nama event, kota, atau lokasi"
-                               class="ep-control !pl-10 !pr-10">
-                        <button type="button"
-                                id="btn-clear-search"
-                                aria-label="Hapus pencarian"
-                                class="{{ request('search') ? '' : 'hidden' }} absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <!-- Desktop Inline Quick Dropdowns -->
-                    <div class="hidden lg:flex items-center gap-2 shrink-0">
-                        <select id="desktop-month-select" aria-label="Filter bulan" class="ep-control !w-36">
-                            <option value="">Semua Bulan</option>
-                            @foreach($monthsId as $mNum => $mLabel)
-                                <option value="{{ $mNum }}" @selected($selectedMonthNum === (string) $mNum)>{{ $mLabel }}</option>
-                            @endforeach
-                        </select>
-
-                        <select id="desktop-city-select" aria-label="Filter kota" class="ep-control !w-40">
-                            <option value="">Semua Kota</option>
-                            @foreach($cities as $city)
-                                <option value="{{ $city->id }}" @selected((string) request('city_id') === (string) $city->id)>{{ $city->name }}</option>
-                            @endforeach
-                        </select>
-
-                        <select id="desktop-distance-select" aria-label="Filter jarak" class="ep-control !w-36">
-                            <option value="">Semua Jarak</option>
-                            @foreach($raceDistances as $distance)
-                                <option value="{{ $distance->id }}" @selected((string) request('race_distance_id') === (string) $distance->id)>{{ $distance->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Filter Drawer Trigger (Mobile: All Filters | Desktop: Date Range & Race Type) -->
-                    <button type="button"
-                            id="btn-open-filter-drawer"
-                            aria-haspopup="dialog"
-                            aria-controls="filter-drawer-modal"
-                            class="h-11 px-3.5 rounded-md bg-slate-900 border border-slate-700 hover:border-slate-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shrink-0 transition duration-150 cursor-pointer">
-                        <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                        </svg>
-                        <span class="lg:hidden">Filter</span>
-                        <span class="hidden lg:inline">Tanggal &amp; Filter</span>
-                        <span id="filter-active-badge" class="hidden px-1.5 py-0.5 rounded bg-lime-400 text-slate-950 font-mono text-[11px] font-bold leading-none">0</span>
-                    </button>
+            <form id="race-quick-search-form" method="GET" action="{{ route('events.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-6">
+                    <label for="race-filter-search" class="sr-only">Cari nama event atau kota</label>
+                    <input id="race-filter-search"
+                           type="search"
+                           name="search"
+                           value="{{ request('search') }}"
+                           placeholder="Cari nama event, kota, atau lokasi…"
+                           class="w-full min-h-[48px] px-4 rounded-md bg-white text-slate-950 border border-slate-900/20 text-sm font-medium placeholder:text-slate-500">
                 </div>
-
-                <!-- Quick Horizontal Presets: 1-Tap Time & Distance -->
-                <div class="ep-scroll-row mt-2.5" id="quick-presets-row">
-                    <button type="button" class="ep-chip-btn quick-time-btn {{ !request('month') && !request('date_from') && !request('date_to') && request('time') !== 'all' ? 'is-active' : '' }}" data-quick-time="upcoming">Mendatang</button>
-                    <button type="button" class="ep-chip-btn quick-time-btn {{ request('month') === $thisMonthYm ? 'is-active' : '' }}" data-quick-month="{{ $thisMonthYm }}">Bulan Ini</button>
-                    <button type="button" class="ep-chip-btn quick-time-btn {{ request('month') === $nextMonthYm ? 'is-active' : '' }}" data-quick-month="{{ $nextMonthYm }}">Bulan Depan</button>
-                    <button type="button" class="ep-chip-btn quick-time-btn {{ request('time') === 'all' ? 'is-active' : '' }}" data-quick-time="all">Semua Waktu</button>
-
-                    <span class="w-px h-4 bg-slate-800 mx-1 shrink-0" aria-hidden="true"></span>
-
-                    @foreach($raceDistances as $distance)
-                        <button type="button"
-                                class="ep-chip-btn quick-filter-btn {{ (string) request('race_distance_id') === (string) $distance->id ? 'is-active' : '' }}"
-                                data-filter-type="distance"
-                                data-value="{{ $distance->id }}">
-                            {{ $distance->name }}
-                        </button>
-                    @endforeach
+                <div class="md:col-span-3">
+                    <label for="race-filter-month" class="sr-only">Pilih bulan</label>
+                    <select id="race-filter-month" name="month" class="w-full min-h-[48px] px-3.5 rounded-md bg-white text-slate-950 border border-slate-900/20 text-xs font-bold cursor-pointer">
+                        <option value="">Semua Bulan</option>
+                        @foreach($monthsList as $m)
+                            <option value="{{ $m['val'] }}" @selected($selectedMonth === $m['val'])>{{ $m['label'] }}</option>
+                        @endforeach
+                    </select>
                 </div>
-
-                <!-- Active Filter Chips Summary (Visible only when user has active filters) -->
-                <div id="active-filter-chips-bar" class="hidden mt-2.5 pt-2.5 border-t border-slate-800 flex items-center gap-2 flex-wrap">
-                    <div id="active-filter-chips" class="flex items-center gap-1.5 flex-wrap"></div>
-                    <button type="button"
-                            id="btn-reset-all-filters"
-                            class="text-xs font-semibold text-slate-300 hover:text-lime-400 px-2 py-1 rounded transition cursor-pointer ml-auto">
-                        Reset semua
+                <div class="md:col-span-3">
+                    <button type="submit" class="rl27-btn rl27-btn-ink w-full !min-h-[48px]">
+                        Cari Race <span class="rl27-arrow">&nearr;</span>
                     </button>
                 </div>
             </form>
         </div>
-    </div>
+    </section>
 
-    <!-- Main Results Section -->
-    <section id="events-results-anchor" class="ep-section ep-shell">
-        <div class="ep-list-head flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-                <h2 class="text-lg sm:text-xl font-bold text-white">Kalender Event Lari</h2>
-                <p id="events-result-summary" class="text-xs sm:text-sm text-slate-300 mt-0.5">
-                    Menampilkan <span class="font-mono font-semibold text-white">{{ $events->total() }}</span> jadwal event
-                </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                <button type="button" id="btn-toggle-explorer-map"
-                        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-md bg-slate-900 border border-slate-700 hover:border-lime-400 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer">
-                    <span id="label-toggle-explorer-map">Lihat Peta</span>
-                    <span id="events-map-count" class="font-mono text-[11px] text-lime-400">({{ count($mapEvents ?? []) }})</span>
-                </button>
-                <div class="ep-view-switcher" role="group" aria-label="Pilihan tampilan jadwal">
-                    <button type="button" id="btn-view-list" class="ep-view-btn is-active" onclick="setEventsView('list')" title="Tampilan List" aria-pressed="true">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                        <span>List</span>
-                    </button>
-                    <button type="button" id="btn-view-card" class="ep-view-btn" onclick="setEventsView('card')" title="Tampilan Card" aria-pressed="false">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                        </svg>
-                        <span>Card</span>
-                    </button>
+    {{-- =========================================================
+        3. RACE DIRECTORY (STICKY FILTER + LIST / CALENDAR SWITCH)
+    ========================================================== --}}
+    <section class="rl27-section" id="race-directory">
+        <div class="rl27-container">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-y border-rl-border py-3.5 mb-7">
+                <div class="flex items-center gap-3">
+                    <span class="rl27-mono text-xs text-rl-secondary">
+                        Menampilkan <strong id="race-results-count" class="text-rl-text">{{ number_format($events->total()) }}</strong> event
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="inline-flex rounded-md border border-rl-border bg-rl-surface p-1" role="tablist" aria-label="Mode tampilan jadwal">
+                        <button type="button" id="btn-view-list" role="tab" aria-selected="true" class="px-3 py-1.5 rounded text-xs font-bold bg-rl-accent text-rl-accent-fg cursor-pointer transition-colors">
+                            List View
+                        </button>
+                        <button type="button" id="btn-view-calendar" role="tab" aria-selected="false" class="px-3 py-1.5 rounded text-xs font-semibold text-rl-secondary hover:text-rl-text cursor-pointer transition-colors">
+                            Calendar View
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        {{-- Lazy-loaded Map Explorer (Hidden by default until user clicks "Lihat Peta") --}}
-        <div id="events-explorer-map-wrap" class="hidden mb-6">
-            <div id="events-explorer-map-section" class="ep-map-shell">
-                <div class="ep-map-toolbar" id="btn-toggle-events-map">
-                    <div class="ep-map-tools">
-                        <div id="events-map-layer-dropdown-wrap" class="relative inline-block">
-                            <button type="button" id="btn-toggle-events-map-layer" class="ep-tool-btn" onclick="toggleEventsMapLayerMenu()">
-                                <i class="fas fa-layer-group text-lime-400"></i>
-                                <span id="label-events-active-layer">Streets</span>
-                                <i class="fas fa-chevron-down text-[8px] opacity-70 ml-0.5"></i>
-                            </button>
+            <div class="rl27-directory-layout">
+                {{-- Left Sticky Filter Sidebar --}}
+                <aside class="rl27-filter-panel space-y-5" aria-label="Filter direktori event">
+                    <div class="flex items-center justify-between border-b border-rl-border pb-3">
+                        <div>
+                            <div class="rl27-mono text-[10px] text-rl-muted">FILTER</div>
+                            <h2 class="text-lg font-bold text-rl-text mt-0.5" style="font-family: var(--rl27-display);">Saring Event</h2>
+                        </div>
+                        <button type="button" onclick="window.resetEventFilters()" class="text-[11px] rl27-mono text-rl-muted hover:text-rl-accent underline cursor-pointer">
+                            Reset
+                        </button>
+                    </div>
 
-                            <div id="events-map-layer-menu" class="hidden absolute left-0 top-full mt-1.5 z-[9999] min-w-[170px] border border-slate-700 bg-slate-900 rounded-md shadow-xl overflow-hidden divide-y divide-slate-800">
-                                @foreach([
-                                    'streets' => 'Liberty (Default)',
-                                    'outdoors' => 'Bright',
-                                    'dark' => 'Dark Mode',
-                                    'satellite' => 'Fiord (Dark Blue)',
-                                ] as $layerKey => $layerLabel)
-                                    <button type="button"
-                                            onclick="setEventsMapLayer('{{ $layerKey }}')"
-                                            class="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800 transition flex items-center justify-between">
-                                        <span>{{ $layerLabel }}</span>
-                                        <i class="fas fa-check text-lime-400 text-[10px] layer-check-icon {{ $layerKey === 'streets' ? '' : 'hidden' }}" data-layer="{{ $layerKey }}"></i>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="race-filter-time" class="block text-xs font-bold text-rl-text mb-1.5">Periode</label>
+                            <select id="race-filter-time" class="rl-input !min-h-[40px] !text-xs">
+                                <option value="upcoming" @selected($selectedTime !== 'all')>Event Mendatang</option>
+                                <option value="all" @selected($selectedTime === 'all')>Semua Waktu (Termasuk Arsip)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="race-filter-city" class="block text-xs font-bold text-rl-text mb-1.5">Kota / Wilayah</label>
+                            <select id="race-filter-city" class="rl-input !min-h-[40px] !text-xs">
+                                <option value="">Semua Kota</option>
+                                @foreach($cities as $city)
+                                    <option value="{{ $city->id }}" @selected($selectedCity === (string) $city->id)>{{ $city->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="race-filter-type" class="block text-xs font-bold text-rl-text mb-1.5">Jenis Lintasan</label>
+                            <select id="race-filter-type" class="rl-input !min-h-[40px] !text-xs">
+                                <option value="">Semua Jenis</option>
+                                @foreach($raceTypes as $rt)
+                                    <option value="{{ $rt->id }}" @selected($selectedRaceType === (string) $rt->id)>{{ $rt->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <div class="text-xs font-bold text-rl-text mb-2">Kategori Jarak</div>
+                            <input type="hidden" id="race-filter-distance" value="{{ $selectedDistance }}">
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" data-dist-id="" class="race-dist-chip px-2.5 py-1.5 rounded text-[11px] rl27-mono border cursor-pointer transition-colors {{ $selectedDistance === '' ? 'bg-rl-accent text-rl-accent-fg border-rl-accent font-bold' : 'bg-rl-surface-2 text-rl-secondary border-rl-border hover:border-rl-accent' }}">
+                                    Semua
+                                </button>
+                                @foreach($raceDistances as $rd)
+                                    <button type="button" data-dist-id="{{ $rd->id }}" class="race-dist-chip px-2.5 py-1.5 rounded text-[11px] rl27-mono border cursor-pointer transition-colors {{ $selectedDistance === (string) $rd->id ? 'bg-rl-accent text-rl-accent-fg border-rl-accent font-bold' : 'bg-rl-surface-2 text-rl-secondary border-rl-border hover:border-rl-accent' }}">
+                                        {{ $rd->name }}
                                     </button>
                                 @endforeach
                             </div>
                         </div>
 
-                        <button type="button" id="btn-events-map-locate-me" class="ep-tool-btn">
-                            <i class="fas fa-location-crosshairs text-lime-400"></i>
-                            Lokasi Saya
-                        </button>
-                        <button type="button" id="btn-events-map-recenter" class="ep-tool-btn">
-                            Pusatkan
-                        </button>
-                    </div>
-
-                    <button type="button" id="btn-events-map-minimize-toggle" class="ep-tool-btn">
-                        <span id="label-events-map-toggle">Sembunyikan</span>
-                        <i id="icon-events-map-toggle" class="fas fa-chevron-up text-[8px]"></i>
-                    </button>
-                </div>
-
-                <div id="events-map-collapse-wrap">
-                    <div id="events-explorer-map"></div>
-
-                    <div class="ep-map-filter">
-                        <button type="button"
-                                onclick="setEventsMapTypeFilter('')"
-                                class="btn-event-map-pill is-active"
-                                data-map-type="">
-                            Semua
-                        </button>
-
-                        @foreach($raceTypes as $rType)
-                            <button type="button"
-                                    onclick="setEventsMapTypeFilter('{{ $rType->id }}')"
-                                    class="btn-event-map-pill"
-                                    data-map-type="{{ $rType->id }}">
-                                {{ $rType->name }}
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Subtle Skeleton Loader during AJAX filter/search --}}
-        <div id="loading-indicator" class="hidden space-y-3.5 mb-4" aria-live="polite" aria-label="Memuat jadwal">
-            @for($sk = 0; $sk < 3; $sk++)
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 sm:p-5 animate-pulse">
-                    <div class="flex flex-col md:flex-row gap-4 md:items-center">
-                        <div class="w-full md:w-44 h-36 md:h-28 rounded-md bg-slate-800 shrink-0"></div>
-                        <div class="flex-1 space-y-2.5">
-                            <div class="flex gap-2">
-                                <div class="h-5 w-16 rounded bg-slate-800"></div>
-                                <div class="h-5 w-20 rounded bg-slate-800"></div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-rl-border">
+                            <div>
+                                <label for="race-filter-from" class="block text-[11px] text-rl-muted mb-1">Dari</label>
+                                <input id="race-filter-from" type="date" value="{{ request('date_from') }}" class="rl-input !min-h-[38px] !px-2 !text-[11px] font-mono">
                             </div>
-                            <div class="h-5 w-3/4 rounded bg-slate-800"></div>
-                            <div class="h-4 w-1/2 rounded bg-slate-800"></div>
-                            <div class="flex gap-1.5 pt-1">
-                                <div class="h-5 w-10 rounded bg-slate-800"></div>
-                                <div class="h-5 w-12 rounded bg-slate-800"></div>
+                            <div>
+                                <label for="race-filter-to" class="block text-[11px] text-rl-muted mb-1">Sampai</label>
+                                <input id="race-filter-to" type="date" value="{{ request('date_to') }}" class="rl-input !min-h-[38px] !px-2 !text-[11px] font-mono">
                             </div>
                         </div>
-                        <div class="h-10 w-full md:w-28 rounded-md bg-slate-800 shrink-0"></div>
+
+                        <button type="button" id="race-apply-filters-btn" class="rl27-btn rl27-btn-primary w-full !min-h-[42px] !text-xs">
+                            Terapkan Filter
+                        </button>
+                    </div>
+                </aside>
+
+                {{-- Right Results Area --}}
+                <div class="min-w-0">
+                    {{-- Skeleton --}}
+                    <div id="race-list-skeleton" class="hidden space-y-4">
+                        @for($i = 0; $i < 3; $i++)
+                            <div class="rl27-event-row animate-pulse motion-reduce:animate-none">
+                                <div class="h-36 bg-rl-surface-2 rounded"></div>
+                                <div class="h-16 bg-rl-surface-2 rounded"></div>
+                                <div class="space-y-3 py-2">
+                                    <div class="h-3 w-32 bg-rl-surface-2 rounded"></div>
+                                    <div class="h-5 w-3/4 bg-rl-surface-2 rounded"></div>
+                                    <div class="h-4 w-1/2 bg-rl-surface-2 rounded"></div>
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+
+                    {{-- LIST VIEW --}}
+                    <div id="rl27-race-list-view">
+                        <div id="events-list-container" class="space-y-4">
+                            @include('events.partials.list', ['events' => $events])
+                        </div>
+                        <div id="events-pagination" class="mt-8 race-ajax-pagination">
+                            {{ $events->links() }}
+                        </div>
+                    </div>
+
+                    {{-- INTERACTIVE CALENDAR VIEW --}}
+                    <div id="rl27-race-calendar-view" class="hidden rounded-lg bg-rl-surface border border-rl-border p-5 space-y-5">
+                        <div class="flex items-center justify-between">
+                            <h3 id="rl27-cal-title" class="text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);"></h3>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="rl27-cal-prev" class="w-9 h-9 rounded-md border border-rl-border bg-rl-surface-2 text-rl-text hover:border-rl-accent cursor-pointer" aria-label="Bulan sebelumnya">&larr;</button>
+                                <button type="button" id="rl27-cal-next" class="w-9 h-9 rounded-md border border-rl-border bg-rl-surface-2 text-rl-text hover:border-rl-accent cursor-pointer" aria-label="Bulan berikutnya">&rarr;</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] rl27-mono text-rl-muted">
+                            <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
+                        </div>
+                        <div id="rl27-cal-grid" class="rl27-calendar-grid"></div>
+                        <div id="rl27-cal-day-events" class="rounded-md bg-rl-surface-2 border border-rl-border p-4 text-xs text-rl-secondary">
+                            Pilih tanggal yang bertanda event untuk melihat daftar race pada hari tersebut.
+                        </div>
                     </div>
                 </div>
-            @endfor
-        </div>
-
-        <div id="events-container">
-            @include('events.partials.list', ['events' => $events])
-        </div>
-
-        <div id="pagination-container" class="mt-8">
-            {{ $events->links() }}
-        </div>
-
-        <!-- EO Strip placed below event list so runners reach search & results first -->
-        <div class="ep-ops">
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-lime-400">Untuk Penyelenggara Event</div>
-                <h2 class="text-base font-bold text-white mt-1">Publikasikan event dan buka pendaftaran tanpa biaya awal</h2>
-                <p class="text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Listing event, halaman pendaftaran mandiri, tiket QR, notifikasi WhatsApp, dan pembayaran online dalam satu alur terpusat.
-                </p>
-            </div>
-
-            <div class="ep-actions shrink-0">
-                <a href="{{ route('eo.landing') }}" class="ep-btn ep-btn--primary">Buat Registration Page</a>
-                <button type="button" onclick="document.getElementById('btn-open-submit-event').click()" class="ep-btn">Submit Event Gratis</button>
             </div>
         </div>
     </section>
 
-    <section class="ep-seo ep-shell">
-        @php
-            $months = [
-                1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',
-                7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'
-            ];
-
-            $seoCities = [
-                'jakarta'=>'Jakarta','bandung'=>'Bandung','surabaya'=>'Surabaya','yogyakarta'=>'Yogyakarta',
-                'malang'=>'Malang','bali'=>'Bali','semarang'=>'Semarang','bogor'=>'Bogor',
-                'makassar'=>'Makassar','medan'=>'Medan','balikpapan'=>'Balikpapan','batam'=>'Batam'
-            ];
-
-            $seoCategories = [
-                '5k'=>'Jadwal lari 5K','10k'=>'Jadwal lari 10K','half-marathon'=>'Jadwal half marathon',
-                'marathon'=>'Jadwal marathon','trail-run'=>'Jadwal trail run','fun-run'=>'Jadwal fun run',
-                'virtual-run'=>'Jadwal virtual run','ultra-marathon'=>'Jadwal ultra marathon'
-            ];
-        @endphp
-
-        <div class="mb-10">
-            <h2 class="text-base font-semibold text-white mb-3">Jadwal Lari Berdasarkan Bulan</h2>
-
-            <div class="ep-directory">
-                @foreach($months as $num => $monthName)
-                    <a href="{{ route('events.index') }}?month={{ sprintf('%04d-%02d', 2026, $num) }}">
-                        Jadwal Lari {{ $monthName }} 2026
-                    </a>
-                @endforeach
+    {{-- =========================================================
+        4. 12-MONTH DARK NAVIGATION STRIP
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--ink" aria-label="Filter berdasarkan bulan">
+        <div class="rl27-container grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-4">
+                <div class="rl27-eyebrow rl27-eyebrow--light">Kalender {{ $currentYear }}</div>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-white leading-tight" style="font-family: var(--rl27-display);">
+                    Telusuri event<br>per <span style="color: var(--rl27-hero-accent);">bulan.</span>
+                </h2>
+            </div>
+            <div class="lg:col-span-8">
+                <div class="rl27-month-grid">
+                    @foreach($monthsList as $m)
+                        <button type="button"
+                                data-month-jump="{{ $m['val'] }}"
+                                class="rl27-month-btn cursor-pointer {{ $selectedMonth === $m['val'] ? 'is-active' : '' }}">
+                            <span>{{ $m['short'] }}</span>
+                            <span>&rarr;</span>
+                        </button>
+                    @endforeach
+                </div>
             </div>
         </div>
+    </section>
 
-        <div class="mb-10">
-            <h2 class="text-base font-semibold text-white mb-3">Jadwal Lari Berdasarkan Kota</h2>
-
-            <div class="ep-directory">
-                @foreach($seoCities as $slug => $cityName)
-                    <a href="/event-lari-di-{{ $slug }}">Event Lari di {{ $cityName }}</a>
-                @endforeach
+    {{-- =========================================================
+        5. HOW IT WORKS + FAQ + ORGANIZER PITCH
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--alt">
+        <div class="rl27-container space-y-14">
+            <div>
+                <div class="rl27-eyebrow">Cara Kerja</div>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Dari kalender ke garis start.</h2>
+                <div class="rl27-steps-grid mt-8">
+                    <article>
+                        <div class="rl27-mono text-[10px] text-rl-muted">01 / TEMUKAN</div>
+                        <h3 class="mt-4 text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Filter sesuai jadwalmu</h3>
+                        <p class="mt-2 text-xs text-rl-secondary leading-relaxed">Saring berdasarkan kota, bulan, jenis lintasan (road/trail), atau jarak target 5K hingga Marathon.</p>
+                    </article>
+                    <article>
+                        <div class="rl27-mono text-[10px] text-rl-muted">02 / VERIFIKASI</div>
+                        <h3 class="mt-4 text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Cek informasi resmi</h3>
+                        <p class="mt-2 text-xs text-rl-secondary leading-relaxed">Lihat lokasi venue, kategori jarak, jam start, dan tautan pendaftaran resmi penyelenggara.</p>
+                    </article>
+                    <article>
+                        <div class="rl27-mono text-[10px] text-rl-muted">03 / PERSIAPAN</div>
+                        <h3 class="mt-4 text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Susun program latihan</h3>
+                        <p class="mt-2 text-xs text-rl-secondary leading-relaxed">Gunakan Training Lab &amp; VDOT Calculator RuangLari agar siap mengejar personal best di hari lomba.</p>
+                    </article>
+                </div>
             </div>
-        </div>
 
-        <div>
-            <h2 class="text-base font-semibold text-white mb-3">Jadwal Lari Berdasarkan Kategori</h2>
-
-            <div class="ep-directory">
-                @foreach($seoCategories as $slug => $label)
-                    <a href="/jadwal-{{ $slug }}">{{ $label }}</a>
-                @endforeach
-            </div>
-        </div>
-
-        <div class="ep-copy-panel">
-            <h2 class="text-base font-semibold text-white mb-3">Panduan Memilih Event Lari</h2>
-
-            <div class="max-w-4xl space-y-3 text-sm text-slate-300 leading-relaxed">
-                <p>
-                    Sebelum mendaftar lomba lari, sesuaikan pilihan rute dengan tingkat kebugaran,
-                    target latihan, jarak tempuh, lokasi, dan kesiapan fisik. Pelari pemula disarankan
-                    memulai dari fun run atau 5K, sedangkan pelari berpengalaman dapat mempersiapkan
-                    10K, half marathon, marathon, maupun trail run.
-                </p>
-                <p>
-                    Perhatikan cut-off time (COT), elevasi rute, fasilitas race pack, titik hidrasi (water station),
-                    keamanan medis, serta rekam jejak penyelenggara lomba agar pengalaman race berjalan aman
-                    dan terukur.
-                </p>
-            </div>
-        </div>
-
-        @php
-            $faqs = [
-                ['q'=>'Apa itu jadwal lari?','a'=>'Jadwal lari adalah kalender informasi event lomba lari yang disusun berdasarkan tanggal pelaksanaan, lokasi kota, kategori jarak, dan jenis perlombaan seperti fun run, 5K, 10K, half marathon, marathon, trail run, hingga virtual run.'],
-                ['q'=>'Bagaimana cara mencari event lari terdekat?','a'=>'Gunakan filter kota, bulan pelaksanaan, kategori jarak, atau peta interaktif di Ruang Lari untuk menemukan perlombaan yang sesuai dengan lokasi dan jadwal latihan Anda.'],
-                ['q'=>'Apa saja kategori jarak lomba lari yang tersedia?','a'=>'Kategori umum mencakup 5K, 10K, half marathon (21.1 km), marathon (42.2 km), ultra marathon, trail run, fun run keluarga, hingga virtual run.'],
-                ['q'=>'Apakah data jadwal lari di Ruang Lari selalu diperbarui?','a'=>'Ya. Kalender event diperbarui secara teratur berdasarkan informasi resmi dari penyelenggara lomba, komunitas, dan kanal pendaftaran terverifikasi.'],
-                ['q'=>'Bagaimana cara mengajukan event lari ke Ruang Lari?','a'=>'Gunakan tombol Submit Event Gratis untuk melengkapi nama lomba, tanggal, lokasi, kategori jarak, banner, dan tautan pendaftaran resmi tanpa dipungut biaya.'],
-            ];
-        @endphp
-
-        <div class="ep-faq" x-data="{active:null}">
-            <h2 class="text-base font-semibold text-white mb-3 pt-6">Pertanyaan Umum Seputar Jadwal Lari</h2>
-
-            @foreach($faqs as $i => $faq)
-                <div class="ep-faq-item">
-                    <button type="button" @click="active = active === {{ $i }} ? null : {{ $i }}">
-                        <span>{{ $faq['q'] }}</span>
-                        <i class="fas fa-plus text-xs text-lime-400 transition-transform duration-150"
-                           :class="active === {{ $i }} ? 'rotate-45' : ''"></i>
-                    </button>
-                    <div x-show="active === {{ $i }}" x-collapse x-cloak class="ep-faq-answer">
-                        {{ $faq['a'] }}
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-4">
+                <div class="lg:col-span-5 space-y-3">
+                    <div class="rl27-eyebrow">Untuk Penyelenggara</div>
+                    <h2 class="text-3xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Punya event lari yang ingin dipublikasikan?</h2>
+                    <p class="text-sm text-rl-secondary leading-relaxed">
+                        Publikasikan jadwal event ke direktori RuangLari secara gratis, atau gunakan platform registrasi penuh RuangLari EO lengkap dengan QRIS, VA, dan manajemen BIB.
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <button type="button" data-open-submit-modal class="rl27-btn rl27-btn-primary !min-h-[44px] !text-xs">
+                            Submit Event Gratis
+                        </button>
+                        <a href="{{ route('eo.landing') }}" class="rl27-btn rl27-btn-outline !min-h-[44px] !text-xs">
+                            Platform RuangLari EO
+                        </a>
                     </div>
                 </div>
-            @endforeach
+
+                <div class="lg:col-span-7 border-t border-rl-border divide-y divide-rl-border">
+                    <details class="py-4 group">
+                        <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
+                            <span>Apakah publikasi event di kalender RuangLari gratis?</span>
+                            <span class="text-rl-accent text-lg">+</span>
+                        </summary>
+                        <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
+                            Ya, submit informasi event ke direktori Kalender Lari RuangLari sepenuhnya gratis setelah verifikasi email OTP dan peninjauan admin.
+                        </p>
+                    </details>
+                    <details class="py-4 group">
+                        <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
+                            <span>Apakah pendaftaran lomba dilakukan langsung di RuangLari?</span>
+                            <span class="text-rl-accent text-lg">+</span>
+                        </summary>
+                        <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
+                            Untuk event yang memakai sistem RuangLari EO, registrasi &amp; pembayaran berjalan langsung di RuangLari. Untuk event direktori eksternal, kami menyertakan tautan resmi penyelenggara.
+                        </p>
+                    </details>
+                    <details class="py-4 group">
+                        <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
+                            <span>Bagaimana jika ada perubahan jadwal atau lokasi event?</span>
+                            <span class="text-rl-accent text-lg">+</span>
+                        </summary>
+                        <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
+                            Penyelenggara dapat menghubungi tim RuangLari atau mengirim pembaruan informasi agar peserta selalu mendapat data tanggal dan lokasi yang akurat.
+                        </p>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- =========================================================
+        6. FOREST CLOSING CTA
+    ========================================================== --}}
+    <section class="rl27-closing-cta rl27-closing-cta--forest">
+        <div class="rl27-container rl27-closing-inner">
+            <div>
+                <div class="rl27-eyebrow rl27-eyebrow--light">Siap di Garis Start</div>
+                <h2 class="text-white">Pick your race.<br><span style="color: var(--rl27-hero-accent);">Own the distance.</span></h2>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('programs.realistic') }}" class="rl27-btn rl27-btn-hero">
+                    Buat Program Latihan <span class="rl27-arrow">&nearr;</span>
+                </a>
+                <a href="{{ route('challenges.index') }}" class="rl27-btn rl27-btn-hero-outline">
+                    Ikuti Challenge
+                </a>
+            </div>
         </div>
     </section>
 </div>
 
-{{-- Mobile Bottom Sheet & Desktop Filter Modal --}}
-<div id="filter-drawer-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="filter-drawer-title">
-    <div id="filter-drawer-backdrop" class="fixed inset-0 bg-slate-950/80"></div>
+{{-- =========================================================
+    REAL ORGANIZER SUBMIT EVENT MODAL (OTP VERIFIED)
+========================================================== --}}
+<div id="submit-event-modal" role="dialog" aria-modal="true" aria-labelledby="submit-event-title" class="hidden fixed inset-0 z-[1950] flex items-center justify-center p-4 bg-slate-950/85">
+    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-lg bg-rl-surface border border-rl-border-strong p-6 space-y-5 shadow-xl">
+        <div class="flex items-start justify-between gap-4 border-b border-rl-border pb-4">
+            <div>
+                <div class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">ORGANIZER SUBMISSION</div>
+                <h2 id="submit-event-title" class="text-xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">Submit Event Lari Gratis</h2>
+                <p class="text-xs text-rl-secondary mt-1">Verifikasi email via OTP, lalu kirim detail event untuk ditinjau tim RuangLari.</p>
+            </div>
+            <button type="button" id="close-submit-event-modal" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-rl-surface-2 text-rl-text font-bold text-lg cursor-pointer">&times;</button>
+        </div>
 
-    <div class="relative min-h-screen flex items-end sm:items-center justify-center sm:p-4 pointer-events-none">
-        <div class="pointer-events-auto w-full sm:max-w-lg max-h-[88dvh] bg-slate-900 border-t sm:border border-slate-800 rounded-t-lg sm:rounded-lg flex flex-col overflow-hidden shadow-2xl">
-            <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
-                <span class="w-10 h-1 rounded-sm bg-slate-700"></span>
+        <div id="submit-event-alert" class="hidden rounded-md px-4 py-3 text-xs font-medium border"></div>
+
+        <form id="submit-event-form" class="space-y-4" enctype="multipart/form-data">
+            <input type="hidden" name="otp_id" id="sub-otp-id">
+            <input type="hidden" name="started_at" id="sub-started-at">
+
+            {{-- Step 1: Email OTP Verification --}}
+            <div class="rounded-md bg-rl-surface-2 border border-rl-border p-4 space-y-3">
+                <div class="text-xs font-bold text-rl-text">1. Verifikasi Email Kontributor (OTP)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div class="sm:col-span-8">
+                        <label for="sub-email" class="sr-only">Email Kontributor</label>
+                        <input id="sub-email" name="contributor_email" type="email" required placeholder="email@penyelenggara.com" class="rl-input !min-h-[42px] !text-xs">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <button type="button" id="sub-request-otp-btn" class="rl27-btn rl27-btn-primary w-full !min-h-[42px] !text-xs">
+                            Kirim OTP
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="sub-otp-code" class="block text-[11px] text-rl-muted mb-1">Kode OTP (6 digit) *</label>
+                        <input id="sub-otp-code" name="otp_code" type="text" maxlength="6" required placeholder="123456" class="rl-input !min-h-[40px] !text-xs font-mono">
+                    </div>
+                    <div>
+                        <label for="sub-contributor-name" class="block text-[11px] text-rl-muted mb-1">Nama Kontributor / PIC</label>
+                        <input id="sub-contributor-name" name="contributor_name" type="text" placeholder="Nama lengkap" class="rl-input !min-h-[40px] !text-xs">
+                    </div>
+                </div>
             </div>
 
-            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            {{-- Step 2: Event Details --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="sm:col-span-2">
+                    <label for="sub-event-name" class="block text-xs font-semibold text-rl-text mb-1">Nama Event *</label>
+                    <input id="sub-event-name" name="event_name" type="text" required placeholder="Contoh: Malang City Run 2027" class="rl-input !min-h-[42px] !text-xs">
+                </div>
                 <div>
-                    <h3 id="filter-drawer-title" class="text-base font-bold text-white">Filter Jadwal Lari</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Atur rentang tanggal, kota, jarak, atau jenis lomba.</p>
+                    <label for="sub-event-date" class="block text-xs font-semibold text-rl-text mb-1">Tanggal Event *</label>
+                    <input id="sub-event-date" name="event_date" type="date" required class="rl-input !min-h-[42px] !text-xs font-mono">
                 </div>
-                <button type="button" id="btn-close-filter-drawer" aria-label="Tutup filter"
-                        class="w-9 h-9 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="px-5 py-4 overflow-y-auto space-y-5 flex-1">
-                <!-- 1. Periode Cepat -->
                 <div>
-                    <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Waktu Pelaksanaan</span>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <button type="button" class="ep-drawer-option drawer-time-btn" data-drawer-time="upcoming">Mendatang</button>
-                        <button type="button" class="ep-drawer-option drawer-time-btn" data-drawer-month="{{ $thisMonthYm }}">Bulan Ini</button>
-                        <button type="button" class="ep-drawer-option drawer-time-btn" data-drawer-month="{{ $nextMonthYm }}">Bulan Depan</button>
-                        <button type="button" class="ep-drawer-option drawer-time-btn" data-drawer-time="all">Semua Waktu</button>
-                    </div>
+                    <label for="sub-start-time" class="block text-xs font-semibold text-rl-text mb-1">Jam Start (WIB)</label>
+                    <input id="sub-start-time" name="start_time" type="time" value="05:30" class="rl-input !min-h-[42px] !text-xs font-mono">
                 </div>
-
-                <!-- 2. Bulan & Rentang Tanggal -->
-                <div class="space-y-3 pt-1 border-t border-slate-800">
-                    <div>
-                        <label for="drawer-month-select" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Pilih Bulan</label>
-                        <select id="drawer-month-select" class="ep-control">
-                            <option value="">Semua Bulan</option>
-                            @foreach($monthsId as $mNum => $mLabel)
-                                <option value="{{ $mNum }}">{{ $mLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Atau Rentang Tanggal Spesifik</span>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label for="drawer-date-from" class="block text-[11px] text-slate-400 mb-1">Dari Tanggal</label>
-                                <input type="date" id="drawer-date-from" class="ep-control">
-                            </div>
-                            <div>
-                                <label for="drawer-date-to" class="block text-[11px] text-slate-400 mb-1">Sampai Tanggal</label>
-                                <input type="date" id="drawer-date-to" class="ep-control">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. Kota -->
-                <div class="pt-1 border-t border-slate-800">
-                    <label for="drawer-city-select" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Kota / Lokasi</label>
-                    <select id="drawer-city-select" class="ep-control">
-                        <option value="">Semua Kota</option>
+                <div>
+                    <label for="sub-city-id" class="block text-xs font-semibold text-rl-text mb-1">Kota</label>
+                    <select id="sub-city-id" name="city_id" class="rl-input !min-h-[42px] !text-xs">
+                        <option value="">Pilih kota (opsional)</option>
                         @foreach($cities as $city)
                             <option value="{{ $city->id }}">{{ $city->name }}</option>
                         @endforeach
                     </select>
                 </div>
-
-                <!-- 4. Kategori Jarak -->
-                <div class="pt-1 border-t border-slate-800">
-                    <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Kategori Jarak</span>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class="ep-drawer-option drawer-distance-btn" data-value="">Semua Jarak</button>
-                        @foreach($raceDistances as $distance)
-                            <button type="button" class="ep-drawer-option drawer-distance-btn" data-value="{{ $distance->id }}">{{ $distance->name }}</button>
-                        @endforeach
-                    </div>
-                </div>
-
-                <!-- 5. Jenis Lomba -->
-                <div class="pt-1 border-t border-slate-800">
-                    <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Jenis Lomba</span>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class="ep-drawer-option drawer-type-btn" data-value="">Semua Jenis</button>
-                        @foreach($raceTypes as $type)
-                            <button type="button" class="ep-drawer-option drawer-type-btn" data-value="{{ $type->id }}">{{ $type->name }}</button>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-
-            <div class="px-5 py-3.5 border-t border-slate-800 bg-slate-900 grid grid-cols-2 gap-3 shrink-0">
-                <button type="button" id="btn-drawer-reset"
-                        class="h-11 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition cursor-pointer">
-                    Reset Filter
-                </button>
-                <button type="button" id="btn-drawer-apply"
-                        class="h-11 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
-                    Terapkan Filter
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Submit Event modal: IDs retained for existing JS --}}
-<div id="submit-event-modal" class="fixed inset-0 z-[9999] hidden overflow-y-auto">
-    <div class="fixed inset-0 bg-slate-950/85"></div>
-
-    <div class="relative min-h-screen flex items-center justify-center p-3 sm:p-6">
-        <div class="ep-modal">
-            <div class="ep-modal-head">
                 <div>
-                    <h3 class="text-lg font-bold text-white">Ajukan Event Lari Baru</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Daftarkan event lari Anda untuk ditayangkan gratis di kalender Ruang Lari.</p>
+                    <label for="sub-location-name" class="block text-xs font-semibold text-rl-text mb-1">Nama Lokasi / Venue *</label>
+                    <input id="sub-location-name" name="location_name" type="text" required placeholder="Contoh: Balai Kota Malang" class="rl-input !min-h-[42px] !text-xs">
                 </div>
-                <button type="button" id="btn-close-submit-event" class="w-9 h-9 rounded-md border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 flex items-center justify-center transition cursor-pointer" aria-label="Tutup modal">
-                    <i class="fas fa-times text-sm"></i>
-                </button>
-            </div>
-
-            <div id="submit-event-alert" class="hidden px-5 pt-4"></div>
-
-            <form id="submit-event-form" class="ep-modal-body">
-                <input type="text" name="website" id="submit_event_website" class="hidden" tabindex="-1" autocomplete="off">
-                <input type="hidden" name="started_at" id="submit_event_started_at" value="0">
-                <input type="hidden" name="otp_id" id="submit_event_otp_id" value="">
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="space-y-4">
-                        <section class="ep-form-section">
-                            <div class="ep-form-section-title">01 / Informasi Utama</div>
-
-                            <div class="space-y-3">
-                                <div>
-                                    <label for="submit_event_name">Nama Event *</label>
-                                    <input type="text" name="event_name" id="submit_event_name" placeholder="Contoh: Jakarta City Run 2026" required>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label for="submit_event_date">Tanggal Event *</label>
-                                        <input type="date" name="event_date" id="submit_event_date" required>
-                                    </div>
-                                    <div>
-                                        <label for="submit_event_time">Jam Mulai</label>
-                                        <input type="time" name="start_time" id="submit_event_time" value="05:00">
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label for="submit_event_race_type_id">Jenis Lomba</label>
-                                    <select name="race_type_id" id="submit_event_race_type_id">
-                                        <option value="">Pilih Jenis</option>
-                                        @foreach($raceTypes as $type)
-                                            <option value="{{ $type->id }}">{{ $type->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="ep-form-section">
-                            <div class="ep-form-section-title">02 / Banner Event</div>
-
-                            <div id="banner-dropzone">
-                                <input type="file" name="banner" id="submit_event_banner" accept="image/png,image/jpeg,image/jpg,image/webp" class="hidden">
-
-                                <div id="banner-dropzone-default">
-                                    <i class="fas fa-arrow-up-from-bracket text-xl text-lime-400"></i>
-                                    <p class="mt-2 text-xs font-semibold text-white">Upload Banner Landscape</p>
-                                    <p class="mt-1 text-xs text-slate-400">PNG, JPG, WEBP · Maksimum 2MB</p>
-                                </div>
-
-                                <div id="banner-dropzone-preview" class="hidden">
-                                    <img id="banner-preview-img" src="" class="max-h-36 mx-auto object-cover rounded-md">
-                                    <span id="banner-filename" class="block mt-2 text-xs text-slate-300"></span>
-                                    <button type="button" id="btn-remove-banner" class="mt-2 text-xs font-semibold text-red-400 hover:text-red-300 transition">Ganti Banner</button>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="ep-form-section">
-                            <div class="ep-form-section-title">03 / Kategori Jarak</div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                @foreach($raceDistances as $distance)
-                                    <label class="race-distance-item">
-                                        <input type="checkbox" name="race_distance_ids[]" value="{{ $distance->id }}" class="race-distance-cb">
-                                        <span>{{ $distance->name }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
-                            <div class="mt-3">
-                                <label for="submit_event_custom_distances">Jarak Custom (Opsional)</label>
-                                <input type="text" name="custom_distances" id="submit_event_custom_distances" placeholder="Contoh: 7K, 100K, 50 mil">
-                            </div>
-                        </section>
-                    </div>
-
-                    <div class="space-y-4">
-                        <section class="ep-form-section">
-                            <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-slate-800">
-                                <div class="ep-form-section-title !mb-0 !pb-0 !border-0">04 / Lokasi Event</div>
-                                <button type="button" id="btn-toggle-modal-map" class="h-8 px-3 rounded bg-slate-900 border border-slate-700 hover:border-lime-400 text-[11px] font-semibold text-slate-200 transition">
-                                    Tandai di Peta (Opsional)
-                                </button>
-                            </div>
-
-                            <div id="modal-map-collapse" class="hidden mb-3">
-                                <div class="flex gap-2 mb-2.5">
-                                    <input type="text" id="submit_map_search_input" placeholder="Cari venue atau alamat di peta..." autocomplete="off">
-                                    <button type="button" id="btn-geolocation" class="ep-btn !min-h-[40px] shrink-0" title="Gunakan Lokasi Saya">
-                                        <i class="fas fa-crosshairs text-lime-400"></i>
-                                    </button>
-                                </div>
-
-                                <button type="button" id="btn-clear-map-search" class="hidden"></button>
-                                <i id="map-search-icon" class="hidden"></i>
-                                <div id="map-search-results" class="hidden"></div>
-
-                                <div class="relative">
-                                    <div id="event-map" class="w-full h-44 bg-slate-950"></div>
-                                    <div id="map-geocoding-status" class="absolute left-2 bottom-2 text-[11px] px-2 py-0.5 rounded bg-slate-950 text-lime-400"></div>
-                                </div>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div>
-                                    <label for="submit_event_city_id">Kota / Kabupaten</label>
-                                    <select name="city_id" id="submit_event_city_id">
-                                        <option value="">Pilih Kota</option>
-                                        @foreach($cities as $city)
-                                            <option value="{{ $city->id }}">{{ $city->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div>
-                                    <label for="submit_event_location">Nama Venue *</label>
-                                    <input type="text" name="location_name" id="submit_event_location" placeholder="Contoh: Plaza Parkir Timur GBK Senayan" required>
-                                </div>
-                                <div>
-                                    <label for="submit_event_address">Alamat Lengkap</label>
-                                    <input type="text" name="location_address" id="submit_event_address" placeholder="Contoh: Jl. Pintu Satu Senayan, Gelora, Jakarta Pusat">
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="ep-form-section">
-                            <div class="ep-form-section-title">05 / Tautan & Penyelenggara</div>
-                            <div class="space-y-3">
-                                <div>
-                                    <label for="submit_event_registration_link">Link Pendaftaran Resmi</label>
-                                    <input type="text" name="registration_link" id="submit_event_registration_link" placeholder="https://...">
-                                </div>
-                                <div>
-                                    <label for="submit_event_social_media_link">Instagram / Media Sosial Event</label>
-                                    <input type="text" name="social_media_link" id="submit_event_social_media_link" placeholder="@jakartarun / https://instagram.com/...">
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label for="submit_event_organizer_name">Penyelenggara / EO</label>
-                                        <input type="text" name="organizer_name" id="submit_event_organizer_name" placeholder="Nama EO / Komunitas">
-                                    </div>
-                                    <div>
-                                        <label for="submit_event_organizer_contact">Kontak EO</label>
-                                        <input type="text" name="organizer_contact" id="submit_event_organizer_contact" placeholder="Email / No. WA">
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="ep-form-section">
-                            <div class="ep-form-section-title">06 / Verifikasi Kontributor</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label for="submit_event_contributor_name">Nama Pengirim</label>
-                                    <input type="text" name="contributor_name" id="submit_event_contributor_name" placeholder="Nama Anda">
-                                </div>
-                                <div>
-                                    <label for="submit_event_contributor_email">Email Verifikasi *</label>
-                                    <input type="email" name="contributor_email" id="submit_event_contributor_email" placeholder="email@domain.com" required>
-                                </div>
-                            </div>
-
-                            <div class="mt-3">
-                                <label for="submit_event_notes">Catatan Tambahan</label>
-                                <textarea name="notes" id="submit_event_notes" rows="2" placeholder="Informasi biaya pendaftaran, racepack, atau detail penting lainnya..."></textarea>
-                            </div>
-
-                            <div class="grid grid-cols-[1fr_auto] gap-2 mt-3 items-end">
-                                <div>
-                                    <label for="submit_event_otp_code">Kode OTP *</label>
-                                    <input type="text" inputmode="numeric" maxlength="6" name="otp_code" id="submit_event_otp_code" placeholder="6 digit kode OTP">
-                                </div>
-                                <button type="button" id="btn-submit-event-send-otp" class="ep-btn !min-h-[38px] shrink-0">Kirim OTP</button>
-                            </div>
-                        </section>
-                    </div>
+                <div>
+                    <label for="sub-race-type" class="block text-xs font-semibold text-rl-text mb-1">Jenis Race</label>
+                    <select id="sub-race-type" name="race_type_id" class="rl-input !min-h-[42px] !text-xs">
+                        <option value="">Pilih jenis race</option>
+                        @foreach($raceTypes as $rt)
+                            <option value="{{ $rt->id }}">{{ $rt->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
-            </form>
-
-            <div class="ep-modal-foot flex-col sm:flex-row !items-stretch sm:!items-center">
-                <div class="text-xs text-slate-400">Kode OTP dikirim ke email untuk verifikasi keabsahan data.</div>
-                <div class="grid grid-cols-2 sm:flex gap-2">
-                    <button type="button" id="btn-submit-event-cancel" class="ep-btn !h-10">Batal</button>
-                    <button type="button" id="btn-submit-event-submit" class="ep-btn ep-btn--primary !h-10">Submit Event</button>
+                <div>
+                    <label for="sub-reg-link" class="block text-xs font-semibold text-rl-text mb-1">Link Pendaftaran Resmi</label>
+                    <input id="sub-reg-link" name="registration_link" type="url" placeholder="https://..." class="rl-input !min-h-[42px] !text-xs">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="sub-custom-dist" class="block text-xs font-semibold text-rl-text mb-1">Kategori Jarak (pisahkan dengan koma)</label>
+                    <input id="sub-custom-dist" name="custom_distances" type="text" placeholder="Contoh: 5K, 10K, 21K" class="rl-input !min-h-[42px] !text-xs">
+                </div>
+                <div>
+                    <label for="sub-org-name" class="block text-xs font-semibold text-rl-text mb-1">Nama Penyelenggara / EO</label>
+                    <input id="sub-org-name" name="organizer_name" type="text" placeholder="Nama EO / Komunitas" class="rl-input !min-h-[42px] !text-xs">
+                </div>
+                <div>
+                    <label for="sub-banner" class="block text-xs font-semibold text-rl-text mb-1">Banner Event (opsional, maks 2MB)</label>
+                    <input id="sub-banner" name="banner" type="file" accept="image/jpeg,image/png,image/webp" class="rl-input !min-h-[42px] !text-xs !py-2">
                 </div>
             </div>
-        </div>
+
+            <div class="flex justify-end gap-2.5 pt-2 border-t border-rl-border">
+                <button type="button" id="cancel-submit-event-modal" class="rl27-btn rl27-btn-outline !min-h-[42px] !text-xs">Batal</button>
+                <button type="submit" id="submit-event-save-btn" class="rl27-btn rl27-btn-primary !min-h-[42px] !text-xs">Kirim Event untuk Review</button>
+            </div>
+        </form>
     </div>
 </div>
+@endsection
 
 @push('scripts')
-@include('partials.map-config', ['rlDeferMaplibrePlugin' => true])
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const mapboxToken = window.RL_MAPBOX_TOKEN || '';
-    const useLeafletOsm = !mapboxToken;
-    let mapboxLoadPromise = null;
-    let leafletLoadPromise = null;
-
-    function loadScriptSequential(src) {
-        return new Promise(function (resolve, reject) {
-            const existing = document.querySelector('script[src="' + src + '"]');
-            if (existing) {
-                resolve();
-                return;
-            }
-            const script = document.createElement('script');
-            script.src = src;
-            script.async = true;
-            script.onload = resolve;
-            script.onerror = reject;
-            document.head.appendChild(script);
-        });
-    }
-
-    function loadLeafletAssets() {
-        if (typeof L !== 'undefined' && typeof L.maplibreGL === 'function') {
-            return Promise.resolve();
-        }
-        if (leafletLoadPromise) return leafletLoadPromise;
-
-        if (!document.querySelector('link[href*="leaflet.css"]')) {
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-            document.head.appendChild(link);
-        }
-        if (!document.querySelector('link[href*="maplibre-gl.css"]')) {
-            const mlCss = document.createElement('link');
-            mlCss.rel = 'stylesheet';
-            mlCss.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
-            document.head.appendChild(mlCss);
-        }
-
-        leafletLoadPromise = loadScriptSequential('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')
-            .then(function () { return loadScriptSequential('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'); })
-            .then(function () { return loadScriptSequential('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js'); })
-            .catch(function (err) {
-                console.warn('MapLibre GL plugin fallback to raster OSM:', err);
-            });
-
-        return leafletLoadPromise;
-    }
-
-    function loadMapboxAssets() {
-        if (useLeafletOsm) {
-            return loadLeafletAssets();
-        }
-        if (typeof mapboxgl !== 'undefined') {
-            if (mapboxToken) mapboxgl.accessToken = mapboxToken;
-            return Promise.resolve();
-        }
-        if (mapboxLoadPromise) return mapboxLoadPromise;
-
-        mapboxLoadPromise = new Promise(function (resolve, reject) {
-            if (!document.querySelector('link[href*="mapbox-gl.css"]')) {
-                const link = document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = 'https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css';
-                document.head.appendChild(link);
-            }
-            const script = document.createElement('script');
-            script.src = 'https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js';
-            script.async = true;
-            script.onload = function () {
-                if (typeof mapboxgl !== 'undefined' && mapboxToken) {
-                    mapboxgl.accessToken = mapboxToken;
-                }
-                resolve();
-            };
-            script.onerror = reject;
-            document.head.appendChild(script);
-        });
-
-        return mapboxLoadPromise;
-    }
-
-    // ----------------------------------------------------
-    // 1. EXPLORER MAP ENGINE (OPENSTREETMAP / MAPBOX GL)
-    // ----------------------------------------------------
-    let initialEvents = @json($mapEvents ?? []);
-    let currentMapEvents = Array.isArray(initialEvents) ? initialEvents : [];
-    let eventsExplorerMap = null;
-    let leafletTileLayer = null;
-    let leafletMarkersLayer = null;
-    let leafletMarkersById = {};
-    let userLocationMarker = null;
-    let activePopup = null;
-    let activeLayerKey = 'streets';
-    let activeTypeFilter = '';
-
-    const CLUSTER_SOURCE_ID = 'events-cluster-source';
-    const LAYER_CLUSTERS = 'events-layer-clusters';
-    const LAYER_CLUSTER_COUNT = 'events-layer-cluster-count';
-    const LAYER_UNCLUSTERED = 'events-layer-unclustered';
-    const LAYER_UNCLUSTERED_INNER = 'events-layer-unclustered-inner';
-
-    const mapStyles = {
-        streets: 'mapbox://styles/mapbox/streets-v12',
-        outdoors: 'mapbox://styles/mapbox/outdoors-v12',
-        dark: 'mapbox://styles/mapbox/dark-v11',
-        satellite: 'mapbox://styles/mapbox/satellite-streets-v12'
-    };
-
-    function renderLeafletExplorerMarkers() {
-        if (!eventsExplorerMap || !leafletMarkersLayer || typeof L === 'undefined') return;
-        leafletMarkersLayer.clearLayers();
-        leafletMarkersById = {};
-
-        const geojson = buildEventsGeoJson(currentMapEvents);
-        geojson.features.forEach(f => {
-            const props = f.properties;
-            const [lng, lat] = f.geometry.coordinates;
-            const marker = L.circleMarker([lat, lng], {
-                radius: props.is_featured ? 8 : 7,
-                color: props.is_featured ? '#07101c' : '#ccff00',
-                weight: 2,
-                fillColor: props.is_featured ? '#ccff00' : '#0b1522',
-                fillOpacity: 1
-            });
-            let distances = [];
-            try { distances = typeof props.distances === 'string' ? JSON.parse(props.distances) : []; } catch (e) {}
-            marker.bindPopup(buildEventPopupHtml({
-                id: props.id,
-                name: props.name,
-                url: props.url,
-                hero_image: props.hero_image,
-                start_at: props.start_at,
-                city: props.city,
-                location_name: props.location_name,
-                race_type: props.race_type,
-                distances: distances,
-                is_featured: props.is_featured
-            }), { maxWidth: 270 });
-            marker.addTo(leafletMarkersLayer);
-            leafletMarkersById[String(props.id)] = marker;
-        });
-    }
-
-    function initEventsExplorerMap() {
-        const mapContainer = document.getElementById('events-explorer-map');
-        if (!mapContainer || eventsExplorerMap) return;
-
-        if (useLeafletOsm) {
-            if (typeof L === 'undefined') return;
-            eventsExplorerMap = L.map('events-explorer-map', { zoomControl: true }).setView([-2.5489, 118.0149], 5);
-            leafletTileLayer = window.rlCreateTileLayer(activeLayerKey === 'streets' ? 'street' : activeLayerKey).addTo(eventsExplorerMap);
-            leafletMarkersLayer = L.layerGroup().addTo(eventsExplorerMap);
-            renderLeafletExplorerMarkers();
-            fitMapToBounds();
-            return;
-        }
-
-        if (typeof mapboxgl === 'undefined' || !mapboxToken) return;
-
-        const defaultCenter = [118.0149, -2.5489]; // [lng, lat] Indonesia Center
-        const defaultZoom = 4.2;
-
-        eventsExplorerMap = new mapboxgl.Map({
-            container: 'events-explorer-map',
-            style: mapStyles[activeLayerKey],
-            center: defaultCenter,
-            zoom: defaultZoom
-        });
-
-        eventsExplorerMap.addControl(new mapboxgl.NavigationControl({ showCompass: true }), 'top-right');
-
-        eventsExplorerMap.on('load', function () {
-            setupMapClusterLayers();
-            fitMapToBounds();
-        });
-    }
-
-    function buildEventsGeoJson(events) {
-        let filtered = events;
-        if (activeTypeFilter) {
-            filtered = events.filter(e => String(e.race_type_id) === String(activeTypeFilter));
-        }
-
-        const features = [];
-        filtered.forEach(event => {
-            const lat = parseFloat(event.lat);
-            const lng = parseFloat(event.lng);
-            if (isNaN(lat) || isNaN(lng)) return;
-
-            features.push({
-                type: 'Feature',
-                geometry: {
-                    type: 'Point',
-                    coordinates: [lng, lat]
-                },
-                properties: {
-                    id: event.id,
-                    name: event.name || 'Event Lari',
-                    url: event.url || event.public_url || '#',
-                    hero_image: event.hero_image || '',
-                    start_at: event.start_at || '',
-                    city: event.city || '',
-                    location_name: event.location_name || '',
-                    race_type: event.race_type || 'Road Run',
-                    distances: Array.isArray(event.distances) ? JSON.stringify(event.distances) : '[]',
-                    is_featured: !!event.is_featured,
-                    lat: lat,
-                    lng: lng
-                }
-            });
-        });
-
-        return {
-            type: 'FeatureCollection',
-            features: features
+(function () {
+    const progressEl = document.getElementById('rl27RaceProgress');
+    if (progressEl) {
+        const up = () => {
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            progressEl.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
         };
+        window.addEventListener('scroll', up, { passive: true });
+        up();
     }
 
-    function buildEventPopupHtml(event) {
-        const heroImg = event.hero_image || '{{ asset("images/hero/jadwal-lari.webp") }}';
-        const dateStr = event.start_at || '';
-        const locStr = event.location_name || event.city || 'Indonesia';
-        const raceType = event.race_type || 'Road Run';
+    const searchInput = document.getElementById('race-filter-search');
+    const monthSelect = document.getElementById('race-filter-month');
+    const timeSelect = document.getElementById('race-filter-time');
+    const citySelect = document.getElementById('race-filter-city');
+    const typeSelect = document.getElementById('race-filter-type');
+    const distInput = document.getElementById('race-filter-distance');
+    const fromInput = document.getElementById('race-filter-from');
+    const toInput = document.getElementById('race-filter-to');
+    const listContainer = document.getElementById('events-list-container');
+    const paginationContainer = document.getElementById('events-pagination');
+    const skeletonEl = document.getElementById('race-list-skeleton');
+    const countEl = document.getElementById('race-results-count');
+    const heroCountEl = document.getElementById('hero-total-events');
 
-        return `
-            <div style="background:#12161F; color:#fff; padding:10px 12px; font-family:inherit; width:260px; max-width:calc(100vw - 64px); box-sizing:border-box;">
-                <div style="display:flex; gap:10px; align-items:flex-start;">
-                    <img src="${heroImg}" 
-                         style="width:50px; height:50px; border-radius:6px; object-fit:cover; flex-shrink:0; background:#080A0D; border:1px solid rgba(255,255,255,0.12);" 
-                         alt="${event.name || 'Event'}">
-                    <div style="flex:1; min-width:0;">
-                        <span style="font-size:8px; font-weight:800; color:#ccff00; text-transform:uppercase; letter-spacing:0.06em; display:block; line-height:1; margin-bottom:3px;">
-                            ${raceType}
-                        </span>
-                        <div style="font-size:11px; font-weight:800; color:#ffffff; line-height:1.25; max-height:2.5em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;" title="${event.name}">
-                            ${event.name}
-                        </div>
-                        <div style="font-size:9.5px; color:#94a3b8; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                            ${dateStr} &bull; ${locStr}
-                        </div>
-                    </div>
-                </div>
-                <div style="margin-top:8px;">
-                    <a href="${event.url || event.public_url || '#'}"
-                       style="display:block; text-align:center; padding:5px 8px; background:#ccff00; color:#080A0D; font-weight:800; font-size:10px; border-radius:4px; text-decoration:none; text-transform:uppercase; letter-spacing:0.04em;">
-                        Detail Event &rarr;
-                    </a>
-                </div>
-            </div>
-        `;
+    let currentEventsData = @json($mapEvents ?? []);
+    let abortCtrl = null;
+
+    function buildFilterUrl(customHref) {
+        if (customHref) return new URL(customHref, window.location.origin);
+        const u = new URL(@json(route('events.index')), window.location.origin);
+        if (searchInput?.value.trim()) u.searchParams.set('search', searchInput.value.trim());
+        if (monthSelect?.value) u.searchParams.set('month', monthSelect.value);
+        if (timeSelect?.value === 'all') u.searchParams.set('time', 'all');
+        if (citySelect?.value) u.searchParams.set('city_id', citySelect.value);
+        if (typeSelect?.value) u.searchParams.set('race_type_id', typeSelect.value);
+        if (distInput?.value) u.searchParams.set('race_distance_id', distInput.value);
+        if (fromInput?.value) u.searchParams.set('date_from', fromInput.value);
+        if (toInput?.value) u.searchParams.set('date_to', toInput.value);
+        return u;
     }
 
-    function showClusterLeavesPopup(coordinates, leaves) {
-        if (activePopup) activePopup.remove();
+    async function fetchRaces(customHref) {
+        if (abortCtrl) abortCtrl.abort();
+        abortCtrl = new AbortController();
 
-        eventsExplorerMap.flyTo({
-            center: coordinates,
-            zoom: Math.min(eventsExplorerMap.getZoom() + 1, 15),
-            speed: 1.2,
-            essential: true
-        });
-
-        let itemsHtml = leaves.slice(0, 8).map(leaf => {
-            const p = leaf.properties;
-            const heroImg = p.hero_image || '{{ asset("images/hero/jadwal-lari.webp") }}';
-            const url = p.url || p.public_url || '#';
-            return `
-                <div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                    <img src="${heroImg}" style="width:34px; height:34px; border-radius:4px; object-fit:cover; flex-shrink:0; background:#080a0d;" alt="">
-                    <div style="flex:1; min-width:0;">
-                        <div style="font-size:8px; font-weight:800; color:#ccff00; text-transform:uppercase; line-height:1;">${p.race_type || 'Road Run'}</div>
-                        <div style="font-size:10.5px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${p.name}">${p.name}</div>
-                        <div style="font-size:9px; color:#94a3b8;">${p.start_at || ''}</div>
-                    </div>
-                    <a href="${url}" style="padding:3px 7px; background:#ccff00; color:#080a0d; font-size:9px; font-weight:800; border-radius:3px; text-decoration:none; flex-shrink:0;">
-                        Detail
-                    </a>
-                </div>
-            `;
-        }).join('');
-
-        const popupHtml = `
-            <div style="background:#12161F; color:#fff; padding:10px 12px; max-height:200px; overflow-y:auto; font-family:inherit; width:270px; max-width:calc(100vw - 64px); box-sizing:border-box;">
-                <div style="font-size:9.5px; font-weight:800; color:#ccff00; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">
-                    ${leaves.length} Event di Lokasi Ini
-                </div>
-                ${itemsHtml}
-            </div>
-        `;
-
-        activePopup = new mapboxgl.Popup({ offset: 12, closeButton: true, maxWidth: '280px' })
-            .setLngLat(coordinates)
-            .setHTML(popupHtml)
-            .addTo(eventsExplorerMap);
-
-        focusPopupElement();
-    }
-
-    function setupMapClusterLayers() {
-        if (!eventsExplorerMap) return;
-
-        const geojsonData = buildEventsGeoJson(currentMapEvents);
-
-        if (eventsExplorerMap.getSource(CLUSTER_SOURCE_ID)) {
-            eventsExplorerMap.getSource(CLUSTER_SOURCE_ID).setData(geojsonData);
-            return;
-        }
-
-        eventsExplorerMap.addSource(CLUSTER_SOURCE_ID, {
-            type: 'geojson',
-            data: geojsonData,
-            cluster: true,
-            clusterMaxZoom: 14,
-            clusterRadius: 50
-        });
-
-        // Layer 1: Cluster Bubbles
-        eventsExplorerMap.addLayer({
-            id: LAYER_CLUSTERS,
-            type: 'circle',
-            source: CLUSTER_SOURCE_ID,
-            filter: ['has', 'point_count'],
-            paint: {
-                'circle-color': [
-                    'step',
-                    ['get', 'point_count'],
-                    '#0b1522', // < 10
-                    10,
-                    '#121e2e', // 10 - 25
-                    25,
-                    '#1a2a3d'  // 25+
-                ],
-                'circle-radius': [
-                    'step',
-                    ['get', 'point_count'],
-                    16, // < 10
-                    10,
-                    20, // 10 - 25
-                    25,
-                    25  // 25+
-                ],
-                'circle-stroke-width': 2.5,
-                'circle-stroke-color': '#ccff00'
-            }
-        });
-
-        // Layer 2: Cluster Count Text
-        eventsExplorerMap.addLayer({
-            id: LAYER_CLUSTER_COUNT,
-            type: 'symbol',
-            source: CLUSTER_SOURCE_ID,
-            filter: ['has', 'point_count'],
-            layout: {
-                'text-field': '{point_count_abbreviated}',
-                'text-font': ['DIN Offc Pro Bold', 'Arial Unicode MS Bold'],
-                'text-size': 11
-            },
-            paint: {
-                'text-color': '#ccff00'
-            }
-        });
-
-        // Layer 3: Unclustered Individual Event Pin (Outer Ring)
-        eventsExplorerMap.addLayer({
-            id: LAYER_UNCLUSTERED,
-            type: 'circle',
-            source: CLUSTER_SOURCE_ID,
-            filter: ['!', ['has', 'point_count']],
-            paint: {
-                'circle-color': [
-                    'case',
-                    ['boolean', ['get', 'is_featured'], false],
-                    '#ccff00',
-                    '#0b1522'
-                ],
-                'circle-radius': 8,
-                'circle-stroke-width': 2,
-                'circle-stroke-color': [
-                    'case',
-                    ['boolean', ['get', 'is_featured'], false],
-                    '#07101c',
-                    '#ccff00'
-                ]
-            }
-        });
-
-        // Layer 4: Unclustered Inner Dot
-        eventsExplorerMap.addLayer({
-            id: LAYER_UNCLUSTERED_INNER,
-            type: 'circle',
-            source: CLUSTER_SOURCE_ID,
-            filter: ['!', ['has', 'point_count']],
-            paint: {
-                'circle-color': [
-                    'case',
-                    ['boolean', ['get', 'is_featured'], false],
-                    '#07101c',
-                    '#ccff00'
-                ],
-                'circle-radius': 3
-            }
-        });
-
-        // Click on Cluster -> Zoom to expand or show multi-events popup
-        eventsExplorerMap.on('click', LAYER_CLUSTERS, function (e) {
-            const features = eventsExplorerMap.queryRenderedFeatures(e.point, { layers: [LAYER_CLUSTERS] });
-            if (!features.length) return;
-            const clusterId = features[0].properties.cluster_id;
-            const coords = features[0].geometry.coordinates.slice();
-
-            eventsExplorerMap.getSource(CLUSTER_SOURCE_ID).getClusterExpansionZoom(clusterId, function (err, zoom) {
-                if (err) return;
-                const curZoom = eventsExplorerMap.getZoom();
-                if (zoom <= curZoom || curZoom >= 14) {
-                    eventsExplorerMap.getSource(CLUSTER_SOURCE_ID).getClusterLeaves(clusterId, 30, 0, function (err, leaves) {
-                        if (err || !leaves.length) return;
-                        eventsExplorerMap.flyTo({
-                            center: coords,
-                            zoom: Math.min(curZoom + 1, 15),
-                            speed: 1.2
-                        });
-                        showClusterLeavesPopup(coords, leaves);
-                    });
-                } else {
-                    eventsExplorerMap.easeTo({
-                        center: coords,
-                        zoom: zoom + 0.5,
-                        duration: 500
-                    });
-                }
-            });
-        });
-
-        // Click on Unclustered Event -> ZOOM MAP CENTER TO DETAIL EVENT + OPEN POPUP
-        eventsExplorerMap.on('click', LAYER_UNCLUSTERED, function (e) {
-            if (!e.features.length) return;
-            const feature = e.features[0];
-            const coordinates = feature.geometry.coordinates.slice();
-            const props = feature.properties;
-
-            let distances = [];
-            try {
-                distances = typeof props.distances === 'string' ? JSON.parse(props.distances) : (props.distances || []);
-            } catch (err) {
-                distances = [];
-            }
-
-            const eventData = {
-                id: props.id,
-                name: props.name,
-                url: props.url,
-                hero_image: props.hero_image,
-                start_at: props.start_at,
-                city: props.city,
-                location_name: props.location_name,
-                race_type: props.race_type,
-                distances: distances,
-                is_featured: props.is_featured
-            };
-
-            // ZOOM MAP CENTER TO DETAIL EVENT
-            eventsExplorerMap.flyTo({
-                center: coordinates,
-                zoom: 14,
-                speed: 1.2,
-                curve: 1.2,
-                essential: true
-            });
-
-            if (activePopup) activePopup.remove();
-
-            activePopup = new mapboxgl.Popup({ offset: 12, closeButton: true, maxWidth: '270px' })
-                .setLngLat(coordinates)
-                .setHTML(buildEventPopupHtml(eventData))
-                .addTo(eventsExplorerMap);
-
-            focusPopupElement();
-        });
-
-        // Hover pointer cursor
-        eventsExplorerMap.on('mouseenter', LAYER_CLUSTERS, () => { eventsExplorerMap.getCanvas().style.cursor = 'pointer'; });
-        eventsExplorerMap.on('mouseleave', LAYER_CLUSTERS, () => { eventsExplorerMap.getCanvas().style.cursor = ''; });
-        eventsExplorerMap.on('mouseenter', LAYER_UNCLUSTERED, () => { eventsExplorerMap.getCanvas().style.cursor = 'pointer'; });
-        eventsExplorerMap.on('mouseleave', LAYER_UNCLUSTERED, () => { eventsExplorerMap.getCanvas().style.cursor = ''; });
-    }
-
-    function fitMapToBounds() {
-        if (!eventsExplorerMap) return;
-        const geojson = buildEventsGeoJson(currentMapEvents);
-        if (!geojson.features.length) return;
-
-        if (useLeafletOsm && typeof L !== 'undefined') {
-            try {
-                const latLngs = geojson.features.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
-                eventsExplorerMap.fitBounds(L.latLngBounds(latLngs), { padding: [40, 40], maxZoom: 12 });
-            } catch (err) {}
-            return;
-        }
+        const targetUrl = buildFilterUrl(customHref);
+        listContainer.classList.add('hidden');
+        skeletonEl?.classList.remove('hidden');
 
         try {
-            const bounds = new mapboxgl.LngLatBounds();
-            geojson.features.forEach(f => bounds.extend(f.geometry.coordinates));
-            eventsExplorerMap.fitBounds(bounds, { padding: 50, maxZoom: 12 });
-        } catch (err) {}
-    }
-
-    function updateMapData(shouldFitBounds = false) {
-        if (!eventsExplorerMap) return;
-
-        if (useLeafletOsm) {
-            renderLeafletExplorerMarkers();
-            if (shouldFitBounds) {
-                fitMapToBounds();
-            }
-            return;
-        }
-
-        const geojsonData = buildEventsGeoJson(currentMapEvents);
-        const source = eventsExplorerMap.getSource(CLUSTER_SOURCE_ID);
-
-        if (source) {
-            source.setData(geojsonData);
-        } else if (eventsExplorerMap.isStyleLoaded()) {
-            setupMapClusterLayers();
-        }
-
-        if (shouldFitBounds && geojsonData.features.length > 0) {
-            fitMapToBounds();
-        }
-    }
-
-    function renderMapMarkers(events, shouldFitBounds = false) {
-        if (Array.isArray(events)) {
-            currentMapEvents = events;
-        }
-        updateMapData(shouldFitBounds);
-    }
-
-    // Auto-focus & scroll browser viewport to .mapboxgl-popup-content on mobile
-    function focusPopupElement() {
-        setTimeout(() => {
-            const popupContent = document.querySelector('.mapboxgl-popup-content');
-            if (popupContent) {
-                const rect = popupContent.getBoundingClientRect();
-                const isInViewport = (
-                    rect.top >= 70 &&
-                    rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) - 20
-                );
-                if (!isInViewport) {
-                    popupContent.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }
-        }, 260);
-    }
-
-    // Global: Focus event on map from list card
-    window.focusEventOnMap = function (eventId) {
-        const event = currentMapEvents.find(e => String(e.id) === String(eventId));
-        if (!event) return;
-
-        const lat = parseFloat(event.lat);
-        const lng = parseFloat(event.lng);
-        if (isNaN(lat) || isNaN(lng)) return;
-
-        // Expand map if collapsed
-        const mapCollapseWrap = document.getElementById('events-map-collapse-wrap');
-        if (mapCollapseWrap && mapCollapseWrap.classList.contains('hidden')) {
-            const btnMinimize = document.getElementById('btn-events-map-minimize-toggle');
-            if (btnMinimize) btnMinimize.click();
-        }
-
-        // Scroll to map section smoothly
-        const mapSection = document.getElementById('events-explorer-map-section');
-        if (mapSection) {
-            mapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-
-        if (eventsExplorerMap) {
-            if (useLeafletOsm) {
-                eventsExplorerMap.setView([lat, lng], 14, { animate: true });
-                const marker = leafletMarkersById[String(event.id)];
-                if (marker) {
-                    marker.openPopup();
-                } else if (typeof L !== 'undefined') {
-                    L.popup({ maxWidth: 270 })
-                        .setLatLng([lat, lng])
-                        .setContent(buildEventPopupHtml(event))
-                        .openOn(eventsExplorerMap);
-                }
-                return;
-            }
-
-            // ZOOM MAP CENTER TO DETAIL EVENT
-            eventsExplorerMap.flyTo({
-                center: [lng, lat],
-                zoom: 14,
-                speed: 1.2,
-                curve: 1.2,
-                essential: true
+            const res = await fetch(targetUrl.toString(), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: abortCtrl.signal
             });
-
-            if (activePopup) activePopup.remove();
-
-            activePopup = new mapboxgl.Popup({ offset: 12, closeButton: true, maxWidth: '270px' })
-                .setLngLat([lng, lat])
-                .setHTML(buildEventPopupHtml(event))
-                .addTo(eventsExplorerMap);
-
-            focusPopupElement();
-        }
-    };
-
-    // Map Layer Switcher
-    window.toggleEventsMapLayerMenu = function () {
-        const menu = document.getElementById('events-map-layer-menu');
-        if (menu) menu.classList.toggle('hidden');
-    };
-
-    window.setEventsMapLayer = function (layerKey) {
-        if (!eventsExplorerMap) return;
-        activeLayerKey = layerKey;
-
-        if (useLeafletOsm) {
-            if (leafletTileLayer) eventsExplorerMap.removeLayer(leafletTileLayer);
-            leafletTileLayer = window.rlCreateTileLayer(layerKey === 'streets' ? 'street' : layerKey).addTo(eventsExplorerMap);
-        } else {
-            if (!mapStyles[layerKey]) return;
-            eventsExplorerMap.setStyle(mapStyles[layerKey]);
-            eventsExplorerMap.once('style.load', function () {
-                setupMapClusterLayers();
-            });
-        }
-
-        const label = document.getElementById('label-events-active-layer');
-        if (label) {
-            const labels = useLeafletOsm
-                ? { streets: 'Liberty', outdoors: 'Bright', dark: 'Dark Mode', satellite: 'Fiord' }
-                : { streets: 'Streets', outdoors: 'Outdoors Terrain', dark: 'Dark Tactical', satellite: 'Satelit' };
-            label.textContent = labels[layerKey] || layerKey;
-        }
-
-        // Update active check icon in layer menu
-        document.querySelectorAll('.layer-check-icon').forEach(icon => {
-            if (icon.getAttribute('data-layer') === layerKey) {
-                icon.classList.remove('hidden');
-            } else {
-                icon.classList.add('hidden');
+            const data = await res.json();
+            if (res.ok && data.html !== undefined) {
+                listContainer.innerHTML = data.html;
+                if (paginationContainer) paginationContainer.innerHTML = data.pagination || '';
+                if (countEl) countEl.textContent = Number(data.total || 0).toLocaleString('id-ID');
+                if (heroCountEl) heroCountEl.textContent = Number(data.total || 0).toLocaleString('id-ID');
+                if (Array.isArray(data.mapEvents)) {
+                    currentEventsData = data.mapEvents;
+                    renderCalendar();
+                }
+                window.history.replaceState({}, '', targetUrl.pathname + targetUrl.search);
+                bindPagination();
             }
-        });
-
-        const menu = document.getElementById('events-map-layer-menu');
-        if (menu) menu.classList.add('hidden');
-    };
-
-    // Close layer menu when clicked outside
-    document.addEventListener('click', function (e) {
-        const wrap = document.getElementById('events-map-layer-dropdown-wrap');
-        const btn = document.getElementById('btn-toggle-events-map-layer');
-        const menu = document.getElementById('events-map-layer-menu');
-        if (menu && !menu.classList.contains('hidden')) {
-            if (wrap && !wrap.contains(e.target) && btn && !btn.contains(e.target)) {
-                menu.classList.add('hidden');
-            }
+        } catch (err) {
+            if (err.name !== 'AbortError') window.location.href = targetUrl.toString();
+        } finally {
+            skeletonEl?.classList.add('hidden');
+            listContainer.classList.remove('hidden');
         }
-    });
-
-    // Map Type Filter Pills
-    window.setEventsMapTypeFilter = function (typeId) {
-        activeTypeFilter = typeId ? String(typeId) : '';
-        document.querySelectorAll('.btn-event-map-pill').forEach(btn => {
-            const btnType = btn.getAttribute('data-map-type') || '';
-            if (btnType === activeTypeFilter) {
-                btn.classList.add('is-active');
-            } else {
-                btn.classList.remove('is-active');
-            }
-        });
-        updateMapData(true);
-    };
-
-    // Recenter
-    const btnRecenter = document.getElementById('btn-events-map-recenter');
-    if (btnRecenter) {
-        btnRecenter.addEventListener('click', function (e) {
-            e.stopPropagation();
-            fitMapToBounds();
-        });
-    }
-
-    // Locate Me
-    const btnLocateMe = document.getElementById('btn-events-map-locate-me');
-    if (btnLocateMe) {
-        btnLocateMe.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (!navigator.geolocation) {
-                alert('Geolokasi tidak didukung oleh browser Anda.');
-                return;
-            }
-            btnLocateMe.innerHTML = '<i class="fas fa-spinner fa-spin text-lime-400"></i> Mencari...';
-            navigator.geolocation.getCurrentPosition(
-                function (pos) {
-                    btnLocateMe.innerHTML = '<i class="fas fa-location-crosshairs text-lime-400"></i> Lokasi Saya';
-                    const lat = pos.coords.latitude;
-                    const lng = pos.coords.longitude;
-                    if (eventsExplorerMap) {
-                        if (useLeafletOsm && typeof L !== 'undefined') {
-                            eventsExplorerMap.setView([lat, lng], 12, { animate: true });
-                            if (userLocationMarker) eventsExplorerMap.removeLayer(userLocationMarker);
-                            userLocationMarker = L.circleMarker([lat, lng], {
-                                radius: 8,
-                                color: '#ffffff',
-                                weight: 3,
-                                fillColor: '#3b82f6',
-                                fillOpacity: 1
-                            }).addTo(eventsExplorerMap);
-                        } else {
-                            eventsExplorerMap.flyTo({ center: [lng, lat], zoom: 12 });
-                            if (userLocationMarker) userLocationMarker.remove();
-
-                            const el = document.createElement('div');
-                            el.style.width = '16px';
-                            el.style.height = '16px';
-                            el.style.borderRadius = '9999px';
-                            el.style.background = '#3b82f6';
-                            el.style.border = '3px solid #fff';
-                            el.style.boxShadow = '0 0 10px rgba(59,130,246,0.8)';
-
-                            userLocationMarker = new mapboxgl.Marker({ element: el })
-                                .setLngLat([lng, lat])
-                                .addTo(eventsExplorerMap);
-                        }
-                    }
-                },
-                function () {
-                    btnLocateMe.innerHTML = '<i class="fas fa-location-crosshairs text-lime-400"></i> Lokasi Saya';
-                    alert('Tidak dapat mengakses lokasi Anda. Pastikan izin lokasi aktif.');
-                },
-                { enableHighAccuracy: true, timeout: 8000 }
-            );
-        });
-    }
-
-    // Collapse / Expand Map Toggle
-    const btnMinimize = document.getElementById('btn-events-map-minimize-toggle');
-    const mapCollapseWrap = document.getElementById('events-map-collapse-wrap');
-    const labelMinimize = document.getElementById('label-events-map-toggle');
-    const iconMinimize = document.getElementById('icon-events-map-toggle');
-
-    if (btnMinimize && mapCollapseWrap) {
-        btnMinimize.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (mapCollapseWrap.classList.contains('hidden')) {
-                mapCollapseWrap.classList.remove('hidden');
-                if (labelMinimize) labelMinimize.textContent = 'Sembunyikan';
-                if (iconMinimize) iconMinimize.className = 'fas fa-chevron-up text-[8px]';
-                setTimeout(() => {
-                    if (eventsExplorerMap) {
-                        if (typeof eventsExplorerMap.invalidateSize === 'function') eventsExplorerMap.invalidateSize();
-                        else if (typeof eventsExplorerMap.resize === 'function') eventsExplorerMap.resize();
-                    }
-                }, 150);
-            } else {
-                mapCollapseWrap.classList.add('hidden');
-                if (labelMinimize) labelMinimize.textContent = 'Tampilkan';
-                if (iconMinimize) iconMinimize.className = 'fas fa-chevron-down text-[8px]';
-            }
-        });
-    }
-
-    // Lazy-Load Explorer Map only when user clicks "Lihat Peta"
-    const btnToggleExplorerMap = document.getElementById('btn-toggle-explorer-map');
-    const labelToggleExplorerMap = document.getElementById('label-toggle-explorer-map');
-    const explorerMapWrap = document.getElementById('events-explorer-map-wrap');
-
-    if (btnToggleExplorerMap && explorerMapWrap) {
-        btnToggleExplorerMap.addEventListener('click', function () {
-            const willShow = explorerMapWrap.classList.contains('hidden');
-            explorerMapWrap.classList.toggle('hidden', !willShow);
-            if (labelToggleExplorerMap) {
-                labelToggleExplorerMap.textContent = willShow ? 'Tutup Peta' : 'Lihat Peta';
-            }
-            if (willShow) {
-                loadMapboxAssets().then(function () {
-                    initEventsExplorerMap();
-                    if (eventsExplorerMap) {
-                        setTimeout(function () {
-                            if (typeof eventsExplorerMap.invalidateSize === 'function') eventsExplorerMap.invalidateSize();
-                            else if (typeof eventsExplorerMap.resize === 'function') eventsExplorerMap.resize();
-                        }, 80);
-                    }
-                });
-            }
-        });
-    }
-
-    // ----------------------------------------------------
-    // 2. LIVE AJAX FILTERING ENGINE + STICKY BAR + BOTTOM SHEET
-    // ----------------------------------------------------
-    const stickyBar = document.getElementById('events-sticky-filter');
-    const resultsAnchor = document.getElementById('events-results-anchor');
-    const filterForm = document.getElementById('filter-form');
-    const searchInput = document.getElementById('filter-search-input');
-    const btnClearSearch = document.getElementById('btn-clear-search');
-    const btnHeroFocusSearch = document.getElementById('btn-hero-focus-search');
-
-    const inputTime = document.getElementById('filter-input-time');
-    const inputMonth = document.getElementById('filter-input-month');
-    const inputDateFrom = document.getElementById('filter-input-date-from');
-    const inputDateTo = document.getElementById('filter-input-date-to');
-    const inputCityId = document.getElementById('filter-input-city-id');
-    const inputDistanceId = document.getElementById('filter-input-distance-id');
-    const inputTypeId = document.getElementById('filter-input-type-id');
-
-    const desktopMonthSelect = document.getElementById('desktop-month-select');
-    const desktopCitySelect = document.getElementById('desktop-city-select');
-    const desktopDistanceSelect = document.getElementById('desktop-distance-select');
-
-    const btnOpenDrawer = document.getElementById('btn-open-filter-drawer');
-    const filterActiveBadge = document.getElementById('filter-active-badge');
-    const drawerModal = document.getElementById('filter-drawer-modal');
-    const drawerBackdrop = document.getElementById('filter-drawer-backdrop');
-    const btnCloseDrawer = document.getElementById('btn-close-filter-drawer');
-    const btnDrawerReset = document.getElementById('btn-drawer-reset');
-    const btnDrawerApply = document.getElementById('btn-drawer-apply');
-
-    const drawerMonthSelect = document.getElementById('drawer-month-select');
-    const drawerDateFrom = document.getElementById('drawer-date-from');
-    const drawerDateTo = document.getElementById('drawer-date-to');
-    const drawerCitySelect = document.getElementById('drawer-city-select');
-
-    const activeChipsBar = document.getElementById('active-filter-chips-bar');
-    const activeChipsContainer = document.getElementById('active-filter-chips');
-    const btnResetAllFilters = document.getElementById('btn-reset-all-filters');
-
-    const eventsContainer = document.getElementById('events-container');
-    const paginationContainer = document.getElementById('pagination-container');
-    const loadingIndicator = document.getElementById('loading-indicator');
-    const mapCountEl = document.getElementById('events-map-count');
-    const resultSummaryEl = document.getElementById('events-result-summary');
-
-    const monthLabelsId = {
-        '1': 'Januari', '2': 'Februari', '3': 'Maret', '4': 'April',
-        '5': 'Mei', '6': 'Juni', '7': 'Juli', '8': 'Agustus',
-        '9': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
-    };
-
-    const thisMonthYm = '{{ $thisMonthYm }}';
-    const nextMonthYm = '{{ $nextMonthYm }}';
-
-    let searchDebounceTimer = null;
-    let activeFetchController = null;
-    let draftDrawerState = { time: '', month: '', date_from: '', date_to: '', city_id: '', race_distance_id: '', race_type_id: '' };
-
-    function parseMonthNumber(val) {
-        if (!val) return '';
-        const match = String(val).match(/^\d{4}-(\d{2})$/);
-        if (match) return String(parseInt(match[1], 10));
-        return /^\d+$/.test(String(val)) ? String(parseInt(val, 10)) : '';
-    }
-
-    function formatMonthBadge(val) {
-        if (!val) return '';
-        if (val === thisMonthYm) return 'Bulan Ini';
-        if (val === nextMonthYm) return 'Bulan Depan';
-        const match = String(val).match(/^(\d{4})-(\d{2})$/);
-        if (match) {
-            const mName = monthLabelsId[String(parseInt(match[2], 10))] || match[2];
-            return `${mName} ${match[1]}`;
-        }
-        return monthLabelsId[String(parseInt(val, 10))] || val;
-    }
-
-    function formatShortDateId(iso) {
-        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
-        const [y, m, d] = iso.split('-');
-        const shortM = (monthLabelsId[String(parseInt(m, 10))] || m).slice(0, 3);
-        return `${parseInt(d, 10)} ${shortM} ${y}`;
-    }
-
-    function getSelectText(selectEl, val) {
-        if (!selectEl || !val) return '';
-        const opt = Array.from(selectEl.options).find(o => String(o.value) === String(val));
-        return opt ? opt.textContent.trim() : '';
-    }
-
-    function escapeHtml(str) {
-        return String(str).replace(/[&<>"']/g, function (ch) {
-            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
-        });
-    }
-
-    // Subtle elevation shadow only while sticky bar is pinned
-    if (stickyBar) {
-        window.addEventListener('scroll', function () {
-            const rect = stickyBar.getBoundingClientRect();
-            stickyBar.classList.toggle('is-stuck', rect.top <= 65);
-        }, { passive: true });
-    }
-
-    function focusSearchResults(forceScroll = false) {
-        if (!resultsAnchor) return;
-        const navHeight = 64;
-        const barHeight = stickyBar ? stickyBar.offsetHeight : 0;
-        const targetTop = Math.max(0, resultsAnchor.getBoundingClientRect().top + window.scrollY - navHeight - barHeight - 8);
-        if (forceScroll || window.scrollY < targetTop - 40 || window.scrollY > targetTop + 240) {
-            window.scrollTo({ top: targetTop, behavior: 'smooth' });
-        }
-    }
-
-    if (btnHeroFocusSearch && searchInput) {
-        btnHeroFocusSearch.addEventListener('click', function () {
-            if (stickyBar) {
-                const top = Math.max(0, stickyBar.getBoundingClientRect().top + window.scrollY - 64);
-                window.scrollTo({ top: top, behavior: 'smooth' });
-            }
-            setTimeout(function () {
-                searchInput.focus({ preventScroll: true });
-            }, 280);
-        });
-    }
-
-    function syncVisibleControlsFromCanonical() {
-        const sVal = searchInput ? searchInput.value.trim() : '';
-        const tVal = inputTime ? inputTime.value : '';
-        const mVal = inputMonth ? inputMonth.value : '';
-        const dfVal = inputDateFrom ? inputDateFrom.value : '';
-        const dtVal = inputDateTo ? inputDateTo.value : '';
-        const cVal = inputCityId ? inputCityId.value : '';
-        const dVal = inputDistanceId ? inputDistanceId.value : '';
-        const tyVal = inputTypeId ? inputTypeId.value : '';
-
-        if (btnClearSearch) {
-            btnClearSearch.classList.toggle('hidden', sVal === '');
-        }
-        if (desktopMonthSelect) {
-            desktopMonthSelect.value = parseMonthNumber(mVal);
-        }
-        if (desktopCitySelect) {
-            desktopCitySelect.value = cVal;
-        }
-        if (desktopDistanceSelect) {
-            desktopDistanceSelect.value = dVal;
-        }
-
-        // Sync Quick Time Chips
-        const isDefaultUpcoming = !mVal && !dfVal && !dtVal && tVal !== 'all';
-        document.querySelectorAll('.quick-time-btn').forEach(btn => {
-            const qt = btn.getAttribute('data-quick-time');
-            const qm = btn.getAttribute('data-quick-month');
-            let active = false;
-            if (qt === 'upcoming') active = isDefaultUpcoming;
-            else if (qt === 'all') active = (tVal === 'all' && !mVal && !dfVal && !dtVal);
-            else if (qm) active = (mVal === qm && !dfVal && !dtVal);
-            btn.classList.toggle('is-active', active);
-        });
-
-        // Sync Quick Distance Chips
-        document.querySelectorAll('.quick-filter-btn[data-filter-type="distance"]').forEach(btn => {
-            const val = btn.getAttribute('data-value') || '';
-            btn.classList.toggle('is-active', val !== '' && String(val) === String(dVal));
-        });
-
-        // Build Active Filter Chips & Badge Count
-        const chips = [];
-        if (sVal) {
-            chips.push({ key: 'search', label: `Cari: "${sVal}"` });
-        }
-        if (dfVal || dtVal) {
-            let dateLabel = '';
-            if (dfVal && dtVal) dateLabel = `${formatShortDateId(dfVal)} - ${formatShortDateId(dtVal)}`;
-            else if (dfVal) dateLabel = `Mulai ${formatShortDateId(dfVal)}`;
-            else dateLabel = `Sampai ${formatShortDateId(dtVal)}`;
-            chips.push({ key: 'date_range', label: dateLabel });
-        } else if (mVal) {
-            chips.push({ key: 'month', label: formatMonthBadge(mVal) });
-        } else if (tVal === 'all') {
-            chips.push({ key: 'time', label: 'Semua Waktu' });
-        }
-        if (cVal) {
-            const cityLabel = getSelectText(drawerCitySelect || desktopCitySelect, cVal);
-            if (cityLabel) chips.push({ key: 'city_id', label: cityLabel });
-        }
-        if (dVal) {
-            const distLabel = getSelectText(desktopDistanceSelect, dVal);
-            if (distLabel) chips.push({ key: 'race_distance_id', label: distLabel });
-        }
-        if (tyVal) {
-            const typeBtn = document.querySelector(`.drawer-type-btn[data-value="${CSS.escape(tyVal)}"]`);
-            const typeLabel = typeBtn ? typeBtn.textContent.trim() : '';
-            if (typeLabel) chips.push({ key: 'race_type_id', label: typeLabel });
-        }
-
-        // Count non-search filters for Filter Drawer button badge
-        const drawerFilterCount = chips.filter(c => c.key !== 'search').length;
-        if (filterActiveBadge) {
-            filterActiveBadge.textContent = String(drawerFilterCount);
-            filterActiveBadge.classList.toggle('hidden', drawerFilterCount === 0);
-        }
-        if (btnOpenDrawer) {
-            btnOpenDrawer.classList.toggle('border-lime-400', drawerFilterCount > 0);
-            btnOpenDrawer.classList.toggle('text-lime-300', drawerFilterCount > 0);
-        }
-
-        if (activeChipsBar && activeChipsContainer) {
-            if (chips.length > 0) {
-                activeChipsContainer.innerHTML = chips.map(chip => `
-                    <button type="button"
-                            data-remove-chip="${chip.key}"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-slate-500 text-xs font-medium text-slate-200 transition cursor-pointer">
-                        <span>${escapeHtml(chip.label)}</span>
-                        <span class="text-slate-400 hover:text-white font-bold leading-none" aria-hidden="true">&times;</span>
-                    </button>
-                `).join('');
-                activeChipsBar.classList.remove('hidden');
-            } else {
-                activeChipsContainer.innerHTML = '';
-                activeChipsBar.classList.add('hidden');
-            }
-        }
-    }
-
-    function updateResultSummary(total) {
-        if (!resultSummaryEl || total === undefined) return;
-        const sVal = searchInput ? searchInput.value.trim() : '';
-        if (sVal) {
-            resultSummaryEl.innerHTML = `Ditemukan <span class="font-mono font-semibold text-white">${total}</span> jadwal untuk "<span class="text-lime-400">${escapeHtml(sVal)}</span>"`;
-        } else {
-            resultSummaryEl.innerHTML = `Menampilkan <span class="font-mono font-semibold text-white">${total}</span> jadwal event`;
-        }
-    }
-
-    function fetchEvents(url, shouldFocusResults = false) {
-        if (!eventsContainer) return;
-
-        if (activeFetchController) {
-            activeFetchController.abort();
-        }
-        activeFetchController = new AbortController();
-
-        if (loadingIndicator) loadingIndicator.classList.remove('hidden');
-        eventsContainer.classList.add('hidden');
-
-        fetch(url, {
-            signal: activeFetchController.signal,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (loadingIndicator) loadingIndicator.classList.add('hidden');
-            eventsContainer.classList.remove('hidden');
-
-            if (data.html !== undefined) {
-                eventsContainer.innerHTML = data.html;
-            }
-            if (paginationContainer) {
-                paginationContainer.innerHTML = data.pagination || '';
-            }
-            if (mapCountEl && Array.isArray(data.mapEvents)) {
-                mapCountEl.textContent = `(${data.mapEvents.length})`;
-            }
-            if (data.total !== undefined) {
-                updateResultSummary(data.total);
-            }
-            if (Array.isArray(data.mapEvents)) {
-                currentMapEvents = data.mapEvents;
-                renderMapMarkers(currentMapEvents, false);
-            }
-
-            window.history.replaceState(null, '', url);
-            if (shouldFocusResults) {
-                focusSearchResults(true);
-            }
-        })
-        .catch(err => {
-            if (err && err.name === 'AbortError') return;
-            console.error('Fetch events error:', err);
-            if (loadingIndicator) loadingIndicator.classList.add('hidden');
-            eventsContainer.classList.remove('hidden');
-        });
-    }
-
-    function triggerFilter(shouldFocusResults = false) {
-        if (!filterForm) return;
-        syncVisibleControlsFromCanonical();
-
-        const formData = new FormData(filterForm);
-        const params = new URLSearchParams();
-
-        for (const [key, value] of formData.entries()) {
-            const trimmed = String(value).trim();
-            if (trimmed !== '') {
-                params.append(key, trimmed);
-            }
-        }
-
-        const baseUrl = window.location.pathname;
-        const targetUrl = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
-        fetchEvents(targetUrl, shouldFocusResults);
     }
 
     window.resetEventFilters = function () {
         if (searchInput) searchInput.value = '';
-        if (inputTime) inputTime.value = '';
-        if (inputMonth) inputMonth.value = '';
-        if (inputDateFrom) inputDateFrom.value = '';
-        if (inputDateTo) inputDateTo.value = '';
-        if (inputCityId) inputCityId.value = '';
-        if (inputDistanceId) inputDistanceId.value = '';
-        if (inputTypeId) inputTypeId.value = '';
-        triggerFilter(true);
+        if (monthSelect) monthSelect.value = '';
+        if (timeSelect) timeSelect.value = 'upcoming';
+        if (citySelect) citySelect.value = '';
+        if (typeSelect) typeSelect.value = '';
+        if (distInput) distInput.value = '';
+        if (fromInput) fromInput.value = '';
+        if (toInput) toInput.value = '';
+        syncDistChips();
+        fetchRaces();
     };
 
-    if (searchInput) {
-        searchInput.addEventListener('input', function () {
-            if (btnClearSearch) {
-                btnClearSearch.classList.toggle('hidden', this.value.trim() === '');
-            }
-            clearTimeout(searchDebounceTimer);
-            searchDebounceTimer = setTimeout(function () {
-                triggerFilter(false);
-            }, 350);
+    function syncDistChips() {
+        document.querySelectorAll('.race-dist-chip').forEach((btn) => {
+            const active = (btn.dataset.distId || '') === (distInput?.value || '');
+            btn.className = 'race-dist-chip px-2.5 py-1.5 rounded text-[11px] rl27-mono border cursor-pointer transition-colors ' +
+                (active
+                    ? 'bg-rl-accent text-rl-accent-fg border-rl-accent font-bold'
+                    : 'bg-rl-surface-2 text-rl-secondary border-rl-border hover:border-rl-accent');
         });
+    }
 
-        searchInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
+    function bindPagination() {
+        document.querySelectorAll('.race-ajax-pagination a').forEach((a) => {
+            a.addEventListener('click', (e) => {
                 e.preventDefault();
-                clearTimeout(searchDebounceTimer);
-                searchInput.blur();
-                triggerFilter(true);
-            }
+                fetchRaces(a.href);
+                document.getElementById('race-directory')?.scrollIntoView({ behavior: 'smooth' });
+            });
         });
     }
 
-    if (btnClearSearch && searchInput) {
-        btnClearSearch.addEventListener('click', function () {
-            searchInput.value = '';
-            clearTimeout(searchDebounceTimer);
-            triggerFilter(true);
-            searchInput.focus();
-        });
-    }
-
-    // Desktop Inline Selects
-    if (desktopMonthSelect) {
-        desktopMonthSelect.addEventListener('change', function () {
-            if (inputMonth) inputMonth.value = this.value;
-            if (this.value) {
-                if (inputDateFrom) inputDateFrom.value = '';
-                if (inputDateTo) inputDateTo.value = '';
-                if (inputTime) inputTime.value = '';
-            }
-            triggerFilter(true);
-        });
-    }
-    if (desktopCitySelect) {
-        desktopCitySelect.addEventListener('change', function () {
-            if (inputCityId) inputCityId.value = this.value;
-            triggerFilter(true);
-        });
-    }
-    if (desktopDistanceSelect) {
-        desktopDistanceSelect.addEventListener('change', function () {
-            if (inputDistanceId) inputDistanceId.value = this.value;
-            triggerFilter(true);
-        });
-    }
-
-    // Quick Time Preset Chips (1-Tap)
-    document.querySelectorAll('.quick-time-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const qt = this.getAttribute('data-quick-time');
-            const qm = this.getAttribute('data-quick-month');
-
-            if (inputDateFrom) inputDateFrom.value = '';
-            if (inputDateTo) inputDateTo.value = '';
-
-            if (qt === 'upcoming') {
-                if (inputTime) inputTime.value = '';
-                if (inputMonth) inputMonth.value = '';
-            } else if (qt === 'all') {
-                if (inputTime) inputTime.value = 'all';
-                if (inputMonth) inputMonth.value = '';
-            } else if (qm) {
-                if (inputTime) inputTime.value = '';
-                if (inputMonth) inputMonth.value = qm;
-            }
-            triggerFilter(true);
+    let searchDebounce = null;
+    searchInput?.addEventListener('input', () => {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => fetchRaces(), 320);
+    });
+    document.getElementById('race-quick-search-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        fetchRaces();
+        document.getElementById('race-directory')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('race-apply-filters-btn')?.addEventListener('click', () => fetchRaces());
+    [monthSelect, timeSelect, citySelect, typeSelect].forEach((el) => el?.addEventListener('change', () => {
+        if (el === monthSelect && monthSelect.value && /^\d{4}-\d{2}$/.test(monthSelect.value)) {
+            const [yy, mm] = monthSelect.value.split('-').map(Number);
+            calDate = new Date(yy, mm - 1, 1);
+            document.querySelectorAll('[data-month-jump]').forEach((b) => b.classList.toggle('is-active', b.dataset.monthJump === monthSelect.value));
+        }
+        fetchRaces();
+    }));
+    document.querySelectorAll('.race-dist-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (distInput) distInput.value = btn.dataset.distId || '';
+            syncDistChips();
+            fetchRaces();
         });
     });
-
-    // Quick Distance Chips (1-Tap Toggle)
-    document.querySelectorAll('.quick-filter-btn[data-filter-type="distance"]').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const filterVal = this.getAttribute('data-value') || '';
-            const currentVal = inputDistanceId ? inputDistanceId.value : '';
-            if (inputDistanceId) {
-                inputDistanceId.value = (String(currentVal) === String(filterVal)) ? '' : filterVal;
+    document.querySelectorAll('[data-month-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const mv = btn.dataset.monthJump || '';
+            if (monthSelect) monthSelect.value = mv;
+            document.querySelectorAll('[data-month-jump]').forEach((b) => b.classList.toggle('is-active', b === btn));
+            if (mv && /^\d{4}-\d{2}$/.test(mv)) {
+                const [yy, mm] = mv.split('-').map(Number);
+                calDate = new Date(yy, mm - 1, 1);
             }
-            triggerFilter(true);
+            fetchRaces();
+            document.getElementById('race-directory')?.scrollIntoView({ behavior: 'smooth' });
         });
     });
+    bindPagination();
 
-    // Active Filter Chip Removal
-    if (activeChipsContainer) {
-        activeChipsContainer.addEventListener('click', function (e) {
-            const chipBtn = e.target.closest('[data-remove-chip]');
-            if (!chipBtn) return;
-            const key = chipBtn.getAttribute('data-remove-chip');
-            if (key === 'search' && searchInput) searchInput.value = '';
-            else if (key === 'date_range') {
-                if (inputDateFrom) inputDateFrom.value = '';
-                if (inputDateTo) inputDateTo.value = '';
-            } else if (key === 'month' && inputMonth) inputMonth.value = '';
-            else if (key === 'time' && inputTime) inputTime.value = '';
-            else if (key === 'city_id' && inputCityId) inputCityId.value = '';
-            else if (key === 'race_distance_id' && inputDistanceId) inputDistanceId.value = '';
-            else if (key === 'race_type_id' && inputTypeId) inputTypeId.value = '';
-            triggerFilter(true);
-        });
+    // List / Interactive Calendar View Switch
+    const listView = document.getElementById('rl27-race-list-view');
+    const calView = document.getElementById('rl27-race-calendar-view');
+    const btnList = document.getElementById('btn-view-list');
+    const btnCal = document.getElementById('btn-view-calendar');
+
+    function setViewMode(mode) {
+        const isCal = mode === 'calendar';
+        listView?.classList.toggle('hidden', isCal);
+        calView?.classList.toggle('hidden', !isCal);
+        btnList?.setAttribute('aria-selected', String(!isCal));
+        btnCal?.setAttribute('aria-selected', String(isCal));
+        if (btnList) btnList.className = 'px-3 py-1.5 rounded text-xs cursor-pointer transition-colors ' + (!isCal ? 'font-bold bg-rl-accent text-rl-accent-fg' : 'font-semibold text-rl-secondary hover:text-rl-text');
+        if (btnCal) btnCal.className = 'px-3 py-1.5 rounded text-xs cursor-pointer transition-colors ' + (isCal ? 'font-bold bg-rl-accent text-rl-accent-fg' : 'font-semibold text-rl-secondary hover:text-rl-text');
+        if (isCal) renderCalendar();
+    }
+    btnList?.addEventListener('click', () => setViewMode('list'));
+    btnCal?.addEventListener('click', () => setViewMode('calendar'));
+
+    let calDate = new Date();
+    const calTitle = document.getElementById('rl27-cal-title');
+    const calGrid = document.getElementById('rl27-cal-grid');
+    const calDayBox = document.getElementById('rl27-cal-day-events');
+    const monthNamesId = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const shortMonthMap = { jan:0, feb:1, mar:2, apr:3, mei:4, may:4, jun:5, jul:6, agu:7, aug:7, sep:8, okt:9, oct:9, nov:10, des:11, dec:11 };
+
+    function parseEventDayKey(ev) {
+        if (ev.start_date_iso && /^\d{4}-\d{2}-\d{2}$/.test(ev.start_date_iso)) {
+            return ev.start_date_iso;
+        }
+        const raw = String(ev.start_at || '').trim();
+        const m = raw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+        if (!m) return null;
+        const mon = shortMonthMap[m[2].slice(0, 3).toLowerCase()];
+        if (mon === undefined) return null;
+        return `${m[3]}-${String(mon + 1).padStart(2, '0')}-${String(parseInt(m[1], 10)).padStart(2, '0')}`;
     }
 
-    if (btnResetAllFilters) {
-        btnResetAllFilters.addEventListener('click', function () {
-            window.resetEventFilters();
+    function renderCalendar() {
+        if (!calGrid || !calTitle) return;
+        const y = calDate.getFullYear();
+        const m = calDate.getMonth();
+        calTitle.textContent = `${monthNamesId[m]} ${y}`;
+
+        const byDay = {};
+        currentEventsData.forEach((ev) => {
+            const key = parseEventDayKey(ev);
+            if (!key) return;
+            byDay[key] = byDay[key] || [];
+            byDay[key].push(ev);
         });
+
+        const firstWeekday = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        calGrid.innerHTML = '';
+
+        for (let i = 0; i < firstWeekday; i++) {
+            const empty = document.createElement('div');
+            empty.className = 'min-h-[68px]';
+            calGrid.appendChild(empty);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const dayEvents = byDay[key] || [];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'rl27-calendar-day cursor-pointer' + (dayEvents.length ? ' has-event' : '');
+            btn.innerHTML = `<span class="font-mono font-bold">${d}</span>` + (dayEvents.length ? `<span class="block mt-2 text-[10px] rl27-mono font-bold">${dayEvents.length} race</span>` : '');
+            btn.addEventListener('click', () => {
+                calGrid.querySelectorAll('.rl27-calendar-day').forEach((b) => b.classList.remove('is-selected'));
+                btn.classList.add('is-selected');
+                if (!calDayBox) return;
+                if (!dayEvents.length) {
+                    calDayBox.innerHTML = `Tidak ada event terdaftar pada ${d} ${monthNamesId[m]} ${y}.`;
+                    return;
+                }
+                const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                calDayBox.innerHTML = `<div class="rl27-mono text-[10px] font-bold mb-2">${d} ${monthNamesId[m]} ${y} (${dayEvents.length} Event)</div>` +
+                    dayEvents.map((e) => `<a href="${esc(e.url)}" class="flex items-center justify-between gap-3 py-2 border-t border-rl-border text-rl-text hover:text-rl-accent font-semibold"><span>${esc(e.name)}</span><span class="text-rl-muted font-normal">${esc(e.city)} &nearr;</span></a>`).join('');
+            });
+            calGrid.appendChild(btn);
+        }
     }
 
-    // Filter Bottom Sheet / Drawer Logic
-    function syncDrawerUiFromDraft() {
-        const isDefaultUpcoming = !draftDrawerState.month && !draftDrawerState.date_from && !draftDrawerState.date_to && draftDrawerState.time !== 'all';
+    document.getElementById('rl27-cal-prev')?.addEventListener('click', () => { calDate = new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1); renderCalendar(); });
+    document.getElementById('rl27-cal-next')?.addEventListener('click', () => { calDate = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1); renderCalendar(); });
 
-        document.querySelectorAll('.drawer-time-btn').forEach(btn => {
-            const dt = btn.getAttribute('data-drawer-time');
-            const dm = btn.getAttribute('data-drawer-month');
-            let active = false;
-            if (dt === 'upcoming') active = isDefaultUpcoming;
-            else if (dt === 'all') active = (draftDrawerState.time === 'all' && !draftDrawerState.month && !draftDrawerState.date_from && !draftDrawerState.date_to);
-            else if (dm) active = (draftDrawerState.month === dm && !draftDrawerState.date_from && !draftDrawerState.date_to);
-            btn.classList.toggle('is-active', active);
-        });
+    // Submit Event Modal + OTP
+    const modal = document.getElementById('submit-event-modal');
+    const startedInput = document.getElementById('sub-started-at');
+    const alertBox = document.getElementById('submit-event-alert');
 
-        if (drawerMonthSelect) drawerMonthSelect.value = parseMonthNumber(draftDrawerState.month);
-        if (drawerDateFrom) drawerDateFrom.value = draftDrawerState.date_from;
-        if (drawerDateTo) drawerDateTo.value = draftDrawerState.date_to;
-        if (drawerCitySelect) drawerCitySelect.value = draftDrawerState.city_id;
-
-        document.querySelectorAll('.drawer-distance-btn').forEach(btn => {
-            const val = btn.getAttribute('data-value') || '';
-            btn.classList.toggle('is-active', String(val) === String(draftDrawerState.race_distance_id));
-        });
-
-        document.querySelectorAll('.drawer-type-btn').forEach(btn => {
-            const val = btn.getAttribute('data-value') || '';
-            btn.classList.toggle('is-active', String(val) === String(draftDrawerState.race_type_id));
-        });
+    function showSubAlert(ok, text) {
+        if (!alertBox) return;
+        alertBox.textContent = text;
+        alertBox.className = 'rounded-md px-4 py-3 text-xs font-medium border ' +
+            (ok ? 'bg-rl-surface-2 border-rl-accent text-rl-text' : 'bg-rose-950 border-rose-800 text-rose-100');
     }
 
-    function openFilterDrawer() {
-        if (!drawerModal) return;
-        draftDrawerState = {
-            time: inputTime ? inputTime.value : '',
-            month: inputMonth ? inputMonth.value : '',
-            date_from: inputDateFrom ? inputDateFrom.value : '',
-            date_to: inputDateTo ? inputDateTo.value : '',
-            city_id: inputCityId ? inputCityId.value : '',
-            race_distance_id: inputDistanceId ? inputDistanceId.value : '',
-            race_type_id: inputTypeId ? inputTypeId.value : ''
-        };
-        syncDrawerUiFromDraft();
-        drawerModal.classList.remove('hidden');
+    function openModal() {
+        if (!modal) return;
+        if (startedInput) startedInput.value = String(Date.now());
+        modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
     }
-
-    function closeFilterDrawer() {
-        if (!drawerModal) return;
-        drawerModal.classList.add('hidden');
+    function closeModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
         document.body.style.overflow = '';
     }
+    document.getElementById('open-submit-event-modal')?.addEventListener('click', openModal);
+    document.querySelectorAll('[data-open-submit-modal]').forEach((b) => b.addEventListener('click', openModal));
+    document.getElementById('close-submit-event-modal')?.addEventListener('click', closeModal);
+    document.getElementById('cancel-submit-event-modal')?.addEventListener('click', closeModal);
 
-    if (btnOpenDrawer) btnOpenDrawer.addEventListener('click', openFilterDrawer);
-    if (btnCloseDrawer) btnCloseDrawer.addEventListener('click', closeFilterDrawer);
-    if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeFilterDrawer);
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && drawerModal && !drawerModal.classList.contains('hidden')) {
-            closeFilterDrawer();
-        }
-    });
-
-    document.querySelectorAll('.drawer-time-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const dt = this.getAttribute('data-drawer-time');
-            const dm = this.getAttribute('data-drawer-month');
-            draftDrawerState.date_from = '';
-            draftDrawerState.date_to = '';
-            if (dt === 'upcoming') {
-                draftDrawerState.time = '';
-                draftDrawerState.month = '';
-            } else if (dt === 'all') {
-                draftDrawerState.time = 'all';
-                draftDrawerState.month = '';
-            } else if (dm) {
-                draftDrawerState.time = '';
-                draftDrawerState.month = dm;
-            }
-            syncDrawerUiFromDraft();
-        });
-    });
-
-    if (drawerMonthSelect) {
-        drawerMonthSelect.addEventListener('change', function () {
-            draftDrawerState.month = this.value;
-            if (this.value) {
-                draftDrawerState.date_from = '';
-                draftDrawerState.date_to = '';
-                draftDrawerState.time = '';
-            }
-            syncDrawerUiFromDraft();
-        });
-    }
-
-    if (drawerDateFrom) {
-        drawerDateFrom.addEventListener('change', function () {
-            draftDrawerState.date_from = this.value;
-            if (this.value) {
-                draftDrawerState.month = '';
-                draftDrawerState.time = '';
-                if (draftDrawerState.date_to && draftDrawerState.date_to < this.value) {
-                    draftDrawerState.date_to = this.value;
-                }
-            }
-            syncDrawerUiFromDraft();
-        });
-    }
-
-    if (drawerDateTo) {
-        drawerDateTo.addEventListener('change', function () {
-            draftDrawerState.date_to = this.value;
-            if (this.value) {
-                draftDrawerState.month = '';
-                draftDrawerState.time = '';
-                if (draftDrawerState.date_from && draftDrawerState.date_from > this.value) {
-                    draftDrawerState.date_from = this.value;
-                }
-            }
-            syncDrawerUiFromDraft();
-        });
-    }
-
-    if (drawerCitySelect) {
-        drawerCitySelect.addEventListener('change', function () {
-            draftDrawerState.city_id = this.value;
-        });
-    }
-
-    document.querySelectorAll('.drawer-distance-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-            draftDrawerState.race_distance_id = this.getAttribute('data-value') || '';
-            syncDrawerUiFromDraft();
-        });
-    });
-
-    document.querySelectorAll('.drawer-type-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-            draftDrawerState.race_type_id = this.getAttribute('data-value') || '';
-            syncDrawerUiFromDraft();
-        });
-    });
-
-    if (btnDrawerReset) {
-        btnDrawerReset.addEventListener('click', function () {
-            draftDrawerState = { time: '', month: '', date_from: '', date_to: '', city_id: '', race_distance_id: '', race_type_id: '' };
-            syncDrawerUiFromDraft();
-        });
-    }
-
-    if (btnDrawerApply) {
-        btnDrawerApply.addEventListener('click', function () {
-            if (inputTime) inputTime.value = draftDrawerState.time;
-            if (inputMonth) inputMonth.value = draftDrawerState.month;
-            if (inputDateFrom) inputDateFrom.value = draftDrawerState.date_from;
-            if (inputDateTo) inputDateTo.value = draftDrawerState.date_to;
-            if (inputCityId) inputCityId.value = draftDrawerState.city_id;
-            if (inputDistanceId) inputDistanceId.value = draftDrawerState.race_distance_id;
-            if (inputTypeId) inputTypeId.value = draftDrawerState.race_type_id;
-            closeFilterDrawer();
-            triggerFilter(true);
-        });
-    }
-
-    // Initial UI sync on page load (handles deep links like ?month=2026-05&city_id=3)
-    syncVisibleControlsFromCanonical();
-
-    // Pagination Link Clicks Delegation
-    if (paginationContainer) {
-        paginationContainer.addEventListener('click', function (e) {
-            const link = e.target.closest('a');
-            if (link && link.href) {
-                e.preventDefault();
-                fetchEvents(link.href, true);
-            }
-        });
-    }
-
-    // ----------------------------------------------------
-    // VIEW SWITCHER (LIST vs CARD)
-    // ----------------------------------------------------
-    window.setEventsView = function (mode) {
-        const eventsContainer = document.getElementById('events-container');
-        const btnList = document.getElementById('btn-view-list');
-        const btnCard = document.getElementById('btn-view-card');
-
-        if (mode === 'card') {
-            if (eventsContainer) eventsContainer.classList.add('view-card');
-            if (btnCard) {
-                btnCard.classList.add('is-active');
-                btnCard.setAttribute('aria-pressed', 'true');
-            }
-            if (btnList) {
-                btnList.classList.remove('is-active');
-                btnList.setAttribute('aria-pressed', 'false');
-            }
-            try {
-                localStorage.setItem('ruanglari_events_view', 'card');
-            } catch (e) {}
-        } else {
-            if (eventsContainer) eventsContainer.classList.remove('view-card');
-            if (btnList) {
-                btnList.classList.add('is-active');
-                btnList.setAttribute('aria-pressed', 'true');
-            }
-            if (btnCard) {
-                btnCard.classList.remove('is-active');
-                btnCard.setAttribute('aria-pressed', 'false');
-            }
-            try {
-                localStorage.setItem('ruanglari_events_view', 'list');
-            } catch (e) {}
-        }
-    };
-
-    // Load saved view preference
-    try {
-        const savedEventsView = localStorage.getItem('ruanglari_events_view') || 'list';
-        setEventsView(savedEventsView);
-    } catch (e) {}
-
-    // ----------------------------------------------------
-    // 3. SUBMIT EVENT MODAL & MINI MAP (MAPBOX GL)
-    // ----------------------------------------------------
-    const submitModal = document.getElementById('submit-event-modal');
-    const btnOpenSubmit = document.getElementById('btn-open-submit-event');
-    const btnCloseSubmit = document.getElementById('btn-close-submit-event');
-    const btnCancelSubmit = document.getElementById('btn-submit-event-cancel');
-    let modalMap = null;
-    let modalMarker = null;
-
-    function openSubmitModal() {
-        if (!submitModal) return;
-        submitModal.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
-    }
-
-    const btnToggleModalMap = document.getElementById('btn-toggle-modal-map');
-    const modalMapCollapse = document.getElementById('modal-map-collapse');
-    if (btnToggleModalMap && modalMapCollapse) {
-        btnToggleModalMap.addEventListener('click', function () {
-            const willShow = modalMapCollapse.classList.contains('hidden');
-            modalMapCollapse.classList.toggle('hidden', !willShow);
-            btnToggleModalMap.textContent = willShow ? 'Sembunyikan Peta' : 'Tandai di Peta (Opsional)';
-            if (willShow) {
-                loadMapboxAssets().then(function () {
-                    setTimeout(function () { initSubmitModalMap(); }, 80);
-                });
-            }
-        });
-    }
-
-    function closeSubmitModal() {
-        if (!submitModal) return;
-        submitModal.classList.add('hidden');
-        document.body.style.overflow = '';
-    }
-
-    if (btnOpenSubmit) btnOpenSubmit.addEventListener('click', openSubmitModal);
-    if (btnCloseSubmit) btnCloseSubmit.addEventListener('click', closeSubmitModal);
-    if (btnCancelSubmit) btnCancelSubmit.addEventListener('click', closeSubmitModal);
-
-    function initSubmitModalMap() {
-        const container = document.getElementById('event-map');
-        if (!container) return;
-
-        if (modalMap) {
-            if (typeof modalMap.invalidateSize === 'function') modalMap.invalidateSize();
-            else if (typeof modalMap.resize === 'function') modalMap.resize();
-            return;
-        }
-
-        const defaultLat = -6.2088;
-        const defaultLng = 106.8456; // Jakarta
-
-        if (useLeafletOsm) {
-            if (typeof L === 'undefined') return;
-            modalMap = L.map('event-map', { zoomControl: true }).setView([defaultLat, defaultLng], 13);
-            window.rlCreateTileLayer('street').addTo(modalMap);
-            modalMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(modalMap);
-            modalMarker.on('dragend', function () {
-                const pos = modalMarker.getLatLng();
-                reverseGeocode(pos.lat, pos.lng);
-            });
-            modalMap.on('click', function (e) {
-                modalMarker.setLatLng(e.latlng);
-                reverseGeocode(e.latlng.lat, e.latlng.lng);
-            });
-            return;
-        }
-
-        if (typeof mapboxgl === 'undefined' || !mapboxToken) return;
-
-        modalMap = new mapboxgl.Map({
-            container: 'event-map',
-            style: 'mapbox://styles/mapbox/streets-v12',
-            center: [defaultLng, defaultLat],
-            zoom: 13
-        });
-
-        modalMap.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
-
-        modalMarker = new mapboxgl.Marker({
-            draggable: true,
-            color: '#b8ff00'
-        })
-        .setLngLat([defaultLng, defaultLat])
-        .addTo(modalMap);
-
-        modalMarker.on('dragend', function () {
-            const pos = modalMarker.getLngLat();
-            reverseGeocode(pos.lat, pos.lng);
-        });
-
-        modalMap.on('click', function (e) {
-            modalMarker.setLngLat(e.lngLat);
-            reverseGeocode(e.lngLat.lat, e.lngLat.lng);
-        });
-    }
-
-    function reverseGeocode(lat, lng) {
-        const statusEl = document.getElementById('map-geocoding-status');
-        if (statusEl) statusEl.textContent = 'Mendapatkan alamat...';
-
-        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`)
-            .then(res => res.json())
-            .then(data => {
-                if (statusEl) statusEl.textContent = '';
-                if (data && data.display_name) {
-                    const addrInput = document.getElementById('submit_event_address');
-                    const locInput = document.getElementById('submit_event_location');
-                    if (addrInput && !addrInput.value) addrInput.value = data.display_name;
-                    if (locInput && !locInput.value && data.name) locInput.value = data.name;
-                }
-            })
-            .catch(() => {
-                if (statusEl) statusEl.textContent = '';
-            });
-    }
-
-    // Modal Map Geolocation Button
-    const btnModalGeo = document.getElementById('btn-geolocation');
-    if (btnModalGeo) {
-        btnModalGeo.addEventListener('click', function () {
-            if (!navigator.geolocation) return;
-            navigator.geolocation.getCurrentPosition(pos => {
-                const lat = pos.coords.latitude;
-                const lng = pos.coords.longitude;
-                if (modalMap) {
-                    if (useLeafletOsm) {
-                        modalMap.setView([lat, lng], 15);
-                        if (modalMarker) modalMarker.setLatLng([lat, lng]);
-                    } else {
-                        modalMap.flyTo({ center: [lng, lat], zoom: 15 });
-                        if (modalMarker) modalMarker.setLngLat([lng, lat]);
-                    }
-                    reverseGeocode(lat, lng);
-                }
-            });
-        });
-    }
-
-    // Modal Location Search
-    const searchMapInput = document.getElementById('submit_map_search_input');
-    const searchMapResults = document.getElementById('map-search-results');
-    let nominatimTimer = null;
-
-    if (searchMapInput && searchMapResults) {
-        searchMapInput.addEventListener('input', function () {
-            clearTimeout(nominatimTimer);
-            const q = this.value.trim();
-            if (q.length < 3) {
-                searchMapResults.classList.add('hidden');
-                return;
-            }
-
-            nominatimTimer = setTimeout(() => {
-                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=id&limit=5`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (!Array.isArray(data) || !data.length) {
-                            searchMapResults.classList.add('hidden');
-                            return;
-                        }
-
-                        searchMapResults.innerHTML = data.map(item => `
-                            <div class="p-2 border-b border-white/10 text-[10px] text-white/80 hover:bg-white/10 cursor-pointer"
-                                 data-lat="${item.lat}" data-lng="${item.lon}" data-name="${item.display_name}">
-                                ${item.display_name}
-                            </div>
-                        `).join('');
-                        searchMapResults.classList.remove('hidden');
-                    });
-            }, 400);
-        });
-
-        searchMapResults.addEventListener('click', function (e) {
-            const item = e.target.closest('[data-lat]');
-            if (item) {
-                const lat = parseFloat(item.getAttribute('data-lat'));
-                const lng = parseFloat(item.getAttribute('data-lng'));
-                const name = item.getAttribute('data-name');
-
-                if (modalMap) {
-                    if (useLeafletOsm) {
-                        modalMap.setView([lat, lng], 15);
-                        if (modalMarker) modalMarker.setLatLng([lat, lng]);
-                    } else {
-                        modalMap.flyTo({ center: [lng, lat], zoom: 15 });
-                        if (modalMarker) modalMarker.setLngLat([lng, lat]);
-                    }
-                }
-                const locInput = document.getElementById('submit_event_location');
-                if (locInput && !locInput.value) locInput.value = name.split(',')[0];
-                const addrInput = document.getElementById('submit_event_address');
-                if (addrInput) addrInput.value = name;
-
-                searchMapResults.classList.add('hidden');
-            }
-        });
-    }
-
-    // Banner Dropzone & Upload Preview
-    const bannerInput = document.getElementById('submit_event_banner');
-    const bannerDropzone = document.getElementById('banner-dropzone');
-    const bannerDefault = document.getElementById('banner-dropzone-default');
-    const bannerPreview = document.getElementById('banner-dropzone-preview');
-    const bannerPreviewImg = document.getElementById('banner-preview-img');
-    const bannerFilename = document.getElementById('banner-filename');
-    const btnRemoveBanner = document.getElementById('btn-remove-banner');
-
-    if (bannerDropzone && bannerInput) {
-        bannerDropzone.addEventListener('click', () => bannerInput.click());
-        bannerInput.addEventListener('change', function () {
-            const file = this.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    if (bannerPreviewImg) bannerPreviewImg.src = e.target.result;
-                    if (bannerFilename) bannerFilename.textContent = file.name;
-                    if (bannerDefault) bannerDefault.classList.add('hidden');
-                    if (bannerPreview) bannerPreview.classList.remove('hidden');
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-    }
-
-    if (btnRemoveBanner && bannerInput) {
-        btnRemoveBanner.addEventListener('click', function (e) {
-            e.stopPropagation();
-            bannerInput.value = '';
-            if (bannerDefault) bannerDefault.classList.remove('hidden');
-            if (bannerPreview) bannerPreview.classList.add('hidden');
-        });
-    }
-
-    // OTP Send & Form Submission
-    const btnSendOtp = document.getElementById('btn-submit-event-send-otp');
-    const submitForm = document.getElementById('submit-event-form');
-    const btnSubmitForm = document.getElementById('btn-submit-event-submit');
-    const submitAlert = document.getElementById('submit-event-alert');
-
-    if (btnSendOtp) {
-        btnSendOtp.addEventListener('click', function () {
-            const emailInput = document.getElementById('submit_event_contributor_email');
-            const email = emailInput ? emailInput.value.trim() : '';
-            if (!email) {
-                alert('Silakan masukkan email terlebih dahulu.');
-                if (emailInput) emailInput.focus();
-                return;
-            }
-
-            btnSendOtp.disabled = true;
-            btnSendOtp.textContent = 'Mengirim...';
-
-            fetch('{{ route("events.submissions.request-otp") }}', {
+    document.getElementById('sub-request-otp-btn')?.addEventListener('click', async () => {
+        const email = document.getElementById('sub-email')?.value.trim();
+        if (!email) { showSubAlert(false, 'Masukkan alamat email terlebih dahulu.'); return; }
+        const btn = document.getElementById('sub-request-otp-btn');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim…';
+        try {
+            const token = window.loadRecaptcha ? await window.loadRecaptcha('event_submit_otp') : '';
+            const res = await fetch(@json(route('events.submissions.request-otp')), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
                 },
-                body: JSON.stringify({ email: email })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    const otpIdInput = document.getElementById('submit_event_otp_id');
-                    if (otpIdInput && data.otp_id) otpIdInput.value = data.otp_id;
-                    alert('Kode OTP telah dikirim ke email kamu. Silakan periksa inbox/spam.');
-                    
-                    let count = 60;
-                    const timer = setInterval(() => {
-                        count--;
-                        btnSendOtp.textContent = `Kirim Ulang (${count}s)`;
-                        if (count <= 0) {
-                            clearInterval(timer);
-                            btnSendOtp.disabled = false;
-                            btnSendOtp.textContent = 'Kirim OTP';
-                        }
-                    }, 1000);
-                } else {
-                    btnSendOtp.disabled = false;
-                    btnSendOtp.textContent = 'Kirim OTP';
-                    alert(data.message || 'Gagal mengirim OTP.');
-                }
-            })
-            .catch(() => {
-                btnSendOtp.disabled = false;
-                btnSendOtp.textContent = 'Kirim OTP';
-                alert('Terjadi kesalahan jaringan.');
+                body: JSON.stringify({ email, 'g-recaptcha-response': token })
             });
-        });
-    }
-
-    if (btnSubmitForm && submitForm) {
-        btnSubmitForm.addEventListener('click', function () {
-            submitForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-        });
-
-        submitForm.addEventListener('submit', function (e) {
-            e.preventDefault();
-            const formData = new FormData(submitForm);
-
-            if (modalMarker) {
-                const pos = typeof modalMarker.getLngLat === 'function' ? modalMarker.getLngLat() : modalMarker.getLatLng();
-                formData.append('latitude', pos.lat);
-                formData.append('longitude', pos.lng);
+            const data = await res.json();
+            if (res.ok && data.success) {
+                if (data.otp_id) document.getElementById('sub-otp-id').value = data.otp_id;
+                showSubAlert(true, data.message || 'Kode OTP terkirim ke email Anda.');
+            } else {
+                showSubAlert(false, data.message || 'Gagal mengirim OTP.');
             }
+        } catch (err) {
+            showSubAlert(false, 'Terjadi gangguan jaringan saat meminta OTP.');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Kirim OTP';
+        }
+    });
 
-            btnSubmitForm.disabled = true;
-            btnSubmitForm.textContent = 'Menyimpan...';
-
-            fetch('{{ route("events.submissions.store") }}', {
+    document.getElementById('submit-event-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const btn = document.getElementById('submit-event-save-btn');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim…';
+        try {
+            const fd = new FormData(form);
+            const token = window.loadRecaptcha ? await window.loadRecaptcha('event_submit') : '';
+            if (token) fd.set('g-recaptcha-response', token);
+            const res = await fetch(@json(route('events.submissions.store')), {
                 method: 'POST',
                 headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
                 },
-                body: formData
-            })
-            .then(res => res.json())
-            .then(data => {
-                btnSubmitForm.disabled = false;
-                btnSubmitForm.textContent = 'Submit Event';
-                if (data.success) {
-                    alert('Event berhasil diajukan! Tim kami akan melakukan kurasi dan mempublikasikannya.');
-                    closeSubmitModal();
-                    submitForm.reset();
-                } else {
-                    if (submitAlert) {
-                        submitAlert.innerHTML = `<div class="p-3 bg-red-950/80 border border-red-600 rounded text-red-200 text-xs">${data.message || 'Terjadi kesalahan.'}</div>`;
-                        submitAlert.classList.remove('hidden');
-                    } else {
-                        alert(data.message || 'Gagal mengajukan event.');
-                    }
-                }
-            })
-            .catch(() => {
-                btnSubmitForm.disabled = false;
-                btnSubmitForm.textContent = 'Submit Event';
-                alert('Terjadi kesalahan pengiriman form.');
+                body: fd
             });
-        });
-    }
-});
+            const data = await res.json();
+            if (res.ok && data.success) {
+                showSubAlert(true, data.message || 'Event berhasil dikirim dan masuk antrean peninjauan admin.');
+                form.reset();
+            } else {
+                const firstErr = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                showSubAlert(false, firstErr || data.message || 'Gagal mengirim event.');
+            }
+        } catch (err) {
+            showSubAlert(false, 'Terjadi kesalahan saat mengirim formulir.');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Kirim Event untuk Review';
+        }
+    });
+})();
 </script>
 @endpush
-
-@push('structured_data')
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "Jadwal Lari 2026 Indonesia",
-  "description": "Kalender event lari Indonesia 2026 berisi jadwal fun run, 5K, 10K, half marathon, marathon, trail run, dan virtual run.",
-  "url": "https://ruanglari.com/jadwal-lari",
-  "isPartOf": {
-    "@type": "WebSite",
-    "name": "Ruang Lari",
-    "url": "https://ruanglari.com"
-  }
-}
-</script>
-
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "ItemList",
-  "name": "Daftar Jadwal Lari 2026 Indonesia",
-  "itemListElement": [
-    @foreach($events as $index => $event)
-    {
-      "@type": "ListItem",
-      "position": {{ $index + 1 }},
-      "url": "{{ $event->public_url }}",
-      "name": "{{ e($event->name) }}"
-    }{{ !$loop->last ? ',' : '' }}
-    @endforeach
-  ]
-}
-</script>
-
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Beranda",
-      "item": "https://ruanglari.com"
-    },
-    {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Jadwal Lari",
-      "item": "https://ruanglari.com/jadwal-lari"
-    }
-  ]
-}
-</script>
-@endpush
-@endsection

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="Temukan jadwal event lari Indonesia 2027. Cari race berdasarkan tanggal, kota, jarak, dan kategori — dari fun run hingga marathon.">
+  <title>Jadwal Lari Indonesia 2027 — RuangLari Race Index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/race.css">
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <div class="announcement"><span class="pulse-dot"></span><span>RACE INDEX / INDONESIA</span><span class="announcement-sep">—</span><span>Kalender lari untuk musim 2027</span><a href="#race-list">Jelajahi event <b>↗</b></a></div>
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="RuangLari beranda"><span class="brand-mark"><i></i><i></i></span><span>ruang<span>lari</span></span></a>
+      <nav class="main-nav" id="mainNav" aria-label="Navigasi utama">
+        <a class="active" href="index.html">Jadwal Lari</a>
+        <a href="../buat-program-lari/index.html">Training Lab</a>
+        <a href="../journal/index.html">Journal</a>
+        <a href="#organizer">Untuk Organizer</a>
+      </nav>
+      <div class="nav-actions"><a class="nav-login" href="https://ruanglari.com/login">Masuk</a><button class="button button-lime nav-submit" data-open-submit>Submit Event <span>↗</span></button><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Buka menu">☰</button></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-race">
+      <div class="hero-image" aria-hidden="true"></div><div class="hero-shade"></div><div class="hero-grid"></div>
+      <div class="container hero-content">
+        <div class="hero-copy">
+          <div class="eyebrow light"><span class="eyebrow-line"></span>THE RUNNING CALENDAR / 2027</div>
+          <h1>Find your<br><em>next</em> start line.</h1>
+          <p>Semua race punya cerita. Temukan event berikutnya, pilih jarak yang tepat, dan mulai siapkan langkah pertamamu.</p>
+          <div class="hero-actions"><a class="button button-lime" href="#race-list">Explore races <span>↘</span></a><a class="text-link light-link" href="#how-it-works">Cara kerja kalender <span>↗</span></a></div>
+        </div>
+        <aside class="hero-feature">
+          <div class="feature-top"><span class="mono-label">NEXT ON THE LINE</span><span class="live-tag"><i></i> UPCOMING</span></div>
+          <div class="feature-date"><strong>24</strong><span>JAN<br>2027</span></div>
+          <div class="feature-rule"></div>
+          <div class="feature-event-title">PSMTI Imlek<br>Fun Run <span>7.8K</span></div>
+          <div class="feature-meta"><span>Batam, Kepulauan Riau</span><span>05:30 WIB</span></div>
+          <a class="feature-link" href="event.html?slug=psmti-imlek-fun-run-78k">Explore event <b>↗</b></a>
+        </aside>
+      </div>
+      <div class="container hero-bottom"><span class="mono-label">A BETTER RACE STARTS WITH A BETTER PLAN</span><div class="hero-stats"><div><strong>2027</strong><span>Race season</span></div><div><strong>5K—42K</strong><span>Race distances</span></div><div><strong>ID</strong><span>Across Indonesia</span></div></div></div>
+    </section>
+
+    <section class="quick-search" aria-label="Pencarian event cepat"><div class="container search-shell">
+      <div class="search-intro"><span class="eyebrow"><span class="eyebrow-line"></span>START HERE</span><h2>Where do you<br>want to run?</h2></div>
+      <form class="search-form" id="quickSearchForm"><label class="search-field"><span class="field-icon">⌕</span><span class="sr-only">Cari event, kota, atau venue</span><input id="quickSearch" type="search" placeholder="Cari event, kota, atau lokasi..." autocomplete="off"><kbd>↵</kbd></label><label class="search-select"><span>MONTH</span><select id="quickMonth"><option value="">Semua bulan</option><option value="2027-01">Januari 2027</option><option value="2027-02">Februari 2027</option><option value="2027-03">Maret 2027</option><option value="2027-04">April 2027</option><option value="2027-05">Mei 2027</option><option value="2027-06">Juni 2027</option><option value="2027-07">Juli 2027</option><option value="2027-08">Agustus 2027</option><option value="2027-09">September 2027</option><option value="2027-10">Oktober 2027</option><option value="2027-11">November 2027</option><option value="2027-12">Desember 2027</option></select></label><button class="button button-dark" type="submit">Find a race <span>↗</span></button>
+      </form>
+    </div></section>
+
+    <section class="race-section section-pad" id="race-list">
+      <div class="container">
+        <div class="section-heading race-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>THE RACE INDEX</div><h2>Choose your<br><em>kind of miles.</em></h2></div><div class="heading-aside"><p>Kurasi jadwal race untuk membantumu memilih event berdasarkan target, waktu, dan tempat yang ingin dijelajahi.</p><div class="heading-count"><strong id="resultCount">06</strong><span>EVENTS<br>IN DIRECTORY</span></div></div></div>
+
+        <div class="race-toolbar"><div class="toolbar-left"><span class="mono-label">BROWSE EVENTS</span><div class="view-switch" role="group" aria-label="Pilih tampilan"><button class="view-btn active" data-view="list" aria-pressed="true">☷ <span>List</span></button><button class="view-btn" data-view="calendar" aria-pressed="false">▦ <span>Calendar</span></button></div></div><div class="toolbar-right"><button class="filter-mobile-trigger" id="filterMobileTrigger">☷ Filters <span id="activeFilterCount">0</span></button><label class="sort-select"><span>SORT BY</span><select id="sortSelect"><option value="date-asc">Tanggal terdekat</option><option value="date-desc">Tanggal terjauh</option><option value="name">Nama event A–Z</option></select></label></div></div>
+
+        <div class="directory-layout">
+          <aside class="filter-panel" id="filterPanel">
+            <div class="filter-head"><div><span class="eyebrow"><span class="eyebrow-line"></span>REFINE SEARCH</span><h3>Find your race.</h3></div><button class="filter-close" id="filterClose" aria-label="Tutup filter">×</button></div>
+            <div class="filter-group"><div class="filter-label">Waktu pelaksanaan <button class="clear-one" data-clear="time">Reset</button></div><div class="choice-stack" id="timeChoices"><label class="choice"><input type="radio" name="time" value="upcoming" checked><span>Mendatang</span></label><label class="choice"><input type="radio" name="time" value="all"><span>Semua waktu</span></label><label class="choice"><input type="radio" name="time" value="month"><span>Bulan ini</span></label></div></div>
+            <div class="filter-group"><div class="filter-label">Bulan</div><select class="filter-select" id="monthFilter"><option value="">Semua bulan</option><option value="2026-12">Desember 2026</option><option value="2027-01">Januari 2027</option><option value="2027-02">Februari 2027</option><option value="2027-03">Maret 2027</option><option value="2027-04">April 2027</option><option value="2027-05">Mei 2027</option><option value="2027-06">Juni 2027</option><option value="2027-07">Juli 2027</option><option value="2027-08">Agustus 2027</option><option value="2027-09">September 2027</option><option value="2027-10">Oktober 2027</option><option value="2027-11">November 2027</option><option value="2027-12">Desember 2027</option></select></div>
+            <div class="filter-group"><div class="filter-label">Kota / wilayah</div><select class="filter-select" id="cityFilter"><option value="">Semua kota</option><option>Batam</option><option>Jakarta</option><option>Bandung</option><option>Surabaya</option><option>Yogyakarta</option><option>Bali</option><option>Malang</option><option>Purwakarta</option></select></div>
+            <div class="filter-group"><div class="filter-label">Jarak lomba</div><div class="chip-options" id="distanceChoices"><button class="filter-chip" data-distance="5K">5K</button><button class="filter-chip" data-distance="7K">7K</button><button class="filter-chip" data-distance="10K">10K</button><button class="filter-chip" data-distance="21K">21K</button><button class="filter-chip" data-distance="42K">42K</button><button class="filter-chip" data-distance="FUN">Fun Run</button></div></div>
+            <div class="filter-group"><div class="filter-label">Jenis event</div><div class="choice-stack" id="typeChoices"><label class="choice"><input type="checkbox" value="Road Run"><span>Road Run</span></label><label class="choice"><input type="checkbox" value="Trail Run"><span>Trail Run</span></label><label class="choice"><input type="checkbox" value="Fun Run"><span>Fun Run</span></label><label class="choice"><input type="checkbox" value="Virtual Run"><span>Virtual Run</span></label></div></div>
+            <div class="filter-actions"><button class="button button-dark button-full" id="applyFilters">Apply filters <span>↗</span></button><button class="reset-filters" id="resetFilters">Clear all filters</button></div>
+          </aside>
+
+          <div class="results-area">
+            <div class="active-filters" id="activeFilters" aria-live="polite"></div>
+            <div class="results-topline"><span id="resultsSummary">Showing upcoming races</span><span class="mono-label">UPDATED FOR 2027 SEASON</span></div>
+            <div class="event-list" id="eventList" aria-live="polite"></div>
+            <div class="calendar-view" id="calendarView" hidden>
+              <div class="calendar-head"><button class="calendar-arrow" id="prevMonth" aria-label="Bulan sebelumnya">←</button><h3 id="calendarMonth">January 2027</h3><button class="calendar-arrow" id="nextMonth" aria-label="Bulan berikutnya">→</button></div>
+              <div class="calendar-grid" id="calendarGrid"></div>
+              <div class="calendar-legend"><span><i></i> Race day</span><span>Pilih tanggal bertanda untuk melihat event</span></div>
+              <div class="calendar-selected" id="calendarSelected"><span class="mono-label">SELECTED DATE</span><p>Pilih tanggal pada kalender untuk melihat jadwal race.</p></div>
+            </div>
+            <div class="empty-state" id="emptyState" hidden><span class="empty-mark">∅</span><h3>No races found.</h3><p>Coba ubah kata kunci atau longgarkan filter pencarianmu.</p><button class="button button-dark" id="emptyReset">Reset filters</button></div>
+            <div class="list-footer"><span>Showing <strong id="showingCount">06</strong> race listings</span><span class="demo-note">DEMO CONTENT / VERIFY WITH ORGANIZER</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="month-strip"><div class="container month-strip-inner"><div><span class="eyebrow light"><span class="eyebrow-line"></span>PLAN AHEAD</span><h2>Your next<br><em>race season.</em></h2></div><div class="month-links" id="monthLinks"><button data-month="2027-01">JAN <b>01</b></button><button data-month="2027-02">FEB <b>02</b></button><button data-month="2027-03">MAR <b>03</b></button><button data-month="2027-04">APR <b>04</b></button><button data-month="2027-05">MAY <b>05</b></button><button data-month="2027-06">JUN <b>06</b></button><button data-month="2027-07">JUL <b>07</b></button><button data-month="2027-08">AUG <b>08</b></button><button data-month="2027-09">SEP <b>09</b></button><button data-month="2027-10">OCT <b>10</b></button><button data-month="2027-11">NOV <b>11</b></button><button data-month="2027-12">DEC <b>12</b></button></div></div></section>
+
+    <section class="organizer-section section-pad" id="organizer"><div class="container organizer-grid"><div class="organizer-visual"><div class="organizer-photo"></div><div class="organizer-stamp"><span>BUILT FOR</span><strong>THE<br>PEOPLE<br>WHO MAKE<br>RACES.</strong><i>RL / 2027</i></div></div><div class="organizer-copy"><div class="eyebrow"><span class="eyebrow-line"></span>FOR RACE ORGANIZERS</div><h2>Put your event<br>on the <em>map.</em></h2><p>Jangkau komunitas pelari yang tepat. Publikasikan event, tampilkan kategori lomba, dan arahkan peserta ke kanal registrasi resmi.</p><ul class="organizer-benefits"><li><span>01</span> Listing event di Race Index</li><li><span>02</span> Informasi event yang lebih terstruktur</li><li><span>03</span> Jalur menuju registrasi resmi</li></ul><button class="button button-dark" data-open-submit>Submit your event <span>↗</span></button><span class="small-note">Pengajuan pada template ini bersifat simulasi frontend.</span></div></div></section>
+
+    <section class="how-section section-pad" id="how-it-works"><div class="container"><div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>THE SHORT VERSION</div><h2>Find it. Plan it.<br><em>Run it.</em></h2></div><p>Kalender yang baik bukan cuma memberi tahu kapan race berlangsung. Kalender membantu kamu memutuskan race mana yang layak diperjuangkan.</p></div><div class="steps-grid"><article><span class="step-no">01 / DISCOVER</span><div class="step-icon">⌕</div><h3>Find your event.</h3><p>Telusuri race berdasarkan kota, tanggal, jarak, dan jenis lomba.</p></article><article><span class="step-no">02 / PREPARE</span><div class="step-icon">↗</div><h3>Make a plan.</h3><p>Periksa detail event, kategori, biaya, lokasi, dan waktu persiapan.</p></article><article><span class="step-no">03 / SHOW UP</span><div class="step-icon">✳</div><h3>Meet the start line.</h3><p>Simpan tanggalnya, daftar melalui kanal resmi, dan nikmati race day.</p></article></div></div></section>
+
+    <section class="faq-section section-pad"><div class="container faq-layout"><div><div class="eyebrow"><span class="eyebrow-line"></span>GOOD TO KNOW</div><h2>Before you<br><em>toe the line.</em></h2><p class="faq-intro">Beberapa hal yang perlu diperhatikan sebelum memilih event lari.</p></div><div class="faq-list"><details open><summary>Apakah jadwal event di sini sudah terverifikasi?</summary><p>Konten pada template ini adalah data demonstrasi. Pada implementasi produksi, status verifikasi harus berasal dari tim RuangLari atau konfirmasi penyelenggara. Selalu cek kanal resmi sebelum melakukan pembayaran.</p></details><details><summary>Bagaimana menemukan event sesuai level saya?</summary><p>Gunakan filter jarak dan jenis lomba. Pelari baru dapat mulai dari fun run atau 5K, lalu memilih target yang sesuai dengan pengalaman dan kesiapan latihan.</p></details><details><summary>Apakah pendaftaran dilakukan di RuangLari?</summary><p>Dalam konsep ini, halaman detail menampilkan tautan registrasi resmi dari penyelenggara. Integrasi ticketing internal dapat ditambahkan pada tahap pengembangan berikutnya.</p></details><details><summary>Bagaimana cara menambahkan event ke kalender?</summary><p>Buka detail event lalu gunakan tombol Simpan ke Kalender. Template ini menghasilkan tautan Google Calendar berdasarkan data event yang tersedia.</p></details></div></div></section>
+
+    <section class="closing-cta"><div class="container closing-inner"><div><span class="eyebrow light"><span class="eyebrow-line"></span>YOUR NEXT START LINE</span><h2>Make the miles<br><em>mean something.</em></h2></div><a class="button button-lime" href="#race-list">Find your next race <span>↗</span></a></div></section>
+  </main>
+
+  <footer class="site-footer"><div class="container footer-main"><div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark"><i></i><i></i></span><span>ruang<span>lari</span></span></a><p>Run together. Grow stronger. Go further.<br>Ekosistem lari Indonesia untuk setiap langkah.</p></div><div class="footer-col"><b>EXPLORE</b><a href="#race-list">Race Calendar</a><a href="../buat-program-lari/index.html">Training Lab</a><a href="../journal/index.html">Journal</a></div><div class="footer-col"><b>COMMUNITY</b><a href="../users/runners/index.html">Find Runners</a><a href="https://ruanglari.com/komunitas">Running Groups</a><a href="#organizer">For Organizers</a></div><div class="footer-col"><b>FOLLOW</b><a href="https://instagram.com/ruanglari">Instagram ↗</a><a href="https://ruanglari.com/about">About RuangLari ↗</a></div></div><div class="container footer-bottom"><span>© 2027 RUANGLARI / RACE INDEX CONCEPT</span><span>Designed for the running community in Indonesia.</span><a href="#top">BACK TO TOP ↑</a></div></footer>
+
+  <div class="modal-backdrop" id="submitModal" hidden><section class="submit-modal" role="dialog" aria-modal="true" aria-labelledby="submitTitle"><button class="modal-close" id="modalClose" aria-label="Tutup">×</button><div class="eyebrow"><span class="eyebrow-line"></span>FOR ORGANIZERS</div><h2 id="submitTitle">Bring your race<br><em>to the index.</em></h2><p class="modal-intro">Isi informasi dasar event. Tim RuangLari dapat meninjau detail dan kelengkapan sebelum publikasi.</p><form id="submitEventForm" class="submit-form"><label>Nama event *<input name="name" required placeholder="Contoh: Jakarta City Run 2027"></label><div class="form-row"><label>Tanggal event *<input name="date" type="date" required></label><label>Jam mulai<input name="time" type="time"></label></div><div class="form-row"><label>Kota / Kabupaten *<input name="city" required placeholder="Jakarta"></label><label>Jenis lomba<select name="type"><option>Road Run</option><option>Trail Run</option><option>Fun Run</option><option>Virtual Run</option></select></label></div><label>Kategori jarak<input name="distance" placeholder="5K, 10K, Half Marathon"></label><label>Link pendaftaran resmi<input name="registration" type="url" placeholder="https://..."></label><label>Email pengirim *<input name="email" type="email" required placeholder="nama@email.com"></label><button class="button button-dark button-full" type="submit">Kirim pengajuan <span>↗</span></button><p class="form-disclaimer">Demo UI: formulir belum mengirim data ke server.</p><div class="form-success" id="formSuccess" hidden><b>Pengajuan tersusun.</b><span>Ini hanya simulasi. Hubungkan form ke API untuk menerima pengajuan sungguhan.</span></div></form></section></div>
+  <button class="back-top" id="backTop" aria-label="Kembali ke atas">↑</button>
+  <script src="assets/js/events.js"></script><script src="assets/js/race.js"></script>
+</body>
+</html>

@@ -47,23 +47,20 @@
 @section('canonical_url', $seoCanonical)
 
 @push('styles')
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <style>
     .rl-pacers-page {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--rl-font-body, 'Inter', sans-serif);
     }
     .rl-pacers-page h1,
     .rl-pacers-page h2,
     .rl-pacers-page h3,
     .rl-heading {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
         font-weight: 800;
         letter-spacing: -0.03em;
     }
     .rl-mono {
-        font-family: 'JetBrains Mono', monospace;
+        font-family: var(--rl-mono, 'JetBrains Mono', monospace);
         font-variant-numeric: tabular-nums;
     }
     .rl-faq-item summary::-webkit-details-marker {

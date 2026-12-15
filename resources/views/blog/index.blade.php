@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true])
+@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true, 'supportsLightTheme' => true])
 
 @php
     $activeSlug = $categorySlug ?? null;
@@ -46,7 +46,7 @@
             [
                 '@type' => 'ListItem',
                 'position' => 2,
-                'name' => 'Blog',
+                'name' => 'Journal & Blog',
                 'item' => route('blog.index'),
             ],
         ],
@@ -68,30 +68,9 @@
 @section('meta_keywords', $metaKeywords)
 @section('canonical_url', $canonicalUrl)
 @section('og_image', $ogImage)
-@if(!empty($isSearch))
-@section('meta_robots', 'noindex, follow')
+@if($isSearch || request()->query('page', 1) > 1)
+    @section('meta_robots', 'noindex, follow')
 @endif
-
-@push('styles')
-<style>
-    .blog-heading {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-</style>
-@endpush
-
-@push('head')
-@if($articles->previousPageUrl())
-<link rel="prev" href="{{ $articles->previousPageUrl() }}">
-@endif
-@if($articles->nextPageUrl())
-<link rel="next" href="{{ $articles->nextPageUrl() }}">
-@endif
-@endpush
 
 @push('structured_data')
 <script type="application/ld+json">{!! json_encode($collectionSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
@@ -99,357 +78,250 @@
 @endpush
 
 @section('content')
-<div class="min-h-screen bg-slate-950 text-slate-200 pt-0 pb-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-400">
-            <ol class="flex flex-wrap items-center gap-1.5">
-                <li><a href="{{ url('/') }}" class="hover:text-white transition">Beranda</a></li>
-                <li aria-hidden="true">/</li>
-                @if($activeCategory)
-                    <li><a href="{{ route('blog.index') }}" class="hover:text-white transition">Blog</a></li>
-                    <li aria-hidden="true">/</li>
-                    <li class="text-slate-200 font-medium">{{ $activeCategory->name }}</li>
-                @else
-                    <li class="text-slate-200 font-medium">Blog</li>
-                @endif
-            </ol>
-        </nav>
+<div class="rl27-page pt-0 pb-16 min-h-screen">
+    <div class="rl27-scroll-progress" id="rl27BlogProgress" aria-hidden="true"></div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            <div class="lg:col-span-8 min-w-0">
-                <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-5 pb-6 border-b border-slate-800">
-                    <div>
-                        <h1 class="blog-heading text-2xl sm:text-3xl lg:text-4xl text-white leading-tight">
-                            {{ $pageHeading }}
-                        </h1>
-                        <p class="mt-2 text-slate-300 text-sm max-w-2xl leading-relaxed">
-                            {{ $pageSubheading }}
-                        </p>
-                        <div class="mt-3 inline-flex rounded-md bg-slate-900 border border-slate-800 p-1">
-                            <a href="{{ route('lang.switch', 'id') }}" class="px-3 py-1 rounded text-xs font-semibold transition-colors {{ app()->getLocale() === 'id' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white' }}">ID</a>
-                            <a href="{{ route('lang.switch', 'en') }}" class="px-3 py-1 rounded text-xs font-semibold transition-colors {{ app()->getLocale() === 'en' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white' }}">EN</a>
-                        </div>
-                    </div>
-
-                    <div class="w-full md:w-auto">
-                        <div class="flex flex-col sm:flex-row gap-2.5">
-                            <div class="flex-1 sm:w-64">
-                                <label for="blog-q" class="sr-only">Cari artikel</label>
-                                <input id="blog-q" type="search" value="{{ $searchValue }}" placeholder="Cari artikel atau topik..." class="w-full px-3.5 py-2 rounded-md bg-slate-900 border border-slate-800 text-sm text-slate-200 placeholder-slate-400 focus:outline-none focus:border-lime-400 transition-colors">
-                            </div>
-                            <div>
-                                <label for="blog-sort" class="sr-only">Urutkan artikel</label>
-                                <select id="blog-sort" class="w-full sm:w-36 px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-lime-400 transition-colors cursor-pointer">
-                                    <option value="latest" {{ !$isPopular ? 'selected' : '' }}>Terbaru</option>
-                                    <option value="popular" {{ $isPopular ? 'selected' : '' }}>Terpopuler</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
-                <div class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-                    <a href="{{ route('blog.index') }}" data-cat-kind="chip" data-category="" class="blog-cat flex-none whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors {{ $activeSlug ? 'border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-slate-700' : 'border-lime-400 bg-lime-400 text-slate-950' }}">
-                        <span>Semua</span>
-                        <span data-cat-count class="text-xs font-mono tabular-nums {{ $activeSlug ? 'text-slate-400' : 'text-slate-900' }}">{{ $categories->sum('published_articles_count') }}</span>
-                    </a>
-                    @foreach($categories as $cat)
-                        <a href="{{ route('blog.category', $cat->slug) }}" data-cat-kind="chip" data-category="{{ $cat->slug }}" class="blog-cat flex-none whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors {{ $activeSlug === $cat->slug ? 'border-lime-400 bg-lime-400 text-slate-950' : 'border-slate-800 bg-slate-900 text-slate-300 hover:text-white hover:border-slate-700' }}">
-                            <span>{{ $cat->name }}</span>
-                            <span data-cat-count class="text-xs font-mono tabular-nums {{ $activeSlug === $cat->slug ? 'text-slate-900' : 'text-slate-400' }}">{{ $cat->published_articles_count }}</span>
-                        </a>
-                    @endforeach
+    <div class="rl27-container">
+        {{-- EDITORIAL MASTHEAD --}}
+        <header class="rl27-journal-intro">
+            <div>
+                <div class="rl27-eyebrow">
+                    <span>{{ $activeCategory ? 'Topik · '.$activeCategory->name : 'RuangLari Journal' }}</span>
                 </div>
-
-                <section class="mt-6">
-                    <div class="flex items-center justify-between mb-5 pb-2.5 border-b border-slate-800">
-                        <h2 class="blog-heading text-lg text-white">
-                            {{ $activeCategory ? 'Artikel ' . $activeCategory->name : 'Semua Artikel' }}
-                        </h2>
-                        <div id="blog-status" class="text-xs font-mono tabular-nums text-slate-400"></div>
-                    </div>
-
-                    <div id="blog-inline-loader" class="hidden mb-6 rounded-lg border border-slate-800 bg-slate-900 p-5">
-                        <div class="flex items-center gap-3 text-slate-200">
-                            <div class="w-4 h-4 border-2 border-slate-600 border-t-lime-400 rounded-full animate-spin"></div>
-                            <div class="text-xs font-mono">Memuat artikel...</div>
-                        </div>
-                    </div>
-
-                    <div id="blog-results">
-                        @include('blog.partials.results', ['articles' => $articles])
-                    </div>
-                </section>
+                <h1>
+                    @if($activeCategory)
+                        {{ $activeCategory->name }}
+                    @else
+                        Stories for<br><span style="color: var(--rl27-accent-text);">every stride.</span>
+                    @endif
+                </h1>
             </div>
 
-            <aside class="lg:col-span-4 mt-8 lg:mt-0">
-                <div class="sticky top-24 space-y-6">
-                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                            <h3 class="blog-heading text-base text-white">Kategori Artikel</h3>
-                            <a href="{{ route('blog.index') }}" class="text-xs text-slate-300 hover:text-white transition-colors">Semua</a>
-                        </div>
-                        <div class="mt-3 space-y-1.5">
-                            <a href="{{ route('blog.index') }}" data-cat-kind="sidebar" data-category="" class="blog-cat w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs transition-colors {{ $activeSlug ? 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700 hover:text-white' : 'border-lime-400 bg-lime-400 text-slate-950 font-semibold' }}">
-                                <span data-cat-label class="{{ $activeSlug ? 'text-slate-300' : 'text-slate-950 font-semibold' }}">Semua Kategori</span>
-                                <span data-cat-count class="text-xs font-mono tabular-nums {{ $activeSlug ? 'text-slate-400' : 'text-slate-900' }}">{{ $categories->sum('published_articles_count') }}</span>
-                            </a>
-                            @foreach($categories as $cat)
-                                <a href="{{ route('blog.category', $cat->slug) }}" data-cat-kind="sidebar" data-category="{{ $cat->slug }}" class="blog-cat w-full flex items-center justify-between px-3 py-2 rounded-md border text-xs transition-colors {{ $activeSlug === $cat->slug ? 'border-lime-400 bg-lime-400 text-slate-950 font-semibold' : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700 hover:text-white' }}">
-                                    <span data-cat-label class="{{ $activeSlug === $cat->slug ? 'text-slate-950 font-semibold' : 'text-slate-300' }}">{{ $cat->name }}</span>
-                                    <span data-cat-count class="text-xs font-mono tabular-nums {{ $activeSlug === $cat->slug ? 'text-slate-900' : 'text-slate-400' }}">{{ $cat->published_articles_count }}</span>
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
+            <div class="space-y-4 max-w-md lg:justify-self-end w-full">
+                <p class="text-sm text-rl-secondary leading-relaxed">
+                    {{ $pageSubheading }}
+                </p>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                        <h3 class="blog-heading text-base text-white pb-3 border-b border-slate-800">
-                            Program &amp; Kalender Lari
-                        </h3>
-                        <div class="mt-3.5 space-y-2.5">
-                            <a href="{{ route('programs.realistic') }}" class="group block p-3.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors">
-                                <div class="text-xs font-semibold text-white group-hover:text-lime-300 transition-colors flex items-center justify-between">
-                                    <span>Program Latihan VDOT</span>
-                                    <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 font-semibold">Gratis</span>
-                                </div>
-                                <p class="text-xs text-slate-300 mt-1 leading-relaxed">Buat training plan lari personal berbasis metode Jack Daniels.</p>
-                            </a>
-                            <a href="{{ url('/programs') }}" class="group block p-3.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors">
-                                <div class="text-xs font-semibold text-white group-hover:text-lime-300 transition-colors">
-                                    Katalog Program Lari
-                                </div>
-                                <p class="text-xs text-slate-300 mt-1 leading-relaxed">Pilihan program 5K, 10K, dan Half Marathon dari coach bersertifikasi.</p>
-                            </a>
-                            <a href="{{ url('/events') }}" class="group block p-3.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors">
-                                <div class="text-xs font-semibold text-white group-hover:text-lime-300 transition-colors">
-                                    Kalender Race Indonesia
-                                </div>
-                                <p class="text-xs text-slate-300 mt-1 leading-relaxed">Jadwal lengkap event lari jalan raya dan trail di seluruh Indonesia.</p>
-                            </a>
-                        </div>
-                    </div>
+                <form id="blog-search-form" method="GET" action="{{ $activeCategory ? route('blog.category', $activeCategory->slug) : route('blog.index') }}" class="rl27-search-box">
+                    <label for="blog-search-input" class="sr-only">Cari artikel lari</label>
+                    <svg class="w-4 h-4 text-rl-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
+                    </svg>
+                    <input id="blog-search-input"
+                           type="search"
+                           name="q"
+                           value="{{ $searchValue }}"
+                           autocomplete="off"
+                           placeholder="Cari panduan latihan, sepatu, nutrisi…">
+                    <input type="hidden" name="sort" id="blog-sort-input" value="{{ $sort }}">
+                    <span class="rl27-mono text-[10px] text-rl-muted hidden sm:inline">/</span>
+                </form>
+            </div>
+        </header>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                        <h3 class="blog-heading text-base text-white pb-3 border-b border-slate-800">Artikel Populer</h3>
-                        <div class="mt-3.5 space-y-3.5">
-                            @foreach($trending as $t)
-                                @php
-                                    $tDt = $t->published_at ?: $t->created_at;
-                                @endphp
-                                <a href="{{ route('blog.show', $t->slug) }}" class="group flex items-start gap-3">
-                                    <div class="w-7 h-7 rounded bg-slate-950 border border-slate-800 flex items-center justify-center text-xs font-mono tabular-nums font-semibold text-slate-300 group-hover:text-lime-300 group-hover:border-slate-700 transition-colors flex-none">
-                                        {{ $loop->iteration }}
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <div class="text-sm font-semibold text-white leading-snug line-clamp-2 group-hover:text-lime-300 transition-colors">
-                                            {{ $t->localized_title }}
-                                        </div>
-                                        <div class="mt-1 text-xs font-mono tabular-nums text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                            @if($t->category)
-                                                <span>{{ $t->category->name }}</span>
-                                            @endif
-                                            <span>{{ optional($tDt)->format('d M') }}</span>
-                                            <span>{{ number_format((int) ($t->views_count ?? 0)) }} dibaca</span>
-                                        </div>
-                                    </div>
-                                </a>
-                            @endforeach
+        {{-- HORIZONTAL TOPIC CHIPS + SORT BAR --}}
+        <section class="rl27-topic-bar" aria-label="Filter topik artikel">
+            <span class="rl27-mono text-[10px] text-rl-muted shrink-0">Topik</span>
+            <div class="rl27-topic-list flex-1">
+                <a href="{{ route('blog.index', array_filter(['q' => $searchValue, 'sort' => $isPopular ? 'popular' : null])) }}"
+                   class="rl27-topic-chip {{ ! $activeSlug ? 'is-active' : '' }}"
+                   @if(! $activeSlug) aria-current="page" @endif>
+                    Semua Artikel
+                </a>
+                @foreach($categories as $cat)
+                    @php $isCurr = $activeSlug === $cat->slug; @endphp
+                    <a href="{{ route('blog.category', ['slug' => $cat->slug] + array_filter(['q' => $searchValue, 'sort' => $isPopular ? 'popular' : null])) }}"
+                       class="rl27-topic-chip {{ $isCurr ? 'is-active' : '' }}"
+                       @if($isCurr) aria-current="page" @endif>
+                        <span>{{ $cat->name }}</span>
+                        <span class="rl27-mono text-[10px] opacity-75">{{ $cat->published_articles_count }}</span>
+                    </a>
+                @endforeach
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <label for="blog-sort-select" class="rl27-mono text-[10px] text-rl-muted hidden sm:inline">Urutkan</label>
+                <select id="blog-sort-select" class="min-h-[38px] px-3 rounded-md bg-rl-surface border border-rl-border text-xs font-semibold text-rl-text cursor-pointer">
+                    <option value="latest" @selected(! $isPopular)>Terbaru</option>
+                    <option value="popular" @selected($isPopular)>Terpopuler</option>
+                </select>
+            </div>
+        </section>
+
+        {{-- MAIN EDITORIAL LAYOUT + SIDEBAR --}}
+        <div class="rl27-latest-layout pt-8">
+            <main class="min-w-0">
+                <div id="blog-results-skeleton" class="hidden space-y-5" aria-live="polite">
+                    @for($sk = 0; $sk < 3; $sk++)
+                        <div class="rl27-article-row animate-pulse motion-reduce:animate-none">
+                            <div class="rl27-article-thumb bg-rl-surface-2"></div>
+                            <div class="space-y-3">
+                                <div class="h-3 w-28 bg-rl-surface-2 rounded"></div>
+                                <div class="h-5 w-4/5 bg-rl-surface-2 rounded"></div>
+                                <div class="h-4 w-3/5 bg-rl-surface-2 rounded"></div>
+                            </div>
                         </div>
-                    </div>
+                    @endfor
                 </div>
+
+                <div id="blog-results-container">
+                    @include('blog.partials.results', ['articles' => $articles])
+                </div>
+            </main>
+
+            <aside class="space-y-8" aria-label="Sidebar artikel populer dan fitur RuangLari">
+                {{-- Most Read Ranked List --}}
+                @if(isset($trending) && $trending->isNotEmpty())
+                    <section class="pb-6 border-b border-rl-border">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold text-rl-text" style="font-family: var(--rl27-display);">Paling Banyak Dibaca</h2>
+                            <span class="rl27-mono text-[10px] text-rl-muted">TOP {{ $trending->count() }}</span>
+                        </div>
+                        <ol class="rl27-trending-list">
+                            @foreach($trending as $tr)
+                                <li>
+                                    <div class="min-w-0">
+                                        <a href="{{ route('blog.show', $tr->slug) }}" class="text-sm font-bold text-rl-text hover:text-rl-accent transition-colors leading-snug block" style="font-family: var(--rl27-display);">
+                                            {{ $tr->localized_title }}
+                                        </a>
+                                        <span class="block mt-1.5 text-[10px] rl27-mono text-rl-muted">
+                                            {{ $tr->category?->name ?? 'Journal' }} &middot; {{ number_format((int) ($tr->views_count ?? 0)) }} views
+                                        </span>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </section>
+                @endif
+
+                {{-- Training Lab Cross-Promo --}}
+                <section class="rounded-lg p-6 text-white space-y-3" style="background: var(--rl27-ink); border: 1px solid #24332a;">
+                    <div class="rl27-eyebrow rl27-eyebrow--light">Training Lab</div>
+                    <h2 class="text-2xl font-bold leading-tight text-white" style="font-family: var(--rl27-display);">
+                        Susun program latihan sesuai pace aktualmu.
+                    </h2>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Hitung VDOT, zona Easy hingga Interval, dan buat jadwal latihan 5K, 10K, sampai Marathon secara gratis.
+                    </p>
+                    <div class="pt-2 flex flex-col gap-2">
+                        <a href="{{ route('programs.realistic') }}" class="rl27-btn rl27-btn-hero !min-h-[42px] !text-xs w-full">
+                            Buat Program Lari <span class="rl27-arrow">&nearr;</span>
+                        </a>
+                        <a href="{{ route('calculator') }}" class="rl27-btn rl27-btn-hero-outline !min-h-[40px] !text-xs w-full">
+                            Pace &amp; VDOT Calculator
+                        </a>
+                    </div>
+                </section>
+
+                {{-- Challenge Cross-Promo --}}
+                <section class="rounded-lg bg-rl-surface border border-rl-border p-5 space-y-2.5">
+                    <div class="rl27-eyebrow">RuangLari Challenge</div>
+                    <h3 class="text-lg font-bold text-rl-text" style="font-family: var(--rl27-display);">
+                        Uji konsistensi dengan Strava &amp; deposit refundable.
+                    </h3>
+                    <p class="text-xs text-rl-secondary leading-relaxed">
+                        Tuntaskan target jarak atau streak bersama komunitas pelari dan rebut pool hadiah resmi.
+                    </p>
+                    <a href="{{ route('challenges.index') }}" class="inline-flex items-center gap-2 pt-1 text-xs rl27-mono font-bold text-rl-accent hover:underline">
+                        Lihat Challenge Aktif &rarr;
+                    </a>
+                </section>
             </aside>
         </div>
     </div>
 </div>
+@endsection
 
 @push('scripts')
 <script>
-(() => {
-    const qInput = document.getElementById('blog-q');
-    const sortSelect = document.getElementById('blog-sort');
-    const resultsEl = document.getElementById('blog-results');
-    const statusEl = document.getElementById('blog-status');
-    const inlineLoaderEl = document.getElementById('blog-inline-loader');
-    const catButtons = () => Array.from(document.querySelectorAll('.blog-cat'));
+(function () {
+    const progressEl = document.getElementById('rl27BlogProgress');
+    if (progressEl) {
+        const update = () => {
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            progressEl.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+        };
+        window.addEventListener('scroll', update, { passive: true });
+        update();
+    }
 
-    if (!qInput || !sortSelect || !resultsEl) return;
+    const form = document.getElementById('blog-search-form');
+    const searchInput = document.getElementById('blog-search-input');
+    const sortInput = document.getElementById('blog-sort-input');
+    const sortSelect = document.getElementById('blog-sort-select');
+    const resultsContainer = document.getElementById('blog-results-container');
+    const skeleton = document.getElementById('blog-results-skeleton');
 
-    let activeCategory = @json($activeSlug);
-    let activeSort = @json($sort ?? 'latest');
-    let activeQuery = @json($searchValue);
-    let abortController = null;
-    let debounceTimer = null;
+    if (!form || !resultsContainer) return;
 
-    const setStatus = (text) => {
-        if (!statusEl) return;
-        statusEl.textContent = text || '';
-    };
+    let abortCtrl = null;
+    let timer = null;
 
-    const setInlineLoading = (isLoading) => {
-        if (!inlineLoaderEl) return;
-        inlineLoaderEl.classList.toggle('hidden', !isLoading);
-    };
+    function buildTargetUrl(customHref) {
+        if (customHref) return new URL(customHref, window.location.origin);
+        const u = new URL(form.action, window.location.origin);
+        const q = searchInput.value.trim();
+        const sort = sortSelect ? sortSelect.value : 'latest';
+        if (q) u.searchParams.set('q', q);
+        if (sort && sort !== 'latest') u.searchParams.set('sort', sort);
+        return u;
+    }
 
-    const buildUrl = (overrides = {}) => {
-        const category = overrides.category !== undefined ? overrides.category : activeCategory;
-        const q = overrides.q !== undefined ? overrides.q : activeQuery;
-        const sort = overrides.sort !== undefined ? overrides.sort : activeSort;
-        const page = overrides.page !== undefined ? overrides.page : null;
+    async function loadResults(customHref) {
+        if (abortCtrl) abortCtrl.abort();
+        abortCtrl = new AbortController();
 
-        let basePath = category ? ('/blog/kategori/' + encodeURIComponent(category)) : '/blog';
-        const params = new URLSearchParams();
-
-        if (q) params.set('q', q);
-        if (sort && sort !== 'latest') params.set('sort', sort);
-        if (page) params.set('page', page);
-
-        const qs = params.toString();
-        return basePath + (qs ? ('?' + qs) : '');
-    };
-
-    const setCatButtonState = (btn, isActive) => {
-        const isSidebar = btn.getAttribute('data-cat-kind') === 'sidebar';
-        btn.classList.remove(
-            'border-slate-800', 'bg-slate-900', 'bg-slate-950', 'text-slate-300',
-            'hover:text-white', 'hover:border-slate-700', 'border-lime-400', 'bg-lime-400',
-            'text-slate-950', 'font-semibold'
-        );
-
-        if (isActive) {
-            btn.classList.add('border-lime-400', 'bg-lime-400', 'text-slate-950', 'font-semibold');
-        } else {
-            btn.classList.add(
-                'border-slate-800',
-                isSidebar ? 'bg-slate-950' : 'bg-slate-900',
-                'text-slate-300',
-                'hover:text-white',
-                'hover:border-slate-700'
-            );
-        }
-
-        const label = btn.querySelector('[data-cat-label]');
-        if (label) {
-            label.classList.remove('text-slate-950', 'font-semibold', 'text-slate-300');
-            if (isActive) {
-                label.classList.add('text-slate-950', 'font-semibold');
-            } else {
-                label.classList.add('text-slate-300');
-            }
-        }
-
-        const count = btn.querySelector('[data-cat-count]');
-        if (count) {
-            count.classList.remove('text-slate-900', 'text-slate-400');
-            if (isActive) {
-                count.classList.add('text-slate-900');
-            } else {
-                count.classList.add('text-slate-400');
-            }
-        }
-    };
-
-    const markActiveCats = () => {
-        catButtons().forEach((btn) => {
-            const slug = btn.getAttribute('data-category') || '';
-            const isActive = (activeCategory || '') === slug;
-            setCatButtonState(btn, isActive);
-        });
-    };
-
-    const fetchAndRender = async ({ push = true, page = null } = {}) => {
-        if (abortController) abortController.abort();
-        abortController = new AbortController();
-
-        const url = buildUrl({ page });
-        setStatus('Memuat...');
-        setInlineLoading(true);
+        const targetUrl = buildTargetUrl(customHref);
+        resultsContainer.classList.add('hidden');
+        skeleton?.classList.remove('hidden');
 
         try {
-            const res = await fetch(url, {
-                method: 'GET',
+            const res = await fetch(targetUrl.toString(), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal: abortController.signal
+                signal: abortCtrl.signal
             });
-            if (!res.ok) throw new Error('Request gagal');
-
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const html = await res.text();
-            resultsEl.innerHTML = html;
-            setStatus('');
-            setInlineLoading(false);
-            markActiveCats();
-            if (typeof window.phHideLoader === 'function') {
-                window.phHideLoader();
-            }
-
-            if (push) {
-                history.pushState({}, '', url);
-            }
-
-            if (page) {
-                const navOffset = 90;
-                const topPos = resultsEl.getBoundingClientRect().top + window.pageYOffset - navOffset;
-                window.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
-            }
-        } catch (e) {
-            if (e.name === 'AbortError') return;
-            setStatus('Gagal memuat. Coba lagi.');
-            setInlineLoading(false);
+            resultsContainer.innerHTML = html;
+            window.history.replaceState({}, '', targetUrl.pathname + targetUrl.search);
+            bindPagination();
+        } catch (err) {
+            if (err.name !== 'AbortError') window.location.href = targetUrl.toString();
+        } finally {
+            skeleton?.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
         }
-    };
+    }
 
-    const onCategoryClick = (btn) => {
-        const slug = btn.getAttribute('data-category') || '';
-        activeCategory = slug || null;
-        fetchAndRender({ push: true, page: null });
-    };
+    function bindPagination() {
+        resultsContainer.querySelectorAll('.blog-ajax-pagination a').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                loadResults(link.href);
+                window.scrollTo({ top: 180, behavior: 'smooth' });
+            });
+        });
+    }
 
-    catButtons().forEach((btn) => btn.addEventListener('click', (e) => {
-        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+    searchInput?.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => loadResults(), 300);
+    });
+    sortSelect?.addEventListener('change', () => {
+        if (sortInput) sortInput.value = sortSelect.value;
+        loadResults();
+    });
+    form.addEventListener('submit', (e) => {
         e.preventDefault();
-        onCategoryClick(btn);
-    }));
-
-    qInput.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            activeQuery = qInput.value.trim();
-            fetchAndRender({ push: true, page: null });
-        }, 350);
+        loadResults();
     });
-
-    sortSelect.addEventListener('change', () => {
-        activeSort = sortSelect.value;
-        fetchAndRender({ push: true, page: null });
-    });
-
-    resultsEl.addEventListener('click', (e) => {
-        const a = e.target.closest('a');
-        if (!a) return;
-        if (!a.getAttribute('href')) return;
-
-        const href = a.getAttribute('href');
-        if (href.includes('page=')) {
+    document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement !== searchInput && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
             e.preventDefault();
-            try {
-                const url = new URL(href, window.location.origin);
-                const page = url.searchParams.get('page');
-                fetchAndRender({ push: true, page });
-            } catch (_) {}
+            searchInput?.focus();
         }
     });
-
-    window.addEventListener('popstate', () => {
-        const url = new URL(window.location.href);
-        const matchCat = url.pathname.match(/\/blog\/kategori\/([^\/?#]+)/);
-        activeCategory = matchCat ? decodeURIComponent(matchCat[1]) : (url.searchParams.get('category') || null);
-        activeQuery = (url.searchParams.get('q') || '').trim();
-        activeSort = url.searchParams.get('sort') || 'latest';
-        qInput.value = activeQuery;
-        sortSelect.value = activeSort;
-        fetchAndRender({ push: false, page: url.searchParams.get('page') });
-    });
+    bindPagination();
 })();
 </script>
 @endpush
-@endsection

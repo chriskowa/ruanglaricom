@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @php
     $formattedDist = number_format((float)($item->distance_km ?? 0), 2);

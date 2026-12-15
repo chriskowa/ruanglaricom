@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Ruang Lari Tools - PacePro Planner')
 
@@ -7,82 +7,96 @@
     <style>
         .leaflet-control { display: none; }
         select, select option, select optgroup {
-            background-color: #0c121e !important;
-            color: #ffffff !important;
+            background-color: var(--rl-surface-2) !important;
+            color: var(--rl-text) !important;
         }
         select option:hover, select option:focus, select option:checked {
-            background-color: #1e293b !important;
-            color: #ffffff !important;
+            background-color: var(--rl-surface-hover) !important;
+            color: var(--rl-text) !important;
         }
         select option:disabled {
-            color: #64748b !important;
+            color: var(--rl-muted) !important;
         }
     </style>
 @endpush
 
 @section('content')
-    <div class="min-h-screen pt-16 sm:pt-20 pb-10 px-3.5 sm:px-6 md:px-8 bg-[#08111F] text-white">
-        <div class="max-w-7xl mx-auto">
-            <div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
-                <div>
-                    <h1 class="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white uppercase">
-                        PACE<span class="text-[#B8FF00]">PRO</span> PLANNER
-                    </h1>
-                    <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                        Rancang strategi split pace berbasis target waktu dan rute lomba (Manual, GPX Event, atau Gambar Rute).
-                    </p>
+    <div class="rl27-page min-h-screen pt-0 pb-16">
+        <section class="rl27-tool-masthead">
+            <div class="rl27-container">
+                <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                    <a href="{{ url('/') }}">Beranda</a>
+                    <span>/</span>
+                    <a href="{{ route('tools.index') }}">Running Tools</a>
+                    <span>/</span>
+                    <strong>PacePro Planner</strong>
+                </nav>
+                <div class="rl27-tool-masthead-grid">
+                    <div>
+                        <h1>PacePro <span class="accent">Strategy Planner.</span></h1>
+                        <p>Rancang strategi split pace per kilometer berdasarkan target waktu lomba, strategi negative/positive split, dan profil tanjakan rute GPX.</p>
+                    </div>
+                    <div class="rl27-mono text-[11px] text-slate-300">
+                        Manual · GPX Event · Draw Route
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        @include('tools.partials.tool-quickbar', ['active' => 'pace-pro'])
+
+        <div class="rl27-container pt-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <!-- Sidebar Form Controls -->
-                <div class="lg:col-span-4 space-y-4 sm:space-y-6">
-                    <div class="bg-[#0E1A2D] border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
-                        <h2 class="text-base sm:text-lg font-bold mb-4 text-white">
-                            Konfigurasi Lomba
-                        </h2>
+                <div class="lg:col-span-4 space-y-5 rl27-sticky-aside">
+                    <div class="rl27-tool-card">
+                        <div class="pb-4 mb-5 border-b border-[var(--rl27-line)]">
+                            <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">01 / Parameter</span>
+                            <h2 class="text-lg font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">
+                                Konfigurasi Lomba
+                            </h2>
+                        </div>
 
                         <!-- Mode Switcher Tabs -->
-                        <div class="flex p-1 bg-[#111724] border border-slate-800 rounded-xl mb-5">
-                            <button type="button" data-pp-tab="manual" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg bg-slate-800 text-white shadow-sm transition-all text-center">Manual</button>
-                            <button type="button" data-pp-tab="gpx" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-400 hover:text-white transition-all text-center">GPX Event</button>
-                            <button type="button" data-pp-tab="draw" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-400 hover:text-white transition-all text-center">Gambar Rute</button>
+                        <div class="flex p-1 bg-rl-surface-2 border border-rl-border rounded-md mb-5">
+                            <button type="button" data-pp-tab="manual" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded bg-rl-surface text-rl-text shadow-sm transition-all text-center cursor-pointer">Manual</button>
+                            <button type="button" data-pp-tab="gpx" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded text-rl-muted hover:text-rl-text transition-all text-center cursor-pointer">GPX Event</button>
+                            <button type="button" data-pp-tab="draw" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded text-rl-muted hover:text-rl-text transition-all text-center cursor-pointer">Gambar Rute</button>
                         </div>
 
                         <!-- 1. Manual Input Mode -->
                         <div id="pp-input-manual" class="space-y-4">
                             <div>
-                                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Jarak Lomba</label>
-                                <select id="pp-distance-select" class="w-full bg-[#111724] border border-slate-700 rounded-xl p-2.5 sm:p-3 focus:border-[#B8FF00] focus:ring-1 focus:ring-[#B8FF00] outline-none text-white text-xs sm:text-sm transition cursor-pointer" style="background-color: #111724 !important; color: #ffffff !important;">
-                                    <option value="5" style="background-color: #0c121e !important; color: #ffffff !important;">5K (5.0 km)</option>
-                                    <option value="10" style="background-color: #0c121e !important; color: #ffffff !important;">10K (10.0 km)</option>
-                                    <option value="21.0975" style="background-color: #0c121e !important; color: #ffffff !important;">Half Marathon (21.1 km)</option>
-                                    <option value="42.195" style="background-color: #0c121e !important; color: #ffffff !important;">Full Marathon (42.2 km)</option>
-                                    <option value="custom" style="background-color: #0c121e !important; color: #ffffff !important;">Custom...</option>
+                                <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider mb-1.5">Jarak Lomba</label>
+                                <select id="pp-distance-select" class="rl27-tool-field cursor-pointer">
+                                    <option value="5">5K (5.0 km)</option>
+                                    <option value="10">10K (10.0 km)</option>
+                                    <option value="21.0975">Half Marathon (21.1 km)</option>
+                                    <option value="42.195">Full Marathon (42.2 km)</option>
+                                    <option value="custom">Custom...</option>
                                 </select>
-                                <input type="number" id="pp-custom-distance" placeholder="Masukkan jarak dalam km" class="hidden mt-2 w-full bg-[#111724] border border-slate-700 rounded-xl p-2.5 sm:p-3 text-white text-xs sm:text-sm placeholder:text-slate-400">
+                                <input type="number" id="pp-custom-distance" placeholder="Masukkan jarak dalam km" class="hidden mt-2 rl27-tool-field">
                             </div>
                         </div>
 
                         <!-- 2. GPX Library Mode -->
                         <div id="pp-input-gpx" class="space-y-4 hidden">
                             <div>
-                                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Pilih GPX Event</label>
-                                <select id="pp-gpx-library" class="w-full bg-[#111724] border border-slate-700 rounded-xl p-2.5 sm:p-3 focus:border-[#B8FF00] focus:ring-1 focus:ring-[#B8FF00] outline-none text-white text-xs sm:text-sm transition cursor-pointer" style="background-color: #111724 !important; color: #ffffff !important;">
-                                    <option value="" style="background-color: #0c121e !important; color: #94a3b8 !important;">Pilih GPX dari Event...</option>
+                                <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider mb-1.5">Pilih GPX Event</label>
+                                <select id="pp-gpx-library" class="rl27-tool-field cursor-pointer">
+                                    <option value="">Pilih GPX dari Event...</option>
                                 </select>
                             </div>
-                            <button id="pp-gpx-load" type="button" class="w-full bg-[#B8FF00] text-[#08111F] font-black py-2.5 sm:py-3 rounded-xl hover:bg-lime-300 transition text-xs sm:text-sm uppercase tracking-wider">
+                            <button id="pp-gpx-load" type="button" class="rl27-btn rl27-btn-primary w-full" style="min-height: 44px;">
                                 Load GPX
                             </button>
 
-                            <div class="pt-3 border-t border-slate-800">
-                                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Atau Upload GPX Sendiri</label>
-                                <div class="border border-dashed border-slate-700 rounded-xl p-4 sm:p-6 text-center hover:border-slate-500 bg-[#111724] transition cursor-pointer relative">
+                            <div class="pt-3 border-t border-[var(--rl27-line)]">
+                                <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider mb-2">Atau Upload GPX Sendiri</label>
+                                <div class="border border-dashed border-[var(--rl27-line-strong)] rounded-md p-4 sm:p-5 text-center hover:border-[var(--rl27-accent-text)] transition cursor-pointer relative" style="background: var(--rl27-card-2);">
                                     <input type="file" id="pp-gpx-file" accept=".gpx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                                    <div class="text-xs sm:text-sm text-slate-300 flex items-center justify-center gap-2" id="pp-file-name">
-                                        <i class="fa-solid fa-cloud-arrow-up text-sm text-slate-400"></i>
-                                        <span>Klik untuk upload GPX</span>
+                                    <div class="text-xs sm:text-sm text-rl-secondary flex items-center justify-center gap-2" id="pp-file-name">
+                                        <span>Klik untuk pilih file .gpx</span>
                                     </div>
                                 </div>
                             </div>
@@ -90,36 +104,35 @@
 
                         <!-- 3. Draw Route Mode -->
                         <div id="pp-input-draw" class="space-y-4 hidden">
-                            <!-- Search Location -->
                             <div class="flex gap-2">
-                                <input type="text" id="pp-draw-search-input" placeholder="Cari lokasi / kota..." class="flex-1 bg-[#111724] border border-slate-700 rounded-xl p-2.5 text-white text-xs placeholder:text-slate-400 focus:border-[#B8FF00] outline-none">
-                                <button id="pp-draw-search-btn" type="button" class="bg-slate-800 text-white hover:bg-slate-700 px-3.5 rounded-xl text-xs font-bold border border-slate-700 shrink-0">Cari</button>
+                                <input type="text" id="pp-draw-search-input" placeholder="Cari lokasi / kota..." class="rl27-tool-field flex-1" style="min-height: 40px;">
+                                <button id="pp-draw-search-btn" type="button" class="rl27-btn rl27-btn-outline shrink-0" style="min-height: 40px; padding: 0 14px;">Cari</button>
                             </div>
 
-                            <div class="p-3.5 bg-[#111724] border border-slate-800 rounded-xl space-y-3">
+                            <div class="rl27-tool-panel space-y-3">
                                 <div class="flex items-center justify-between">
-                                    <label class="text-xs font-bold text-slate-300 uppercase">Jarak Rute</label>
-                                    <span id="pp-draw-dist" class="text-[#B8FF00] font-black text-base sm:text-lg font-mono">0.00 km</span>
+                                    <label class="rl27-mono text-[10px]" style="color: var(--rl27-secondary);">Jarak Rute</label>
+                                    <span id="pp-draw-dist" class="font-bold text-base sm:text-lg font-mono" style="color: var(--rl27-accent-text);">0.00 km</span>
                                 </div>
-                                
+
                                 <div class="grid grid-cols-2 gap-2">
-                                     <button id="pp-draw-center" type="button" class="bg-slate-800 text-slate-200 hover:bg-slate-700 py-2 rounded-lg text-[11px] font-bold border border-slate-700 transition">Center Last</button>
-                                     <button id="pp-draw-fit" type="button" class="bg-slate-800 text-slate-200 hover:bg-slate-700 py-2 rounded-lg text-[11px] font-bold border border-slate-700 transition">Fit Route</button>
+                                     <button id="pp-draw-center" type="button" class="rl27-btn rl27-btn-outline" style="min-height: 36px; padding: 0 10px; font-size: 11px;">Center Last</button>
+                                     <button id="pp-draw-fit" type="button" class="rl27-btn rl27-btn-outline" style="min-height: 36px; padding: 0 10px; font-size: 11px;">Fit Route</button>
                                 </div>
 
                                 <div class="grid grid-cols-3 gap-2">
-                                     <button id="pp-draw-undo" type="button" class="bg-slate-800 text-slate-200 hover:bg-slate-700 py-2 rounded-lg text-xs font-bold border border-slate-700 transition" title="Ctrl+Z">Undo</button>
-                                     <button id="pp-draw-redo" type="button" class="bg-slate-800 text-slate-200 hover:bg-slate-700 py-2 rounded-lg text-xs font-bold border border-slate-700 transition" title="Ctrl+Y">Redo</button>
-                                     <button id="pp-draw-clear" type="button" class="bg-slate-800 text-rose-400 hover:bg-slate-700 py-2 rounded-lg text-xs font-bold border border-slate-700 transition">Reset</button>
+                                     <button id="pp-draw-undo" type="button" class="rl27-btn rl27-btn-outline" style="min-height: 36px; padding: 0 8px; font-size: 11px;" title="Ctrl+Z">Undo</button>
+                                     <button id="pp-draw-redo" type="button" class="rl27-btn rl27-btn-outline" style="min-height: 36px; padding: 0 8px; font-size: 11px;" title="Ctrl+Y">Redo</button>
+                                     <button id="pp-draw-clear" type="button" class="rl27-btn rl27-btn-outline text-rose-500" style="min-height: 36px; padding: 0 8px; font-size: 11px;">Reset</button>
                                 </div>
-                                
-                                <label class="flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer select-none pt-1">
-                                    <input type="checkbox" id="pp-draw-road" class="accent-[#B8FF00] rounded" checked>
+
+                                <label class="flex items-center gap-2 text-xs font-semibold text-rl-secondary cursor-pointer select-none pt-1">
+                                    <input type="checkbox" id="pp-draw-road" class="accent-rl-accent rounded" checked>
                                     <span>Ikuti Jalan (Snap to Road)</span>
                                 </label>
 
-                                <div class="flex flex-wrap gap-2.5 text-[10px] text-slate-400 justify-center pt-2 border-t border-slate-800">
-                                     <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Start</span>
+                                <div class="flex flex-wrap gap-3 text-[10px] text-rl-muted justify-center pt-2 border-t border-[var(--rl27-line)]">
+                                     <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> Start</span>
                                      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Waypoint</span>
                                      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Finish</span>
                                 </div>
@@ -127,126 +140,125 @@
                         </div>
 
                         <!-- Target Time & Strategy Inputs -->
-                        <div class="mt-4 space-y-4 pt-3 border-t border-slate-800">
+                        <div class="mt-5 space-y-4 pt-4 border-t border-[var(--rl27-line)]">
                             <div>
-                                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Target Waktu (Jam : Menit : Detik)</label>
+                                <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider mb-1.5">Target Waktu (Jam : Menit : Detik)</label>
                                 <div class="grid grid-cols-3 gap-2">
-                                    <div class="relative">
-                                        <input type="number" id="pp-time-h" placeholder="00" min="0" class="w-full bg-[#111724] border border-slate-700 rounded-xl p-2.5 sm:p-3 text-center text-white text-xs sm:text-sm font-mono focus:border-[#B8FF00] outline-none">
-                                        <span class="text-[9px] text-slate-400 block text-center mt-0.5">Jam</span>
+                                    <div>
+                                        <input type="number" id="pp-time-h" placeholder="00" min="0" class="rl27-tool-field text-center font-mono">
+                                        <span class="text-[10px] text-rl-muted block text-center mt-1 font-mono">Jam</span>
                                     </div>
-                                    <div class="relative">
-                                        <input type="number" id="pp-time-m" placeholder="00" min="0" max="59" class="w-full bg-[#111724] border border-slate-700 rounded-xl p-2.5 sm:p-3 text-center text-white text-xs sm:text-sm font-mono focus:border-[#B8FF00] outline-none">
-                                        <span class="text-[9px] text-slate-400 block text-center mt-0.5">Menit</span>
+                                    <div>
+                                        <input type="number" id="pp-time-m" placeholder="00" min="0" max="59" class="rl27-tool-field text-center font-mono">
+                                        <span class="text-[10px] text-rl-muted block text-center mt-1 font-mono">Menit</span>
                                     </div>
-                                    <div class="relative">
-                                        <input type="number" id="pp-time-s" placeholder="00" min="0" max="59" class="w-full bg-[#111724] border border-slate-700 rounded-xl p-2.5 sm:p-3 text-center text-white text-xs sm:text-sm font-mono focus:border-[#B8FF00] outline-none">
-                                        <span class="text-[9px] text-slate-400 block text-center mt-0.5">Detik</span>
+                                    <div>
+                                        <input type="number" id="pp-time-s" placeholder="00" min="0" max="59" class="rl27-tool-field text-center font-mono">
+                                        <span class="text-[10px] text-rl-muted block text-center mt-1 font-mono">Detik</span>
                                     </div>
                                 </div>
                             </div>
 
                             <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">Strategi Pacing</label>
-                                    <span id="pp-strategy-label" class="text-xs font-bold text-[#B8FF00]">Even Split</span>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider">Strategi Pacing</label>
+                                    <span id="pp-strategy-label" class="text-xs font-bold font-mono" style="color: var(--rl27-accent-text);">Even Split</span>
                                 </div>
-                                <input type="range" id="pp-strategy-slider" min="-10" max="10" value="0" step="1" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#B8FF00]">
-                                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                <input type="range" id="pp-strategy-slider" min="-10" max="10" value="0" step="1" class="w-full h-2 bg-rl-surface-2 border border-rl-border rounded-sm appearance-none cursor-pointer accent-rl-accent">
+                                <div class="flex justify-between text-[10px] text-rl-muted mt-1">
                                     <span>Negative Split</span>
                                     <span>Positive Split</span>
                                 </div>
                             </div>
 
                             <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">Hill Strategy</label>
-                                    <span id="pp-hill-label" class="text-xs font-bold text-[#B8FF00]">Normal</span>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider">Hill Strategy</label>
+                                    <span id="pp-hill-label" class="text-xs font-bold font-mono" style="color: var(--rl27-accent-text);">Normal</span>
                                 </div>
-                                <input type="range" id="pp-hill-slider" min="-10" max="10" value="0" step="1" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-[#B8FF00]">
-                                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                <input type="range" id="pp-hill-slider" min="-10" max="10" value="0" step="1" class="w-full h-2 bg-rl-surface-2 border border-rl-border rounded-sm appearance-none cursor-pointer accent-rl-accent">
+                                <div class="flex justify-between text-[10px] text-rl-muted mt-1">
                                     <span>Agresif di tanjakan</span>
                                     <span>Konservatif di tanjakan</span>
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Map Style</label>
-                                <div class="flex p-1 bg-[#111724] border border-slate-800 rounded-xl">
-                                    <button type="button" id="pp-map-style-dark" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition-all">Dark</button>
-                                    <button type="button" id="pp-map-style-light" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-white shadow-sm transition-all">Light</button>
+                                <label class="block text-xs font-bold text-rl-secondary uppercase tracking-wider mb-2">Map Style</label>
+                                <div class="flex p-1 bg-rl-surface-2 border border-rl-border rounded-md">
+                                    <button type="button" id="pp-map-style-dark" class="flex-1 py-1.5 text-xs font-bold rounded text-rl-muted hover:text-rl-text transition-all cursor-pointer">Dark</button>
+                                    <button type="button" id="pp-map-style-light" class="flex-1 py-1.5 text-xs font-bold rounded bg-rl-surface text-rl-text shadow-sm transition-all cursor-pointer">Light</button>
                                 </div>
                             </div>
 
-                            <button id="pp-generate" type="button" class="w-full bg-[#B8FF00] text-[#08111F] font-black py-3.5 sm:py-4 rounded-xl hover:bg-lime-300 transition text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#B8FF00]/20 cursor-pointer">
+                            <button id="pp-generate" type="button" class="rl27-btn rl27-btn-primary w-full uppercase tracking-wider">
                                 Generate Strategy
                             </button>
                         </div>
                     </div>
 
                     <!-- Summary Stats Card -->
-                    <div id="pp-stats-card" class="bg-[#0E1A2D] border border-slate-800 rounded-2xl p-4 sm:p-5 hidden shadow-xl">
+                    <div id="pp-stats-card" class="rl27-tool-card hidden" style="padding: 18px;">
                         <div class="grid grid-cols-2 gap-3 text-center">
-                            <div class="bg-[#111724] border border-slate-800 p-3 rounded-xl">
-                                <p class="text-[10px] text-slate-400 uppercase font-medium">Average Pace</p>
-                                <p class="text-lg sm:text-xl font-bold font-mono text-white mt-0.5" id="pp-avg-pace">--:--</p>
+                            <div class="rl27-tool-panel" style="padding: 14px;">
+                                <p class="rl27-mono text-[10px]" style="color: var(--rl27-muted);">Average Pace</p>
+                                <p class="text-lg sm:text-xl font-bold font-mono mt-1" style="color: var(--rl27-text);" id="pp-avg-pace">--:--</p>
                             </div>
-                            <div class="bg-[#111724] border border-slate-800 p-3 rounded-xl">
-                                <p class="text-[10px] text-slate-400 uppercase font-medium">Total Distance</p>
-                                <p class="text-lg sm:text-xl font-bold font-mono text-[#B8FF00] mt-0.5" id="pp-total-dist">-- km</p>
+                            <div class="rl27-tool-panel" style="padding: 14px;">
+                                <p class="rl27-mono text-[10px]" style="color: var(--rl27-muted);">Total Distance</p>
+                                <p class="text-lg sm:text-xl font-bold font-mono mt-1" style="color: var(--rl27-accent-text);" id="pp-total-dist">-- km</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Main Content (Map & Strategy Table) -->
-                <div class="lg:col-span-8 flex flex-col gap-5 sm:gap-6">
+                <div class="lg:col-span-8 flex flex-col gap-5">
                     <!-- Map Box -->
-                    <div class="bg-[#0E1A2D] border border-slate-800 rounded-2xl p-1.5 h-[280px] sm:h-[340px] md:h-[400px] relative overflow-hidden shadow-xl">
-                        <div id="pp-map" class="w-full h-full rounded-xl bg-slate-900"></div>
-                        <div class="absolute bottom-3 right-3 z-20 bg-slate-950/80 px-2.5 py-1 rounded-md text-[10px] text-slate-300 border border-slate-800">
+                    <div class="rl27-tool-card p-2 h-[280px] sm:h-[340px] md:h-[400px] relative overflow-hidden">
+                        <div id="pp-map" class="w-full h-full rounded-md bg-rl-surface-2"></div>
+                        <div class="absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded text-[10px] border border-[var(--rl27-line)]" style="background: var(--rl27-card); color: var(--rl27-secondary);">
                             © OpenStreetMap
                         </div>
                     </div>
 
                     <!-- Export Actions Buttons -->
-                    <div class="flex flex-wrap sm:flex-nowrap justify-end gap-2.5 w-full" id="pp-export-actions">
-                        <button id="pp-export-image" type="button" class="flex-1 sm:flex-none justify-center flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white transition cursor-pointer">
-                            <i class="fa-solid fa-image text-xs text-slate-400"></i>
-                            <span>Simpan Gambar</span>
-                        </button>
-                        <button id="pp-export-csv" type="button" class="flex-1 sm:flex-none justify-center flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-csv text-xs text-slate-400"></i>
-                            <span>Export CSV</span>
-                        </button>
+                    <div class="flex flex-wrap sm:flex-nowrap justify-between items-center gap-3 w-full" id="pp-export-actions">
+                        <span class="rl27-mono text-[11px]" style="color: var(--rl27-muted);">Split Table &amp; Ekspor</span>
+                        <div class="flex gap-2.5 w-full sm:w-auto">
+                            <button id="pp-export-image" type="button" class="rl27-btn rl27-btn-outline flex-1 sm:flex-none" style="min-height: 40px; padding: 0 16px;">
+                                <span>Simpan Gambar</span>
+                            </button>
+                            <button id="pp-export-csv" type="button" class="rl27-btn rl27-btn-outline flex-1 sm:flex-none" style="min-height: 40px; padding: 0 16px;">
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Split Table Container -->
-                    <div id="pp-capture-area" class="bg-[#0E1A2D] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-                        <div class="p-3.5 sm:p-4 border-b border-slate-800 bg-[#111724] flex justify-between items-center">
-                            <h3 class="font-bold text-sm sm:text-base text-white">Split Strategy</h3>
-                            <div class="text-[11px] sm:text-xs text-[#B8FF00] font-mono font-semibold">PacePro Generated</div>
+                    <div id="pp-capture-area" class="rl27-price-table-wrap">
+                        <div class="p-4 border-b border-[var(--rl27-line)] flex justify-between items-center" style="background: var(--rl27-card-2);">
+                            <h3 class="text-base font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text);">Split Strategy</h3>
+                            <div class="rl27-mono text-[11px] font-semibold" style="color: var(--rl27-accent-text);">PacePro Generated</div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-xs sm:text-sm text-left" id="pp-pace-table">
-                                <thead class="text-[10px] sm:text-xs text-slate-300 font-bold uppercase bg-[#08111F] border-b border-slate-800">
-                                    <tr>
-                                        <th class="px-3 sm:px-5 py-3 whitespace-nowrap">Split (KM)</th>
-                                        <th class="px-3 sm:px-5 py-3 whitespace-nowrap">Target Pace</th>
-                                        <th class="px-3 sm:px-5 py-3 whitespace-nowrap">Split Time</th>
-                                        <th class="px-3 sm:px-5 py-3 whitespace-nowrap">Cumulative</th>
-                                        <th class="px-3 sm:px-5 py-3 text-right whitespace-nowrap">Elev Gain</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-800 font-mono text-slate-300">
-                                    <tr>
-                                        <td colspan="5" class="px-4 py-8 text-center text-xs sm:text-sm text-slate-400">
-                                            Silahkan input jarak dan waktu, lalu klik Generate Strategy.
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                        <table class="rl27-price-table" id="pp-pace-table">
+                            <thead>
+                                <tr>
+                                    <th>Split (KM)</th>
+                                    <th>Target Pace</th>
+                                    <th>Split Time</th>
+                                    <th>Cumulative</th>
+                                    <th class="text-right">Elev Gain</th>
+                                </tr>
+                            </thead>
+                            <tbody class="font-mono">
+                                <tr>
+                                    <td colspan="5" class="px-4 py-8 text-center text-xs sm:text-sm" style="color: var(--rl27-muted); font-family: var(--rl27-body);">
+                                        Silakan input jarak dan target waktu, lalu klik Generate Strategy.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -319,16 +331,20 @@
             };
 
             function isMapStyleLight() {
-                return els.mapStyleLight && els.mapStyleLight.classList.contains('bg-slate-600');
+                return els.mapStyleLight && els.mapStyleLight.getAttribute('data-active') === '1';
             }
 
             function setMapStyle(isLight) {
                 if (isLight) {
-                    els.mapStyleLight.className = 'flex-1 py-1.5 text-xs font-bold rounded-md bg-slate-600 text-white shadow-sm transition-all';
-                    els.mapStyleDark.className = 'flex-1 py-1.5 text-xs font-bold rounded-md text-slate-400 hover:text-white transition-all';
+                    els.mapStyleLight.setAttribute('data-active', '1');
+                    els.mapStyleDark.setAttribute('data-active', '0');
+                    els.mapStyleLight.className = 'flex-1 py-1.5 text-xs font-bold rounded bg-rl-surface text-rl-text shadow-sm transition-all cursor-pointer';
+                    els.mapStyleDark.className = 'flex-1 py-1.5 text-xs font-bold rounded text-rl-muted hover:text-rl-text transition-all cursor-pointer';
                 } else {
-                    els.mapStyleDark.className = 'flex-1 py-1.5 text-xs font-bold rounded-md bg-slate-600 text-white shadow-sm transition-all';
-                    els.mapStyleLight.className = 'flex-1 py-1.5 text-xs font-bold rounded-md text-slate-400 hover:text-white transition-all';
+                    els.mapStyleDark.setAttribute('data-active', '1');
+                    els.mapStyleLight.setAttribute('data-active', '0');
+                    els.mapStyleDark.className = 'flex-1 py-1.5 text-xs font-bold rounded bg-rl-surface text-rl-text shadow-sm transition-all cursor-pointer';
+                    els.mapStyleLight.className = 'flex-1 py-1.5 text-xs font-bold rounded text-rl-muted hover:text-rl-text transition-all cursor-pointer';
                 }
                 localStorage.setItem('paceProMapStyle', isLight ? 'light' : 'dark');
             }
@@ -338,8 +354,8 @@
                 els.tabButtons.forEach(function (b) {
                     var active = b.getAttribute('data-pp-tab') === mode;
                     b.className = active
-                        ? 'flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg bg-slate-800 text-white shadow-sm transition-all text-center'
-                        : 'flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-400 hover:text-white transition-all text-center';
+                        ? 'flex-1 py-2 text-xs sm:text-sm font-bold rounded bg-rl-surface text-rl-text shadow-sm transition-all text-center cursor-pointer'
+                        : 'flex-1 py-2 text-xs sm:text-sm font-bold rounded text-rl-muted hover:text-rl-text transition-all text-center cursor-pointer';
                 });
                 els.boxManual.classList.add('hidden');
                 els.boxGpx.classList.add('hidden');
@@ -484,9 +500,6 @@
                 items.forEach(function (it) {
                     var opt = document.createElement('option');
                     opt.value = String(it.id);
-                    opt.className = 'bg-[#0c121e] text-white';
-                    opt.style.backgroundColor = '#0c121e';
-                    opt.style.color = '#ffffff';
                     var left = it.event_name ? (it.event_name + ' - ') : '';
                     var d = it.distance_km ? (Number(it.distance_km).toFixed(2) + ' km') : '';
                     opt.textContent = left + (it.title || 'GPX') + (d ? (' (' + d + ')') : '');
@@ -757,13 +770,13 @@
                     var displayPace = adjustedTime / s.dist;
 
                     var tr = document.createElement('tr');
-                    tr.className = 'hover:bg-slate-800/60 transition border-b border-slate-800/80';
+                    tr.className = 'hover:bg-rl-surface-2 transition border-b border-rl-border';
                     tr.innerHTML =
-                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 font-bold text-white whitespace-nowrap">' + s.km + '</td>' +
-                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-[#B8FF00] font-bold whitespace-nowrap">' + formatTime(displayPace) + '</td>' +
-                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-slate-200 whitespace-nowrap">' + formatTime(adjustedTime) + '</td>' +
-                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-slate-400 whitespace-nowrap">' + formatTime(cumulativeSeconds) + '</td>' +
-                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-right text-slate-300 font-bold whitespace-nowrap">' + s.elev + '</td>';
+                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 font-bold text-rl-text whitespace-nowrap">' + s.km + '</td>' +
+                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-rl-accent font-bold whitespace-nowrap">' + formatTime(displayPace) + '</td>' +
+                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-rl-secondary whitespace-nowrap">' + formatTime(adjustedTime) + '</td>' +
+                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-rl-muted whitespace-nowrap">' + formatTime(cumulativeSeconds) + '</td>' +
+                        '<td class="px-3 sm:px-5 py-2.5 sm:py-3.5 text-right text-rl-secondary font-bold whitespace-nowrap">' + s.elev + '</td>';
                     els.tableBody.appendChild(tr);
 
                     tableData.push([s.km, formatTime(displayPace), formatTime(adjustedTime), formatTime(cumulativeSeconds), s.elev]);
@@ -790,7 +803,8 @@
 
             function exportImage() {
                 if (!window.lastTableData) { alert('Generate strategy dulu!'); return; }
-                html2canvas(els.captureArea, { backgroundColor: '#0F172A', scale: 2 })
+                var surfaceBg = getComputedStyle(document.documentElement).getPropertyValue('--rl-surface').trim() || '#0F172A';
+                html2canvas(els.captureArea, { backgroundColor: surfaceBg, scale: 2 })
                     .then(function (canvas) {
                         var link = document.createElement('a');
                         link.download = 'RuangLari_Strategy.png';

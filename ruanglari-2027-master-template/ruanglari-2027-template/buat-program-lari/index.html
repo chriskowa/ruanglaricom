@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="Susun program latihan lari berdasarkan target, kemampuan saat ini, dan jadwal yang tersedia bersama RuangLari.">
+  <title>Buat Program Lari — RuangLari Training Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/program.css">
+  <script src="assets/js/program.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke konten utama</a>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <div class="announcement"><span class="pulse-dot"></span><span>TRAINING STUDIO / RUANGLARI 2027</span><span class="announcement-divider">—</span><span>Build a plan around your life.</span><a href="#builder">Mulai susun program <b>↘</b></a></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-wrap">
+      <a class="brand" href="../index.html" aria-label="RuangLari beranda"><span class="brand-mark"><i></i><i></i></span><span>ruang<span>lari</span></span></a>
+      <nav class="main-nav" id="mainNav" aria-label="Navigasi utama">
+        <a href="../index.html#ecosystem">Explore</a>
+        <a class="active" href="index.html" aria-current="page">Training Lab</a>
+        <a href="../races/index.html">Race Calendar</a>
+        <a href="../journal/index.html">Journal</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="nav-login" href="https://ruanglari.com/login">Masuk</a>
+        <a class="button button-lime nav-cta" href="#builder">Buat program <span>↘</span></a>
+        <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Buka menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero-program" id="top">
+      <div class="hero-image" aria-hidden="true"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <div class="hero-copy">
+          <div class="eyebrow light"><span class="eyebrow-line"></span>TRAINING STUDIO / 001</div>
+          <h1>Your next<br><em>stronger</em> mile.</h1>
+          <p>Program latihan yang dimulai dari kondisi dan jadwalmu sekarang. Pilih target, kenali titik awal, lalu susun langkah berikutnya dengan lebih terarah.</p>
+          <div class="hero-actions">
+            <a class="button button-lime" href="#builder">Build my program <span>↘</span></a>
+            <a class="text-link light-link" href="#how-it-works">Lihat cara kerjanya <span>↗</span></a>
+          </div>
+          <div class="hero-proof"><span class="proof-mark">✳</span><span>BUILT AROUND YOUR PACE</span><i></i><span>MADE FOR REAL LIFE</span></div>
+        </div>
+        <aside class="hero-note" aria-label="Ringkasan fitur">
+          <div class="hero-note-top"><span>THE RUNNER'S BLUEPRINT</span><span class="note-index">RL / 27</span></div>
+          <div class="hero-note-number">01<span>—</span>04</div>
+          <p>Small steps.<br><strong>Consistent miles.</strong></p>
+          <div class="hero-note-bottom"><span>GOAL → BASELINE → ROUTINE</span><span>↗</span></div>
+        </aside>
+      </div>
+      <div class="container hero-bottom">
+        <span class="mono-label">A GOOD PLAN STARTS WITH A REALISTIC FIRST STEP</span>
+        <div class="hero-stats"><div><strong>03</strong><span>Simple steps</span></div><div><strong>04</strong><span>Week preview</span></div><div><strong>100%</strong><span>Your schedule</span></div></div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-label="Prinsip latihan RuangLari"><div class="ticker-track"><span>Train with intention <i>✳</i> Respect your recovery <i>✳</i> Make consistency count <i>✳</i> Find your rhythm <i>✳</i></span><span>Train with intention <i>✳</i> Respect your recovery <i>✳</i> Make consistency count <i>✳</i> Find your rhythm <i>✳</i></span></div></div>
+
+    <section class="builder-section" id="builder">
+      <div class="container">
+        <div class="section-heading builder-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span>YOUR TRAINING STARTS HERE</div><h2>Build a plan<br>that <em>fits you.</em></h2></div>
+          <p>Tidak perlu langsung tahu semuanya. Jawab tiga bagian singkat untuk membuat preview program yang bisa kamu tinjau dan sesuaikan.</p>
+        </div>
+
+        <div class="builder-layout">
+          <section class="builder-card" aria-labelledby="builderTitle">
+            <div class="builder-card-head">
+              <div><span class="mono-label">PROGRAM BUILDER / INTERACTIVE PREVIEW</span><h3 id="builderTitle">Let's set your direction.</h3></div>
+              <span class="demo-pill"><i></i> DEMO BUILDER</span>
+            </div>
+            <div class="stepper" aria-label="Tahapan pembuatan program">
+              <div class="stepper-item active" data-step-indicator="1" aria-current="step"><span>01</span><b>Your goal</b></div>
+              <div class="stepper-line"><i id="stepperLine"></i></div>
+              <div class="stepper-item" data-step-indicator="2"><span>02</span><b>Your baseline</b></div>
+              <div class="stepper-line"><i></i></div>
+              <div class="stepper-item" data-step-indicator="3"><span>03</span><b>Your week</b></div>
+            </div>
+
+            <form id="programForm" novalidate>
+              <div class="form-step active" data-step="1" aria-labelledby="stepOneTitle">
+                <div class="step-intro"><span class="step-kicker">01 / SET A DIRECTION</span><h4 id="stepOneTitle">What are you working towards?</h4><p>Pilih target utama. Kamu bisa mengubahnya kapan saja sebelum program dibuat.</p></div>
+                <div class="goal-grid" role="group" aria-label="Pilih target lari">
+                  <button class="goal-option selected" type="button" data-goal="5K" aria-pressed="true"><span class="goal-distance">5K</span><span class="goal-name">First 5K</span><span class="goal-desc">Mulai dari garis start.</span><i>↗</i></button>
+                  <button class="goal-option" type="button" data-goal="10K" aria-pressed="false"><span class="goal-distance">10K</span><span class="goal-name">Build endurance</span><span class="goal-desc">Bangun jarak dengan stabil.</span><i>↗</i></button>
+                  <button class="goal-option" type="button" data-goal="21K" aria-pressed="false"><span class="goal-distance">21.1K</span><span class="goal-name">Half marathon</span><span class="goal-desc">Siapkan diri untuk jarak jauh.</span><i>↗</i></button>
+                  <button class="goal-option" type="button" data-goal="42K" aria-pressed="false"><span class="goal-distance">42.2K</span><span class="goal-name">Marathon</span><span class="goal-desc">Perjalanan menuju 42 kilometer.</span><i>↗</i></button>
+                </div>
+                <div class="field-row target-row">
+                  <label class="field-label" for="targetDate">Target race date <span>OPTIONAL</span><input id="targetDate" name="targetDate" type="date"><small>Jika belum punya tanggal race, bagian ini boleh dilewati.</small></label>
+                  <label class="field-label" for="targetName">Nama event <span>OPTIONAL</span><input id="targetName" name="targetName" type="text" maxlength="60" placeholder="Contoh: Jakarta 10K"></label>
+                </div>
+                <div class="step-actions"><span class="step-hint">Pilih satu target untuk melanjutkan.</span><button class="button button-dark" type="button" data-next>Continue <span>↗</span></button></div>
+              </div>
+
+              <div class="form-step" data-step="2" aria-labelledby="stepTwoTitle" hidden>
+                <div class="step-intro"><span class="step-kicker">02 / KNOW YOUR STARTING POINT</span><h4 id="stepTwoTitle">Where are you right now?</h4><p>Program yang baik menghormati pengalaman dan volume latihan yang sudah biasa kamu jalani.</p></div>
+                <div class="level-list" role="group" aria-label="Pilih pengalaman berlari">
+                  <button type="button" class="level-option selected" data-level="beginner" aria-pressed="true"><span class="level-radio"></span><span><b>Getting started</b><small>Baru mulai, kembali setelah jeda, atau belum punya rutinitas tetap.</small></span><em>01</em></button>
+                  <button type="button" class="level-option" data-level="intermediate" aria-pressed="false"><span class="level-radio"></span><span><b>Finding my rhythm</b><small>Sudah rutin berlari beberapa kali dalam seminggu.</small></span><em>02</em></button>
+                  <button type="button" class="level-option" data-level="advanced" aria-pressed="false"><span class="level-radio"></span><span><b>Experienced runner</b><small>Sudah terbiasa dengan latihan terstruktur dan jarak yang konsisten.</small></span><em>03</em></button>
+                </div>
+                <div class="volume-field">
+                  <div><label class="field-label" for="weeklyKm">Rata-rata jarak lari per minggu <span>KM / WEEK</span></label><p>Masukkan total jarak lari dalam satu minggu terakhir yang normal bagimu.</p></div>
+                  <div class="number-control"><button type="button" id="volumeMinus" aria-label="Kurangi jarak mingguan">−</button><input id="weeklyKm" name="weeklyKm" type="number" min="0" max="150" step="1" value="12" inputmode="numeric" aria-describedby="volumeHelp"><span>KM</span><button type="button" id="volumePlus" aria-label="Tambah jarak mingguan">+</button></div>
+                </div>
+                <p class="field-help" id="volumeHelp">Jika belum berlari rutin, isi 0. Preview akan menggunakan titik awal konservatif dan tetap perlu disesuaikan dengan kondisi tubuh.</p>
+                <div class="step-actions"><button class="button button-quiet" type="button" data-back>← Back</button><button class="button button-dark" type="button" data-next>Continue <span>↗</span></button></div>
+              </div>
+
+              <div class="form-step" data-step="3" aria-labelledby="stepThreeTitle" hidden>
+                <div class="step-intro"><span class="step-kicker">03 / MAKE IT WORK</span><h4 id="stepThreeTitle">When can you run?</h4><p>Pilih hari yang realistis untuk latihan. Konsistensi lebih penting daripada memaksakan semua hari.</p></div>
+                <div class="schedule-topline"><span class="field-label">Hari yang tersedia</span><span class="availability-count"><strong id="dayCount">4</strong> DAYS / WEEK</span></div>
+                <div class="day-picker" id="dayPicker" aria-label="Pilih hari latihan" tabindex="-1">
+                  <label class="day-option"><input type="checkbox" name="days" value="mon"><span><b>MON</b><i>Sen</i></span></label>
+                  <label class="day-option"><input type="checkbox" name="days" value="tue" checked><span><b>TUE</b><i>Sel</i></span></label>
+                  <label class="day-option"><input type="checkbox" name="days" value="wed"><span><b>WED</b><i>Rab</i></span></label>
+                  <label class="day-option"><input type="checkbox" name="days" value="thu" checked><span><b>THU</b><i>Kam</i></span></label>
+                  <label class="day-option"><input type="checkbox" name="days" value="fri"><span><b>FRI</b><i>Jum</i></span></label>
+                  <label class="day-option"><input type="checkbox" name="days" value="sat" checked><span><b>SAT</b><i>Sab</i></span></label>
+                  <label class="day-option"><input type="checkbox" name="days" value="sun" checked><span><b>SUN</b><i>Min</i></span></label>
+                </div>
+                <div class="field-row schedule-fields">
+                  <label class="field-label" for="longRunDay">Hari untuk long run<select id="longRunDay" name="longRunDay"><option value="sun">Minggu</option><option value="sat">Sabtu</option><option value="mon">Senin</option><option value="tue">Selasa</option><option value="wed">Rabu</option><option value="thu">Kamis</option><option value="fri">Jumat</option></select><small>Long run ditempatkan pada salah satu hari pilihanmu.</small></label>
+                  <div class="schedule-note"><span class="note-icon">✳</span><p><b>Recovery is part of training.</b><br>Hari tanpa lari tetap punya peran dalam proses adaptasi.</p></div>
+                </div>
+                <p class="validation-message" id="scheduleError" role="alert" hidden>Pilih minimal 3 hari latihan agar preview dapat disusun.</p>
+                <div class="step-actions"><button class="button button-quiet" type="button" data-back>← Back</button><button class="button button-dark" type="submit">Generate my plan <span>↗</span></button></div>
+              </div>
+            </form>
+          </section>
+
+          <aside class="summary-panel" aria-labelledby="summaryTitle">
+            <div class="summary-top"><span class="mono-label">LIVE CONFIGURATION</span><span class="summary-live"><i></i> UPDATING</span></div>
+            <h3 id="summaryTitle">Your plan,<br><em>at a glance.</em></h3>
+            <div class="summary-distance"><span id="summaryGoal">5K</span><small>GOAL DISTANCE</small></div>
+            <div class="summary-divider"></div>
+            <dl class="summary-list">
+              <div><dt>Experience</dt><dd id="summaryLevel">Getting started</dd></div>
+              <div><dt>Weekly volume</dt><dd id="summaryVolume">12 km</dd></div>
+              <div><dt>Run days</dt><dd id="summaryDays">4 days / week</dd></div>
+              <div><dt>Suggested block</dt><dd id="summaryDuration">8 weeks</dd></div>
+            </dl>
+            <div class="summary-visual" aria-hidden="true"><div class="summary-visual-head"><span>TRAINING RHYTHM</span><span>WEEK / 01</span></div><div class="summary-bars"><i style="--bar:38%"></i><i style="--bar:65%"></i><i style="--bar:48%"></i><i style="--bar:82%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:92%"></i></div><div class="summary-days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+            <p class="summary-footnote">Preview berubah mengikuti pilihanmu. Hasil akhir adalah simulasi awal, bukan pengganti evaluasi pelatih.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="plan-result" id="planResult" hidden aria-labelledby="resultTitle">
+      <div class="container">
+        <div class="result-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>YOUR FIRST FOUR WEEKS</div><h2 id="resultTitle">A plan with<br><em>room to grow.</em></h2><p id="resultIntro">Preview empat minggu pertama dari program latihanmu.</p></div><div class="result-stamp"><span>RUANGLARI</span><strong>TRAIN<br>SMARTER.</strong><i>PLAN / 001</i></div></div>
+        <div class="result-summary" id="resultSummary" aria-live="polite">
+          <div><span>GOAL</span><strong id="resultGoal">5K</strong></div>
+          <div><span>PROGRAM LENGTH</span><strong id="resultDuration">8 weeks</strong></div>
+          <div><span>RUN DAYS</span><strong id="resultDays">4 / week</strong></div>
+          <div><span>WEEK 01 VOLUME</span><strong id="resultVolume">12 km</strong></div>
+        </div>
+        <div class="plan-workspace">
+          <div class="plan-main">
+            <div class="week-switcher-wrap"><div><span class="mono-label">TRAINING BLOCK / PREVIEW</span><h3>Your weekly rhythm</h3></div><div class="week-switcher" id="weekSwitcher" role="group" aria-label="Pilih minggu preview"><button type="button" class="active" data-week="0" aria-pressed="true">W01</button><button type="button" data-week="1" aria-pressed="false">W02</button><button type="button" data-week="2" aria-pressed="false">W03</button><button type="button" data-week="3" aria-pressed="false">W04</button></div></div>
+            <div class="week-meta"><span id="weekLabel">WEEK 01 / BUILD A ROUTINE</span><strong id="weekVolume">12.0 KM</strong></div>
+            <div class="week-schedule" id="weekSchedule" aria-live="polite"></div>
+            <div class="session-legend"><span><i class="legend-easy"></i>Easy / recovery</span><span><i class="legend-quality"></i>Quality session</span><span><i class="legend-long"></i>Long run</span><span><i class="legend-rest"></i>Rest day</span></div>
+          </div>
+          <aside class="load-panel">
+            <div class="load-panel-head"><span class="mono-label">VOLUME OVERVIEW</span><span>KM / WEEK</span></div>
+            <h3>Build, then<br><em>absorb.</em></h3>
+            <p>Volume preview dibuat bertahap, dengan minggu keempat yang lebih ringan untuk memberi ruang pemulihan.</p>
+            <div class="volume-chart" id="volumeChart" role="img" aria-label="Grafik volume latihan untuk empat minggu pertama"></div>
+            <div class="chart-axis"><span>W01</span><span>W02</span><span>W03</span><span>W04</span></div>
+            <div class="load-callout"><span>WEEK 04</span><strong>Recovery week</strong><small>Volume lebih ringan dalam preview ini.</small></div>
+          </aside>
+        </div>
+        <div class="result-actions"><div><span class="mono-label">READY WHEN YOU ARE</span><p>Gunakan preview ini sebagai titik diskusi dan sesuaikan dengan respons tubuhmu.</p></div><div class="action-group"><button class="button button-outline-dark" type="button" id="editPlan">Edit inputs</button><button class="button button-dark" type="button" id="downloadPlan">Download plan <span>↓</span></button><button class="button button-lime" type="button" id="printPlan">Print / PDF <span>↗</span></button></div></div>
+        <p class="result-disclaimer"><b>Catatan:</b> Ini adalah preview demonstrasi berbasis aturan sederhana dari input pengguna, bukan program yang telah ditinjau pelatih. Tingkatkan beban secara hati-hati, prioritaskan pemulihan, dan hentikan latihan bila muncul nyeri atau gejala yang tidak biasa. Untuk target kompetitif atau kondisi khusus, mintalah evaluasi pelatih atau tenaga kesehatan yang sesuai.</p>
+      </div>
+    </section>
+
+    <section class="method-section" id="how-it-works">
+      <div class="container">
+        <div class="section-heading method-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>THE PROCESS</div><h2>Less guesswork.<br><em>More intention.</em></h2></div><p>Rencana latihan seharusnya bisa hidup berdampingan dengan pekerjaan, keluarga, dan hal-hal lain di luar lari.</p></div>
+        <div class="method-grid">
+          <article class="method-item method-featured"><span class="method-index">01 / DEFINE</span><div class="method-graphic graphic-target"><span>GOAL</span><i></i><b>5K</b></div><h3>Start with a reason.</h3><p>Tentukan jarak atau tujuan yang ingin kamu capai. Target yang jelas membantu memberi arah pada latihan.</p></article>
+          <article class="method-item"><span class="method-index">02 / UNDERSTAND</span><div class="method-graphic graphic-wave"><svg viewBox="0 0 240 92" aria-hidden="true"><path d="M0 58 C28 58 24 18 54 18 S80 76 112 55 143 23 165 34 194 78 240 18"/></svg></div><h3>Respect your baseline.</h3><p>Mulai dari jarak dan pengalaman yang sudah kamu miliki, bukan dari angka yang ingin kamu capai.</p></article>
+          <article class="method-item"><span class="method-index">03 / BUILD</span><div class="method-graphic graphic-calendar"><span>MON</span><span>WED</span><span>FRI</span><span>SUN</span><b>↗</b></div><h3>Make it repeatable.</h3><p>Pilih hari latihan yang realistis. Sisakan waktu untuk istirahat dan evaluasi progres.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq-section">
+      <div class="container faq-layout">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span>GOOD TO KNOW</div><h2>Before you<br><em>hit the road.</em></h2><p>Beberapa hal penting sebelum menggunakan program preview.</p></div>
+        <div class="faq-list">
+          <details open><summary>Apakah program ini sudah dipersonalisasi oleh pelatih?</summary><p>Belum. Halaman ini membuat preview frontend berdasarkan pilihan target, level, volume mingguan, dan hari latihan. Program belum ditinjau atau disetujui pelatih.</p></details>
+          <details><summary>Bagaimana jika saya belum punya target race?</summary><p>Kamu tetap bisa memilih jarak yang ingin dicapai. Tanggal dan nama event bersifat opsional dan dapat diisi setelah kamu menemukan event yang sesuai.</p></details>
+          <details><summary>Apakah saya bisa mengubah hari latihan?</summary><p>Bisa. Kembali ke bagian builder, ubah hari yang tersedia, lalu buat ulang preview. Hari long run harus termasuk dalam hari yang kamu pilih.</p></details>
+          <details><summary>Apakah program akan tersimpan ke akun saya?</summary><p>Belum. Pada prototype ini, kamu dapat mengunduh preview dalam format CSV atau mencetaknya sebagai PDF melalui browser. Penyimpanan akun memerlukan integrasi backend.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing-cta"><div class="container closing-inner"><div><span class="eyebrow light"><span class="eyebrow-line"></span>ONE STEP AT A TIME</span><h2>Make your next<br><em>mile matter.</em></h2></div><a class="button button-lime" href="#builder">Build your program <span>↗</span></a></div></section>
+  </main>
+
+  <footer class="site-footer"><div class="container footer-main"><div class="footer-brand"><a class="brand" href="../index.html"><span class="brand-mark"><i></i><i></i></span><span>ruang<span>lari</span></span></a><p>Run together. Grow stronger. Go further.<br>Ekosistem lari Indonesia untuk setiap langkah.</p></div><div class="footer-col"><b>EXPLORE</b><a href="../races/index.html">Race Calendar</a><a href="index.html">Buat Program Lari</a><a href="../journal/index.html">Journal</a></div><div class="footer-col"><b>COMMUNITY</b><a href="../users/runners/index.html">Find Runners</a><a href="https://ruanglari.com/komunitas">Running Groups</a><a href="../index.html#ecosystem">Explore RuangLari</a></div><div class="footer-col"><b>FOLLOW</b><a href="https://instagram.com/ruanglari">Instagram ↗</a><a href="https://ruanglari.com/about">About RuangLari ↗</a></div></div><div class="container footer-bottom"><span>© 2027 RUANGLARI / TRAINING STUDIO CONCEPT</span><span>Designed for the running community in Indonesia.</span><a href="#top">BACK TO TOP ↑</a></div></footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

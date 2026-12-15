@@ -1,111 +1,114 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true, 'supportsLightTheme' => true])
 
-@section('title', 'URL Shortener - Ruang Lari Tools')
+@section('title', 'URL Shortener — RuangLari Tools')
+@section('meta_description', 'Persingkat tautan event lari, rute Strava, atau link komunitas menjadi URL pendek RuangLari yang rapi dan mudah dibagikan.')
 
 @section('content')
-<div class="min-h-screen pt-24 pb-20 px-4 md:px-8 relative overflow-hidden font-sans">
-    
-    <!-- Header -->
-    <div class="relative z-10 max-w-4xl mx-auto text-center mb-12">
-        <h1 class="text-3xl md:text-5xl font-black text-white italic tracking-tighter mb-4">
-            URL <span class="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-orange-400">SHORTENER</span>
-        </h1>
-        <p class="text-slate-400 text-lg">
-            Persingkat tautan panjang Anda menjadi URL pendek yang rapi dan mudah dibagikan.
-        </p>
-    </div>
-
-    <!-- Generator & History Card -->
-    <div class="max-w-4xl mx-auto relative z-10 space-y-8">
-        
-        <!-- Generator Card -->
-        <div class="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-3xl p-6 md:p-8">
-            <form id="shortenForm" class="space-y-6">
-                @csrf
+<div class="rl27-page pt-0 min-h-screen">
+    <section class="rl27-tool-masthead">
+        <div class="rl27-container">
+            <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('tools.index') }}">Running Tools</a>
+                <span>/</span>
+                <strong>URL Shortener</strong>
+            </nav>
+            <div class="rl27-tool-masthead-grid">
                 <div>
-                    <label for="urlInput" class="block text-sm font-bold text-slate-300 mb-2">Long URL / Tautan Panjang</label>
-                    <div class="flex flex-col md:flex-row gap-3">
-                        <div class="relative flex-grow">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
-                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                                </svg>
-                            </div>
+                    <h1>URL <span class="accent">Shortener.</span></h1>
+                    <p>Ubah tautan pendaftaran lomba, aktivitas Strava, atau file rute menjadi link pendek RuangLari yang bersih untuk bio Instagram dan grup WhatsApp.</p>
+                </div>
+                <div class="rl27-mono text-[11px] text-slate-300">
+                    Riwayat tersimpan lokal di browser Anda
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @include('tools.partials.tool-quickbar', ['active' => 'shortlink'])
+
+    <section class="rl27-section" style="padding: 40px 0 72px;">
+        <div class="rl27-container" style="max-width: 960px;">
+            <div class="rl27-tool-card">
+                <div class="pb-4 mb-5 border-b border-[var(--rl27-line)] flex items-center justify-between gap-4">
+                    <div>
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">01 / Buat Link Pendek</span>
+                        <h2 class="text-lg font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Tautan Tujuan</h2>
+                    </div>
+                    <span class="rl27-tool-row-tag">Instan</span>
+                </div>
+
+                <form id="shortenForm" class="space-y-4">
+                    @csrf
+                    <div>
+                        <label for="urlInput" class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--rl27-secondary);">
+                            Long URL / Tautan Panjang
+                        </label>
+                        <div class="flex flex-col md:flex-row gap-3">
                             <input type="url" id="urlInput" name="url" required
-                                class="w-full bg-slate-900 border border-slate-600 rounded-2xl pl-12 pr-4 py-4 text-white focus:border-rose-500 focus:ring-1 focus:ring-rose-500 focus:outline-none transition-all placeholder-slate-500 text-sm md:text-base"
-                                placeholder="Masukkan URL panjang (misal: https://strava.com/activities/...)">
+                                class="rl27-tool-field flex-1"
+                                style="min-height: 48px;"
+                                placeholder="https://strava.com/activities/... atau tautan pendaftaran event">
+                            <button type="submit" id="submitBtn" class="rl27-btn rl27-btn-primary shrink-0">
+                                <span id="btnText">Shorten URL</span>
+                                <svg id="loadingSpinner" class="animate-spin h-4 w-4 hidden" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </button>
                         </div>
-                        <button type="submit" id="submitBtn"
-                            class="px-8 py-4 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-black shadow-lg shadow-rose-500/20 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2 shrink-0">
-                            <span id="btnText">Shorten URL</span>
-                            <svg id="loadingSpinner" class="animate-spin h-5 w-5 text-white hidden" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                        </button>
+                        <p id="errorMessage" class="text-rose-500 text-xs font-bold mt-2 hidden"></p>
                     </div>
-                    <p id="errorMessage" class="text-rose-400 text-xs font-bold mt-2 hidden"></p>
-                </div>
-            </form>
+                </form>
 
-            <!-- Result Area -->
-            <div id="resultArea" class="mt-8 pt-8 border-t border-slate-700/60 hidden">
-                <div class="bg-slate-900/60 rounded-2xl p-6 border border-slate-700/50 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div class="space-y-1 w-full md:w-auto text-left">
-                        <span class="text-xs font-black text-rose-400 tracking-wider uppercase">Tautan Pendek Berhasil Dibuat</span>
-                        <div class="text-lg md:text-xl font-bold text-white break-all select-all font-mono" id="shortenedUrl"></div>
-                        <div class="text-xs text-slate-500 truncate max-w-md" id="originalUrlPreview"></div>
-                    </div>
-                    <div class="flex gap-2 w-full md:w-auto">
-                        <button onclick="copyToClipboard()" id="copyBtn"
-                            class="flex-grow md:flex-grow-0 flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition-all border border-slate-600">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                            </svg>
-                            <span id="copyBtnText">Salin</span>
-                        </button>
-                        <a href="" id="visitBtn" target="_blank"
-                            class="flex-grow md:flex-grow-0 flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition-all">
-                            <span>Buka</span>
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                        </a>
+                {{-- Result Area --}}
+                <div id="resultArea" class="mt-6 pt-6 border-t border-[var(--rl27-line)] hidden">
+                    <div class="rl27-tool-panel flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div class="space-y-1 w-full md:w-auto min-w-0">
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">Tautan Pendek Berhasil Dibuat</span>
+                            <div class="text-lg md:text-xl font-bold break-all select-all font-mono" style="color: var(--rl27-text);" id="shortenedUrl"></div>
+                            <div class="text-xs truncate max-w-md" style="color: var(--rl27-muted);" id="originalUrlPreview"></div>
+                        </div>
+                        <div class="flex gap-2 w-full md:w-auto shrink-0">
+                            <button type="button" onclick="copyToClipboard()" id="copyBtn" class="rl27-btn rl27-btn-outline flex-1 md:flex-none" style="min-height: 42px; padding: 0 18px;">
+                                <span id="copyBtnText">Salin Link</span>
+                            </button>
+                            <a href="" id="visitBtn" target="_blank" rel="noopener noreferrer" class="rl27-btn rl27-btn-primary flex-1 md:flex-none" style="min-height: 42px; padding: 0 18px;">
+                                <span>Buka</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- History Card -->
-        <div id="historyCard" class="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-3xl p-6 md:p-8 hidden">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-xl font-black text-white italic tracking-tighter uppercase">Riwayat Singkat Tautan</h3>
-                <button onclick="clearHistory()" class="text-xs font-bold text-slate-400 hover:text-rose-400 transition-colors uppercase tracking-wider">
-                    Hapus Semua
-                </button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase font-bold">
-                            <th class="pb-3 pr-4">Original URL</th>
-                            <th class="pb-3 px-4">Short URL</th>
-                            <th class="pb-3 pl-4 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="historyTableBody" class="text-sm divide-y divide-slate-700/40">
-                        <!-- History rows injected here -->
-                    </tbody>
-                </table>
+            {{-- History Table Card --}}
+            <div id="historyCard" class="mt-6 rl27-tool-card hidden">
+                <div class="flex items-center justify-between gap-4 mb-5">
+                    <div>
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">02 / Riwayat Lokal</span>
+                        <h3 class="text-lg font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Tautan Terakhir Anda</h3>
+                    </div>
+                    <button type="button" onclick="clearHistory()" class="rl27-mono text-[11px] font-bold text-rose-500 hover:underline cursor-pointer bg-transparent border-0">
+                        Hapus Semua
+                    </button>
+                </div>
+
+                <div class="rl27-price-table-wrap">
+                    <table class="rl27-price-table">
+                        <thead>
+                            <tr>
+                                <th>Original URL</th>
+                                <th>Short URL</th>
+                                <th class="text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
-    </div>
-
-    <!-- Decorative Elements -->
-    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div class="absolute top-[20%] left-[-10%] w-[40%] h-[40%] bg-rose-600/10 rounded-full blur-[100px]"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-orange-600/10 rounded-full blur-[100px]"></div>
-    </div>
+    </section>
 </div>
 @endsection
 
@@ -113,7 +116,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         loadHistory();
-        
+
         const form = document.getElementById('shortenForm');
         const urlInput = document.getElementById('urlInput');
         const submitBtn = document.getElementById('submitBtn');
@@ -127,8 +130,7 @@
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
-            // Reset states
+
             errorMessage.classList.add('hidden');
             resultArea.classList.add('hidden');
             submitBtn.disabled = true;
@@ -151,16 +153,11 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    // Show result
                     shortenedUrl.textContent = data.short_url;
                     originalUrlPreview.textContent = url;
                     visitBtn.href = data.short_url;
                     resultArea.classList.remove('hidden');
-                    
-                    // Add to history
                     saveToHistory(url, data.short_url, data.code);
-                    
-                    // Clear input
                     urlInput.value = '';
                 } else {
                     errorMessage.textContent = data.message || 'Gagal menyingkat URL. Silakan periksa kembali.';
@@ -178,25 +175,24 @@
         });
     });
 
-    // History management
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function getHistory() {
         return JSON.parse(localStorage.getItem('rl_shortlink_history') || '[]');
     }
 
     function saveToHistory(originalUrl, shortUrl, code) {
         let history = getHistory();
-        
-        // Remove duplicate of same original url if exists
         history = history.filter(item => item.originalUrl !== originalUrl);
-        
-        // Prepend new item
         history.unshift({ originalUrl, shortUrl, code, timestamp: Date.now() });
-        
-        // Limit to 10 items
-        if(history.length > 10) {
-            history.pop();
-        }
-        
+        if (history.length > 10) history.pop();
         localStorage.setItem('rl_shortlink_history', JSON.stringify(history));
         loadHistory();
     }
@@ -205,7 +201,7 @@
         const history = getHistory();
         const historyCard = document.getElementById('historyCard');
         const tbody = document.getElementById('historyTableBody');
-        
+
         if (history.length === 0) {
             historyCard.classList.add('hidden');
             return;
@@ -216,32 +212,25 @@
 
         history.forEach((item, index) => {
             const tr = document.createElement('tr');
-            tr.className = 'border-b border-slate-700/40 text-slate-300 hover:bg-slate-700/20 transition-colors';
-            
-            // Format original URL with tooltip
             let shortOriginal = item.originalUrl;
-            if(shortOriginal.length > 60) {
-                shortOriginal = shortOriginal.substring(0, 57) + '...';
+            if (shortOriginal.length > 56) {
+                shortOriginal = shortOriginal.substring(0, 53) + '...';
             }
 
             tr.innerHTML = `
-                <td class="py-4 pr-4 truncate max-w-[200px] md:max-w-md font-medium text-slate-400" title="${item.originalUrl}">
-                    ${shortOriginal}
+                <td class="truncate max-w-[200px] md:max-w-sm" style="color: var(--rl27-secondary);" title="${escapeHtml(item.originalUrl)}">
+                    ${escapeHtml(shortOriginal)}
                 </td>
-                <td class="py-4 px-4 font-mono font-bold text-rose-300">
-                    <a href="${item.shortUrl}" target="_blank" class="hover:underline">${item.shortUrl}</a>
+                <td class="font-mono font-bold">
+                    <a href="${escapeHtml(item.shortUrl)}" target="_blank" rel="noopener noreferrer" class="hover:underline" style="color: var(--rl27-accent-text);">${escapeHtml(item.shortUrl)}</a>
                 </td>
-                <td class="py-4 pl-4 text-right">
-                    <div class="flex items-center justify-end gap-2">
-                        <button onclick="copyLink('${item.shortUrl}', this)" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700" title="Salin Tautan">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
-                            </svg>
+                <td class="text-right">
+                    <div class="inline-flex items-center justify-end gap-2">
+                        <button type="button" onclick="copyLink('${escapeHtml(item.shortUrl)}', this)" class="px-2.5 py-1.5 rounded-md border border-[var(--rl27-line-strong)] text-xs font-semibold cursor-pointer" style="background: var(--rl27-card-2); color: var(--rl27-text);" title="Salin Tautan">
+                            Salin
                         </button>
-                        <button onclick="deleteHistoryItem(${index})" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-900/40 text-slate-400 hover:text-rose-400 transition-colors border border-slate-700" title="Hapus">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
+                        <button type="button" onclick="deleteHistoryItem(${index})" class="px-2.5 py-1.5 rounded-md border border-[var(--rl27-line)] text-xs font-semibold text-rose-500 cursor-pointer" style="background: var(--rl27-card-2);" title="Hapus">
+                            Hapus
                         </button>
                     </div>
                 </td>
@@ -258,41 +247,34 @@
     }
 
     function clearHistory() {
-        if(confirm('Apakah Anda yakin ingin menghapus semua riwayat short link di browser ini?')) {
+        if (confirm('Apakah Anda yakin ingin menghapus semua riwayat short link di browser ini?')) {
             localStorage.removeItem('rl_shortlink_history');
             loadHistory();
         }
     }
 
-    // Copy to clipboard helpers
     function copyToClipboard() {
         const text = document.getElementById('shortenedUrl').textContent;
         navigator.clipboard.writeText(text).then(() => {
             const copyBtnText = document.getElementById('copyBtnText');
             const originalText = copyBtnText.textContent;
-            copyBtnText.textContent = 'Tersalin!';
+            copyBtnText.textContent = 'Tersalin';
             setTimeout(() => {
                 copyBtnText.textContent = originalText;
             }, 2000);
-        }).catch(err => {
-            console.error('Failed to copy: ', err);
-        });
+        }).catch(err => console.error('Failed to copy: ', err));
     }
 
     function copyLink(text, btn) {
         navigator.clipboard.writeText(text).then(() => {
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = `
-                <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-            `;
+            const originalText = btn.textContent;
+            btn.textContent = 'Tersalin';
+            btn.style.color = 'var(--rl27-accent-text)';
             setTimeout(() => {
-                btn.innerHTML = originalHTML;
+                btn.textContent = originalText;
+                btn.style.color = 'var(--rl27-text)';
             }, 2000);
-        }).catch(err => {
-            console.error('Failed to copy: ', err);
-        });
+        }).catch(err => console.error('Failed to copy: ', err));
     }
 </script>
 @endpush

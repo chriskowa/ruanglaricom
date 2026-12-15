@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
+    /**
+     * Sort modes accepted by the runner directory.
+     * Anything outside this list falls back to "active".
+     */
+    private const SORTS = ['active', 'newest', 'name', 'followed'];
+
     public function index(Request $request)
     {
         // Get role from route parameter or input payload
@@ -23,21 +29,23 @@ class UserController extends Controller
             $query->whereIn('role', ['runner', 'coach']);
         }
 
-        // Search by name or email
-        if ($request->has('q') && $request->q) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%'.$request->q.'%')
-                    ->orWhere('email', 'like', '%'.$request->q.'%');
+        // Search by name, username, or email
+        if ($request->filled('q')) {
+            $term = '%'.$request->q.'%';
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'like', $term)
+                    ->orWhere('username', 'like', $term)
+                    ->orWhere('email', 'like', $term);
             });
         }
 
         // Filter by gender
-        if ($request->has('gender') && $request->gender) {
+        if ($request->filled('gender')) {
             $query->where('gender', $request->gender);
         }
 
         // Filter by city
-        if ($request->has('city_id') && $request->city_id) {
+        if ($request->filled('city_id')) {
             $query->where('city_id', $request->city_id);
         }
 
@@ -47,18 +55,35 @@ class UserController extends Controller
             }]);
         }
 
-        $users = $query->with('city.province', 'wallet')
-            ->withCount('programs')
-            ->when($role === 'coach', function ($q) {
-                $q->with('programs');
-            })
-            ->paginate(12);
+        $sort = in_array($request->input('sort'), self::SORTS, true) ? $request->input('sort') : 'active';
+
+        $query->with('city.province')
+            ->withCount(['followers', 'following']);
+
+        switch ($sort) {
+            case 'newest':
+                $query->orderByDesc('created_at');
+                break;
+            case 'name':
+                $query->orderBy('name');
+                break;
+            case 'followed':
+                $query->orderByDesc('followers_count');
+                break;
+            default:
+                $query->orderByDesc('run_points')
+                    ->orderByDesc('weekly_volume')
+                    ->orderBy('name');
+                break;
+        }
+
+        $users = $query->paginate(12)->withQueryString();
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json($users);
         }
 
-        $cities = City::with('province')->get();
+        $cities = City::with('province')->orderBy('name')->get();
         $title = $role === 'coach' ? 'Daftar Coach' : ($role === 'runner' ? 'Daftar Runner' : 'Daftar User');
 
         $topRunnersQuery = User::query()
@@ -74,11 +99,16 @@ class UserController extends Controller
             }]);
         }
 
-        $topRunners = $topRunnersQuery->with('city.province')
+        $topRunners = $topRunnersQuery->with('city.province', 'wallet')
+            ->withCount(['followers', 'following'])
             ->orderByDesc('weekly_volume')
             ->orderByDesc('run_points')
             ->take(2)
             ->get();
+
+        $totalRunners = $role
+            ? User::where('role', $role)->count()
+            : User::whereIn('role', ['runner', 'coach'])->count();
 
         return view('users.index', [
             'users' => $users,
@@ -86,7 +116,9 @@ class UserController extends Controller
             'cities' => $cities,
             'title' => $title,
             'role' => $role,
-            'filters' => $request->only(['gender', 'city_id']),
+            'sort' => $sort,
+            'totalRunners' => $totalRunners,
+            'filters' => $request->only(['q', 'gender', 'city_id', 'sort']),
         ]);
     }
 }

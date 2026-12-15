@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="description" content="Thirty days. One community. Miles beyond what you thought possible. Join the Miles Beyond Challenge." />
+  <title>Miles Beyond Challenge — Run Further. Become More.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://images.unsplash.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --bg-soft: #0e1420;
+      --panel: #121826;
+      --panel-2: #171f2e;
+      --white: #F8FAFC;
+      --muted: #94A3B8;
+      --muted-2: #65748b;
+      --line: rgba(148, 163, 184, .14);
+      --green: #00E676;
+      --orange: #FF6B35;
+      --font-body: 'DM Sans', sans-serif;
+      --font-display: 'Space Grotesk', sans-serif;
+      --ease: cubic-bezier(.22,.8,.2,1);
+      --container: 1200px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; background: var(--bg); color: var(--white); font-family: var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse at 78% 8%, rgba(0,230,118,.07), transparent 30%), radial-gradient(ellipse at 8% 42%, rgba(255,107,53,.045), transparent 32%); }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    img { display: block; max-width: 100%; }
+    ::selection { background: rgba(0,230,118,.28); color: white; }
+    .container { width: min(var(--container), calc(100% - 64px)); margin-inline: auto; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--green); text-transform: uppercase; letter-spacing: .18em; font-size: 10px; font-weight: 700; }
+    .eyebrow::before { content: ''; width: 22px; height: 1px; background: currentColor; }
+    .section { position: relative; padding: 132px 0; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 54px; }
+    .section-head h2 { margin: 18px 0 0; font: 600 clamp(38px, 5vw, 64px)/.98 var(--font-display); letter-spacing: -.065em; max-width: 700px; }
+    .section-head p { color: var(--muted); max-width: 350px; line-height: 1.7; font-size: 14px; margin: 0 0 4px; }
+    .accent { color: var(--green); }
+    .orange { color: var(--orange); }
+    .muted { color: var(--muted); }
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: 12px; min-height: 54px; padding: 0 23px; border: 1px solid transparent; border-radius: 100px; font-size: 13px; font-weight: 700; letter-spacing: -.01em; transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .35s var(--ease), border-color .35s var(--ease); will-change: transform; }
+    .btn-primary { color: #07120c; background: var(--green); box-shadow: 0 10px 34px rgba(0,230,118,.16); }
+    .btn-primary:hover { background: #39f598; box-shadow: 0 16px 42px rgba(0,230,118,.25); transform: translateY(-3px); }
+    .btn-ghost { color: var(--white); border-color: rgba(248,250,252,.2); background: rgba(255,255,255,.035); backdrop-filter: blur(12px); }
+    .btn-ghost:hover { border-color: rgba(0,230,118,.6); background: rgba(0,230,118,.08); transform: translateY(-3px); }
+    .btn-arrow { font-size: 17px; line-height: 0; transition: transform .3s var(--ease); }
+    .btn:hover .btn-arrow { transform: translateX(4px); }
+    .reveal { opacity: 0; transform: translateY(28px); filter: blur(7px); transition: opacity .85s var(--ease), transform .85s var(--ease), filter .85s var(--ease); }
+    .reveal.is-visible { opacity: 1; transform: translate(0,0); filter: blur(0); }
+    .reveal-left { transform: translateX(-34px); }
+    .reveal-right { transform: translateX(34px); }
+    .reveal-scale { transform: scale(.94); }
+    .delay-1 { transition-delay: .08s; } .delay-2 { transition-delay: .16s; } .delay-3 { transition-delay: .24s; } .delay-4 { transition-delay: .32s; }
+
+    /* Navigation */
+    .scroll-progress { position: fixed; z-index: 1001; top: 0; left: 0; height: 2px; width: 0; background: linear-gradient(90deg, var(--green), var(--orange)); box-shadow: 0 0 14px rgba(0,230,118,.55); }
+    .nav-wrap { position: fixed; z-index: 1000; top: 0; left: 0; right: 0; padding: 18px 0; transition: background .35s, border-color .35s, padding .35s; border-bottom: 1px solid transparent; }
+    .nav-wrap.scrolled { padding: 11px 0; background: rgba(11,15,25,.82); backdrop-filter: blur(18px); border-color: var(--line); }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font: 700 15px var(--font-display); letter-spacing: -.045em; white-space: nowrap; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid rgba(0,230,118,.5); border-radius: 10px; color: var(--green); transform: rotate(-8deg); }
+    .brand-mark svg { width: 18px; height: 18px; transform: rotate(8deg); }
+    .brand span:last-child { color: var(--muted); font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 32px; margin-left: auto; }
+    .nav-links a { color: #a8b4c5; font-size: 12px; font-weight: 600; transition: color .2s; }
+    .nav-links a:hover { color: var(--white); }
+    .nav-cta { min-height: 42px; padding: 0 18px; font-size: 11px; }
+    .menu-toggle { display: none; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; color: white; background: rgba(255,255,255,.04); }
+
+    /* Hero */
+    .hero { min-height: 850px; min-height: 100svh; position: relative; display: flex; align-items: center; padding: 150px 0 95px; isolation: isolate; overflow: hidden; }
+    .hero-bg { position: absolute; inset: 0; z-index: -3; overflow: hidden; }
+    .hero-bg img { width: 100%; height: 112%; object-fit: cover; object-position: center 48%; opacity: .46; filter: saturate(.7) contrast(1.1); transform: scale(1.04); will-change: transform; }
+    .hero-bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(11,15,25,.98) 0%, rgba(11,15,25,.84) 34%, rgba(11,15,25,.34) 70%, rgba(11,15,25,.45) 100%), linear-gradient(0deg, var(--bg) 0%, transparent 28%, rgba(11,15,25,.12) 75%, var(--bg) 100%); }
+    .hero-bg::after { content: ''; position: absolute; inset: 0; z-index: 2; opacity: .2; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; }
+    .hero-orbit { position: absolute; z-index: -1; width: 620px; height: 620px; border: 1px solid rgba(0,230,118,.12); border-radius: 50%; right: 3%; top: 17%; box-shadow: 0 0 0 58px rgba(0,230,118,.018), 0 0 0 116px rgba(0,230,118,.012); }
+    .hero-orbit::before, .hero-orbit::after { content: ''; position: absolute; border-radius: 50%; border: 1px solid rgba(248,250,252,.09); inset: 12%; }
+    .hero-orbit::after { inset: 25%; border-color: rgba(255,107,53,.15); }
+    .hero-content { width: min(750px, 65%); position: relative; z-index: 3; }
+    .hero-kicker { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid rgba(0,230,118,.24); border-radius: 100px; background: rgba(0,230,118,.07); color: #b7ffd8; font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; margin-bottom: 30px; animation: fadeUp .8s .15s both; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px rgba(0,230,118,.1); }
+    .hero h1 { margin: 0; max-width: 790px; font: 600 clamp(62px, 8.5vw, 116px)/.88 var(--font-display); letter-spacing: -.09em; animation: fadeUp .9s .25s both; }
+    .hero h1 .line-two { display: block; color: transparent; -webkit-text-stroke: 1.2px rgba(248,250,252,.88); }
+    .hero h1 .line-two em { color: var(--green); -webkit-text-stroke: 0; font-style: normal; }
+    .hero-copy { max-width: 440px; margin: 29px 0 31px; color: #b4bfce; font-size: 15px; line-height: 1.75; animation: fadeUp .9s .38s both; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; animation: scaleIn .7s .5s both; }
+    .hero-footnote { display: flex; align-items: center; gap: 12px; margin-top: 32px; color: #8290a5; font-size: 10px; letter-spacing: .04em; animation: fadeUp .8s .62s both; }
+    .avatar-stack { display: flex; padding-left: 2px; }
+    .avatar-stack img { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); object-fit: cover; margin-left: -6px; }
+    .avatar-stack img:first-child { margin-left: 0; }
+    .hero-stat { position: absolute; z-index: 4; min-width: 154px; padding: 15px 17px; border: 1px solid rgba(248,250,252,.13); border-radius: 16px; background: rgba(14,20,32,.58); backdrop-filter: blur(18px); box-shadow: 0 18px 60px rgba(0,0,0,.24); animation: slideUp .8s both; }
+    .hero-stat strong { display: block; font: 600 25px var(--font-display); letter-spacing: -.06em; }
+    .hero-stat span { display: block; color: #93a0b3; font-size: 10px; margin-top: 3px; }
+    .hero-stat.one { right: 12%; top: 27%; animation-delay: .68s; }
+    .hero-stat.two { right: 5%; top: 49%; animation-delay: .82s; }
+    .hero-stat.three { right: 25%; bottom: 15%; animation-delay: .96s; }
+    .stat-mark { position: absolute; right: 14px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px var(--green); }
+    .hero-scroll { position: absolute; bottom: 35px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; color: #718096; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; }
+    .scroll-line { width: 38px; height: 1px; background: linear-gradient(90deg, var(--green), transparent); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Proof */
+    .proof { padding: 43px 0 76px; border-bottom: 1px solid var(--line); }
+    .proof-top { display: flex; justify-content: space-between; align-items: center; gap: 30px; margin-bottom: 36px; }
+    .proof-label { color: #64748b; font-size: 10px; letter-spacing: .17em; text-transform: uppercase; }
+    .proof-numbers { display: flex; align-items: center; gap: 34px; }
+    .proof-number strong { display: block; font: 600 22px var(--font-display); letter-spacing: -.06em; }
+    .proof-number span { color: var(--muted); font-size: 10px; }
+    .proof-logos { display: flex; align-items: center; gap: 42px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent); }
+    .logo-track { display: flex; align-items: center; gap: 42px; min-width: max-content; animation: marquee 28s linear infinite; }
+    .logo-word { color: #6f7d91; font: 700 17px var(--font-display); letter-spacing: -.06em; opacity: .8; white-space: nowrap; }
+    .logo-word:nth-child(2n) { font-style: italic; letter-spacing: -.09em; }
+    .logo-word small { font: 500 8px var(--font-body); letter-spacing: .16em; margin-left: 4px; vertical-align: 3px; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    .participant-highlights { display: grid; grid-template-columns: 1.15fr repeat(3, 1fr); gap: 18px; align-items: center; margin-top: 34px; padding-top: 25px; border-top: 1px solid var(--line); }
+    .highlight-intro p { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .highlight-intro strong { color: var(--white); font-weight: 600; }
+    .highlight-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .highlight-person img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .highlight-person div { min-width: 0; }
+    .highlight-person strong { display: block; color: var(--white); font-size: 10px; }
+    .highlight-person span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .highlight-person b { margin-left: auto; color: var(--green); font: 600 11px var(--font-display); white-space: nowrap; }
+
+    /* Timeline */
+    .timeline-section { overflow: hidden; }
+    .timeline-intro { display: flex; justify-content: space-between; align-items: end; gap: 30px; }
+    .timeline-intro .section-head { margin-bottom: 68px; }
+    .timeline-intro .section-head p { max-width: 300px; }
+    .timeline { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding-top: 22px; }
+    .timeline-track { position: absolute; top: 0; left: 0; right: 0; height: 1px; background: rgba(148,163,184,.2); }
+    .timeline-fill { width: 0; height: 1px; background: linear-gradient(90deg, var(--green), var(--orange)); box-shadow: 0 0 15px rgba(0,230,118,.55); transition: width 1.6s var(--ease); }
+    .timeline.is-visible .timeline-fill { width: 100%; }
+    .week { position: relative; padding: 29px 20px 25px; border-left: 1px solid var(--line); min-height: 244px; transition: transform .45s var(--ease), border-color .3s; }
+    .week::before { content: ''; position: absolute; top: -27px; left: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); border: 1px solid var(--green); box-shadow: 0 0 0 5px rgba(0,230,118,.08); }
+    .week:hover { transform: translateY(-7px); border-color: rgba(0,230,118,.35); }
+    .week-index { color: var(--green); font: 600 11px var(--font-display); letter-spacing: .08em; }
+    .week h3 { margin: 30px 0 12px; font: 600 22px/1.05 var(--font-display); letter-spacing: -.06em; }
+    .week p { color: var(--muted); font-size: 12px; line-height: 1.7; max-width: 220px; margin: 0; }
+    .week-meta { margin-top: 26px; display: flex; align-items: center; gap: 8px; color: #728198; font-size: 9px; text-transform: uppercase; letter-spacing: .13em; }
+    .week-meta::before { content: ''; width: 17px; height: 1px; background: var(--orange); }
+
+    /* Rewards */
+    .rewards-section { background: linear-gradient(180deg, transparent, rgba(18,24,38,.55) 20%, rgba(18,24,38,.55) 80%, transparent); }
+    .rewards-grid { display: grid; grid-template-columns: 1.25fr .9fr .9fr; grid-template-rows: 220px 220px; gap: 16px; }
+    .reward-card { position: relative; overflow: hidden; padding: 25px; border: 1px solid rgba(148,163,184,.14); border-radius: 22px; background: linear-gradient(145deg, rgba(24,34,50,.94), rgba(15,22,35,.94)); transform-style: preserve-3d; transition: transform .45s var(--ease), border-color .35s, box-shadow .35s; }
+    .reward-card:hover { transform: translateY(-8px) rotateX(2deg) rotateY(-2deg); border-color: rgba(0,230,118,.38); box-shadow: 0 24px 65px rgba(0,0,0,.28), 0 0 40px rgba(0,230,118,.06); }
+    .reward-card.medal { grid-row: span 2; background: radial-gradient(circle at 68% 45%, rgba(255,107,53,.2), transparent 36%), linear-gradient(145deg, #1a2534, #101725); }
+    .reward-card::after { content: ''; position: absolute; width: 220px; height: 220px; border-radius: 50%; right: -95px; bottom: -120px; background: radial-gradient(circle, rgba(0,230,118,.14), transparent 70%); pointer-events: none; }
+    .reward-tag { color: var(--green); font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .reward-card h3 { position: relative; z-index: 2; margin: 14px 0 8px; font: 600 23px var(--font-display); letter-spacing: -.06em; }
+    .reward-card p { position: relative; z-index: 2; max-width: 250px; color: var(--muted); font-size: 11px; line-height: 1.65; margin: 0; }
+    .medal-art { position: absolute; width: 230px; height: 260px; right: 8%; bottom: 4%; filter: drop-shadow(0 20px 35px rgba(0,0,0,.35)); transform: rotate(8deg); transition: transform .6s var(--ease); }
+    .reward-card.medal:hover .medal-art { transform: rotate(-1deg) scale(1.04); }
+    .certificate-art { position: absolute; width: 110px; height: 80px; right: 25px; bottom: 24px; border: 1px solid rgba(248,250,252,.3); background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.02)); transform: rotate(-8deg); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+    .certificate-art::before { content: 'MILES BEYOND'; position: absolute; top: 17px; left: 10px; font: 700 8px var(--font-display); color: rgba(248,250,252,.7); letter-spacing: .1em; }
+    .certificate-art::after { content: ''; position: absolute; bottom: 14px; left: 10px; width: 44px; height: 1px; background: var(--green); }
+    .badge-art { position: absolute; right: 25px; bottom: 19px; width: 70px; height: 70px; border-radius: 22px; display: grid; place-items: center; color: var(--green); background: rgba(0,230,118,.08); border: 1px solid rgba(0,230,118,.25); transform: rotate(9deg); }
+    .badge-art svg { width: 32px; height: 32px; }
+    .draw-art { position: absolute; right: 25px; bottom: 22px; color: var(--orange); font: 600 43px var(--font-display); letter-spacing: -.1em; opacity: .8; }
+
+    /* Leaderboard */
+    .leaderboard-wrap { display: grid; grid-template-columns: 1.4fr .8fr; gap: 20px; align-items: stretch; }
+    .leaderboard-panel { border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: rgba(18,24,38,.78); }
+    .panel-top { display: flex; align-items: center; justify-content: space-between; padding: 22px 25px; border-bottom: 1px solid var(--line); }
+    .panel-top h3 { margin: 0; font: 600 16px var(--font-display); letter-spacing: -.04em; }
+    .live-label { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-size: 9px; text-transform: uppercase; letter-spacing: .13em; }
+    .live-label::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px var(--green); }
+    .leader-table { width: 100%; border-collapse: collapse; }
+    .leader-table th { padding: 13px 25px; color: #68788e; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-align: left; text-transform: uppercase; }
+    .leader-table td { padding: 13px 25px; border-top: 1px solid rgba(148,163,184,.08); font-size: 11px; color: #c8d2df; }
+    .leader-table tbody tr { transition: background .25s, transform .35s var(--ease); opacity: 0; transform: translateX(18px); }
+    .leader-table tbody tr.in { opacity: 1; transform: translateX(0); }
+    .leader-table tbody tr:hover { background: rgba(255,255,255,.035); }
+    .rank { color: #7e8da2; font: 600 12px var(--font-display); width: 44px; }
+    .runner-cell { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--white); }
+    .runner-cell img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+    .distance { font: 600 12px var(--font-display); color: var(--green) !important; }
+    .trend { color: #7d8da2; font-size: 10px; }
+    .leader-side { display: flex; flex-direction: column; gap: 16px; }
+    .podium-card { flex: 1; position: relative; overflow: hidden; padding: 25px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(145deg, #182234, #101724); }
+    .podium-card.featured { background: radial-gradient(circle at 90% 12%, rgba(255,107,53,.22), transparent 34%), linear-gradient(145deg, #1b2738, #101724); }
+    .podium-card small { color: var(--muted); font-size: 9px; letter-spacing: .15em; text-transform: uppercase; }
+    .podium-card h4 { margin: 17px 0 4px; font: 600 25px var(--font-display); letter-spacing: -.06em; }
+    .podium-card p { color: var(--muted); font-size: 11px; margin: 0; }
+    .podium-metric { display: flex; align-items: baseline; gap: 7px; margin-top: 24px; }
+    .podium-metric strong { font: 600 42px var(--font-display); letter-spacing: -.08em; }
+    .podium-metric span { color: var(--green); font-size: 10px; }
+    .podium-ring { position: absolute; right: -22px; bottom: -56px; width: 165px; height: 165px; border-radius: 50%; border: 1px solid rgba(0,230,118,.2); box-shadow: 0 0 0 17px rgba(0,230,118,.03), 0 0 0 34px rgba(0,230,118,.025); }
+    .week-chips { display: flex; gap: 7px; margin-top: 22px; }
+    .week-chips span { padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: #9ba9bb; font-size: 9px; }
+    .week-chips span.active { color: var(--green); border-color: rgba(0,230,118,.3); background: rgba(0,230,118,.07); }
+
+    /* Gallery */
+    .gallery-section { padding-bottom: 110px; }
+    .gallery-grid { display: grid; grid-template-columns: 1.12fr .8fr .8fr; grid-template-rows: 220px 220px; gap: 14px; }
+    .gallery-item { position: relative; overflow: hidden; border-radius: 17px; cursor: zoom-in; background: #182234; isolation: isolate; }
+    .gallery-item:first-child { grid-row: span 2; }
+    .gallery-item:nth-child(4) { grid-column: span 2; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease), filter .5s; filter: saturate(.78); }
+    .gallery-item:hover img { transform: scale(1.07); filter: saturate(1); }
+    .gallery-item::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(4,8,15,.68), transparent 55%); opacity: .65; transition: opacity .3s; }
+    .gallery-item:hover::after { opacity: .9; }
+    .gallery-caption { position: absolute; z-index: 2; bottom: 18px; left: 19px; right: 19px; display: flex; justify-content: space-between; align-items: end; gap: 10px; color: white; font-size: 11px; font-weight: 600; }
+    .gallery-caption small { display: block; color: #b6c2d0; font-size: 9px; font-weight: 400; margin-top: 5px; }
+    .gallery-caption span:last-child { font-size: 17px; color: var(--green); }
+    .overview-modal { position: fixed; inset: 0; z-index: 1900; display: grid; place-items: center; padding: 24px; background: rgba(3,6,12,.88); backdrop-filter: blur(16px); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+    .overview-modal.open { opacity: 1; visibility: visible; }
+    .overview-panel { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; width: min(900px, 100%); overflow: hidden; border: 1px solid rgba(248,250,252,.15); border-radius: 22px; background: #121b29; box-shadow: 0 35px 100px rgba(0,0,0,.45); transform: translateY(18px) scale(.98); transition: transform .4s var(--ease); }
+    .overview-modal.open .overview-panel { transform: translateY(0) scale(1); }
+    .overview-visual { position: relative; min-height: 410px; overflow: hidden; background: #101724; }
+    .overview-visual img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; filter: saturate(.75); }
+    .overview-visual::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,10,17,.75), transparent 75%), linear-gradient(90deg, rgba(5,10,17,.1), rgba(5,10,17,.18)); }
+    .overview-play { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 62px; height: 62px; display: grid; place-items: center; padding-left: 4px; border: 1px solid rgba(255,255,255,.65); border-radius: 50%; color: white; background: rgba(255,255,255,.12); backdrop-filter: blur(10px); font-size: 18px; }
+    .overview-stamp { position: absolute; z-index: 2; bottom: 22px; left: 24px; color: white; font: 600 11px var(--font-display); letter-spacing: .13em; text-transform: uppercase; }
+    .overview-copy { padding: 46px 36px 36px; align-self: center; }
+    .overview-copy h3 { margin: 16px 0 12px; font: 600 34px/.98 var(--font-display); letter-spacing: -.07em; }
+    .overview-copy p { color: var(--muted); font-size: 11px; line-height: 1.8; }
+    .overview-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 24px 0 25px; }
+    .overview-steps span { padding-top: 9px; border-top: 2px solid rgba(148,163,184,.22); color: #8998ac; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+    .overview-steps span:first-child { border-color: var(--green); color: var(--green); }
+    .overview-close { position: absolute; z-index: 4; top: 15px; right: 15px; width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; color: white; background: rgba(5,10,17,.45); font-size: 20px; }
+    .lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 30px; background: rgba(3,6,12,.92); backdrop-filter: blur(16px); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+    .lightbox.open { opacity: 1; visibility: visible; }
+    .lightbox img { max-width: min(100%, 1100px); max-height: 82vh; border-radius: 14px; transform: scale(.96); transition: transform .4s var(--ease); object-fit: contain; }
+    .lightbox.open img { transform: scale(1); }
+    .lightbox-close { position: absolute; top: 24px; right: 28px; width: 46px; height: 46px; border: 1px solid rgba(255,255,255,.25); color: white; background: rgba(255,255,255,.08); border-radius: 50%; font-size: 22px; }
+
+    /* Benefits */
+    .benefits-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .benefit { min-height: 230px; padding: 24px 22px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, rgba(18,24,38,.88), rgba(13,19,30,.88)); transition: transform .4s var(--ease), border-color .3s, background .3s; }
+    .benefit:hover { transform: translateY(-8px); border-color: rgba(0,230,118,.32); background: linear-gradient(145deg, rgba(22,34,47,.96), rgba(13,19,30,.96)); }
+    .benefit-icon { width: 42px; height: 42px; display: grid; place-items: center; color: var(--green); border: 1px solid rgba(0,230,118,.24); border-radius: 13px; background: rgba(0,230,118,.07); transition: transform .45s var(--ease), background .3s; }
+    .benefit:hover .benefit-icon { transform: rotate(-9deg) scale(1.08); background: rgba(0,230,118,.14); }
+    .benefit-icon svg { width: 19px; height: 19px; }
+    .benefit h3 { margin: 31px 0 9px; font: 600 18px var(--font-display); letter-spacing: -.05em; }
+    .benefit p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+    /* Testimonials */
+    .testimonial-section { padding: 110px 0 130px; overflow: hidden; }
+    .testimonial-shell { position: relative; border: 1px solid rgba(148,163,184,.13); border-radius: 28px; padding: 58px 7%; background: radial-gradient(ellipse at 50% 0%, rgba(0,230,118,.08), transparent 50%), linear-gradient(145deg, rgba(20,29,44,.94), rgba(13,19,30,.94)); }
+    .quote-mark { color: var(--green); font: 600 72px/.6 var(--font-display); opacity: .7; }
+    .quote-text { max-width: 850px; min-height: 145px; margin: 30px auto 26px; text-align: center; font: 500 clamp(25px, 3.2vw, 43px)/1.17 var(--font-display); letter-spacing: -.06em; }
+    .quote-text em { color: var(--green); font-style: normal; }
+    .quote-person { display: flex; justify-content: center; align-items: center; gap: 12px; }
+    .quote-person img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .quote-person strong { display: block; font-size: 11px; }
+    .quote-person span { display: block; color: var(--muted); font-size: 9px; margin-top: 4px; }
+    .quote-controls { display: flex; align-items: center; justify-content: center; gap: 13px; margin-top: 31px; }
+    .quote-arrow { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--white); transition: border-color .2s, color .2s; }
+    .quote-arrow:hover { border-color: var(--green); color: var(--green); }
+    .quote-dots { display: flex; gap: 6px; }
+    .quote-dots button { width: 5px; height: 5px; border: 0; border-radius: 9px; padding: 0; background: #526176; transition: width .3s, background .3s; }
+    .quote-dots button.active { width: 22px; background: var(--green); }
+    .quote-fade { animation: quoteFade .45s var(--ease); }
+    @keyframes quoteFade { from { opacity: .1; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+
+    /* FAQ */
+    .faq-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: 100px; align-items: start; }
+    .faq-aside h2 { margin: 17px 0 18px; font: 600 clamp(38px, 4.5vw, 58px)/.98 var(--font-display); letter-spacing: -.07em; }
+    .faq-aside p { max-width: 290px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .faq-aside a { display: inline-flex; gap: 8px; margin-top: 17px; color: var(--green); font-size: 11px; font-weight: 700; }
+    .faq-list { border-top: 1px solid var(--line); }
+    .faq-item { border-bottom: 1px solid var(--line); }
+    .faq-question { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 0; text-align: left; color: var(--white); border: 0; background: none; font: 600 15px var(--font-display); letter-spacing: -.035em; }
+    .faq-plus { flex: 0 0 28px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--green); font: 400 17px var(--font-body); transition: transform .3s, background .3s; }
+    .faq-item.open .faq-plus { transform: rotate(45deg); background: rgba(0,230,118,.08); }
+    .faq-answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease); }
+    .faq-item.open .faq-answer { grid-template-rows: 1fr; }
+    .faq-answer > div { overflow: hidden; }
+    .faq-answer p { max-width: 590px; margin: 0; padding: 0 50px 22px 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+
+    /* CTA */
+    .final-cta { position: relative; overflow: hidden; padding: 112px 0 92px; background: radial-gradient(ellipse at 14% 50%, rgba(0,230,118,.13), transparent 37%), radial-gradient(ellipse at 87% 15%, rgba(255,107,53,.13), transparent 35%), #0d1420; border-top: 1px solid var(--line); }
+    .final-cta::before { content: ''; position: absolute; width: 750px; height: 750px; border: 1px solid rgba(0,230,118,.09); border-radius: 50%; top: -420px; right: -140px; box-shadow: 0 0 0 55px rgba(0,230,118,.02), 0 0 0 110px rgba(0,230,118,.018); animation: orbit 28s linear infinite; }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    .cta-layout { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr .82fr; gap: 80px; align-items: center; }
+    .cta-copy h2 { margin: 18px 0 18px; font: 600 clamp(50px, 6.5vw, 86px)/.9 var(--font-display); letter-spacing: -.085em; max-width: 650px; }
+    .cta-copy h2 span { color: var(--green); }
+    .cta-copy p { max-width: 420px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .countdown { display: flex; gap: 22px; margin-top: 38px; }
+    .countdown div { min-width: 55px; }
+    .countdown strong { display: block; font: 600 32px var(--font-display); letter-spacing: -.07em; }
+    .countdown span { display: block; margin-top: 2px; color: #7c8ba0; font-size: 8px; letter-spacing: .15em; text-transform: uppercase; }
+    .countdown-note { color: #7c8ba0; font-size: 9px; margin-top: 14px; }
+    .signup-card { padding: 29px; border: 1px solid rgba(248,250,252,.14); border-radius: 23px; background: rgba(18,24,38,.72); backdrop-filter: blur(18px); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+    .signup-card h3 { margin: 0 0 8px; font: 600 22px var(--font-display); letter-spacing: -.06em; }
+    .signup-card > p { margin: 0 0 24px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; margin-bottom: 7px; color: #8e9db1; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .field input, .field select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid rgba(148,163,184,.2); border-radius: 9px; outline: none; color: var(--white); background: rgba(4,9,17,.35); font-size: 11px; transition: border-color .2s, box-shadow .2s; }
+    .field input::placeholder { color: #64748b; }
+    .field select { color: #9eacbf; }
+    .field input:focus, .field select:focus { border-color: rgba(0,230,118,.7); box-shadow: 0 0 0 3px rgba(0,230,118,.08); }
+    .field select option { color: #111827; }
+    .signup-card .btn { width: 100%; margin-top: 5px; }
+    .form-terms { color: #69788d; font-size: 9px; line-height: 1.6; text-align: center; margin-top: 14px; }
+    .form-message { display: none; margin-top: 13px; padding: 11px 12px; border: 1px solid rgba(0,230,118,.3); border-radius: 9px; color: #b7ffd8; background: rgba(0,230,118,.07); font-size: 10px; line-height: 1.6; }
+    .form-message.show { display: block; }
+    .footer { padding: 27px 0; border-top: 1px solid var(--line); background: #0a0e17; }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 25px; }
+    .footer-copy { color: #65748a; font-size: 9px; }
+    .footer-links { display: flex; gap: 22px; color: #8b99ac; font-size: 9px; }
+    .footer-links a:hover { color: var(--green); }
+    .back-top { position: fixed; z-index: 900; right: 25px; bottom: 25px; width: 43px; height: 43px; border: 1px solid rgba(0,230,118,.35); border-radius: 50%; color: var(--green); background: rgba(11,15,25,.8); backdrop-filter: blur(12px); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .3s, transform .3s, visibility .3s; }
+    .back-top.visible { opacity: 1; visibility: visible; transform: translateY(0); }
+    .back-top:hover { background: rgba(0,230,118,.12); }
+
+    @media (max-width: 1000px) {
+      .hero-content { width: 72%; }
+      .hero-stat.one { right: 5%; top: 24%; }
+      .hero-stat.two { right: 3%; top: 51%; }
+      .hero-stat.three { right: 18%; bottom: 10%; }
+      .rewards-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 190px; }
+      .reward-card.medal { grid-row: span 2; }
+      .leaderboard-wrap { grid-template-columns: 1fr; }
+      .leader-side { display: grid; grid-template-columns: 1fr 1fr; }
+      .faq-layout { gap: 55px; }
+      .cta-layout { gap: 45px; }
+    }
+    @media (max-width: 760px) {
+      .container { width: min(100% - 38px, var(--container)); }
+      .section { padding: 88px 0; }
+      .section-head { display: block; margin-bottom: 40px; }
+      .section-head p { margin-top: 18px; max-width: 420px; }
+      .nav-wrap { padding: 13px 0; }
+      .nav-links { position: absolute; top: calc(100% + 8px); left: 19px; right: 19px; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 17px; border: 1px solid var(--line); border-radius: 15px; background: rgba(11,15,25,.96); backdrop-filter: blur(20px); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: .25s; }
+      .nav-links.open { opacity: 1; visibility: visible; transform: translateY(0); }
+      .nav-links a { padding: 14px 0; border-bottom: 1px solid rgba(148,163,184,.1); }
+      .nav-links a:last-child { border-bottom: 0; }
+      .nav-cta { display: none; }
+      .menu-toggle { display: grid; place-items: center; }
+      .hero { min-height: 810px; min-height: 100svh; padding: 135px 0 110px; align-items: flex-start; }
+      .hero-bg img { object-position: 62% center; opacity: .4; }
+      .hero-bg::before { background: linear-gradient(90deg, rgba(11,15,25,.92), rgba(11,15,25,.55)), linear-gradient(0deg, var(--bg), transparent 38%, rgba(11,15,25,.1)); }
+      .hero-content { width: 100%; }
+      .hero h1 { font-size: clamp(58px, 15vw, 88px); }
+      .hero-copy { max-width: 390px; font-size: 13px; }
+      .hero-stat { min-width: 125px; padding: 11px 13px; border-radius: 12px; }
+      .hero-stat strong { font-size: 19px; }
+      .hero-stat span { font-size: 8px; }
+      .hero-stat.one { right: 5%; top: auto; bottom: 22%; }
+      .hero-stat.two { right: 5%; top: auto; bottom: 10%; }
+      .hero-stat.three { left: 5%; right: auto; bottom: 10%; }
+      .hero-orbit { width: 370px; height: 370px; top: 37%; right: -32%; }
+      .hero-scroll { display: none; }
+      .proof { padding: 35px 0 55px; }
+      .participant-highlights { grid-template-columns: 1fr; gap: 16px; margin-top: 28px; }
+      .highlight-intro p br { display: none; }
+      .highlight-person { padding: 10px 0; border-top: 1px solid rgba(148,163,184,.08); }
+      .proof-top { display: block; }
+      .proof-numbers { justify-content: space-between; gap: 12px; margin-top: 25px; }
+      .proof-number strong { font-size: 19px; }
+      .proof-number span { font-size: 8px; }
+      .proof-logos, .logo-track { gap: 28px; }
+      .logo-word { font-size: 15px; }
+      .timeline { grid-template-columns: 1fr; gap: 0; padding: 0 0 0 21px; }
+      .timeline-track { top: 0; bottom: 0; left: 4px; right: auto; width: 1px; height: auto; }
+      .timeline-fill { width: 1px; height: 0; transition: height 1.6s var(--ease); }
+      .timeline.is-visible .timeline-fill { width: 1px; height: 100%; }
+      .week { min-height: auto; padding: 12px 10px 29px 23px; border-left: 1px solid var(--line); }
+      .week::before { top: 15px; left: -4px; }
+      .week h3 { margin: 12px 0 8px; font-size: 21px; }
+      .week p { max-width: 400px; }
+      .week-meta { margin-top: 15px; }
+      .rewards-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 300px 190px 190px; }
+      .reward-card.medal { grid-column: span 2; grid-row: auto; }
+      .medal-art { width: 190px; height: 220px; right: 5%; bottom: -2%; }
+      .reward-card h3 { font-size: 19px; }
+      .reward-card p { font-size: 10px; }
+      .leader-table th, .leader-table td { padding: 12px 13px; }
+      .leader-table th { font-size: 8px; }
+      .runner-cell { gap: 7px; font-size: 10px; }
+      .runner-cell img { width: 24px; height: 24px; }
+      .trend { display: none; }
+      .leader-side { grid-template-columns: 1fr 1fr; }
+      .podium-card { padding: 19px; }
+      .podium-card h4 { font-size: 20px; }
+      .podium-metric strong { font-size: 34px; }
+      .gallery-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 210px 170px 170px; gap: 9px; }
+      .gallery-item:first-child { grid-column: span 2; grid-row: auto; }
+      .gallery-item:nth-child(4) { grid-column: span 2; }
+      .gallery-caption { left: 13px; bottom: 13px; font-size: 10px; }
+      .benefits-grid { grid-template-columns: 1fr 1fr; }
+      .benefit { min-height: 205px; padding: 19px; }
+      .benefit h3 { margin-top: 24px; font-size: 16px; }
+      .testimonial-shell { padding: 40px 22px; }
+      .overview-panel { grid-template-columns: 1fr; max-height: 88vh; overflow-y: auto; }
+      .overview-visual { min-height: 220px; }
+      .overview-copy { padding: 27px 23px 24px; }
+      .overview-copy h3 { font-size: 28px; }
+      .quote-text { min-height: 175px; font-size: 27px; }
+      .faq-layout { grid-template-columns: 1fr; gap: 28px; }
+      .faq-aside p { max-width: 450px; }
+      .final-cta { padding: 85px 0 75px; }
+      .cta-layout { grid-template-columns: 1fr; gap: 42px; }
+      .cta-copy h2 { font-size: clamp(55px, 14vw, 78px); }
+      .signup-card { padding: 23px; }
+      .footer-inner { flex-direction: column; align-items: flex-start; gap: 15px; }
+    }
+    @media (max-width: 430px) {
+      .hero-actions .btn { min-height: 49px; padding: 0 17px; font-size: 11px; }
+      .hero-stat.one { bottom: 24%; right: 4%; }
+      .hero-stat.two { bottom: 10%; right: 4%; }
+      .hero-stat.three { bottom: 10%; left: 4%; }
+      .rewards-grid { gap: 9px; grid-template-rows: 280px 180px 180px; }
+      .reward-card { padding: 17px; }
+      .medal-art { width: 160px; height: 190px; }
+      .reward-card h3 { font-size: 17px; }
+      .certificate-art { width: 78px; height: 58px; right: 15px; bottom: 15px; }
+      .certificate-art::before { font-size: 6px; top: 12px; left: 7px; }
+      .certificate-art::after { bottom: 10px; left: 7px; }
+      .badge-art { width: 55px; height: 55px; right: 14px; bottom: 14px; }
+      .draw-art { right: 14px; bottom: 15px; font-size: 32px; }
+      .leader-side { grid-template-columns: 1fr; }
+      .podium-card { min-height: 180px; }
+      .benefits-grid { gap: 9px; }
+      .benefit { min-height: 200px; padding: 16px; }
+      .benefit p { font-size: 10px; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .countdown { gap: 16px; }
+      .countdown strong { font-size: 27px; }
+      .footer-links { gap: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; filter: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <header class="nav-wrap" id="siteNav">
+    <nav class="nav container" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Miles Beyond Challenge home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 16.5 8.5 7l3.1 5.1L15 6l6 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+        <span>MILES <span>BEYOND</span></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="#journey">The journey</a>
+        <a href="#rewards">Rewards</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#stories">Stories</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <a class="btn btn-primary nav-cta magnetic" href="#register">Join the challenge <span class="btn-arrow">↗</span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-bg" id="heroBg" aria-hidden="true"><img src="https://images.unsplash.com/photo-1750432899498-2b85cd437228?auto=format&fit=crop&w=2200&q=85" alt="" fetchpriority="high" /></div>
+      <div class="hero-orbit" aria-hidden="true"></div>
+      <div class="container">
+        <div class="hero-content">
+          <div class="hero-kicker"><span class="live-dot"></span> A 30-day running experience</div>
+          <h1>Run Further.<span class="line-two">Become <em>More.</em></span></h1>
+          <p class="hero-copy">Thirty days to find your rhythm, build a stronger habit, and discover what happens when a whole community moves forward together.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary magnetic" href="#register">Join Challenge <span class="btn-arrow">↗</span></a>
+            <button class="btn btn-ghost" id="overviewOpen" type="button"><span aria-hidden="true">▷</span> Watch Overview</button>
+          </div>
+          <div class="hero-footnote">
+            <div class="avatar-stack" aria-hidden="true">
+              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+              <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+              <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+              <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+            </div>
+            <span>Good miles are better shared. <strong style="color:#e7edf5">5,000+ runners already in.</strong></span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-stat one"><i class="stat-mark"></i><strong data-count="5000" data-suffix="+">0</strong><span>Participants</span></div>
+      <div class="hero-stat two"><i class="stat-mark" style="background:var(--orange);box-shadow:0 0 14px var(--orange)"></i><strong data-count="1.2" data-suffix="M KM">0</strong><span>Distance logged</span></div>
+      <div class="hero-stat three"><i class="stat-mark"></i><strong>30 <small style="font:500 11px var(--font-body);color:var(--green)">DAYS</small></strong><span>One shared journey</span></div>
+      <div class="hero-scroll"><span class="scroll-line"></span> Scroll to explore</div>
+    </section>
+
+    <section class="proof" aria-label="Community and partners">
+      <div class="container">
+        <div class="proof-top reveal">
+          <div class="proof-label">A movement powered by people</div>
+          <div class="proof-numbers">
+            <div class="proof-number"><strong>42</strong><span>countries</span></div>
+            <div class="proof-number"><strong>86%</strong><span>come back stronger</span></div>
+            <div class="proof-number"><strong>4.9/5</strong><span>community rating</span></div>
+          </div>
+        </div>
+        <div class="proof-logos reveal delay-1" aria-label="Fictional challenge partners">
+          <div class="logo-track">
+            <span class="logo-word">PACE<span class="accent">/</span>LAB</span><span class="logo-word">northstar<small>ATHLETICS</small></span><span class="logo-word">KINETIK</span><span class="logo-word">FORME<span class="accent">.</span></span><span class="logo-word">RUNWELL<small>CLUB</small></span><span class="logo-word">ALTITUDE</span>
+            <span class="logo-word">PACE<span class="accent">/</span>LAB</span><span class="logo-word">northstar<small>ATHLETICS</small></span><span class="logo-word">KINETIK</span><span class="logo-word">FORME<span class="accent">.</span></span><span class="logo-word">RUNWELL<small>CLUB</small></span><span class="logo-word">ALTITUDE</span>
+          </div>
+        </div>
+        <div class="participant-highlights reveal delay-2">
+          <div class="highlight-intro"><span class="eyebrow">Faces behind the miles</span><p>Progress looks different on everyone.<br /><strong>Every version counts.</strong></p></div>
+          <article class="highlight-person"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=80" alt="Portrait of Maya" loading="lazy" /><div><strong>Maya C.</strong><span>First 5K completed</span></div><b>+5K</b></article>
+          <article class="highlight-person"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&h=100&q=80" alt="Portrait of Jordan" loading="lazy" /><div><strong>Jordan E.</strong><span>Back after 2 years</span></div><b>Day 30</b></article>
+          <article class="highlight-person"><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=100&h=100&q=80" alt="Portrait of Aisha" loading="lazy" /><div><strong>Aisha R.</strong><span>New monthly best</span></div><b>+42%</b></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section timeline-section" id="journey">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">The 30-day journey</span><h2>Small steps.<br /><span class="accent">Big momentum.</span></h2></div>
+          <p>No perfect pace required. Just a clear path, a little progress each day, and a community that keeps you moving.</p>
+        </div>
+        <div class="timeline reveal" id="timeline">
+          <div class="timeline-track"><div class="timeline-fill"></div></div>
+          <article class="week reveal reveal-left"><span class="week-index">01 / WEEK ONE</span><h3>Build the habit.</h3><p>Start where you are. Find a comfortable rhythm and make showing up the win.</p><div class="week-meta">Days 01—07 · Find your pace</div></article>
+          <article class="week reveal reveal-right delay-1"><span class="week-index">02 / WEEK TWO</span><h3>Find your flow.</h3><p>Turn intention into consistency. Stack the miles and make movement part of your day.</p><div class="week-meta">Days 08—14 · Keep it going</div></article>
+          <article class="week reveal reveal-left delay-2"><span class="week-index">03 / WEEK THREE</span><h3>Push your edge.</h3><p>Build on your base, test your limits, and notice how far your confidence has travelled.</p><div class="week-meta">Days 15—21 · Go a little further</div></article>
+          <article class="week reveal reveal-right delay-3"><span class="week-index">04 / WEEK FOUR</span><h3>Finish stronger.</h3><p>Bring it all together. Celebrate every kilometre and cross the finish line your way.</p><div class="week-meta">Days 22—30 · Own the finish</div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section rewards-section" id="rewards">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">Earned, not given</span><h2>Proof of what<br />you <span class="orange">put in.</span></h2></div>
+          <p>Every finish tells a story. Take home a few reminders of the miles, the mindset, and the people who got you there.</p>
+        </div>
+        <div class="rewards-grid">
+          <article class="reward-card medal reveal reveal-scale">
+            <span class="reward-tag">The finisher's mark</span><h3>Finisher Medal</h3><p>A solid, collectible medal made for the miles you put in—not just the finish line.</p>
+            <svg class="medal-art" viewBox="0 0 240 270" fill="none" aria-hidden="true"><defs><linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00E676"/><stop offset="1" stop-color="#087d50"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1bd"/><stop offset=".42" stop-color="#f7a84d"/><stop offset="1" stop-color="#a94c20"/></linearGradient></defs><path d="M82 10h32l15 90-26 23-26-23L82 10Z" fill="url(#ribbon)"/><path d="M126 10h32l-5 90-26 23-19-23 18-90Z" fill="#ff6b35" opacity=".9"/><circle cx="120" cy="170" r="79" fill="url(#gold)"/><circle cx="120" cy="170" r="66" stroke="#fff0c7" stroke-opacity=".7" stroke-width="2"/><circle cx="120" cy="170" r="55" stroke="#9a4e22" stroke-opacity=".55" stroke-width="1.5"/><path d="m120 124 12 25 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4 12-25Z" fill="#fff1c6"/><text x="120" y="222" text-anchor="middle" fill="#713e20" font-family="Arial" font-size="9" font-weight="700" letter-spacing="2">MILES BEYOND</text></svg>
+          </article>
+          <article class="reward-card reveal reveal-right delay-1"><span class="reward-tag">Your finish, framed</span><h3>Digital Certificate</h3><p>A personalised record of your 30-day effort.</p><div class="certificate-art" aria-hidden="true"></div></article>
+          <article class="reward-card reveal reveal-left delay-2"><span class="reward-tag">A badge of belonging</span><h3>Community Badge</h3><p>Show the world you went beyond your starting point.</p><div class="badge-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 2 2.5 5.1 5.6.8-4.05 3.95  .95 5.6L12 14.8l-5 2.65.95-5.6L3.9 7.9l5.6-.8L12 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m8.5 18-.8 4 4.3-2 4.3 2-.8-4" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div></article>
+          <article class="reward-card reveal reveal-right delay-3"><span class="reward-tag">A little extra luck</span><h3>Lucky Draw Prizes</h3><p>Gear, experiences, and surprises from our partners.</p><div class="draw-art" aria-hidden="true">+30</div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="leaderboard">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">The community in motion</span><h2>Every mile<br />moves <span class="accent">the board.</span></h2></div>
+          <p>A little friendly competition. A lot of personal progress. Here's a snapshot of the Miles Beyond community.</p>
+        </div>
+        <div class="leaderboard-wrap">
+          <div class="leaderboard-panel reveal reveal-left">
+            <div class="panel-top"><h3>Overall leaderboard</h3><span class="live-label">Demo rankings</span></div>
+            <table class="leader-table">
+              <thead><tr><th>#</th><th>Runner</th><th>Distance</th><th>Trend</th></tr></thead>
+              <tbody id="leaderRows">
+                <tr><td class="rank">01</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Alex Morgan</div></td><td class="distance">186.4 km</td><td class="trend">↗ +12%</td></tr>
+                <tr><td class="rank">02</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Maya Chen</div></td><td class="distance">178.2 km</td><td class="trend">↗ +8%</td></tr>
+                <tr><td class="rank">03</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Noah Williams</div></td><td class="distance">171.8 km</td><td class="trend">↗ +6%</td></tr>
+                <tr><td class="rank">04</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Ava Patel</div></td><td class="distance">165.1 km</td><td class="trend">↗ +11%</td></tr>
+                <tr><td class="rank">05</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Ethan Cole</div></td><td class="distance">159.7 km</td><td class="trend">↘ −2%</td></tr>
+                <tr><td class="rank">06</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Zoe Bennett</div></td><td class="distance">153.3 km</td><td class="trend">↗ +4%</td></tr>
+                <tr><td class="rank">07</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Leo Martin</div></td><td class="distance">148.9 km</td><td class="trend">↗ +3%</td></tr>
+                <tr><td class="rank">08</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Nina Park</div></td><td class="distance">142.6 km</td><td class="trend">↗ +9%</td></tr>
+                <tr><td class="rank">09</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Lucas Reed</div></td><td class="distance">139.4 km</td><td class="trend">↘ −1%</td></tr>
+                <tr><td class="rank">10</td><td><div class="runner-cell"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&h=80&q=80" alt="" />Ivy Brooks</div></td><td class="distance">134.2 km</td><td class="trend">↗ +5%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <aside class="leader-side reveal reveal-right delay-1">
+            <div class="podium-card featured"><small>Weekly standout · Week 03</small><h4>Alex Morgan</h4><p>Consistency looks good on you.</p><div class="podium-metric"><strong data-count="62" data-suffix=".8">0</strong><span>KM THIS WEEK</span></div><div class="podium-ring"></div></div>
+            <div class="podium-card"><small>Your next milestone</small><h4>100 KM club</h4><p>One step closer to your next personal best.</p><div class="week-chips"><span class="active">25 km</span><span>50 km</span><span>75 km</span><span>100 km</span></div></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section gallery-section" id="moments">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">More than a finish line</span><h2>Different routes.<br /><span class="accent">Same energy.</span></h2></div>
+          <p>Early starts, last-light miles, city loops, and the people who make every route worth taking.</p>
+        </div>
+        <div class="gallery-grid">
+          <button class="gallery-item reveal reveal-scale" data-full="https://images.unsplash.com/photo-1719299246416-b4c069be9caf?auto=format&fit=crop&w=1800&q=90" aria-label="View marathon community photograph"><img src="https://images.unsplash.com/photo-1719299246416-b4c069be9caf?auto=format&fit=crop&w=900&q=82" alt="Runners taking part in a city marathon" loading="lazy" /><span class="gallery-caption"><span>One city. A thousand stories.<small>Community / race day</small></span><span>↗</span></span></button>
+          <button class="gallery-item reveal reveal-right delay-1" data-full="https://images.unsplash.com/photo-1728060560980-e39712526b7a?auto=format&fit=crop&w=1800&q=90" aria-label="View track runners photograph"><img src="https://images.unsplash.com/photo-1728060560980-e39712526b7a?auto=format&fit=crop&w=800&q=82" alt="Athletes running together on a track" loading="lazy" /><span class="gallery-caption"><span>Find your pace.<small>Track / training</small></span><span>↗</span></span></button>
+          <button class="gallery-item reveal reveal-right delay-2" data-full="https://images.unsplash.com/photo-1726195221528-fe5c989b4512?auto=format&fit=crop&w=1800&q=90" aria-label="View runner at night photograph"><img src="https://images.unsplash.com/photo-1726195221528-fe5c989b4512?auto=format&fit=crop&w=800&q=82" alt="Runner moving through a night training session" loading="lazy" /><span class="gallery-caption"><span>After hours.<small>Night run / focus</small></span><span>↗</span></span></button>
+          <button class="gallery-item reveal reveal-left delay-1" data-full="https://images.unsplash.com/photo-1771166388723-7b418d91e734?auto=format&fit=crop&w=1800&q=90" aria-label="View marathon night photograph"><img src="https://images.unsplash.com/photo-1771166388723-7b418d91e734?auto=format&fit=crop&w=1100&q=82" alt="A group of runners at a night marathon" loading="lazy" /><span class="gallery-caption"><span>We go further, together.<small>Race day / collective effort</small></span><span>↗</span></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="why-join">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">The good stuff</span><h2>More than<br />just <span class="orange">mileage.</span></h2></div>
+          <p>The distance is only one part of it. What changes along the way is the part that stays with you.</p>
+        </div>
+        <div class="benefits-grid">
+          <article class="benefit reveal reveal-scale"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13.5 9 18l11-12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 5h5M4 9h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><h3>Build consistency</h3><p>Trade the all-or-nothing mindset for a rhythm you can actually keep.</p></article>
+          <article class="benefit reveal reveal-scale delay-1"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-7-10.2A4.1 4.1 0 0 1 12 8.4a4.1 4.1 0 0 1 7 2.4C19 16.65 12 21 12 21Z" stroke="currentColor" stroke-width="1.6"/><path d="M12 4V2m-8 7H2m20 0h-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><h3>Improve fitness</h3><p>Build endurance, energy, and confidence—one manageable effort at a time.</p></article>
+          <article class="benefit reveal reveal-scale delay-2"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 8h14M7 8l-3 7h6L7 8Zm10 0-3 7h6l-3-7Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Stay accountable</h3><p>Simple goals and shared progress make it easier to keep showing up.</p></article>
+          <article class="benefit reveal reveal-scale delay-3"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-5A4.5 4.5 0 0 0 2 18.5V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7.5a4 4 0 0 1 0 7.7M22 20v-1.5a4.5 4.5 0 0 0-3.5-4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><h3>Join community</h3><p>Find your people, share the small wins, and make the miles feel lighter.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="testimonial-section" id="stories">
+      <div class="container">
+        <div class="section-head reveal">
+          <div><span class="eyebrow">Notes from the road</span><h2>It hits different<br />when you <span class="accent">start.</span></h2></div>
+          <p>Real-feeling stories from runners who found more than a finish line.</p>
+        </div>
+        <div class="testimonial-shell reveal reveal-scale">
+          <div class="quote-mark" aria-hidden="true">“</div>
+          <div id="quoteContent" class="quote-fade" aria-live="polite">
+            <p class="quote-text">I joined to get back into running. I stayed because I found a reason to <em>show up for myself</em> every morning.</p>
+            <div class="quote-person"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=85" alt="Portrait of Maya" /><div><strong>Maya Chen</strong><span>Week 04 finisher · Singapore</span></div></div>
+          </div>
+          <div class="quote-controls"><button class="quote-arrow" id="quotePrev" aria-label="Previous testimonial">←</button><div class="quote-dots" id="quoteDots" aria-label="Choose testimonial"><button class="active" aria-label="Testimonial 1"></button><button aria-label="Testimonial 2"></button><button aria-label="Testimonial 3"></button></div><button class="quote-arrow" id="quoteNext" aria-label="Next testimonial">→</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container faq-layout">
+        <div class="faq-aside reveal reveal-left"><span class="eyebrow">Good to know</span><h2>Questions?<br /><span class="accent">We've got you.</span></h2><p>Everything you need to know before your first mile. Still curious? Our team is one message away.</p><a href="mailto:hello@milesbeyond.example">Talk to the team <span>↗</span></a></div>
+        <div class="faq-list reveal reveal-right">
+          <div class="faq-item open"><button class="faq-question" aria-expanded="true">Do I need to be an experienced runner?<span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Not at all. Miles Beyond is designed for a range of abilities. Walk-run sessions, easy miles, and personal goals all count. Start from your current level and build from there.</p></div></div></div>
+          <div class="faq-item"><button class="faq-question" aria-expanded="false">How does the 30-day challenge work?<span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Register, set your goal, and log your runs throughout the 30 days. You can run outdoors or on a treadmill. Your progress is yours to track, with weekly prompts and community milestones to keep you moving.</p></div></div></div>
+          <div class="faq-item"><button class="faq-question" aria-expanded="false">Can I join from anywhere?<span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Yes. This is a virtual-first challenge, so you can take part from wherever you run. Community updates and the leaderboard bring everyone together across time zones.</p></div></div></div>
+          <div class="faq-item"><button class="faq-question" aria-expanded="false">What counts as a completed run?<span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Any intentional run or run-walk session you complete during the challenge. We encourage you to log distance honestly and prioritise recovery, consistency, and safe training over chasing a number.</p></div></div></div>
+          <div class="faq-item"><button class="faq-question" aria-expanded="false">What happens if I miss a day?<span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Nothing is lost. Rest is part of training. Pick up when you're ready, keep your goal realistic, and remember that one missed day doesn't undo the work you've already done.</p></div></div></div>
+          <div class="faq-item"><button class="faq-question" aria-expanded="false">How do I receive my finisher rewards?<span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Complete the challenge requirements and submit your final log. Your digital certificate and community badge will be issued after verification. Physical medal fulfilment details will be shared with registered finishers.</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta" id="register">
+      <div class="container cta-layout">
+        <div class="cta-copy reveal reveal-left">
+          <span class="eyebrow">Your next chapter starts here</span>
+          <h2>Make room<br />for <span>more.</span></h2>
+          <p>Thirty days from now, you'll be glad you started today. Bring your own pace. We'll bring the momentum.</p>
+          <div class="countdown" aria-label="Countdown to challenge start">
+            <div><strong id="days">00</strong><span>Days</span></div><div><strong id="hours">00</strong><span>Hours</span></div><div><strong id="minutes">00</strong><span>Minutes</span></div><div><strong id="seconds">00</strong><span>Seconds</span></div>
+          </div>
+          <div class="countdown-note">Next challenge begins 18 January 2027 · 07:00 GMT+7</div>
+        </div>
+        <form class="signup-card reveal reveal-right" id="signupForm">
+          <h3>Save your starting line.</h3><p>Register your interest and get the challenge guide in your inbox.</p>
+          <div class="form-row">
+            <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" placeholder="Your name" autocomplete="given-name" required /></div>
+            <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required /></div>
+          </div>
+          <div class="field"><label for="goal">Your running goal</label><select id="goal" name="goal" required><option value="" disabled selected>Choose your starting point</option><option>Build a running habit</option><option>Run my first 5K</option><option>Improve my endurance</option><option>Go further than before</option></select></div>
+          <button class="btn btn-primary magnetic" type="submit">Join Miles Beyond <span class="btn-arrow">↗</span></button>
+          <div class="form-message" id="formMessage" role="status">You're on the list. This demo form is ready to connect to your registration platform.</div>
+          <div class="form-terms">By joining, you agree to receive challenge updates. No spam, just good miles.</div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 16.5 8.5 7l3.1 5.1L15 6l6 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span>MILES <span>BEYOND</span></span></a>
+      <div class="footer-copy">© 2026 Miles Beyond Challenge. Built for the miles ahead.</div>
+      <div class="footer-links"><a href="#faq">Help</a><a href="#register">Register</a><a href="mailto:hello@milesbeyond.example">Contact</a></div>
+    </div>
+  </footer>
+
+  <button class="back-top" id="backTop" aria-label="Back to top">↑</button>
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-labelledby="overviewTitle" aria-hidden="true">
+    <div class="overview-panel">
+      <button class="overview-close" id="overviewClose" aria-label="Close overview">×</button>
+      <div class="overview-visual"><img src="https://images.unsplash.com/photo-1771166388723-7b418d91e734?auto=format&fit=crop&w=1100&q=85" alt="Runners moving together during an evening race" loading="lazy" /><span class="overview-play" aria-hidden="true">▷</span><span class="overview-stamp">One month. One movement.</span></div>
+      <div class="overview-copy"><span class="eyebrow">The challenge, in a moment</span><h3 id="overviewTitle">A little more, every day.</h3><p>Start with a habit. Build a rhythm. Find your people. Then look back and see how far thirty days can take you. Miles Beyond is a virtual running challenge built around progress—not perfection.</p><div class="overview-steps"><span>01 · Start</span><span>02 · Build</span><span>03 · Push</span><span>04 · Finish</span></div><a class="btn btn-primary" href="#journey" id="overviewExplore">Explore the journey <span class="btn-arrow">↗</span></a></div>
+    </div>
+  </div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Expanded event photograph"><button class="lightbox-close" id="lightboxClose" aria-label="Close image">×</button><img id="lightboxImage" src="" alt="Expanded running event photograph" /></div>
+
+  <script>
+    (() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const nav = document.getElementById('siteNav');
+      const progress = document.getElementById('scrollProgress');
+      const backTop = document.getElementById('backTop');
+      const heroBg = document.querySelector('.hero-bg img');
+      const menuToggle = document.getElementById('menuToggle');
+      const navLinks = document.getElementById('navLinks');
+
+      const onScroll = () => {
+        const scrollTop = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        progress.style.width = (max > 0 ? (scrollTop / max) * 100 : 0) + '%';
+        nav.classList.toggle('scrolled', scrollTop > 24);
+        backTop.classList.toggle('visible', scrollTop > 600);
+        if (!reduceMotion && heroBg && scrollTop < window.innerHeight * 1.2) {
+          heroBg.style.transform = `translate3d(0, ${scrollTop * .16}px, 0) scale(1.04)`;
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+      menuToggle.addEventListener('click', () => {
+        const open = navLinks.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      });
+      navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        navLinks.classList.remove('open'); menuToggle.setAttribute('aria-expanded', 'false');
+      }));
+      backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
+
+      // Quick challenge overview modal.
+      const overviewModal = document.getElementById('overviewModal');
+      const openOverview = () => { overviewModal.classList.add('open'); overviewModal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; document.getElementById('overviewClose').focus(); };
+      const closeOverview = () => { overviewModal.classList.remove('open'); overviewModal.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; document.getElementById('overviewOpen').focus(); };
+      document.getElementById('overviewOpen').addEventListener('click', openOverview);
+      document.getElementById('overviewClose').addEventListener('click', closeOverview);
+      overviewModal.addEventListener('click', e => { if (e.target === overviewModal) closeOverview(); });
+      document.getElementById('overviewExplore').addEventListener('click', () => { closeOverview(); });
+
+      // Viewport reveal and staggered leaderboard rows.
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            if (entry.target.id === 'timeline') entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: .14, rootMargin: '0px 0px -35px 0px' });
+      document.querySelectorAll('.reveal, #timeline').forEach(el => revealObserver.observe(el));
+
+      const countObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const target = Number(el.dataset.count);
+          const suffix = el.dataset.suffix || '';
+          const isDecimal = String(target).includes('.');
+          const duration = 1500;
+          const start = performance.now();
+          const tick = now => {
+            const p = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - p, 4);
+            const value = target * eased;
+            el.textContent = (isDecimal ? value.toFixed(1) : Math.round(value).toLocaleString('en-US')) + suffix;
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          countObserver.unobserve(el);
+        });
+      }, { threshold: .6 });
+      document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+
+      // Sequential leaderboard row entrance.
+      const rows = [...document.querySelectorAll('#leaderRows tr')];
+      const tableObserver = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          rows.forEach((row, i) => setTimeout(() => row.classList.add('in'), i * 75));
+          tableObserver.disconnect();
+        }
+      }, { threshold: .15 });
+      const table = document.getElementById('leaderRows'); if (table) tableObserver.observe(table);
+
+      // Magnetic hover, kept subtle and disabled for touch/reduced motion.
+      if (!reduceMotion && window.matchMedia('(pointer:fine)').matches) {
+        document.querySelectorAll('.magnetic').forEach(btn => {
+          btn.addEventListener('pointermove', e => {
+            const r = btn.getBoundingClientRect();
+            const x = (e.clientX - r.left - r.width / 2) * .08;
+            const y = (e.clientY - r.top - r.height / 2) * .12;
+            btn.style.transform = `translate(${x}px, ${y}px)`;
+          });
+          btn.addEventListener('pointerleave', () => btn.style.transform = 'translate(0,0)');
+        });
+      }
+
+      // Gallery lightbox.
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImage = document.getElementById('lightboxImage');
+      const closeLightbox = () => { lightbox.classList.remove('open'); document.body.style.overflow = ''; };
+      document.querySelectorAll('.gallery-item').forEach(item => item.addEventListener('click', () => {
+        lightboxImage.src = item.dataset.full; lightbox.classList.add('open'); document.body.style.overflow = 'hidden';
+      }));
+      document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLightbox(); if (overviewModal.classList.contains('open')) closeOverview(); } });
+
+      // Testimonial carousel.
+      const quotes = [
+        { quote: 'I joined to get back into running. I stayed because I found a reason to <em>show up for myself</em> every morning.', name: 'Maya Chen', meta: 'Week 04 finisher · Singapore', img: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=85' },
+        { quote: 'For the first time, progress felt bigger than pace. Thirty days later, I was running further—and <em>thinking differently</em>.', name: 'Jordan Ellis', meta: 'First 10K · Melbourne', img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&h=100&q=85' },
+        { quote: 'The group check-ins made the hard days easier. I came for the miles and left with <em>a whole new running crew</em>.', name: 'Aisha Rahman', meta: 'Community finisher · Kuala Lumpur', img: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=100&h=100&q=85' }
+      ];
+      let quoteIndex = 0;
+      const quoteContent = document.getElementById('quoteContent');
+      const dots = [...document.querySelectorAll('#quoteDots button')];
+      const renderQuote = () => {
+        const q = quotes[quoteIndex];
+        quoteContent.classList.remove('quote-fade'); void quoteContent.offsetWidth; quoteContent.classList.add('quote-fade');
+        quoteContent.innerHTML = `<p class="quote-text">${q.quote}</p><div class="quote-person"><img src="${q.img}" alt="Portrait of ${q.name}" /><div><strong>${q.name}</strong><span>${q.meta}</span></div></div>`;
+        dots.forEach((d, i) => d.classList.toggle('active', i === quoteIndex));
+      };
+      document.getElementById('quotePrev').addEventListener('click', () => { quoteIndex = (quoteIndex + quotes.length - 1) % quotes.length; renderQuote(); });
+      document.getElementById('quoteNext').addEventListener('click', () => { quoteIndex = (quoteIndex + 1) % quotes.length; renderQuote(); });
+      dots.forEach((d, i) => d.addEventListener('click', () => { quoteIndex = i; renderQuote(); }));
+
+      // Accessible accordion: one open item at a time.
+      document.querySelectorAll('.faq-question').forEach(button => button.addEventListener('click', () => {
+        const item = button.closest('.faq-item');
+        const willOpen = !item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach(other => { other.classList.remove('open'); other.querySelector('.faq-question').setAttribute('aria-expanded', 'false'); });
+        if (willOpen) { item.classList.add('open'); button.setAttribute('aria-expanded', 'true'); }
+      }));
+
+      // Countdown to the next fictional challenge cohort.
+      const startDate = new Date('2027-01-18T07:00:00+07:00').getTime();
+      const updateCountdown = () => {
+        let diff = Math.max(0, startDate - Date.now());
+        const d = Math.floor(diff / 86400000); diff %= 86400000;
+        const h = Math.floor(diff / 3600000); diff %= 3600000;
+        const m = Math.floor(diff / 60000); diff %= 60000;
+        const s = Math.floor(diff / 1000);
+        document.getElementById('days').textContent = String(d).padStart(2, '0');
+        document.getElementById('hours').textContent = String(h).padStart(2, '0');
+        document.getElementById('minutes').textContent = String(m).padStart(2, '0');
+        document.getElementById('seconds').textContent = String(s).padStart(2, '0');
+      };
+      updateCountdown(); setInterval(updateCountdown, 1000);
+
+      // Front-end demo registration feedback; connect to a real endpoint before launch.
+      document.getElementById('signupForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (!form.reportValidity()) return;
+        document.getElementById('formMessage').classList.add('show');
+        form.querySelector('button[type="submit"]').innerHTML = 'You’re on the list <span class="btn-arrow">✓</span>';
+        form.querySelector('button[type="submit"]').disabled = true;
+      });
+    })();
+  </script>
+</body>
+</html>

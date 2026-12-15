@@ -188,7 +188,7 @@ class MarketplaceController extends Controller
         }
 
         $recentBids = collect();
-        $withSidebar = true;
+        $withSidebar = false;
 
         $isAuction = $product->sale_type === 'auction';
         $currentBid = $isAuction ? ($product->current_price ?? $product->starting_price ?? $product->price) : null;

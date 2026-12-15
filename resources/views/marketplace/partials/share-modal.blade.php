@@ -1,44 +1,42 @@
-<!-- Share Modal Component -->
-<div id="mp-share-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm hidden" onclick="if(event.target===this) closeShareModal();">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full mx-4 shadow-2xl relative">
-        <button type="button" onclick="closeShareModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl font-bold w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center transition">&times;</button>
-        
-        <div class="flex items-center gap-3 mb-4">
-            <div class="w-10 h-10 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
-                <i class="fa-solid fa-share-nodes text-xs"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <h3 class="text-sm font-bold text-white">Bagikan Produk</h3>
-                <p id="mp-share-title" class="text-xs text-slate-400 truncate">Produk Marketplace</p>
-            </div>
+{{-- Share Modal Component (RuangLari 2027 Solid Modal) --}}
+<div id="mp-share-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 hidden" onclick="if(event.target===this) closeShareModal();">
+    <div class="rl27-tool-card max-w-sm w-full mx-4 relative">
+        <button type="button"
+                onclick="closeShareModal()"
+                aria-label="Tutup"
+                class="absolute top-4 right-4 w-8 h-8 rounded-md border border-[var(--rl27-line)] flex items-center justify-center text-base font-bold cursor-pointer"
+                style="background: var(--rl27-card-2); color: var(--rl27-secondary);">
+            &times;
+        </button>
+
+        <div class="pr-8 mb-4">
+            <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Share Listing</span>
+            <h3 class="text-base font-bold mt-0.5" style="font-family: var(--rl27-display); color: var(--rl27-text);">Bagikan Tautan</h3>
+            <p id="mp-share-title" class="text-xs truncate mt-0.5" style="color: var(--rl27-muted);">Produk Marketplace</p>
         </div>
 
-        <div class="grid grid-cols-4 gap-2.5 my-5">
-            <!-- WhatsApp -->
-            <a id="mp-share-wa" href="#" target="_blank" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-white hover:bg-slate-800 hover:border-slate-700 transition group">
-                <i class="fa-brands fa-whatsapp text-2xl text-white group-hover:scale-110 transition-transform"></i>
-                <span class="text-[10px] font-bold text-slate-300 group-hover:text-white">WhatsApp</span>
+        <div class="grid grid-cols-4 gap-2 my-4">
+            <a id="mp-share-wa" href="#" target="_blank" rel="noopener noreferrer" class="rl27-surface-sub flex flex-col items-center gap-1.5 p-3 hover:border-[var(--rl27-accent-text)] transition">
+                <i class="fa-brands fa-whatsapp text-xl rl27-wa-icon"></i>
+                <span class="text-[10px] font-bold" style="color: var(--rl27-text);">WhatsApp</span>
             </a>
-            <!-- Facebook -->
-            <a id="mp-share-fb" href="#" target="_blank" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-white hover:bg-slate-800 hover:border-slate-700 transition group">
-                <i class="fa-brands fa-facebook text-2xl text-white group-hover:scale-110 transition-transform"></i>
-                <span class="text-[10px] font-bold text-slate-300 group-hover:text-white">Facebook</span>
+            <a id="mp-share-fb" href="#" target="_blank" rel="noopener noreferrer" class="rl27-surface-sub flex flex-col items-center gap-1.5 p-3 hover:border-[var(--rl27-accent-text)] transition">
+                <i class="fa-brands fa-facebook text-xl rl27-fb-icon"></i>
+                <span class="text-[10px] font-bold" style="color: var(--rl27-text);">Facebook</span>
             </a>
-            <!-- X / Twitter -->
-            <a id="mp-share-tw" href="#" target="_blank" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-white hover:bg-slate-800 hover:border-slate-700 transition group">
-                <i class="fa-brands fa-x-twitter text-2xl text-white group-hover:scale-110 transition-transform"></i>
-                <span class="text-[10px] font-bold text-slate-300 group-hover:text-white">Twitter</span>
+            <a id="mp-share-tw" href="#" target="_blank" rel="noopener noreferrer" class="rl27-surface-sub flex flex-col items-center gap-1.5 p-3 hover:border-[var(--rl27-accent-text)] transition">
+                <i class="fa-brands fa-x-twitter text-xl" style="color: var(--rl27-text);"></i>
+                <span class="text-[10px] font-bold" style="color: var(--rl27-text);">X</span>
             </a>
-            <!-- Copy Link -->
-            <button type="button" onclick="copyShareLink()" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-white hover:bg-slate-800 hover:border-slate-700 transition group">
-                <i class="fa-solid fa-link text-2xl text-white group-hover:scale-110 transition-transform"></i>
-                <span class="text-[10px] font-bold text-slate-300 group-hover:text-white">Salin</span>
+            <button type="button" onclick="copyShareLink()" class="rl27-surface-sub flex flex-col items-center gap-1.5 p-3 hover:border-[var(--rl27-accent-text)] transition cursor-pointer">
+                <i class="fa-solid fa-link text-xl" style="color: var(--rl27-accent-text);"></i>
+                <span class="text-[10px] font-bold" style="color: var(--rl27-text);">Salin</span>
             </button>
         </div>
 
-        <div class="relative mt-2">
-            <input id="mp-share-url-input" type="text" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 pr-16 text-xs text-slate-300 font-medium focus:outline-none select-all">
-            <button type="button" onclick="copyShareLink()" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 rounded-lg bg-white text-slate-950 text-[10px] font-black hover:bg-slate-200 transition-colors">
+        <div class="flex gap-2 mt-2">
+            <input id="mp-share-url-input" type="text" readonly class="rl27-tool-field font-mono text-xs flex-1 select-all" style="min-height: 40px;">
+            <button type="button" onclick="copyShareLink()" class="rl27-btn rl27-btn-primary shrink-0" style="min-height: 40px; padding: 0 14px; font-size: 12px;">
                 <span id="mp-copy-btn-text">Salin</span>
             </button>
         </div>
@@ -47,15 +45,16 @@
 
 <script>
 if (typeof window.openShareModal !== 'function') {
-    window.openShareModal = function(title, url) {
+    window.openShareModal = function(a, b) {
+        var isFirstUrl = typeof a === 'string' && (a.indexOf('http://') === 0 || a.indexOf('https://') === 0);
+        var title = isFirstUrl ? (b || 'RuangLari Market') : a;
+        var url = isFirstUrl ? a : b;
+
         if (navigator.share && /mobile|android|iphone/i.test(navigator.userAgent)) {
-            navigator.share({
-                title: title,
-                url: url
-            }).catch(function() {});
+            navigator.share({ title: title, url: url }).catch(function() {});
             return;
         }
-        
+
         var modal = document.getElementById('mp-share-modal');
         if (!modal) return;
         document.getElementById('mp-share-title').textContent = title;
@@ -87,10 +86,8 @@ if (typeof window.copyShareLink !== 'function') {
         }
         var btnText = document.getElementById('mp-copy-btn-text');
         if (btnText) {
-            btnText.textContent = 'Tersalin!';
-            setTimeout(function() {
-                btnText.textContent = 'Salin';
-            }, 2000);
+            btnText.textContent = 'Tersalin';
+            setTimeout(function() { btnText.textContent = 'Salin'; }, 2000);
         }
     };
 }

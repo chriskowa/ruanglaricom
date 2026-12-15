@@ -1,5 +1,9 @@
+@php
+    $resolvedTheme = \App\Models\AppSettings::resolvePageTheme(false, true);
+    $isLightTheme = ($resolvedTheme['mode'] ?? 'dark') === 'light';
+@endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-rl-theme="{{ $resolvedTheme['key'] }}" data-rl-mode="{{ $resolvedTheme['mode'] }}" class="{{ $isLightTheme ? 'light' : 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -18,7 +22,7 @@
     <link class="favicon" rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/green/favicon-16x16.png') }}">
     <link class="favicon" rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/green/apple-touch-icon.png') }}">
 
-    <meta name="theme-color" content="#080A0D">
+    <meta name="theme-color" content="{{ $resolvedTheme['meta_color'] ?? '#080A0D' }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
@@ -29,67 +33,51 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 
     <style>
-        /* Dual Theme CSS Variables (Dark & Light) */
-        :root, html.dark {
-            --tm-bg: #080A0D;
-            --tm-surface: #12161D;
-            --tm-surface-2: #191F28;
-            --tm-surface-hover: #1E2532;
-            --tm-border: rgba(255, 255, 255, 0.09);
-            --tm-border-hover: rgba(255, 255, 255, 0.20);
-            --tm-text: #FFFFFF;
-            --tm-muted: #8E95A5;
-            --tm-orange: #FF6B00;
-            --tm-green: #22C55E;
-            --tm-warning: #FACC15;
-            --tm-danger: #EF4444;
-            --tm-input-bg: #080A0D;
-            --tm-nav-active-bg: #FF6B00;
-            --tm-nav-active-text: #000000;
-        }
-
-        html.light {
-            --tm-bg: #F1F4F9;
-            --tm-surface: #FFFFFF;
-            --tm-surface-2: #E5E9F0;
-            --tm-surface-hover: #DDE2EC;
-            --tm-border: #CBD5E1;
-            --tm-border-hover: #94A3B8;
-            --tm-text: #0F172A;
-            --tm-muted: #475569;
-            --tm-orange: #EA580C;
-            --tm-green: #16A34A;
-            --tm-warning: #CA8A04;
-            --tm-danger: #DC2626;
-            --tm-input-bg: #F8FAFC;
-            --tm-nav-active-bg: #EA580C;
-            --tm-nav-active-text: #FFFFFF;
+        /* Dual Theme CSS Variables synced with RuangLari Theme Registry */
+        :root, html.dark, html.light {
+            --tm-bg: var(--rl-bg);
+            --tm-surface: var(--rl-surface);
+            --tm-surface-2: var(--rl-surface-2);
+            --tm-surface-hover: var(--rl-surface-hover);
+            --tm-border: var(--rl-border);
+            --tm-border-hover: var(--rl-border-strong);
+            --tm-text: var(--rl-text);
+            --tm-muted: var(--rl-muted);
+            --tm-orange: var(--rl-accent);
+            --tm-green: var(--rl-success, #22C55E);
+            --tm-warning: var(--rl-warning, #FACC15);
+            --tm-danger: var(--rl-danger, #EF4444);
+            --tm-input-bg: var(--rl-surface-2);
+            --tm-nav-active-bg: var(--rl-accent);
+            --tm-nav-active-text: var(--rl-accent-fg);
         }
 
         body {
             background-color: var(--tm-bg);
             color: var(--tm-text);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: var(--rl-font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
             transition: background-color 0.15s ease, color 0.15s ease;
         }
 
         .font-sports-head {
-            font-family: 'Oswald', 'Bebas Neue', sans-serif;
-            letter-spacing: 0.04em;
+            font-family: var(--rl-font-heading, 'Inter Tight', 'Sora', sans-serif);
+            font-weight: 800;
+            letter-spacing: -0.02em;
         }
 
         .font-sports-condensed {
-            font-family: 'Bebas Neue', 'Oswald', sans-serif;
-            letter-spacing: 0.05em;
+            font-family: var(--rl-font-heading, 'Inter Tight', 'Sora', sans-serif);
+            font-weight: 800;
+            letter-spacing: -0.01em;
         }
 
         .font-telemetry {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: var(--rl-mono, 'JetBrains Mono', monospace);
         }
 
         [v-cloak] { display: none; }
@@ -436,8 +424,8 @@
                         <span v-else-if="isPaused" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-500 font-bold uppercase flex items-center gap-1.5 animate-pulse">
                             <span class="w-2 h-2 rounded-full bg-amber-500"></span> PAUSED
                         </span>
-                        <span v-else class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-500 font-bold uppercase flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> RUNNING
+                        <span v-else class="px-2 py-0.5 rounded bg-lime-400/15 border border-lime-400/40 text-lime-400 font-bold uppercase flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-lime-400"></span> RUNNING
                         </span>
                     </div>
                 </div>
@@ -489,7 +477,7 @@
                         <div class="flex items-center justify-between gap-3 mb-3 pt-1">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0" 
-                                    :class="{'bg-emerald-500': a.readiness==='green', 'bg-amber-500': a.readiness==='yellow', 'bg-rose-500': a.readiness==='red'}"></span>
+                                    :class="{'bg-green-500': a.readiness==='green', 'bg-amber-500': a.readiness==='yellow', 'bg-rose-500': a.readiness==='red'}"></span>
                                 <span class="font-sports-head text-xl font-bold uppercase tm-text tracking-wide">
                                     @{{ a.name }}
                                 </span>
@@ -665,7 +653,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b tm-border pb-2">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full" 
-                                :class="{'bg-emerald-500': a.readiness==='green', 'bg-amber-500': a.readiness==='yellow', 'bg-rose-500': a.readiness==='red'}"></span>
+                                :class="{'bg-green-500': a.readiness==='green', 'bg-amber-500': a.readiness==='yellow', 'bg-rose-500': a.readiness==='red'}"></span>
                             <span class="font-sports-head text-lg font-bold uppercase tm-text">@{{ a.name }}</span>
                         </div>
                         <div class="flex gap-4 text-xs font-telemetry tm-muted">
@@ -714,7 +702,7 @@
                     <i class="fa-solid fa-copy"></i>
                     <span>Salin Laporan</span>
                 </button>
-                <button @click="shareWhatsApp(null)" class="flex-grow bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-lg transition text-xs flex items-center justify-center gap-1.5">
+                <button @click="shareWhatsApp(null)" class="flex-grow bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-3 rounded-md transition text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-brands fa-whatsapp"></i>
                     <span>Kirim WhatsApp</span>
                 </button>
@@ -858,7 +846,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b tm-border pb-2">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full" 
-                                :class="{'bg-emerald-500': a.readiness==='green', 'bg-amber-500': a.readiness==='yellow', 'bg-rose-500': a.readiness==='red'}"></span>
+                                :class="{'bg-green-500': a.readiness==='green', 'bg-amber-500': a.readiness==='yellow', 'bg-rose-500': a.readiness==='red'}"></span>
                             <span class="font-sports-head text-lg font-bold uppercase tm-text">@{{ a.name }}</span>
                         </div>
                         <div class="flex gap-4 text-xs font-telemetry tm-muted">
@@ -895,7 +883,7 @@
                     <i class="fa-solid fa-copy"></i>
                     <span>Salin Laporan</span>
                 </button>
-                <button @click="shareWhatsApp(selectedHistorySession)" class="flex-grow bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-lg transition text-xs flex items-center justify-center gap-1.5">
+                <button @click="shareWhatsApp(selectedHistorySession)" class="flex-grow bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-3 rounded-md transition text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-brands fa-whatsapp"></i>
                     <span>WhatsApp</span>
                 </button>
@@ -987,7 +975,7 @@
         <!-- Giant LAP Button (min 80px height for rapid outdoor track tapping) -->
         <div class="flex-grow">
             <button v-if="!hasStarted" @click="startTimerNow"
-                class="w-full h-20 bg-emerald-500 hover:bg-emerald-600 text-black font-sports-head text-2xl font-bold uppercase rounded-xl flex items-center justify-center gap-3 active:scale-[0.98] transition shadow-2xl">
+                class="w-full h-20 bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg font-sports-head text-2xl font-bold uppercase rounded-md flex items-center justify-center gap-3 active:scale-[0.98] transition">
                 <i class="fa-solid fa-play text-xl"></i>
                 <span>START STOPWATCH</span>
             </button>
@@ -1001,7 +989,7 @@
         
         <!-- Pause / Resume button -->
         <button @click="togglePause" :disabled="!hasStarted"
-            :class="isPaused ? 'bg-emerald-500 text-black' : 'tm-surface-2 tm-warning hover:bg-slate-700/20'"
+            :class="isPaused ? 'bg-rl-accent text-rl-accent-fg' : 'tm-surface-2 tm-warning hover:bg-slate-700/20'"
             class="w-16 h-20 rounded-xl border tm-border flex flex-col items-center justify-center gap-1 transition active:scale-95 shrink-0" 
             title="Pause / Resume Timer">
             <i class="fa-solid text-lg" :class="isPaused ? 'fa-play' : 'fa-pause'"></i>
@@ -1569,10 +1557,12 @@
             const renderCharts = () => {
                 if (typeof Chart === 'undefined') return;
                 try {
+                    const styles = getComputedStyle(document.documentElement);
                     const isDark = activeTheme.value === 'dark';
-                    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-                    const labelColor = isDark ? '#8E95A5' : '#475569';
-                    const orangeColor = isDark ? '#FF6B00' : '#EA580C';
+                    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+                    const labelColor = styles.getPropertyValue('--rl-muted').trim() || (isDark ? '#8E95A5' : '#475569');
+                    const orangeColor = styles.getPropertyValue('--rl-accent').trim() || (isDark ? '#FF6B00' : '#EA580C');
+                    const accentSoft = styles.getPropertyValue('--rl-accent-soft').trim() || (isDark ? 'rgba(255, 107, 0, 0.12)' : 'rgba(234, 88, 12, 0.12)');
 
                     athleteAnalysis.value.forEach((a, index) => {
                         const canvasId = `chart_${index}`;
@@ -1590,7 +1580,7 @@
                                             label: 'Split Time (s)',
                                             data: (a.laps || []).map(l => l.time),
                                             borderColor: orangeColor,
-                                            backgroundColor: isDark ? 'rgba(255, 107, 0, 0.1)' : 'rgba(234, 88, 12, 0.1)',
+                                            backgroundColor: accentSoft,
                                             borderWidth: 2.5,
                                             tension: 0.15,
                                             pointBackgroundColor: orangeColor,
@@ -1628,10 +1618,12 @@
             const renderHistoryCharts = (session) => {
                 if (typeof Chart === 'undefined') return;
                 try {
+                    const styles = getComputedStyle(document.documentElement);
                     const isDark = activeTheme.value === 'dark';
-                    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-                    const labelColor = isDark ? '#8E95A5' : '#475569';
-                    const orangeColor = isDark ? '#FF6B00' : '#EA580C';
+                    const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+                    const labelColor = styles.getPropertyValue('--rl-muted').trim() || (isDark ? '#8E95A5' : '#475569');
+                    const orangeColor = styles.getPropertyValue('--rl-accent').trim() || (isDark ? '#FF6B00' : '#EA580C');
+                    const accentSoft = styles.getPropertyValue('--rl-accent-soft').trim() || (isDark ? 'rgba(255, 107, 0, 0.12)' : 'rgba(234, 88, 12, 0.12)');
 
                     session.athletes.forEach((a, index) => {
                         const canvasId = `history_chart_${index}`;
@@ -1649,7 +1641,7 @@
                                             label: 'Split Time',
                                             data: (a.laps || []).map(l => l.time),
                                             borderColor: orangeColor,
-                                            backgroundColor: isDark ? 'rgba(255, 107, 0, 0.1)' : 'rgba(234, 88, 12, 0.1)',
+                                            backgroundColor: accentSoft,
                                             borderWidth: 2,
                                             tension: 0.15,
                                             pointBackgroundColor: orangeColor,
@@ -1706,10 +1698,10 @@
             const getAthleteStatusBadgeClass = (a) => {
                 if (a.status === 'completed') return 'border tm-border tm-muted tm-surface-2';
                 if (a.status === 'resting') return 'border-amber-500/30 text-amber-500 bg-amber-500/10';
-                if (a.laps.length === 0) return 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10';
+                if (a.laps.length === 0) return 'border-lime-400/30 text-lime-400 bg-lime-400/10';
                 
                 const lastLap = a.laps[a.laps.length - 1];
-                if (lastLap.status === 'on target') return 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10';
+                if (lastLap.status === 'on target') return 'border-lime-400/30 text-lime-400 bg-lime-400/10';
                 if (lastLap.status === 'too fast') return 'border-orange-500/30 text-orange-500 bg-orange-500/10';
                 if (lastLap.status === 'too slow') return 'border-rose-500/30 text-rose-500 bg-rose-500/10';
                 return 'border tm-border tm-text tm-surface-2';
@@ -1955,24 +1947,32 @@
                 view.value = newView;
             };
 
-            // Theme Switching functionality (Light / Dark mode)
+            // Theme Switching functionality synced with RuangLari Admin Theme Registry
+            const rlAdminThemeKey = @json($resolvedTheme['key']);
+            const rlAdminMode = @json($resolvedTheme['mode']);
+            const rlFallbackDark = rlAdminMode === 'dark' ? rlAdminThemeKey : 'dark-orange';
+            const rlFallbackLight = rlAdminMode === 'light' ? rlAdminThemeKey : 'light-orange';
+
             const toggleTheme = () => {
                 activeTheme.value = activeTheme.value === 'dark' ? 'light' : 'dark';
+                localStorage.setItem('tm_theme_v3', JSON.stringify({ adminTheme: rlAdminThemeKey, mode: activeTheme.value }));
                 applyTheme();
             };
 
             const applyTheme = () => {
-                localStorage.setItem('tm_theme_v2', activeTheme.value);
                 const htmlEl = document.documentElement;
-                if (activeTheme.value === 'light') {
+                const mode = activeTheme.value === 'light' ? 'light' : 'dark';
+                const themeKey = mode === 'light' ? rlFallbackLight : rlFallbackDark;
+                htmlEl.setAttribute('data-rl-theme', themeKey);
+                htmlEl.setAttribute('data-rl-mode', mode);
+                if (mode === 'light') {
                     htmlEl.classList.remove('dark');
                     htmlEl.classList.add('light');
-                    document.body.style.backgroundColor = '#F1F4F9';
                 } else {
                     htmlEl.classList.remove('light');
                     htmlEl.classList.add('dark');
-                    document.body.style.backgroundColor = '#080A0D';
                 }
+                document.body.style.backgroundColor = '';
                 
                 nextTick(() => {
                     if (view.value === 'summary') {
@@ -1984,13 +1984,17 @@
             };
 
             const initTheme = () => {
-                const saved = localStorage.getItem('tm_theme_v2');
-                if (saved === 'dark' || saved === 'light') {
-                    activeTheme.value = saved;
-                } else {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    activeTheme.value = prefersDark ? 'dark' : 'light';
-                }
+                let preferredMode = rlAdminMode;
+                try {
+                    const raw = localStorage.getItem('tm_theme_v3');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.adminTheme === rlAdminThemeKey && (parsed.mode === 'dark' || parsed.mode === 'light')) {
+                            preferredMode = parsed.mode;
+                        }
+                    }
+                } catch (e) {}
+                activeTheme.value = preferredMode;
                 applyTheme();
             };
 

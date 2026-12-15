@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Database Rute GPX Lari Indonesia - Download Gratis untuk Garmin, Coros & Strava | RuangLari')
 @section('meta_title', 'Database Rute GPX Lari Indonesia - Download Gratis untuk Garmin, Coros, Suunto & Strava | RuangLari')
@@ -37,8 +37,8 @@
             transform: scale(1.08);
         }
         .gpx-cluster-small {
-            background: #ccff00;
-            color: #020617;
+            background: var(--rl-accent);
+            color: var(--rl-accent-fg);
         }
         .gpx-cluster-medium {
             background: #38bdf8;
@@ -63,23 +63,23 @@
             overflow: hidden;
         }
         .leaflet-control-zoom a {
-            background-color: #0f172a !important;
-            color: #f1f5f9 !important;
-            border-color: #334155 !important;
+            background-color: var(--rl-surface) !important;
+            color: var(--rl-text) !important;
+            border-color: var(--rl-border) !important;
             line-height: 28px !important;
         }
         .leaflet-control-zoom a:hover {
-            background-color: #1e293b !important;
-            color: #ccff00 !important;
+            background-color: var(--rl-surface-2) !important;
+            color: var(--rl-accent) !important;
         }
 
         /* Custom Leaflet Popup */
         .gpx-custom-leaflet-popup .leaflet-popup-content-wrapper {
-            background: #0f172a !important;
-            color: #f1f5f9 !important;
+            background: var(--rl-surface) !important;
+            color: var(--rl-text) !important;
             border-radius: 8px !important;
-            border: 1px solid #334155 !important;
-            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.7) !important;
+            border: 1px solid var(--rl-border) !important;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35) !important;
             padding: 0 !important;
         }
         .gpx-custom-leaflet-popup .leaflet-popup-content {
@@ -89,8 +89,8 @@
             max-width: 280px;
         }
         .gpx-custom-leaflet-popup .leaflet-popup-tip {
-            background: #0f172a !important;
-            border: 1px solid #334155 !important;
+            background: var(--rl-surface) !important;
+            border: 1px solid var(--rl-border) !important;
         }
         .gpx-custom-leaflet-popup a.leaflet-popup-close-button {
             color: #94a3b8 !important;

@@ -30,10 +30,14 @@ class SitemapController extends Controller
         ];
 
         // 2. Events (Published)
+        // The public URL differs by event kind: directory events are served by
+        // /event-lari/{slug}, while managed events live on their own /event/{slug}
+        // microsite. Event::public_url already resolves that rule, so use it here
+        // instead of hardcoding the listing route (which 404s for managed events).
         \App\Models\Event::published()->upcoming()->chunk(100, function ($events) use (&$urls) {
             foreach ($events as $event) {
                 $urls[] = [
-                    'loc' => route('running-event.detail', $event->slug),
+                    'loc' => $event->public_url,
                     'lastmod' => $event->updated_at->toIso8601String(),
                     'priority' => '0.9',
                     'changefreq' => 'weekly',

@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import './ruanglari-theme.css';
+@import './ruanglari-ui.css';
+@import './ruanglari-challenge.css';
+@import './ruanglari-2027.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -9,18 +13,38 @@
 @source '../**/*.vue';
 
 @theme {
-    --font-sans: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-sans: var(--rl-font-body, 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji');
+    --font-heading: var(--rl-font-heading, 'Inter Tight', ui-sans-serif, system-ui, sans-serif);
+    --font-display: var(--rl-font-heading, 'Inter Tight', ui-sans-serif, system-ui, sans-serif);
+    --font-mono: var(--rl-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
 
     --breakpoint-xs: 360px;
 
-    --color-dark: #0f172a;
-    --color-card: #1e293b;
-    --color-neon: #ccff00;
-    --color-primary: #ccff00;
+    /* Legacy brand tokens mapped dynamically to active RuangLari theme */
+    --color-dark: var(--rl-bg);
+    --color-card: var(--rl-surface);
+    --color-neon: var(--rl-accent);
+    --color-primary: var(--rl-accent);
     --color-strava: #fc4c02;
     --color-accent: #3b82f6;
+
+    /* Semantic RuangLari Theme Utilities (bg-rl-*, text-rl-*, border-rl-*) */
+    --color-rl-bg: var(--rl-bg);
+    --color-rl-bg-2: var(--rl-bg-2);
+    --color-rl-surface: var(--rl-surface);
+    --color-rl-surface-2: var(--rl-surface-2);
+    --color-rl-surface-hover: var(--rl-surface-hover);
+    --color-rl-border: var(--rl-border);
+    --color-rl-border-strong: var(--rl-border-strong);
+    --color-rl-text: var(--rl-text);
+    --color-rl-secondary: var(--rl-text-secondary);
+    --color-rl-muted: var(--rl-muted);
+    --color-rl-accent: var(--rl-accent);
+    --color-rl-accent-hover: var(--rl-accent-hover);
+    --color-rl-accent-fg: var(--rl-accent-fg);
+    --color-rl-nav: var(--rl-nav-bg);
+    --color-rl-sidebar: var(--rl-sidebar-bg);
+    --color-rl-footer: var(--rl-footer-bg);
 
     --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 
@@ -60,6 +84,26 @@
     --blue-650-var: #1d4ed8;
     --blue-700-var: #1d4ed8;
     --blue-750-var: #1e40af;
+}
+
+@layer base {
+    body {
+        font-family: var(--rl-font-body, 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif);
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    h1, h2, h3, h4 {
+        font-family: var(--rl-font-heading, 'Inter Tight', ui-sans-serif, system-ui, -apple-system, sans-serif);
+        letter-spacing: -0.025em;
+    }
+
+    .font-mono,
+    code,
+    pre {
+        font-variant-numeric: tabular-nums;
+    }
 }
 
 /* Hide Leaflet map attribution control */

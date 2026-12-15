@@ -8,16 +8,13 @@
 @section('title', 'Registrasi Komunitas - ' . ($registration->community_name ?? 'Ruang Lari'))
 
 @push('styles')
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
     .rl-community-show {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--rl-font-body, 'Inter', sans-serif);
     }
     .rl-community-show h1,
     .rl-community-show h2 {
-        font-family: 'Inter Tight', 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
         font-weight: 800;
         letter-spacing: -0.025em;
     }

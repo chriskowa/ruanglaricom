@@ -1,410 +1,437 @@
-@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true])
+@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true, 'supportsLightTheme' => true])
 
-@section('title', 'Ruang Lari | Media Lari Indonesia, Race, Training & Running Tools')
-@section('meta_title', 'Ruang Lari | Media Lari Indonesia, Race, Training & Running Tools')
-@section('meta_description', 'Ruang Lari adalah media dan platform lari Indonesia. Temukan berita running, program latihan gratis, kalender race, rute lari, komunitas, coach, dan running tools.')
+@php
+    $heroSlides = ($homepageContent && ! empty($homepageContent->hero_slides))
+        ? $homepageContent->hero_slides
+        : [
+            'https://ruanglari.com/storage/blog/media/92e97762-78b7-48e4-8b94-176b4e7fdf95.webp',
+        ];
+    $heroLcpUrl = $heroSlides[0] ?? 'https://ruanglari.com/storage/blog/media/92e97762-78b7-48e4-8b94-176b4e7fdf95.webp';
+
+    // Hero slider: 3 content slides. Images always come from the CMS (hero_slides);
+    // the slide copy is defined here because the CMS stores imagery only.
+    $heroSlideContent = [
+        [
+            'label' => 'Media',
+            'title' => 'Kabar dari dunia lari.',
+            'desc' => 'Ikuti berita lari Indonesia, liputan lomba, dan cerita komunitas dari berbagai kota.',
+            'primary' => ['label' => 'Baca Berita Lari', 'url' => route('blog.index')],
+            'secondary' => ['label' => 'Cari Komunitas', 'url' => route('community.index')],
+        ],
+        [
+            'label' => 'Latihan',
+            'title' => 'Latihan sesuai targetmu.',
+            'desc' => 'Buat program latihan lari sendiri berdasarkan catatan waktu, target jarak, dan jadwalmu.',
+            'primary' => ['label' => 'Buat Program Lari', 'url' => route('programs.realistic')],
+            'secondary' => ['label' => 'Hitung Pace', 'url' => route('calculator')],
+        ],
+        [
+            'label' => 'Registrasi',
+            'title' => 'Pendaftaran lomba lari.',
+            'desc' => 'Cari lomba untuk diikuti. Jika kamu penyelenggara, buat halaman pendaftaran dan kelola tiket peserta.',
+            'primary' => ['label' => 'Cari Jadwal & Daftar', 'url' => route('events.index')],
+            'secondary' => ['label' => 'Buat Event Lari', 'url' => route('eo.landing')],
+        ],
+    ];
+
+    $heroSlideCount = count($heroSlideContent);
+    $heroSlideSources = array_values($heroSlides);
+    $heroSlideImages = [];
+    for ($si = 0; $si < $heroSlideCount; $si++) {
+        $heroSlideImages[] = $heroSlideSources[$si % max(count($heroSlideSources), 1)] ?? $heroLcpUrl;
+    }
+
+    $athleteImages = ($homepageContent && ! empty($homepageContent->athlete_images))
+        ? $homepageContent->athlete_images
+        : [
+            'https://ruanglari.com/storage/blog/media/469168c8-1ae3-4f55-ae3d-f30954235ae9.webp',
+        ];
+    $communityPhoto = $athleteImages[0] ?? $heroLcpUrl;
+
+    $eventsCount = (int) ($factualStats['events_count'] ?? 0);
+    $communitiesCount = (int) ($factualStats['communities_count'] ?? 0);
+    $runnersCount = (int) ($factualStats['runners_count'] ?? 0);
+    $homeEvents = is_array($upcomingEvents ?? null) ? array_slice($upcomingEvents, 0, 12) : [];
+    $homeArticles = is_array($latestArticles ?? null) ? array_slice($latestArticles, 0, 3) : [];
+@endphp
+
+@section('title', 'RuangLari | Media Lari Indonesia, Program Latihan & Ticketing Event')
+@section('meta_title', 'RuangLari | Media Lari Indonesia, Program Latihan & Ticketing Event')
+@section('meta_description', 'Baca berita lari Indonesia, cek jadwal lomba, dan buat program latihan lari sendiri. Untuk penyelenggara: kelola pendaftaran, tiket, dan hasil lomba.')
 @section('canonical_url', url('/'))
 
 @push('styles')
-@php
-    $heroLcpUrl = (isset($homepageContent) && $homepageContent && !empty($homepageContent->hero_slides[0]))
-        ? $homepageContent->hero_slides[0]
-        : 'https://ruanglari.com/storage/blog/media/92e97762-78b7-48e4-8b94-176b4e7fdf95.webp';
-@endphp
 <link rel="preload" as="image" href="{{ $heroLcpUrl }}" fetchpriority="high" media="(min-width: 640px)">
+<style>
+    /* =====================================================================
+       HERO SLIDER — Media / Latihan / Registrasi
+       Scoped to .rl27-hero--slider so the shared hero styles stay untouched.
+       ===================================================================== */
+    .rl27-hero--slider {
+        display: block;
+        padding: 40px 0 132px;
+    }
+    .rl27-hero--slider .rl27-hero-inner {
+        grid-template-columns: minmax(0, 1.45fr) minmax(250px, .5fr);
+        align-items: center;
+        gap: 44px;
+    }
+
+    /* Background crossfade layers */
+    .rl27-hero--slider .rl27-hero-photo { z-index: -3; }
+    .rl27-hero-bg {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity .9s ease;
+        will-change: opacity;
+    }
+    .rl27-hero-bg.is-active { opacity: 1; }
+    .rl27-hero--slider .rl27-hero-bg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 42%;
+        filter: saturate(.82) contrast(1.05);
+        transform: scale(1.06);
+        transition: transform 9s linear;
+    }
+    .rl27-hero-bg.is-active img { transform: scale(1); }
+
+    /* Permanent H1 + slide counter */
+    .rl27-hero--slider .rl27-hero-masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+    .rl27-hero--slider .rl27-hero-h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        font-family: var(--rl27-mono);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.4;
+        letter-spacing: .19em;
+        text-transform: uppercase;
+        color: #dfe7e1;
+    }
+    .rl27-hero--slider .rl27-hero-h1::before {
+        content: "";
+        flex: none;
+        width: 26px;
+        height: 2px;
+        background: var(--rl27-hero-accent);
+    }
+    .rl27-hero-count {
+        flex: none;
+        font-family: var(--rl27-mono);
+        font-size: 10px;
+        letter-spacing: .12em;
+        color: #8b978e;
+    }
+    .rl27-hero-count b { color: #ffffff; font-weight: 700; }
+
+    /* Text slides: stacked in one grid cell so the height never jumps */
+    .rl27-hero-slides { display: grid; }
+    .rl27-hero-slide {
+        grid-area: 1 / 1;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(16px);
+        pointer-events: none;
+        transition: opacity .5s ease, transform .7s cubic-bezier(.2, .75, .2, 1), visibility 0s linear .6s;
+    }
+    .rl27-hero-slide.is-active {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        pointer-events: auto;
+        transition-delay: .08s, .08s, 0s;
+    }
+    .rl27-hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--rl27-mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        color: #c5d0c8;
+    }
+    .rl27-hero-kicker span {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 1px solid rgba(251, 252, 247, .32);
+        border-radius: 50%;
+        font-size: 9px;
+        color: #ffffff;
+    }
+    .rl27-hero--slider .rl27-hero-slide h2 {
+        margin: 16px 0 18px;
+        font-family: var(--rl27-display);
+        font-weight: 700;
+        font-size: clamp(34px, 5vw, 68px);
+        line-height: .95;
+        letter-spacing: -.05em;
+        color: #ffffff;
+        max-width: 15ch;
+    }
+    .rl27-hero--slider .rl27-hero-desc { margin: 0 0 26px; max-width: 520px; }
+
+    /* Navigator aside */
+    .rl27-hero--slider .rl27-hero-aside {
+        display: block;
+        justify-self: end;
+        width: min(100%, 300px);
+        padding: 0;
+        border-top: 0;
+    }
+    .rl27-hero-tabs {
+        display: grid;
+        margin: 14px 0 18px;
+        border-top: 1px solid rgba(251, 252, 247, .18);
+    }
+    .rl27-hero-tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 0 12px 14px;
+        border: 0;
+        border-bottom: 1px solid rgba(251, 252, 247, .14);
+        background: none;
+        color: #9ba79e;
+        text-align: left;
+        cursor: pointer;
+        transition: color .2s ease, padding-left .25s ease;
+    }
+    .rl27-hero-tab::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 2px;
+        height: 0;
+        background: var(--rl27-hero-accent);
+        transform: translateY(-50%);
+        transition: height .25s ease;
+    }
+    .rl27-hero-tab span {
+        font-family: var(--rl27-mono);
+        font-size: 9.5px;
+        letter-spacing: .1em;
+    }
+    .rl27-hero-tab b {
+        font-family: var(--rl27-display);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -.01em;
+    }
+    .rl27-hero-tab:hover { color: #ffffff; }
+    .rl27-hero-tab.is-active { color: #ffffff; padding-left: 18px; }
+    .rl27-hero-tab.is-active::before { height: 22px; }
+    .rl27-hero-tab.is-active b { color: var(--rl27-hero-accent); }
+
+    .rl27-hero-controls { display: flex; gap: 6px; }
+    .rl27-hero-ctrl {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(251, 252, 247, .22);
+        border-radius: 2px;
+        background: rgba(10, 17, 13, .38);
+        color: #dfe7e1;
+        font-family: var(--rl27-mono);
+        font-size: 12px;
+        line-height: 1;
+        cursor: pointer;
+        transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+    }
+    .rl27-hero-ctrl:hover {
+        border-color: var(--rl27-hero-accent);
+        color: var(--rl27-hero-accent);
+    }
+    .rl27-hero-ctrl[aria-pressed="true"] {
+        background: var(--rl27-hero-accent);
+        border-color: var(--rl27-hero-accent);
+        color: var(--rl27-hero-accent-fg);
+    }
+    .rl27-hero-tab:focus-visible,
+    .rl27-hero-ctrl:focus-visible {
+        outline: 2px solid var(--rl27-hero-accent);
+        outline-offset: 3px;
+    }
+
+    @media (max-width: 1080px) {
+        .rl27-hero--slider .rl27-hero-inner {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 26px;
+        }
+        .rl27-hero--slider .rl27-hero-aside {
+            display: block;
+            justify-self: start;
+            width: 100%;
+            max-width: 540px;
+        }
+        .rl27-hero-count { display: none; }
+        .rl27-hero-tabs {
+            display: flex;
+            gap: 4px;
+            margin: 18px 0 12px;
+            border-top: 0;
+        }
+        .rl27-hero-tab {
+            padding: 8px 10px;
+            border: 1px solid rgba(251, 252, 247, .18);
+            border-radius: 2px;
+        }
+        .rl27-hero-tab::before { display: none; }
+        .rl27-hero-tab.is-active {
+            padding-left: 10px;
+            border-color: var(--rl27-hero-accent);
+            background: rgba(213, 255, 88, .1);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .rl27-hero--slider { padding: 26px 0 118px; }
+        .rl27-hero--slider .rl27-hero-slide h2 { font-size: clamp(30px, 9vw, 42px); }
+        .rl27-hero-actions { gap: 8px; }
+        .rl27-hero--slider .rl27-hero-actions .rl27-btn { width: 100%; }
+        .rl27-hero-tabs { overflow-x: auto; scrollbar-width: none; }
+        .rl27-hero-tabs::-webkit-scrollbar { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rl27-hero-bg,
+        .rl27-hero--slider .rl27-hero-bg img,
+        .rl27-hero-slide,
+        .rl27-hero-tab,
+        .rl27-hero-ctrl {
+            transition: none !important;
+        }
+        .rl27-hero-bg img { transform: none !important; }
+    }
+</style>
 @endpush
 
 @section('content')
-<div class="rl-home">
+<div class="rl27-page pt-0">
+    <div class="rl27-scroll-progress" id="rl27HomeProgress" aria-hidden="true"></div>
 
     {{-- =========================================================
-        HERO / EDITORIAL RUNNING CHASSIS
+        HERO: MEDIA / TRAINING / REGISTRATION SLIDER
     ========================================================== --}}
-    {{-- =========================================================
-        HERO / FLAGSHIP RUNNING ECOSYSTEM (EDITORIAL SPORTS-TECH)
-    ========================================================== --}}
-    @php
-        $heroSlides = (isset($homepageContent) && $homepageContent)
-            ? $homepageContent->hero_slides 
-            : [
-                'https://ruanglari.com/storage/blog/media/92e97762-78b7-48e4-8b94-176b4e7fdf95.webp',
-                'https://ruanglari.com/storage/blog/media/305fd042-17e8-4e89-86d7-8666d4e2229f.webp',
-                'https://ruanglari.com/storage/blog/media/21bb785d-d104-4129-99ce-d84ae98afd3a.webp',
-            ];
-
-        $athleteImages = (isset($homepageContent) && $homepageContent)
-            ? $homepageContent->athlete_images 
-            : [
-                'https://ruanglari.com/storage/blog/media/469168c8-1ae3-4f55-ae3d-f30954235ae9.webp',
-                'https://ruanglari.com/storage/blog/media/d348fe51-96c4-4df4-a4f1-50e76ad33091.webp',
-                'https://ruanglari.com/storage/blog/media/93702c19-25c6-47c6-b165-ce879dc963d6.webp',
-            ];
-
-        $athletePrimaryImg = $athleteImages[0] ?? 'https://ruanglari.com/storage/blog/media/469168c8-1ae3-4f55-ae3d-f30954235ae9.webp';
-    @endphp
-
-    <header class="rl-hero-stage pt-10" id="heroStage">
-        {{-- Ambient Parallax Background Slider (Dynamic via Admin Homepage Management) --}}
-        <div class="rl-hero-bg-slider" id="heroBgSlider" aria-hidden="true">
-            @foreach($heroSlides as $sIdx => $slideUrl)
-                <div class="rl-hero-bg-slide {{ $sIdx === 0 ? 'is-active' : '' }}" data-bg-index="{{ $sIdx }}">
-                    <div class="rl-hero-bg-img" style="background-image: url('{{ $slideUrl }}');"></div>
+    <section class="rl27-hero rl27-hero--slider" id="home"
+             aria-roledescription="karusel"
+             aria-label="Sorotan RuangLari"
+             data-hero-carousel
+             data-hero-interval="7000">
+        <div class="rl27-hero-photo" aria-hidden="true">
+            @foreach($heroSlideImages as $bgIndex => $bgImage)
+                <div class="rl27-hero-bg {{ $bgIndex === 0 ? 'is-active' : '' }}" data-hero-bg="{{ $bgIndex }}">
+                    <img src="{{ $bgImage }}"
+                         alt=""
+                         width="1600"
+                         height="900"
+                         decoding="async"
+                         onerror="this.onerror=null;this.src='{{ $heroLcpUrl }}';"
+                         @if($bgIndex === 0) fetchpriority="high" @else loading="lazy" @endif>
                 </div>
-            @endforeach
-            {{-- Dark cinematic scrims to maintain pristine typography contrast --}}
-            <div class="rl-hero-bg-scrim"></div>
-            <div class="rl-hero-bg-gradient"></div>
-        </div>
-
-        {{-- Minimal Slide Indicators --}}
-        <div class="rl-hero-bg-nav font-mono" id="heroBgNav" aria-label="Background Slider Controls">
-            @foreach($heroSlides as $sIdx => $slideUrl)
-                <button type="button" class="rl-bg-dot {{ $sIdx === 0 ? 'is-active' : '' }}" data-slide-to="{{ $sIdx }}" aria-label="Slide {{ $sIdx + 1 }}"></button>
             @endforeach
         </div>
 
-        {{-- Atmospheric Kinetic Canvas & Background Depth --}}
-        <div class="rl-stage-glow" aria-hidden="true"></div>
-        <div class="rl-stage-grid-lines" aria-hidden="true"></div>
-
-        {{-- Athletic Running Track Lines Silhouette (Stadium Lanes on Mobile) --}}
-        <div class="rl-hero-track-lines" aria-hidden="true">
-            <svg viewBox="0 0 840 840" fill="none">
-                <defs>
-                    <linearGradient id="rlHeroTrackGrad" x1="100%" y1="100%" x2="0%" y2="0%">
-                        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
-                        <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.18" />
-                        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04" />
-                    </linearGradient>
-                </defs>
-                {{-- Olympic Running Track Lanes (White Lines) --}}
-                <circle cx="840" cy="840" r="280" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8" stroke-dasharray="6 6"/>
-                <circle cx="840" cy="840" r="350" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8"/>
-                <circle cx="840" cy="840" r="420" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8" stroke-dasharray="14 8"/>
-                <circle cx="840" cy="840" r="490" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8"/>
-                <circle cx="840" cy="840" r="560" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8" stroke-dasharray="8 6"/>
-                <circle cx="840" cy="840" r="630" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8"/>
-                <circle cx="840" cy="840" r="700" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8"/>
-                <circle cx="840" cy="840" r="770" stroke="url(#rlHeroTrackGrad)" stroke-width="1.8"/>
-                {{-- Lane Stagger Distance Tick Marks --}}
-                <line x1="840" y1="560" x2="840" y2="535" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2.5"/>
-                <line x1="840" y1="490" x2="840" y2="465" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2.5"/>
-                <line x1="840" y1="420" x2="840" y2="395" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2.5"/>
-                <line x1="840" y1="350" x2="840" y2="325" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2.5"/>
-                {{-- Lane Numbers Along the Curve --}}
-                <text x="548" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">1</text>
-                <text x="478" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">2</text>
-                <text x="408" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">3</text>
-                <text x="338" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">4</text>
-                <text x="268" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">5</text>
-                <text x="198" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">6</text>
-                <text x="128" y="832" fill="#FFFFFF" fill-opacity="0.25" font-size="12" font-weight="800" font-family="monospace">7</text>
-            </svg>
-        </div>
-
-        <div class="rl-shell pt-10">
-            <div class="rl-hero-grid">
-                
-                {{-- Left Column: Brand Story, Headline & Compact CTA --}}
-                <div class="rl-hero-copy">
-                    
-
-                    {{-- 2. Editorial Headline --}}
-                    <h1 class="rl-hero-title">
-                        Media & Platform<br>
-                        <span class="rl-title-accent">Lari Indonesia.</span>
-                    </h1>
-
-                    {{-- 3. Comfortable Subheadline --}}
-                    <p class="rl-hero-lead">
-                        Berita terbaru, event race, komunitas, program latihan, dan insight pelari Indonesia dalam satu platform.
-                    </p>
-
-                    {{-- 4. Compact Premium CTA Buttons --}}
-                    <div class="rl-hero-actions">
-                        <a href="#vdot-section" class="rl-btn rl-btn-primary">
-                            <span>BUAT PROGRAM LARI</span>
-                        </a>
-
-                        <a href="#events" class="rl-btn rl-btn-outline">
-                            <span>JADWAL LARI</span>
-                        </a>
-                    </div>
+        <div class="rl27-container rl27-hero-inner">
+            <div class="rl27-hero-main">
+                {{-- Permanent H1 for SEO: never swapped by the slider --}}
+                <div class="rl27-hero-masthead">
+                    <h1 class="rl27-hero-h1">Media &amp; Platform Lari Indonesia</h1>
+                    <span class="rl27-hero-count" aria-hidden="true">
+                        <b data-hero-current>01</b> / {{ str_pad((string) $heroSlideCount, 2, '0', STR_PAD_LEFT) }}
+                    </span>
                 </div>
 
-                {{-- Right Column: Interactive Story-Driven Athlete Visual --}}
-                <div class="rl-stage-athlete-wrap" id="heroInteractiveStage">
-                    {{-- Multi-Layer Athlete Kinetic Viewport --}}
-                    <div class="rl-athlete-viewport" id="heroAthletePortal" data-total-poses="{{ count($athleteImages) }}">
-                        @if(count($athleteImages) > 1)
-                            {{-- Multi-Pose Dynamic Athlete Layers --}}
-                            @foreach($athleteImages as $aIdx => $aUrl)
-                                <img
-                                    src="{{ $aUrl }}"
-                                    alt="Pelari RuangLari Indonesia - Pose {{ $aIdx + 1 }}"
-                                    class="rl-athlete-img rl-athlete-layer {{ $aIdx === 0 ? 'is-active rl-athlete-primary' : '' }}"
-                                    data-pose-index="{{ $aIdx }}"
-                                    id="{{ $aIdx === 0 ? 'heroAthleteImg' : 'heroAthleteImg_' . $aIdx }}"
-                                    {!! $aIdx === 0 ? 'fetchpriority="high"' : 'loading="lazy"' !!}
-                                >
-                            @endforeach
-                        @else
-                            {{-- Ghost Momentum Trail 2 (Deep Sprint) --}}
-                            <img
-                                src="https://ruanglari.com/storage/blog/media/93702c19-25c6-47c6-b165-ce879dc963d6.webp"
-                                alt=""
-                                aria-hidden="true"
-                                class="rl-athlete-img rl-runner-trail rl-trail-2"
-                            >
-                            {{-- Ghost Momentum Trail 1 (Ready Stride) --}}
-                            <img
-                                src="https://ruanglari.com/storage/blog/media/d348fe51-96c4-4df4-a4f1-50e76ad33091.webp"
-                                alt=""
-                                aria-hidden="true"
-                                class="rl-athlete-img rl-runner-trail rl-trail-1"
-                            >
-                            {{-- Primary Athlete Asset --}}
-                            <img
-                                src="{{ $athletePrimaryImg }}"
-                                alt="Pelari RuangLari Indonesia"
-                                fetchpriority="high"
-                                class="rl-athlete-img rl-athlete-primary"
-                                id="heroAthleteImg"
-                            >
-                        @endif
-
-                        {{-- Athletic Ground Silhouette Shadow (Mengikuti pijakan kaki pelari) --}}
-                        <div class="rl-athlete-ground-shadow" aria-hidden="true"></div>
-                        <div class="rl-kinetic-flash-layer" aria-hidden="true"></div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        {{-- Bottom of Hero: Editorial News & Event Highlight Strip (Curated 5 Items) --}}
-        @php
-            $heroHighlights = $heroHighlights ?? collect();
-        @endphp
-
-        <div class="rl-hero-strip" id="heroFeaturedStrip">
-            <div class="rl-shell">
-                <div class="rl-strip-container">
-                    {{-- Strip Header: Natural Editorial Title (No AI Buzzwords, Pure Clean Sans) --}}
-                    <div class="rl-strip-header">
-                        <div class="rl-strip-title-wrap">                            
-                            <h2 class="rl-strip-heading">Warta Pilihan</h2>
-                            <span class="rl-strip-counter" id="stripCounterText">1 dari {{ $heroHighlights->count() }}</span>
-                        </div>
-
-                        {{-- Navigasi Tombol Sliding --}}
-                        <div class="rl-strip-nav">
-                            <button type="button" id="stripPrevBtn" class="rl-strip-nav-btn" aria-label="Sorotan sebelumnya">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 19l-7-7 7-7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            </button>
-                            <button type="button" id="stripNextBtn" class="rl-strip-nav-btn" aria-label="Sorotan berikutnya">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5l7 7-7 7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- Track Slider Horizontal --}}
-                    <div class="rl-strip-slider-wrapper" id="stripSliderWrapper">
-                        <div class="rl-strip-track" id="stripTrack">
-                            @foreach($heroHighlights as $idx => $item)
-                                <a href="{{ $item['url'] }}" class="rl-strip-card group" data-slide-index="{{ $idx }}">
-                                    {{-- Left Thumbnail (Clean image without overlay badge) --}}
-                                    <div class="rl-strip-card-thumb">
-                                        <img src="{{ $item['image'] }}" alt="{{ $item['title'] }}" loading="lazy">
-                                    </div>
-
-                                    {{-- Right Content Body (Pure Sans, Clean Contrast) --}}
-                                    <div class="rl-strip-card-body">
-                                        <div class="rl-strip-card-meta">
-                                            <span class="rl-meta-location">{{ $item['meta'] }}</span>
-                                            <span class="rl-meta-sep">&bull;</span>
-                                            <span class="rl-meta-date">{{ $item['date'] }}</span>
-                                        </div>
-                                        <div class="rl-strip-card-tag-wrap">
-                                            <span class="rl-badge-tag {{ $item['is_event'] ? 'rl-badge-event' : '' }}">
-                                                {{ $item['tag'] }}
-                                            </span>
-                                        </div>
-                                        <h3 class="rl-strip-card-title">{{ $item['title'] }}</h3>
-                                        <div class="rl-strip-card-footer">
-                                            <span class="rl-strip-action-text">
-                                                {{ $item['cta'] }}
-                                            </span>
-                                        </div>
-                                    </div>
+                <div class="rl27-hero-slides">
+                    @foreach($heroSlideContent as $slideIndex => $slide)
+                        <article class="rl27-hero-slide {{ $slideIndex === 0 ? 'is-active' : '' }}"
+                                 data-hero-slide="{{ $slideIndex }}"
+                                 role="group"
+                                 aria-roledescription="sorotan"
+                                 aria-label="{{ $slideIndex + 1 }} dari {{ $heroSlideCount }}: {{ $slide['label'] }}"
+                                 @if($slideIndex !== 0) aria-hidden="true" @endif>
+                            <span class="rl27-hero-kicker">
+                                <span>{{ str_pad((string) ($slideIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                {{ $slide['label'] }}
+                            </span>
+                            <h2>{{ $slide['title'] }}</h2>
+                            <p class="rl27-hero-desc">{{ $slide['desc'] }}</p>
+                            <div class="rl27-hero-actions">
+                                <a class="rl27-btn rl27-btn-hero" href="{{ $slide['primary']['url'] }}">
+                                    {{ $slide['primary']['label'] }} <span class="rl27-arrow">&nearr;</span>
                                 </a>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    {{-- =========================================================
-        01 / TRAINING LAB — VDOT
-    ========================================================== --}}
-    <section id="vdot-section" class="rl-section rl-training">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>01</span>
-                <p>Training Lab</p>
-            </div>
-
-            <div class="rl-training-grid">
-                <div class="rl-training-copy">
-                    <span class="rl-overline">Program latihan terukur</span>
-
-                    <h2>
-                        Latihan sesuai kemampuan.
-                        <em>Bukan tebakan.</em>
-                    </h2>
-
-                    <p class="rl-section-lead">
-                        Gunakan hasil PB atau time trial terbaru untuk mendapatkan estimasi VDOT,
-                        pace Easy, Marathon, Tempo, Interval, Repetition, serta equivalent race.
-                    </p>
-
-                    <div class="rl-feature-lines">
-                        <div>
-                            <b>01</b>
-                            <span>
-                                <strong>Target pace yang relevan</strong>
-                                Pace setiap sesi mengikuti kemampuan aktual dari performa terakhirmu.
-                            </span>
-                        </div>
-                        <div>
-                            <b>02</b>
-                            <span>
-                                <strong>Progres yang lebih terukur</strong>
-                                Susun beban latihan bertahap tanpa membuat semua sesi terasa seperti race.
-                            </span>
-                        </div>
-                        <div>
-                            <b>03</b>
-                            <span>
-                                <strong>Terhubung ke program latihan</strong>
-                                Setelah menghitung VDOT, lanjutkan langsung ke generator program RuangLari.
-                            </span>
-                        </div>
-                    </div>
-
-                    <a href="{{ route('programs.realistic') }}" class="rl-text-link rl-text-link-light">
-                        Buat program lengkap
-                        <span></span>
-                    </a>
-                </div>
-
-                <div class="rl-lab">
-                    <div class="rl-lab-head">
-                        <div>
-                            <span>PERFORMANCE / VDOT</span>
-                            <h3>Race input</h3>
-                        </div>
-                        <strong>VDOT</strong>
-                    </div>
-
-                    <div class="rl-lab-form">
-                        <label>
-                            <span>Jarak parameter / PB terakhir</span>
-                            <select id="vdot_widget_distance">
-                                <option value="5K">5K (5 Kilometer)</option>
-                                <option value="10K">10K (10 Kilometer)</option>
-                                <option value="21K">Half Marathon (21.1K)</option>
-                                <option value="42K">Full Marathon (42.2K)</option>
-                                <option value="cooper12">Cooper Test (12 Menit)</option>
-                                <option value="balke15">Balke Test (15 Menit)</option>
-                            </select>
-                        </label>
-
-                        <div id="vdot_time_input_group">
-                            <span class="rl-label">Waktu PB / catatan waktu</span>
-                            <div class="rl-time-grid">
-                                <label>
-                                    <input type="number" id="vdot_widget_h" min="0" max="23" value="0">
-                                    <small>Jam</small>
-                                </label>
-                                <label>
-                                    <input type="number" id="vdot_widget_m" min="0" max="59" value="25">
-                                    <small>Menit</small>
-                                </label>
-                                <label>
-                                    <input type="number" id="vdot_widget_s" min="0" max="59" value="00">
-                                    <small>Detik</small>
-                                </label>
+                                <a class="rl27-btn rl27-btn-hero-outline" href="{{ $slide['secondary']['url'] }}">
+                                    {{ $slide['secondary']['label'] }} <span class="rl27-arrow">&nearr;</span>
+                                </a>
                             </div>
-                        </div>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
 
-                        <label id="vdot_meters_input_group" class="hidden">
-                            <span>Jarak tempuh (meter)</span>
-                            <input type="number"
-                                   id="vdot_widget_meters"
-                                   min="500"
-                                   max="10000"
-                                   placeholder="Contoh: 2800">
-                            <small>Masukkan total jarak yang dicapai selama tes.</small>
-                        </label>
+            <aside class="rl27-hero-aside rl27-hero-nav" aria-label="Navigasi hero">
+                <div class="rl27-hero-aside-label">Jelajahi</div>
 
-                        <button type="button" id="btn-vdot-calculate" class="rl-btn rl-btn-primary rl-btn-block">
-                            Hitung VDOT &amp; target pace
+                <div class="rl27-hero-tabs" role="group" aria-label="Pilih sorotan">
+                    @foreach($heroSlideContent as $tabIndex => $slide)
+                        <button type="button"
+                                class="rl27-hero-tab {{ $tabIndex === 0 ? 'is-active' : '' }}"
+                                data-hero-to="{{ $tabIndex }}"
+                                aria-current="{{ $tabIndex === 0 ? 'true' : 'false' }}">
+                            <span>{{ str_pad((string) ($tabIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                            <b>{{ $slide['label'] }}</b>
                         </button>
+                    @endforeach
+                </div>
+
+                <div class="rl27-hero-controls">
+                    <button type="button" class="rl27-hero-ctrl" data-hero-prev aria-label="Sorotan sebelumnya">
+                        <span aria-hidden="true">&larr;</span>
+                    </button>
+                    <button type="button" class="rl27-hero-ctrl" data-hero-pause aria-label="Jeda pergantian otomatis" aria-pressed="false">
+                        <span aria-hidden="true" data-hero-pause-icon>&#10074;&#10074;</span>
+                    </button>
+                    <button type="button" class="rl27-hero-ctrl" data-hero-next aria-label="Sorotan berikutnya">
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <div class="rl27-hero-bottom">
+            <div class="rl27-container rl27-hero-bottom-inner">
+                <span class="rl27-mono text-[11px] text-slate-400">Scroll untuk jelajahi ekosistem &darr;</span>
+                <div class="rl27-hero-stats">
+                    <div class="rl27-hero-stat">
+                        <strong>{{ number_format($eventsCount) }}+</strong>
+                        <span>Event Terdaftar</span>
                     </div>
-
-                    <div id="vdot_widget_result"
-                         class="rl-lab-result hidden opacity-0 translate-y-4">
-                        <div class="rl-vdot-score">
-                            <div>
-                                <span>VDOT SCORE</span>
-                                <strong id="vdot_score_display">42.5</strong>
-                            </div>
-                            <div>
-                                <span>LEVEL</span>
-                                <b id="vdot_fitness_level">Intermediate</b>
-                            </div>
-                        </div>
-
-                        <div class="rl-tabbar">
-                            <button type="button" id="vdot_tab_paces_btn" class="is-active">Pace latihan</button>
-                            <button type="button" id="vdot_tab_races_btn">Target race</button>
-                        </div>
-
-                        <div id="vdot_tab_paces_content" class="rl-result-list">
-                            <div><span><b class="rl-pace-badge rl-pace-e">E</b> Easy / Recovery</span><strong id="vdot_easy_pace">05:00/km</strong></div>
-                            <div><span><b class="rl-pace-badge rl-pace-m">M</b> Marathon</span><strong id="vdot_marathon_pace">04:30/km</strong></div>
-                            <div><span><b class="rl-pace-badge rl-pace-t">T</b> Threshold / Tempo</span><strong id="vdot_tempo_pace">04:10/km</strong></div>
-                            <div>
-                                <span><b class="rl-pace-badge rl-pace-i">I</b> Interval</span>
-                                <strong>
-                                    <u id="vdot_interval_pace">03:45/km</u>
-                                    <small id="vdot_interval_400m">(90s / 400m)</small>
-                                </strong>
-                            </div>
-                            <div>
-                                <span><b class="rl-pace-badge rl-pace-r">R</b> Repetition</span>
-                                <strong>
-                                    <u id="vdot_repetition_pace">03:30/km</u>
-                                    <small id="vdot_repetition_400m">(84s / 400m)</small>
-                                </strong>
-                            </div>
-                        </div>
-
-                        <div id="vdot_tab_races_content" class="rl-result-list hidden">
-                            <div><span>5K</span><strong id="vdot_race_5k">18:00 (3:36/km)</strong></div>
-                            <div><span>10K</span><strong id="vdot_race_10k">37:25 (3:44/km)</strong></div>
-                            <div><span>Half Marathon</span><strong id="vdot_race_21k">1:22:45 (3:55/km)</strong></div>
-                            <div><span>Marathon</span><strong id="vdot_race_42k">2:53:10 (4:06/km)</strong></div>
-                        </div>
-
-                        <a id="vdot_widget_action_btn"
-                           href="{{ route('programs.realistic') }}"
-                           class="rl-btn rl-btn-primary rl-btn-block">
-                            Lanjut buat program
-                        </a>
+                    <div class="rl27-hero-stat">
+                        <strong>{{ number_format($communitiesCount) }}</strong>
+                        <span>Komunitas</span>
+                    </div>
+                    <div class="rl27-hero-stat">
+                        <strong>{{ number_format($runnersCount) }}+</strong>
+                        <span>Pelari Terhubung</span>
                     </div>
                 </div>
             </div>
@@ -412,314 +439,647 @@
     </section>
 
     {{-- =========================================================
-        02 / RACE CALENDAR
+        MARQUEE VALUE TICKER
     ========================================================== --}}
-    <section id="events" class="rl-section">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>02</span>
-                <p>Race Calendar</p>
-            </div>
+    <div class="rl27-ticker" aria-label="Nilai RuangLari">
+        <div class="rl27-ticker-track">
+            @for($tk = 0; $tk < 2; $tk++)
+                <div class="rl27-ticker-item" @if($tk === 1) aria-hidden="true" @endif>
+                    <span>Run together</span>
+                    <span>&bull;</span>
+                    <span>Train smarter</span>
+                    <span>&bull;</span>
+                    <span>Race better</span>
+                    <span>&bull;</span>
+                    <span>Strava verified challenges</span>
+                    <span>&bull;</span>
+                    <span>Find your people</span>
+                    <span>&bull;</span>
+                    <span>Go beyond</span>
+                    <span>&bull;</span>
+                </div>
+            @endfor
+        </div>
+    </div>
 
-            <div class="rl-section-head">
+    {{-- =========================================================
+        01 / THE ECOSYSTEM
+    ========================================================== --}}
+    <section class="rl27-section" id="ecosystem">
+        <div class="rl27-container">
+            <div class="rl27-section-head">
                 <div>
-                    <span class="rl-overline">Upcoming races / Indonesia</span>
-                    <h2>Race berikutnya.</h2>
-                    <p>Temukan event lari mendatang dan pilih race yang cocok dengan targetmu.</p>
+                    <div class="rl27-eyebrow">01 / The ecosystem</div>
+                    <h2>Everything running.<br><span style="color: var(--rl27-accent-text);">In one place.</span></h2>
                 </div>
+                <p>Lebih dari sekadar kalender lomba. RuangLari menyatukan training lab, kalender race, challenge, rute GPX, komunitas, dan journal dalam satu pengalaman.</p>
+            </div>
 
-                <div class="rl-head-actions">
-                    <a href="{{ route('events.index') }}?submit=1" class="rl-btn rl-btn-primary">
-                        Submit event
+            <div class="rl27-ecosystem-grid">
+                {{-- Tile 1: Training Lab (2 cols wide) --}}
+                <article class="rl27-tile rl27-tile--training">
+                    <div>
+                        <div class="rl27-tile-kicker">01 / Training &amp; performance</div>
+                        <h3>Train with a plan. Not a guess.</h3>
+                        <p>Kenali kapasitas aerobikmu, hitung zona pace yang akurat, dan bangun program latihan 5K hingga marathon secara gratis.</p>
+                        <a class="rl27-tile-link" href="{{ route('programs.realistic') }}">
+                            Buat Program Lari <b>&nearr;</b>
+                        </a>
+                    </div>
+                    <div class="rl27-pace-panel" aria-label="Contoh zona pace latihan">
+                        <div class="rl27-pace-head">
+                            <span>Training snapshot</span>
+                            <strong>ZONA PACE</strong>
+                        </div>
+                        <div class="rl27-pace-val">05:12 <small>/km</small></div>
+                        <div class="rl27-pace-bars">
+                            <div class="rl27-pace-bar">
+                                <span>EASY</span>
+                                <div class="track"><div class="fill" style="width: 78%"></div></div>
+                                <span>05:45</span>
+                            </div>
+                            <div class="rl27-pace-bar">
+                                <span>TEMPO</span>
+                                <div class="track"><div class="fill" style="width: 61%"></div></div>
+                                <span>04:50</span>
+                            </div>
+                            <div class="rl27-pace-bar">
+                                <span>INTERVAL</span>
+                                <div class="track"><div class="fill" style="width: 44%"></div></div>
+                                <span>04:18</span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                {{-- Tile 2: Race Calendar --}}
+                <article class="rl27-tile rl27-tile--race">
+                    <div>
+                        <div class="rl27-tile-kicker">02 / Race calendar</div>
+                        <h3>Your next start line is out there.</h3>
+                        <p>Jelajahi agenda road race, trail run, dan fun run dari berbagai kota di Indonesia.</p>
+                    </div>
+                    <div class="rl27-race-mini" aria-hidden="true"><span>26.2</span></div>
+                    <a class="rl27-tile-link" href="{{ route('events.index') }}">
+                        Buka Kalender Race <b>&nearr;</b>
                     </a>
-                    <a href="{{ route('events.index') }}" class="rl-text-link rl-text-link-light">
-                        Semua event <span></span>
+                </article>
+
+                {{-- Tile 3: Run Connect & Challenges --}}
+                <article class="rl27-tile rl27-tile--connect">
+                    <div>
+                        <div class="rl27-tile-kicker">03 / Run connect &amp; challenge</div>
+                        <h3>Good miles.<br>Better company.</h3>
+                        <p>Temukan teman lari di kotamu atau ikuti challenge terverifikasi Strava dengan deposit 100% refundable.</p>
+                        <div class="rl27-connect-avatars">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80" alt="Anggota komunitas pelari" width="34" height="34" loading="lazy" onerror="this.onerror=null; this.src='{{ asset('images/profile/17.jpg') }}';">
+                            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80" alt="Anggota komunitas pelari" width="34" height="34" loading="lazy" onerror="this.onerror=null; this.src='{{ asset('images/profile/10.jpg') }}';">
+                            <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&q=80" alt="Anggota komunitas pelari" width="34" height="34" loading="lazy" onerror="this.onerror=null; this.src='{{ asset('images/profile/11.jpg') }}';">
+                            <span>+{{ number_format($runnersCount ?: 7700) }} pelari</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <a class="rl27-tile-link" href="{{ route('run-connect.index') }}">
+                            Run Connect <b>&nearr;</b>
+                        </a>
+                        <a class="rl27-tile-link" href="{{ route('challenges.index') }}">
+                            Challenge <b>&nearr;</b>
+                        </a>
+                    </div>
+                </article>
+
+                {{-- Tile 4: Route Library --}}
+                <article class="rl27-tile rl27-tile--route">
+                    <div>
+                        <div class="rl27-tile-kicker">04 / Route library</div>
+                        <h3>Know the route before the run.</h3>
+                        <p>Jelajahi profil elevasi, jarak akurat, dan file GPX dari pelari seluruh Indonesia.</p>
+                    </div>
+                    <div class="rl27-route-art" aria-hidden="true">
+                        <svg viewBox="0 0 220 110">
+                            <path d="M4 84 C35 82 28 22 67 35 S91 93 121 69 149 12 178 32 196 63 216 8"/>
+                            <circle cx="4" cy="84" r="5"/>
+                            <circle cx="216" cy="8" r="5"/>
+                        </svg>
+                    </div>
+                    <a class="rl27-tile-link" href="{{ route('gpx.index') }}">
+                        Eksplorasi Rute GPX <b>&nearr;</b>
+                    </a>
+                </article>
+
+                {{-- Tile 5: Running Gear / Marketplace --}}
+                <article class="rl27-tile rl27-tile--gear rl-keep-dark">
+                    <div class="rl27-tile-bg" aria-hidden="true">
+                        <img src="https://images.unsplash.com/photo-1533561052604-c3beb6d55b8d?w=900&q=85"
+                             alt="Perlengkapan lari RuangLari"
+                             width="640"
+                             height="420"
+                             loading="lazy"
+                             onerror="this.onerror=null; this.src='{{ asset('images/hero/runner-hero.jpg') }}';">
+                    </div>
+                    <div>
+                        <div class="rl27-tile-kicker">05 / Running gear</div>
+                        <h3>Gear that keeps you moving.</h3>
+                        <p>Temukan sepatu lari, jam GPS, dan perlengkapan baru maupun pre-loved dari sesama pelari.</p>
+                    </div>
+                    <a class="rl27-tile-link" href="{{ route('marketplace.index') }}">
+                        Buka Marketplace <b>&nearr;</b>
+                    </a>
+                </article>
+            </div>
+
+            <div class="grid gap-4 mt-6 sm:grid-cols-2" aria-label="Perangkat penyelenggara lomba" role="group">
+                <article class="rl27-surface-card flex flex-col items-start p-6">
+                    <h3 class="text-xl font-bold">Ticketing</h3>
+                    <p class="mt-2 mb-4 text-sm text-rl-secondary">Buat halaman pendaftaran lomba, terima pembayaran, dan kirim e-tiket QR kepada peserta.</p>
+                    <a class="rl27-btn rl27-btn-outline mt-auto cursor-pointer" href="{{ route('eo.landing') }}#fitur-utama">Lihat fitur ticketing</a>
+                </article>
+                <article class="rl27-surface-card flex flex-col items-start p-6">
+                    <h3 class="text-xl font-bold">Race Management</h3>
+                    <p class="mt-2 mb-4 text-sm text-rl-secondary">Kelola sesi lomba, catat waktu finis, dan publikasikan hasil dengan Race Master Pro.</p>
+                    <a class="rl27-btn rl27-btn-outline mt-auto cursor-pointer" href="{{ route('tools.race-master') }}">Buka Race Master Pro</a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {{-- =========================================================
+        02 / TRAINING LAB + INTERACTIVE VDOT QUICK CALCULATOR
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--ink" id="vdot-section">
+        <div class="rl27-container rl27-split-2col">
+            <div>
+                <div class="rl27-eyebrow rl27-eyebrow--light">02 / Training lab</div>
+                <h2 class="mt-4 font-bold text-white" style="font-family: var(--rl27-display); font-size: clamp(36px, 5vw, 66px); line-height: .94; letter-spacing: -.045em;">
+                    Make every<br>kilometer <span style="color: var(--rl27-hero-accent);">count.</span>
+                </h2>
+                <p class="mt-5 text-sm leading-relaxed text-slate-300 max-w-md">
+                    Latihan yang efektif bukan soal berlari paling keras setiap hari. Masukkan catatan waktu terakhirmu untuk memperkirakan zona Easy, Tempo, dan Interval, lalu susun rencana latihan yang realistis.
+                </p>
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <a class="rl27-btn rl27-btn-hero" href="{{ route('calculator') }}">
+                        Buka Kalkulator Lengkap <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                    <a class="rl27-btn rl27-btn-hero-outline" href="{{ route('tools.index') }}">
+                        Semua Running Tools
                     </a>
                 </div>
             </div>
 
-            <div id="homeEvents" class="rl-event-feed">
-                @forelse($upcomingEvents ?? [] as $event)
-                    <a href="{{ $event['url'] ?? '#' }}" class="rl-event-item">
-                        <div class="rl-event-date">
-                            <strong>{{ $event['day'] ?? '' }}</strong>
-                            <span>{{ $event['month'] ?? '' }}<br>{{ $event['year'] ?? '' }}</span>
-                        </div>
+            <div class="rl27-perf-ui" aria-label="Kalkulator cepat VDOT dan zona pace">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                    <strong class="text-sm font-bold text-white" style="font-family: var(--rl27-display);">Quick VDOT &amp; Pace Estimator</strong>
+                    <span class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">INTERAKTIF</span>
+                </div>
 
-                        <div class="rl-event-main">
-                            <h3>{{ $event['name'] ?? 'Event Lari' }}</h3>
-                            <p>{{ $event['location'] ?? 'Indonesia' }} &middot; {{ $event['time'] ?? 'TBA' }} WIB</p>
-                        </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                    <div>
+                        <label for="rl27-vdot-dist" class="block text-[11px] rl27-mono text-slate-400 mb-1">Jarak Uji</label>
+                        <select id="rl27-vdot-dist" class="w-full min-h-[42px] px-3 rounded-md bg-slate-950 border border-slate-700 text-xs font-semibold text-white">
+                            <option value="5">5K (5 km)</option>
+                            <option value="10" selected>10K (10 km)</option>
+                            <option value="21.0975">Half Marathon</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="rl27-vdot-min" class="block text-[11px] rl27-mono text-slate-400 mb-1">Menit</label>
+                        <input id="rl27-vdot-min" type="number" min="12" max="240" value="48" class="w-full min-h-[42px] px-3 rounded-md bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-white">
+                    </div>
+                    <div>
+                        <label for="rl27-vdot-sec" class="block text-[11px] rl27-mono text-slate-400 mb-1">Detik</label>
+                        <input id="rl27-vdot-sec" type="number" min="0" max="59" value="30" class="w-full min-h-[42px] px-3 rounded-md bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-white">
+                    </div>
+                </div>
 
-                        <div class="rl-event-meta">
-                            <div class="rl-event-distances">
-                                @if(!empty($event['distances']))
-                                    @foreach($event['distances'] as $distance)
-                                        <span>{{ $distance }}</span>
-                                    @endforeach
-                                @else
-                                    <span>RUN</span>
-                                @endif
-                            </div>
-                            <div style="margin-top:.55rem">
-                                {{ !empty($event['is_eo']) ? 'Managed by EO' : 'RuangLari Listing' }}
-                            </div>
-                        </div>
+                <div class="rl27-perf-metrics">
+                    <div class="rl27-perf-metric">
+                        <span>Race Pace</span>
+                        <strong id="rl27-out-race">4:51</strong>
+                    </div>
+                    <div class="rl27-perf-metric">
+                        <span>Easy Zone</span>
+                        <strong id="rl27-out-easy">5:52</strong>
+                    </div>
+                    <div class="rl27-perf-metric">
+                        <span>Threshold</span>
+                        <strong id="rl27-out-tempo">4:56</strong>
+                    </div>
+                </div>
 
-                        <span class="rl-event-arrow" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                <path d="M5 12h14m-6-6 6 6-6 6"
-                                      stroke-width="1.7"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round"/>
-                            </svg>
-                        </span>
+                <div class="rl27-perf-chart-wrap" aria-label="Ilustrasi tren beban latihan mingguan">
+                    <div class="rl27-perf-chart-label">
+                        <span>Weekly training load</span>
+                        <span>6 MINGGU TERAKHIR</span>
+                    </div>
+                    <div class="rl27-perf-chart">
+                        <svg viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="rl27HomeLoadFill" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0" stop-color="#d5ff58" stop-opacity=".26"/>
+                                    <stop offset="1" stop-color="#d5ff58" stop-opacity="0"/>
+                                </linearGradient>
+                            </defs>
+                            <path class="gridline" d="M0 30H600 M0 65H600 M0 100H600"/>
+                            <path fill="url(#rl27HomeLoadFill)" d="M0 105 C45 100 55 88 98 94 S152 72 195 78 240 52 290 64 335 38 386 48 430 28 478 38 538 14 600 20 L600 130 L0 130Z"/>
+                            <path class="curve" d="M0 105 C45 100 55 88 98 94 S152 72 195 78 240 52 290 64 335 38 386 48 430 28 478 38 538 14 600 20"/>
+                        </svg>
+                    </div>
+                    <div class="rl27-perf-chart-foot">
+                        <span>WEEK 01</span>
+                        <span>WEEK 03</span>
+                        <span>WEEK 06</span>
+                        <strong>+18% LOAD</strong>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] rl27-mono text-slate-400 pt-3 mt-4 border-t border-slate-800">
+                    <span>Estimasi referensi latihan</span>
+                    <a href="{{ route('programs.realistic') }}" class="font-bold hover:underline" style="color: var(--rl27-hero-accent);">
+                        Generate Program &rarr;
                     </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- =========================================================
+        03 / RACE CALENDAR PREVIEW (REAL UPCOMING EVENTS)
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--alt" id="races">
+        <div class="rl27-container">
+            <div class="rl27-section-head">
+                <div>
+                    <div class="rl27-eyebrow">03 / Race calendar</div>
+                    <h2>Pick a date.<br>Find your <span style="color: var(--rl27-orange);">distance.</span></h2>
+                </div>
+                <p>Agenda event lari terverifikasi dari berbagai kota di Indonesia. Filter jarak populer atau buka kalender penuh.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-y border-rl-border py-3.5 mb-6">
+                <div class="flex flex-wrap gap-2" role="group" aria-label="Filter jarak cepat">
+                    @foreach(['all' => 'Semua Race', '5k' => '5K', '10k' => '10K', '21' => 'Half Marathon', '42' => 'Marathon', 'trail' => 'Trail'] as $fk => $fl)
+                        <button type="button"
+                                data-home-race-filter="{{ $fk }}"
+                                class="home-race-filter-btn px-3 py-1.5 rounded-md text-xs rl27-mono font-semibold border transition-colors cursor-pointer {{ $fk === 'all' ? 'bg-rl-accent text-rl-accent-fg border-rl-accent' : 'bg-rl-surface text-rl-secondary border-rl-border hover:border-rl-accent' }}">
+                            {{ $fl }}
+                        </button>
+                    @endforeach
+                </div>
+                <a href="{{ route('events.index') }}" class="text-xs rl27-mono font-bold text-rl-text hover:text-rl-accent transition-colors">
+                    Lihat Semua {{ number_format($eventsCount) }} Event &rarr;
+                </a>
+            </div>
+
+            <div class="rl27-race-grid-home" id="rl27HomeRaceGrid">
+                {{-- Lead Featured Directory Card --}}
+                <article class="rl27-home-race-card is-featured rl-keep-dark">
+                    <div class="rl27-featured-race-bg" aria-hidden="true">
+                        <img src="https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=1100&q=85"
+                             alt="Pelari pada lomba road race"
+                             width="800"
+                             height="600"
+                             loading="lazy"
+                             onerror="this.onerror=null; this.src='{{ asset('images/hero/marathon-hero-cinematic.jpg') }}';">
+                    </div>
+                    <div>
+                        <div class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">Direktori Race Nasional</div>
+                        <div class="rl27-mono text-xs text-slate-300 mt-2">{{ date('Y') }} / NEXT START LINE</div>
+                        <h3 class="mt-3 text-3xl font-bold text-white leading-tight" style="font-family: var(--rl27-display);">
+                            One calendar.<br>Hundreds of start lines.
+                        </h3>
+                        <p class="mt-3 text-sm text-slate-200 leading-relaxed">
+                            Dari road race kota hingga lintasan trail pegunungan di seluruh Indonesia.
+                        </p>
+                    </div>
+                    <div class="pt-6 border-t border-slate-800 flex items-center justify-between gap-3">
+                        <span class="rl27-mono text-xs text-slate-200">{{ number_format($eventsCount) }} Event Aktif</span>
+                        <a href="{{ route('events.index') }}" class="rl27-btn rl27-btn-hero !min-h-[40px] !px-4 !text-xs">
+                            Buka Kalender <span class="rl27-arrow">&nearr;</span>
+                        </a>
+                    </div>
+                </article>
+
+                @forelse($homeEvents as $evIdx => $ev)
+                    @php
+                        $distStr = strtolower(trim(implode(' ', array_merge($ev['distances'] ?? [], [$ev['race_type'] ?? '', $ev['name'] ?? '']))));
+                    @endphp
+                    <article class="rl27-home-race-card home-race-item {{ $evIdx >= 4 ? 'hidden' : '' }}" data-distances="{{ $distStr }}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">
+                                    {{ $ev['is_eo'] ? 'Registrasi RuangLari' : ($ev['race_type'] ?: 'Direktori Event') }}
+                                </span>
+                                <span class="rl27-mono text-[11px] text-rl-muted">
+                                    {{ $ev['day'] }} {{ $ev['month'] }} {{ $ev['year'] }}
+                                </span>
+                            </div>
+                            <h3 class="mt-3 text-xl font-bold text-rl-text leading-snug" style="font-family: var(--rl27-display);">
+                                <a href="{{ $ev['url'] }}" class="hover:text-rl-accent transition-colors">
+                                    {{ $ev['name'] }}
+                                </a>
+                            </h3>
+                            <p class="mt-1.5 text-xs text-rl-muted truncate">{{ $ev['location'] }}</p>
+                        </div>
+
+                        <div class="pt-4 mt-5 border-t border-rl-border flex items-center justify-between gap-3">
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach(array_slice($ev['distances'] ?? [], 0, 3) as $d)
+                                    <span class="px-2 py-0.5 rounded bg-rl-surface-2 border border-rl-border text-[10px] rl27-mono text-rl-secondary">{{ $d }}</span>
+                                @endforeach
+                            </div>
+                            <a href="{{ $ev['url'] }}" aria-label="Lihat detail {{ $ev['name'] }}" class="w-8 h-8 rounded-md border border-rl-border flex items-center justify-center text-sm text-rl-text hover:bg-rl-accent hover:text-rl-accent-fg hover:border-rl-accent transition-colors shrink-0">
+                                &nearr;
+                            </a>
+                        </div>
+                    </article>
                 @empty
-                    <div class="rl-loading">
-                        Belum ada event mendatang.
+                    <div class="rl27-home-race-card md:col-span-2 items-center justify-center text-center">
+                        <p class="text-sm text-rl-secondary">Belum ada jadwal race aktif yang ditampilkan saat ini.</p>
+                        <a href="{{ route('events.index') }}" class="rl27-btn rl27-btn-primary mt-4">Lihat Kalender Event</a>
                     </div>
                 @endforelse
+
+                {{-- Dynamic Empty/AJAX Container for Home Race Filter --}}
+                <div id="rl27-home-race-dynamic" class="contents"></div>
+                <div id="rl27-home-race-empty" class="hidden rl27-home-race-card md:col-span-2 items-center justify-center text-center">
+                    <p class="text-sm font-semibold text-rl-text">Belum ada jadwal pada kategori jarak ini di ringkasan terdekat.</p>
+                    <p class="text-xs text-rl-secondary mt-1">Lihat seluruh arsip dan jadwal event lengkap di Kalender Race.</p>
+                    <div class="flex flex-wrap justify-center gap-2.5 mt-4">
+                        <button type="button" id="rl27-home-race-reset" class="rl27-btn rl27-btn-outline !min-h-[40px] !px-4 !text-xs">Tampilkan Semua</button>
+                        <a href="{{ route('events.index', ['time' => 'all']) }}" class="rl27-btn rl27-btn-primary !min-h-[40px] !px-4 !text-xs">Buka Kalender Penuh &nearr;</a>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
     {{-- =========================================================
-        03 / ROUTE LIBRARY
+        04 / COMMUNITY & CHALLENGES SPLIT
     ========================================================== --}}
-    <section id="database-gpx" class="rl-section rl-section-alt">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>03</span>
-                <p>Route Library</p>
+    <section class="rl27-section" id="community">
+        <div class="rl27-container rl27-split-2col">
+            <div class="relative rounded-lg overflow-hidden border border-rl-border aspect-[4/3] bg-slate-950 rl-keep-dark">
+                <img src="{{ $communityPhoto }}"
+                     alt="Komunitas pelari RuangLari"
+                     loading="lazy"
+                     width="800"
+                     height="600"
+                     class="w-full h-full object-cover"
+                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1400&q=88';">
+                <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent text-white">
+                    <div class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">Komunitas &amp; Challenge</div>
+                    <strong class="block text-2xl sm:text-3xl font-bold mt-1" style="font-family: var(--rl27-display);">
+                        {{ number_format($runnersCount) }}+ Pelari Aktif
+                    </strong>
+                </div>
             </div>
 
-            <div class="rl-route-grid">
-                <div class="rl-route-visual">
-                    <img
-                        src="https://ruanglari.com/storage/blog/media/7fd6f9b8-5b5f-49d6-a0f6-f1d35b915e36.webp"
-                        onerror="this.onerror=null; this.src='{{ asset('ruanglari.webp') }}';"
-                        alt="Database rute lari GPX RuangLari"
-                        loading="lazy"
-                    >
-                    <div class="rl-route-stamp">
-                        <span>GPX</span>
-                        <strong>Route Library</strong>
-                        <small>Indonesia</small>
-                    </div>
+            <div>
+                <div class="rl27-eyebrow">04 / Community &amp; challenges</div>
+                <h2 class="mt-4 font-bold text-rl-text" style="font-family: var(--rl27-display); font-size: clamp(34px, 4.8vw, 62px); line-height: .94; letter-spacing: -.045em;">
+                    Run alone to think.<br>Run together to <span style="color: var(--rl27-accent-text);">last.</span>
+                </h2>
+                <p class="mt-4 text-sm text-rl-secondary leading-relaxed max-w-md">
+                    Konsistensi lebih mudah dijaga bersama komunitas. Cari teman lari di kotamu lewat Run Connect atau uji komitmenmu di RuangLari Challenge terverifikasi Strava.
+                </p>
+
+                <div class="mt-6 border-t border-rl-border divide-y divide-rl-border">
+                    <a href="{{ route('challenges.index') }}" class="flex items-center justify-between py-3.5 text-sm font-semibold text-rl-text hover:text-rl-accent transition-colors">
+                        <span>RuangLari Running Challenges</span>
+                        <span class="rl27-mono text-[11px] text-rl-muted">Strava + Refundable Deposit &rarr;</span>
+                    </a>
+                    <a href="{{ route('run-connect.index') }}" class="flex items-center justify-between py-3.5 text-sm font-semibold text-rl-text hover:text-rl-accent transition-colors">
+                        <span>Run Connect — Cari Teman Lari</span>
+                        <span class="rl27-mono text-[11px] text-rl-muted">Sesi Lari &amp; Match &rarr;</span>
+                    </a>
+                    <a href="{{ route('community.index') }}" class="flex items-center justify-between py-3.5 text-sm font-semibold text-rl-text hover:text-rl-accent transition-colors">
+                        <span>Direktori Komunitas Lari</span>
+                        <span class="rl27-mono text-[11px] text-rl-muted">{{ number_format($communitiesCount) }} Komunitas &rarr;</span>
+                    </a>
                 </div>
 
-                <div class="rl-route-copy">
-                    <span class="rl-overline">Explore before you run</span>
-                    <h2>
-                        Kenali rute sebelum
-                        <em>start.</em>
-                    </h2>
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <a href="{{ route('challenges.index') }}" class="rl27-btn rl27-btn-primary">
+                        Ikuti Challenge <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                    <a href="{{ route('run-connect.index') }}" class="rl27-btn rl27-btn-outline">
+                        Buka Run Connect
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
 
-                    <p>
-                        Cari referensi rute lari, pelajari jarak dan elevasi, lalu gunakan file GPX
-                        untuk membantu eksplorasi rute baru.
-                    </p>
-
-                    <div class="rl-route-facts">
-                        <div><b>01</b><span>Database rute dari berbagai kota.</span></div>
-                        <div><b>02</b><span>Informasi jarak dan karakter rute.</span></div>
-                        <div><b>03</b><span>Tools untuk membuat rute lari sendiri.</span></div>
+    {{-- =========================================================
+        05 / ROUTE LIBRARY (TOPOGRAPHIC GPX PREVIEW)
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--alt" id="routes">
+        <div class="rl27-container rl27-split-2col">
+            <div>
+                <div class="rl27-eyebrow">05 / Route library</div>
+                <h2 class="mt-4 font-bold text-rl-text" style="font-family: var(--rl27-display); font-size: clamp(34px, 4.8vw, 62px); line-height: .94; letter-spacing: -.045em;">
+                    Every route<br>has a <span style="color: var(--rl27-accent-text);">story.</span>
+                </h2>
+                <p class="mt-4 text-sm text-rl-secondary leading-relaxed max-w-md">
+                    Rencanakan eksplorasi sebelum mengikat tali sepatu. Kenali jarak, profil elevasi, dan karakter lintasan melalui referensi rute komunitas dan file GPX siap unduh.
+                </p>
+                <div class="flex flex-wrap gap-8 mt-6 mb-7">
+                    <div>
+                        <strong class="block text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">GPX</strong>
+                        <span class="rl27-mono text-[10px] text-rl-muted">File Rute Siap Pakai</span>
                     </div>
+                    <div>
+                        <strong class="block text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Elevasi</strong>
+                        <span class="rl27-mono text-[10px] text-rl-muted">Profil Tanjakan Akurat</span>
+                    </div>
+                    <div>
+                        <strong class="block text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Kota</strong>
+                        <span class="rl27-mono text-[10px] text-rl-muted">Rute Lari Indonesia</span>
+                    </div>
+                </div>
+                <a href="{{ route('gpx.index') }}" class="rl27-btn rl27-btn-primary">
+                    Eksplorasi Route Library <span class="rl27-arrow">&nearr;</span>
+                </a>
+            </div>
 
-                    <div class="rl-inline-actions">
-                        <a href="{{ route('gpx.index') }}" class="rl-btn rl-btn-primary">Jelajahi rute</a>
-                        <a href="{{ route('tools.buat-rute-lari') }}" class="rl-text-link rl-text-link-light">
-                            Buat rute <span></span>
+            <div class="rl27-map-card" aria-label="Pratinjau peta rute GPX">
+                <div class="rl27-map-grid" aria-hidden="true"></div>
+                <div class="relative z-10 flex items-center justify-between text-[10px] rl27-mono opacity-80">
+                    <span>Route preview / Indonesia</span>
+                    <span>07&deg; 58&apos; S &middot; 112&deg; 37&apos; E</span>
+                </div>
+                <div class="rl27-map-visual">
+                    <svg viewBox="0 0 620 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                        <path class="terrain" d="M10 230 C90 180 130 200 180 135 S280 80 350 118 460 72 610 18 M0 295 C90 255 160 275 210 200 S330 135 400 175 510 135 620 90 M10 72 C120 100 150 28 240 50 S390 82 470 32 560 18 620 0 M20 340 C120 295 200 330 270 265 S400 220 480 255 560 220 620 190"/>
+                        <path class="route-line" d="M72 280 C110 250 125 212 175 220 S245 174 275 148 340 162 370 124 425 110 460 84 510 106 548 54"/>
+                        <circle class="pin" cx="72" cy="280" r="8"/>
+                        <circle class="pin" cx="548" cy="54" r="8"/>
+                    </svg>
+                </div>
+                <div class="relative z-10 flex items-end justify-between gap-4">
+                    <div>
+                        <span class="rl27-mono text-[10px] opacity-75 block">Sample route / Elevation profile</span>
+                        <strong class="text-xl font-bold block mt-1" style="font-family: var(--rl27-display);">City loop &middot; 12.4 km</strong>
+                    </div>
+                    <div class="text-right rl27-mono text-[10px] opacity-80">
+                        <strong class="block text-sm font-bold">+184 m</strong>
+                        <span>Elevation gain</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- =========================================================
+        06 / FOR EVENT ORGANIZERS
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--ink-2" id="organizer">
+        <div class="rl27-container rl27-split-2col">
+            <div>
+                <div class="rl27-eyebrow rl27-eyebrow--light">06 / For event organizers</div>
+                <h2 class="mt-4 font-bold text-white" style="font-family: var(--rl27-display); font-size: clamp(34px, 4.6vw, 58px); line-height: .95; letter-spacing: -.045em;">
+                    Kelola event lari<br>tanpa <span style="color: var(--rl27-hero-accent);">ribet.</span>
+                </h2>
+                <p class="mt-4 text-sm text-slate-300 leading-relaxed max-w-md">
+                    Dari microsite pendaftaran peserta, pembayaran QRIS/VA otomatis, pembagian nomor BIB, hingga verifikasi race pack &mdash; dirancang khusus untuk EO lari Indonesia.
+                </p>
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <a href="{{ route('eo.landing') }}" class="rl27-btn rl27-btn-hero">
+                        Pelajari Platform EO <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                    <a href="{{ route('gpx.index') }}" class="rl27-btn rl27-btn-hero-outline">
+                        Direktori Rute GPX
+                    </a>
+                </div>
+            </div>
+
+            <div class="rounded-lg bg-slate-950 border border-slate-800 p-6 space-y-5 text-white">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                    <span class="text-xs font-bold tracking-wider uppercase" style="font-family: var(--rl27-display);">RuangLari Event Ops</span>
+                    <span class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">EO DASHBOARD</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="rounded-md bg-slate-900 border border-slate-800 p-3.5">
+                        <div class="rl27-mono text-[10px] text-slate-400">Registrasi</div>
+                        <div class="text-lg font-bold mt-1" style="font-family: var(--rl27-display);">Otomatis</div>
+                    </div>
+                    <div class="rounded-md bg-slate-900 border border-slate-800 p-3.5">
+                        <div class="rl27-mono text-[10px] text-slate-400">Pembayaran</div>
+                        <div class="text-lg font-bold mt-1" style="font-family: var(--rl27-display);">QRIS &amp; VA</div>
+                    </div>
+                    <div class="rounded-md bg-slate-900 border border-slate-800 p-3.5">
+                        <div class="rl27-mono text-[10px] text-slate-400">BIB &amp; RPC</div>
+                        <div class="text-lg font-bold mt-1" style="font-family: var(--rl27-display);">Siap Cetak</div>
+                    </div>
+                </div>
+                <div class="rounded-md bg-slate-900 border border-slate-800 divide-y divide-slate-800 text-xs">
+                    <div class="flex items-center justify-between px-4 py-2.5 text-slate-300">
+                        <span>Microsite Event Kustom</span>
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">AKTIF</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-2.5 text-slate-300">
+                        <span>Rekonsiliasi Keuangan &amp; Jersey Breakdown</span>
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">REAL-TIME</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-2.5 text-slate-300">
+                        <span>Peta Rute &amp; Profil Elevasi GPX</span>
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">TERINTEGRASI</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- =========================================================
+        07 / RUANGLARI JOURNAL (ASYMMETRIC 3-CARD EDITORIAL)
+    ========================================================== --}}
+    @if(! empty($homeArticles))
+    <section class="rl27-section rl27-section--alt" id="journal">
+        <div class="rl27-container">
+            <div class="rl27-section-head">
+                <div>
+                    <div class="rl27-eyebrow">07 / RuangLari journal</div>
+                    <h2>Stories for<br><span style="color: var(--rl27-accent-text);">every stride.</span></h2>
+                </div>
+                <div>
+                    <p>Panduan latihan berbasis sains, ulasan sepatu, nutrisi, pemulihan, dan cerita kultur lari Indonesia.</p>
+                    <a href="{{ route('blog.index') }}" class="inline-flex items-center gap-2 mt-3 text-xs rl27-mono font-bold text-rl-text hover:text-rl-accent transition-colors">
+                        Buka Semua Artikel &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <div class="rl27-home-journal-grid">
+                @foreach($homeArticles as $idx => $art)
+                    <article class="group flex flex-col">
+                        <a href="{{ $art['url'] }}" class="block overflow-hidden rounded-lg border border-rl-border bg-rl-surface-2 {{ $idx === 0 ? 'aspect-[16/11]' : 'aspect-[16/10]' }}">
+                            @php
+                                $artFallback = match($idx) {
+                                    0 => asset('images/hero/marathon-hero-cinematic.jpg'),
+                                    1 => asset('images/hero/vdot-runner-training.jpg'),
+                                    default => asset('images/hero/runner-hero.jpg'),
+                                };
+                            @endphp
+                            <img src="{{ ! empty($art['image']) ? $art['image'] : $artFallback }}"
+                                 alt="{{ $art['title'] }}"
+                                 loading="lazy"
+                                 width="640"
+                                 height="420"
+                                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                                 onerror="this.onerror=null; this.src='{{ $artFallback }}';">
                         </a>
-                    </div>
-                </div>
+                        <div class="flex items-center justify-between gap-2 mt-4 mb-2 text-[11px] rl27-mono text-rl-muted">
+                            <span style="color: var(--rl27-accent-text);">{{ $art['category'] }}</span>
+                            <span>{{ $art['date'] }}</span>
+                        </div>
+                        <h3 class="font-bold text-rl-text leading-snug group-hover:text-rl-accent transition-colors {{ $idx === 0 ? 'text-2xl' : 'text-lg' }}" style="font-family: var(--rl27-display);">
+                            <a href="{{ $art['url'] }}">{{ $art['title'] }}</a>
+                        </h3>
+                        <a href="{{ $art['url'] }}" class="inline-flex items-center gap-2 mt-3 text-xs rl27-mono font-bold text-rl-secondary group-hover:text-rl-accent transition-colors">
+                            Baca Artikel &rarr;
+                        </a>
+                    </article>
+                @endforeach
             </div>
         </div>
     </section>
+    @endif
 
     {{-- =========================================================
-        04 / ECOSYSTEM
+        OPTIONAL: LATEST RUNNING GEAR (MARKETPLACE)
     ========================================================== --}}
-    <section class="rl-section">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>04</span>
-                <p>Ecosystem</p>
-            </div>
-
-            <div class="rl-section-head">
+    @if(isset($latestMarketplaceProducts) && $latestMarketplaceProducts->isNotEmpty())
+    <section class="rl27-section">
+        <div class="rl27-container">
+            <div class="flex flex-wrap items-end justify-between gap-4 border-b border-rl-border pb-5 mb-7">
                 <div>
-                    <span class="rl-overline">Built around running</span>
-                    <h2>Satu ekosistem.<br>Banyak kebutuhan pelari.</h2>
+                    <div class="rl27-eyebrow">Running gear</div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-rl-text mt-2" style="font-family: var(--rl27-display);">Pilihan Gear di Marketplace</h2>
                 </div>
+                <a href="{{ route('marketplace.index') }}" class="text-xs rl27-mono font-bold text-rl-text hover:text-rl-accent transition-colors">
+                    Lihat Marketplace &rarr;
+                </a>
             </div>
-
-            <div class="rl-service-list">
-                <article>
-                    <span>01</span>
-                    <div>
-                        <h3>Training &amp; Performance</h3>
-                        <p>Kalkulator, kalender, program latihan, pacer, dan tools untuk merencanakan progres.</p>
-                    </div>
-                    <div class="rl-service-links">
-                        <a href="{{ route('programs.index') }}">Program</a>
-                        <a href="{{ route('calculator') }}">Calculator</a>
-                        <a href="{{ route('pacer.index') }}">Pacer</a>
-                        <a href="{{ route('calendar.public') }}">Calendar</a>
-                    </div>
-                </article>
-
-                <article>
-                    <span>02</span>
-                    <div>
-                        <h3>Community &amp; Network</h3>
-                        <p>Temukan pelari, buat sesi lari bersama, dan bangun koneksi di kota yang sama.</p>
-                    </div>
-                    <div class="rl-service-links">
-                        <a href="{{ route('run-connect.index') }}">Run Connect</a>
-                        <a href="{{ route('users.runners') }}">Cari Pelari</a>
-                    </div>
-                </article>
-
-                <article>
-                    <span>03</span>
-                    <div>
-                        <h3>Race &amp; Ticketing</h3>
-                        <p>Kalender event untuk pelari dan sistem registrasi/ticketing untuk event organizer.</p>
-                    </div>
-                    <div class="rl-service-links">
-                        <a href="{{ route('events.index') }}">Race Calendar</a>
-                        <a href="{{ route('eo.landing') }}">Untuk EO</a>
-                    </div>
-                </article>
-
-                <article>
-                    <span>04</span>
-                    <div>
-                        <h3>Running Gear</h3>
-                        <p>Marketplace perlengkapan lari dan pilihan gear pre-loved dalam ekosistem yang sama.</p>
-                    </div>
-                    <div class="rl-service-links">
-                        <a href="{{ route('marketplace.index') }}">Marketplace</a>
-                    </div>
-                </article>
-            </div>
-        </div>
-    </section>
-
-    {{-- =========================================================
-        05 / TITIP JUAL & GEAR MARKETPLACE
-    ========================================================== --}}
-    @if(!empty($latestMarketplaceProducts) && count($latestMarketplaceProducts) > 0)
-    <section id="titip-jual" class="rl-section rl-section-alt">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>05</span>
-                <p>Titip Jual</p>
-            </div>
-
-            <div class="rl-section-head">
-                <div>
-                    <span class="rl-overline">Curated running gear / pre-loved</span>
-                    <h2>Titip jual terbaru.</h2>
-                    <p>Sepatu lari, smartwatch, dan apparel pilihan terverifikasi dari sesama pelari di Indonesia.</p>
-                </div>
-
-                <div class="rl-head-actions">
-                    <a href="{{ route('marketplace.seller.products.create') }}" class="rl-btn rl-btn-primary">
-                        + Titip jual gear
-                    </a>
-                    <a href="{{ route('marketplace.index') }}" class="rl-text-link rl-text-link-light">
-                        Semua gear <span></span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Kelebihan Titip Jual RuangLari Trust Strip -->
-            <div class="rl-market-trust-strip">
-                <div class="rl-market-trust-item">
-                    <span class="rl-market-trust-icon">
-                        <i class="fab fa-instagram"></i>
-                    </span>
-                    <div class="rl-market-trust-text">
-                        <strong>Dibantu Promosi di IG @ruanglari</strong>
-                        <span>Eksposur ke ribuan pelari aktif lewat feeds & story akun resmi RuangLari</span>
-                    </div>
-                </div>
-                <div class="rl-market-trust-item">
-                    <span class="rl-market-trust-icon">
-                        <i class="fas fa-shield-alt"></i>
-                    </span>
-                    <div class="rl-market-trust-text">
-                        <strong>Seller & Barang Terverifikasi Admin</strong>
-                        <span>Verifikasi ketat kondisi fisik & identitas untuk meminimalisir risiko penipuan</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rl-market-feed">
-                @foreach($latestMarketplaceProducts as $product)
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach($latestMarketplaceProducts as $prod)
                     @php
-                        $brandName = $product->brand ? $product->brand->name : '';
-                        $catName = $product->category ? $product->category->name : 'Gear';
-                        $imgUrl = $product->primaryImage 
-                            ? asset('storage/' . $product->primaryImage->image_path)
-                            : ($product->images->first() ? asset('storage/' . $product->images->first()->image_path) : null);
-                        $isConsignment = ($product->fulfillment_mode === 'consignment');
-                        $priceDisplay = $product->sale_type === 'auction' 
-                            ? ($product->current_price ?? $product->starting_price ?? $product->price) 
-                            : $product->price;
+                        $pImg = $prod->primaryImage?->image_path ?? $prod->images->first()?->image_path ?? null;
+                        if ($pImg && ! str_starts_with($pImg, 'http')) {
+                            $pImg = asset('storage/'.$pImg);
+                        }
                     @endphp
-                    <a href="{{ route('marketplace.show', $product->slug) }}" class="rl-market-item group">
-                        <div class="rl-market-img-wrap">
-                            @if($imgUrl)
-                                <img src="{{ $imgUrl }}" alt="{{ $product->title }}" loading="lazy" class="rl-market-img" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'rl-market-no-img\'><span>RUNNING GEAR</span></div>';">
-                            @else
-                                <div class="rl-market-no-img">
-                                    <span>RUNNING GEAR</span>
-                                </div>
+                    <a href="{{ route('marketplace.show', $prod->slug) }}" class="group rounded-lg bg-rl-surface border border-rl-border hover:border-rl-accent overflow-hidden flex flex-col transition-colors">
+                        <div class="aspect-square bg-rl-surface-2 overflow-hidden">
+                            @if($pImg)
+                                <img src="{{ $pImg }}" alt="{{ $prod->title }}" loading="lazy" width="400" height="400" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300">
                             @endif
-
-                            {{-- Micro Badges --}}
-                            <div class="rl-market-badges">
-                                @if($isConsignment)
-                                    <span class="rl-badge-consignment">TITIP JUAL</span>
-                                @elseif($product->condition === 'new')
-                                    <span class="rl-badge-new">BARU</span>
-                                @else
-                                    <span class="rl-badge-used">BEKAS</span>
-                                @endif
-
-                                @if($product->sale_type === 'auction')
-                                    <span class="rl-badge-auction">LELANG</span>
-                                @endif
-                            </div>
                         </div>
-
-                        <div class="rl-market-info">
-                            <div class="rl-market-cat">
-                                {{ $brandName ? ($brandName . ' • ' . $catName) : $catName }}
+                        <div class="p-3.5 flex-1 flex flex-col">
+                            <div class="text-[10px] rl27-mono text-rl-muted truncate">{{ $prod->brand?->name ?? $prod->category?->name ?? 'Gear' }}</div>
+                            <h3 class="text-sm font-bold text-rl-text line-clamp-2 mt-1 group-hover:text-rl-accent transition-colors">{{ $prod->title }}</h3>
+                            <div class="mt-auto pt-2.5 text-sm font-mono font-bold text-rl-text tabular-nums">
+                                Rp{{ number_format((int) $prod->price, 0, ',', '.') }}
                             </div>
-                            <h3 class="rl-market-title">{{ $product->title }}</h3>
-
-                            <div class="rl-market-price-row">
-                                <span class="rl-market-price font-sans tracking-tight">
-                                    Rp {{ number_format($priceDisplay, 0, ',', '.') }}
-                                </span>
-                                @if(!empty($product->seller?->city?->name))
-                                    <span class="rl-market-city" title="{{ $product->seller->city->name }}">{{ $product->seller->city->name }}</span>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="rl-market-footer">
-                            <span>Detail Gear</span>
-                            <span class="rl-market-arrow" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path d="M5 12h14m-6-6 6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </span>
                         </div>
                     </a>
                 @endforeach
@@ -729,3429 +1089,310 @@
     @endif
 
     {{-- =========================================================
-        06 / RUN CONNECT
+        CLOSING EDITORIAL CTA BAND
     ========================================================== --}}
-    <section class="rl-section rl-connect">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>06</span>
-                <p>Run Connect</p>
+    <section class="rl27-closing-cta">
+        <div class="rl27-container rl27-closing-inner">
+            <div>
+                <div class="rl27-mono text-[11px] font-bold opacity-80">RUANGLARI ECOSYSTEM</div>
+                <h2>Start your<br>next chapter.</h2>
             </div>
-
-            <div class="rl-connect-grid">
-                <div class="rl-connect-copy">
-                    <span class="rl-overline">Running is social</span>
-                    <h2>
-                        Tidak harus lari
-                        <em>sendirian.</em>
-                    </h2>
-
-                    <p>
-                        Temukan pelari di kotamu, buat jadwal lari bersama, lalu koordinasikan
-                        titik kumpul dan detail sesi langsung dari Run Connect.
-                    </p>
-
-                    <div class="rl-connect-points">
-                        <div><b>Nearby</b><span>Temukan pelari dan sesi di area yang relevan.</span></div>
-                        <div><b>Schedule</b><span>Tentukan tanggal, jam, pace, dan titik kumpul.</span></div>
-                        <div><b>Chat</b><span>Koordinasi peserta lewat obrolan grup.</span></div>
-                    </div>
-
-                    <a href="{{ route('run-connect.index') }}" class="rl-btn rl-btn-primary">
-                        Cari teman lari
-                    </a>
-                </div>
-
-                <figure class="rl-connect-photo">
-                    <img
-                        src="https://ruanglari.com/storage/blog/media/Eg6tJAZfqg7uRUqFufYDcPdFzd1uCJy1Uad4A2xg.webp"
-                        alt="Cari Teman Lari RuangLari"
-                        loading="lazy"
-                        decoding="async"
-                    >
-                    <figcaption>
-                        <span>RUN CONNECT / COMMUNITY</span>
-                        <strong>Cari. Atur. Lari bareng.</strong>
-                    </figcaption>
-                </figure>
-            </div>
-        </div>
-    </section>
-
-    {{-- =========================================================
-        07 / FOR EVENT ORGANIZER
-    ========================================================== --}}
-    <section class="rl-section rl-eo">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>07</span>
-                <p>For Organizers</p>
-            </div>
-
-            <div class="rl-eo-intro">
-                <div>
-                    <span class="rl-overline">Race operations</span>
-                    <h2>Kelola event lari tanpa ribet.</h2>
-                </div>
-                <p>
-                    Sistem registrasi untuk event lari dengan pengelolaan kuota,
-                    promo, add-on, pembayaran, e-ticket, dan data peserta.
+            <div class="max-w-sm space-y-5">
+                <p class="text-sm leading-relaxed opacity-85">
+                    Pilih jadwal race berikutnya, susun program latihan yang tepat, atau ikuti challenge bersama ribuan pelari Indonesia.
                 </p>
-                <div class="rl-head-actions">
-                    <a href="{{ route('eo.landing') }}" class="rl-btn rl-btn-dark">Lihat solusi EO</a>
-                    <a href="{{ route('events.index') }}" class="rl-text-link">Contoh event <span></span></a>
-                </div>
-            </div>
-
-            <div class="rl-eo-grid">
-                <article><b>01</b><h3>Quota</h3><p>Kategori dan kuota peserta yang dapat dipantau secara real-time.</p></article>
-                <article><b>02</b><h3>Commerce</h3><p>Promo, kupon, jersey, merchandise, dan add-on dalam alur registrasi.</p></article>
-                <article><b>03</b><h3>Payment</h3><p>Pembayaran online dan status registrasi tanpa konfirmasi manual berulang.</p></article>
-                <article><b>04</b><h3>Race Day</h3><p>Data peserta siap diekspor untuk kebutuhan operasional dan check-in.</p></article>
-            </div>
-        </div>
-    </section>
-
-    {{-- =========================================================
-        08 / JOURNAL
-    ========================================================== --}}
-    <section id="blog" class="rl-section">
-        <div class="rl-shell">
-            <div class="rl-section-rail">
-                <span>08</span>
-                <p>Journal</p>
-            </div>
-
-            <div class="rl-section-head">
-                <div>
-                    <span class="rl-overline">Stories / Training / Gear</span>
-                    <h2>Baca sebelum berlari.</h2>
-                    <p>Tips latihan, race preparation, gear, nutrisi, dan cerita dari kultur lari Indonesia.</p>
-                </div>
-
-                <a href="{{ url('/blog') }}" class="rl-text-link rl-text-link-light">
-                    Semua artikel <span></span>
-                </a>
-            </div>
-
-            <div id="blogCards" class="rl-journal-grid">
-                @forelse($latestArticles ?? [] as $post)
-                    <a href="{{ $post['url'] ?? '#' }}" class="rl-journal-card" @if(($post['url'] ?? '#') !== '#') target="_blank" rel="noopener" @endif>
-                        <div>
-                            <div class="rl-journal-thumb">
-                                <img
-                                    src="{{ $post['image'] ?? asset('ruanglari.webp') }}"
-                                    alt="{{ $post['title'] ?? 'Journal RuangLari' }}"
-                                    loading="lazy"
-                                    onerror="this.onerror=null; this.src='{{ asset('ruanglari.webp') }}';"
-                                >
-                            </div>
-
-                            <div class="rl-journal-body">
-                                <div class="rl-journal-meta-top">
-                                    <span class="rl-journal-date">{{ $post['date'] ?? '' }}</span>
-                                    <span class="rl-journal-cat">{{ $post['category'] ?? 'Journal' }}</span>
-                                </div>
-
-                                <h3 class="rl-journal-title">{{ $post['title'] ?? 'Tanpa Judul' }}</h3>
-                            </div>
-                        </div>
-
-                        <div class="rl-journal-footer">
-                            <span>Baca Artikel</span>
-                            <span class="rl-journal-arrow" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path d="M5 12h14m-6-6 6 6-6 6"
-                                          stroke-width="2"
-                                          stroke-linecap="round"
-                                          stroke-linejoin="round"/>
-                                </svg>
-                            </span>
-                        </div>
+                <div class="flex flex-wrap gap-3">
+                    <a href="{{ route('events.index') }}" class="rl27-btn rl27-btn-ink">
+                        Cari Race <span class="rl27-arrow">&nearr;</span>
                     </a>
-                @empty
-                    <div class="rl-loading" style="grid-column: 1 / -1;">
-                        Belum ada artikel yang dipublikasikan.
-                    </div>
-                @endforelse
+                    <a href="{{ route('challenges.index') }}" class="rl27-btn rl27-btn-ink">
+                        Ikuti Challenge <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                </div>
             </div>
         </div>
     </section>
-
 </div>
 @endsection
 
-@push('styles')
-<style>
-    :root {
-        --rl-bg: #050A14;
-        --rl-bg-2: #0B1628;
-        --rl-panel: #0D131F;
-        --rl-surface: #0D131F;
-        --rl-line: #1E293B;
-        --rl-border-subtle: #1E293B;
-        --rl-text: #FFFFFF;
-        --rl-muted: #94A3B8;
-        --rl-lime: #C7FF00;
-        --rl-lime-hover: #D4FF33;
-        --rl-font: 'Inter Tight', 'Inter', system-ui, -apple-system, sans-serif;
-        --rl-font-heading: 'Inter Tight', 'Sora', sans-serif;
-        --rl-font-body: 'Inter', sans-serif;
-        --rl-mono: 'Space Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    html { scroll-behavior: smooth; }
-
-    .rl-home {
-        background: var(--rl-bg);
-        color: var(--rl-text);
-        overflow-x: hidden;
-        width: 100%;
-        font-family: var(--rl-font-body);
-        margin-top: -5rem;
-    }
-
-    .rl-shell {
-        width: min(100% - 2.5rem, 80rem);
-        margin-inline: auto;
-        box-sizing: border-box;
-    }
-
-    /* ----------------------------------------------------
-       HERO / FLAGSHIP RUNNING ECOSYSTEM (EDITORIAL SPORTS-TECH)
-    ---------------------------------------------------- */
-    .rl-hero-stage {
-        position: relative;
-        background: #05080E;
-        border-bottom: 1px solid var(--rl-line);
-        padding: clamp(5.5rem, 8vw, 7.5rem) 0 0;
-        overflow: hidden;
-        min-height: 88vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding-top:10px;
-    }
-
-    /* Ambient Parallax Background Slider */
-    .rl-hero-bg-slider {
-        position: absolute;
-        inset: 0;
-        overflow: hidden;
-        pointer-events: none;
-        z-index: 0;
-    }
-
-    .rl-hero-bg-slide {
-        position: absolute;
-        inset: -8% -8%;
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 1.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 1.6s ease;
-        will-change: transform, opacity;
-    }
-
-    .rl-hero-bg-slide.is-active {
-        opacity: 1;
-        visibility: visible;
-        z-index: 1;
-    }
-
-    /* ============================================================
-       PENGATURAN KECERAHAN / OVERLAY BACKGROUND HERO:
-       - .rl-hero-bg-img: filter brightness(0.92) -> Foto cerah & hidup
-       - .rl-hero-bg-scrim: Gradien horizontal (kiri lebih gelap untuk teks, kanan transparan)
-       - .rl-hero-bg-gradient: Gradien vertikal (atas & bawah lembut)
-       ============================================================ */
-    .rl-hero-bg-img {
-        width: 100%;
-        height: 100%;
-        background-size: cover;
-        background-position: center 35%;
-        background-repeat: no-repeat;
-        /* Foto jauh lebih terang (0.92) & kontras natural */
-        filter: brightness(0.75) contrast(1.05) saturate(1.05);
-        transform: translate3d(0, 0, 0) scale(1.06);
-        transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        will-change: transform;
-    }
-
-    .rl-hero-bg-slide.is-active .rl-hero-bg-img {
-        animation: rl-bg-drift 14s ease-in-out infinite alternate;
-    }
-
-    @keyframes rl-bg-drift {
-        0% { transform: scale(1.05) translate3d(0, 0, 0); }
-        100% { transform: scale(1.1) translate3d(-15px, -8px, 0); }
-    }
-
-    @keyframes rl-runner-enter {
-        0% {
-            opacity: 0;
-            transform: translate3d(36px, 0, 0);
-        }
-        100% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-        }
-    }
-
-    @keyframes rl-hero-fadein {
-        0% {
-            opacity: 0;
-            transform: translate3d(0, 16px, 0);
-        }
-        100% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-        }
-    }
-
-    /* Scrim Horizontal: Gelap pekat di sisi kiri untuk ketajaman teks, transparan & terang di sisi kanan (rl-athlete) */
-    .rl-hero-bg-scrim {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, 
-            rgba(5, 8, 14, 0.94) 0%, 
-            rgba(5, 8, 14, 0.88) 32%, 
-            rgba(5, 8, 14, 0.50) 56%, 
-            rgba(5, 8, 14, 0.10) 78%, 
-            rgba(5, 8, 14, 0.00) 100%
-        );
-        z-index: 2;
-        pointer-events: none;
-    }
-
-    /* Gradient Vertikal: Halus di atas dan dasar agar menyatu natural dengan section bawah */
-    .rl-hero-bg-gradient {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, 
-            rgba(5, 8, 14, 0.28) 0%, 
-            transparent 30%, 
-            rgba(5, 8, 14, 0.32) 65%, 
-            #05080E 100%
-        );
-        z-index: 3;
-        pointer-events: none;
-    }
-
-    /* Minimal Slide Indicators */
-    .rl-hero-bg-nav {
-        position: absolute;
-        top: 2rem;
-        right: clamp(1.5rem, 5vw, 4.5rem);
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        z-index: 10;
-        pointer-events: auto;
-    }
-
-    .rl-bg-dot {
-        width: 28px;
-        height: 3px;
-        background: rgba(255, 255, 255, 0.2);
-        border: none;
-        border-radius: 2px;
-        padding: 0;
-        cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .rl-bg-dot:hover {
-        background: rgba(255, 255, 255, 0.5);
-    }
-
-    .rl-bg-dot.is-active {
-        width: 45px;
-        background: var(--rl-lime);
-        box-shadow: 0 0 8px rgba(184, 255, 0, 0.6);
-    }
-
-    /* Subtle Ambient Stage Glow */
-    .rl-stage-glow {
-        position: absolute;
-        top: 10%;
-        right: 18%;
-        width: 500px;
-        height: 500px;
-        background: radial-gradient(circle, rgba(184, 255, 0, 0.07) 0%, rgba(184, 255, 0, 0) 70%);
-        filter: blur(80px);
-        pointer-events: none;
-        z-index: 4;
-    }
-
-    .rl-stage-grid-lines {
-        position: absolute;
-        inset: 0;
-        background-image: linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
-                          linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-        background-size: 80px 80px;
-        mask-image: radial-gradient(ellipse at 60% 30%, black 20%, transparent 75%);
-        -webkit-mask-image: radial-gradient(ellipse at 60% 30%, black 20%, transparent 75%);
-        pointer-events: none;
-        z-index: 1;
-    }
-
-    /* Athletic Running Track Lines (Mobile specific, hidden on desktop) */
-    .rl-hero-track-lines {
-        display: none;
-    }
-
-    .rl-hero-stage > .rl-shell {
-        position: relative;
-        z-index: 5;
-    }
-
-    .rl-hero-grid {
-        position: relative;
-        display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-        gap: clamp(2.5rem, 5vw, 4.5rem);
-        align-items: center;
-        width: 100%;
-        z-index: 5;
-    }
-
-    /* Kicker / Eyebrow */
-    .rl-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        background: rgba(11, 22, 40, 0.65);
-        border: 1px solid rgba(199, 255, 0, 0.2);
-        padding: 0.35rem 0.75rem;
-        border-radius: 4px;
-        margin-bottom: 0.75rem;
-    }
-
-    .rl-kicker-dot {
-        width: 6px;
-        height: 6px;
-        background: var(--rl-lime);
-        border-radius: 50%;
-        box-shadow: 0 0 8px var(--rl-lime);
-        flex-shrink: 0;
-    }
-
-    .rl-kicker-text {
-        color: #FFFFFF;
-        font-family: var(--rl-font-body);
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        line-height: 1;
-    }
-
-    /* Main Headline with Editorial Font */
-    .rl-hero-title {
-        margin: 0.75rem 0 0;
-        color: #FFFFFF;
-        font-family: var(--rl-font-heading);
-        font-size: clamp(2.5rem, 4.8vw, 4.2rem);
-        font-weight: 800;
-        line-height: 1.05;
-        letter-spacing: -0.03em;
-    }
-
-    .rl-title-accent {
-        color: var(--rl-lime);
-    }
-
-    /* Human & Clear Subheadline */
-    .rl-hero-lead {
-        margin: 1.25rem 0 0;
-        color: #ffffffff;
-        font-family: var(--rl-font-body);
-        font-size: clamp(0.95rem, 1.2vw, 1.08rem);
-        line-height: 1.7;
-        max-width: 32rem;
-        font-weight: 400;
-    }
-
-    /* CTA Buttons */
-    .rl-hero-actions {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        margin-top: 2rem;
-        flex-wrap: wrap;
-    }
-
-    .rl-btn {
-        min-height: 2.85rem;
-        padding: 0 1.5rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        font-size: 0.76rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        border-radius: 6px;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        text-decoration: none;
-        cursor: pointer;
-        box-sizing: border-box;
-    }
-
-    .rl-btn-primary {
-        background: var(--rl-lime);
-        color: #050A14;
-        border: 1px solid var(--rl-lime);
-    }
-    .rl-btn-primary:hover {
-        background: var(--rl-lime-hover);
-        border-color: var(--rl-lime-hover);
-    }
-
-    .rl-btn-outline {
-        background: transparent;
-        color: #FFFFFF;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-    }
-    .rl-btn-outline:hover {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.45);
-        transform: translateY(-2px);
-    }
-
-    .rl-btn-dark {
-        background: var(--rl-bg);
-        color: #fff;
-    }
-    .rl-btn-dark:hover {
-        background: #fff;
-        color: var(--rl-bg);
-    }
-
-    .rl-btn-block { width: 100%; }
-
-    /* ----------------------------------------------------
-       RIGHT COLUMN: INTERACTIVE STORY-DRIVEN ATHLETE VISUAL
-    ---------------------------------------------------- */
-    .rl-stage-athlete-wrap {
-        position: relative;
-        width: 100%;
-        max-width: 480px;
-        margin-left: auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 480px;
-        cursor: pointer;
-    }
-
-    /* Ambient Spotlight & Kinetic Field */
-    .rl-athlete-stage-aura {
-        position: absolute;
-        inset: -18%;
-        background: radial-gradient(circle at 60% 40%, rgba(184, 255, 0, var(--aura-opacity, 0.12)) 0%, rgba(13, 22, 38, 0) 65%);
-        filter: blur(45px);
-        pointer-events: none;
-        z-index: 1;
-        transition: background 0.4s ease, transform 0.4s ease;
-        transform: scale(var(--aura-scale, 1));
-    }
-
-    /* Velocity Energy Lines */
-    .rl-velocity-energy-field {
-        position: absolute;
-        inset: -10% -20%;
-        pointer-events: none;
-        z-index: 2;
-        overflow: hidden;
-        opacity: var(--energy-opacity, 0);
-        transition: opacity 0.4s ease;
-    }
-
-    .rl-streak {
-        position: absolute;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(184, 255, 0, 0.6), transparent);
-        border-radius: 999px;
-        transform: translateX(-100%);
-    }
-
-    .rl-streak-1 { top: 25%; width: 140px; animation: rl-streak-glide 2.4s infinite ease-in; animation-delay: 0.2s; }
-    .rl-streak-2 { top: 55%; width: 220px; animation: rl-streak-glide 1.8s infinite ease-in; animation-delay: 0.8s; }
-    .rl-streak-3 { top: 78%; width: 160px; animation: rl-streak-glide 2.1s infinite ease-in; animation-delay: 0.5s; }
-
-    @keyframes rl-streak-glide {
-        0% { transform: translateX(-120%) scaleX(0.4); opacity: 0; }
-        40% { opacity: 0.8; }
-        100% { transform: translateX(350%) scaleX(1.4); opacity: 0; }
-    }
-
-    /* Athlete Viewport & Physics Container (Transparent PNG Support - No border/shadow/box) */
-    .rl-athlete-viewport {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 4 / 5;
-        overflow: visible;
-        border: none !important;
-        background: transparent !important;
-        box-shadow: none !important;
-        z-index: 3;
-        transform-origin: center bottom;
-        transition: transform 0.25s ease-out;
-        will-change: transform;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-
-    .rl-athlete-viewport:active,
-    .rl-athlete-viewport.is-being-dragged {
-        cursor: grabbing !important;
-        animation: none !important;
-        transition: none !important;
-    }
-
-    .rl-athlete-viewport.is-being-dragged .rl-athlete-primary,
-    .rl-athlete-viewport.is-being-dragged .rl-athlete-layer.is-active {
-        filter: drop-shadow(0 32px 42px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 25px rgba(255, 255, 255, 0.3));
-    }
-
-    /* Idle Breathing Physics */
-    .rl-athlete-viewport.is-idle-breathing {
-        animation: rl-runner-breathe 4.5s ease-in-out infinite alternate;
-    }
-
-    @keyframes rl-runner-breathe {
-        0% {
-            transform: translate3d(0, 0, 0) scale(1);
-        }
-        50% {
-            transform: translate3d(0, -5px, 0) scale(1.012);
-        }
-        100% {
-            transform: translate3d(0, 0, 0) scale(1);
-        }
-    }
-
-    /* Layered Runner Visuals (Transparent PNG Asset) */
-    .rl-athlete-img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        object-position: center bottom;
-        filter: contrast(1.05) brightness(1.0);
-        pointer-events: none;
-        transform-origin: center 70%;
-        will-change: transform, opacity;
-        border: none !important;
-        outline: none !important;
-        box-shadow: none !important;
-        -webkit-user-drag: none;
-    }
-
-    .rl-athlete-primary {
-        z-index: 4;
-        /* Silhouette Contour Shadow: Mengikuti persis lekuk tubuh PNG tanpa bingkai kotak */
-        filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.75)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
-    }
-
-    /* Multi-Pose Dynamic Layers */
-    .rl-athlete-layer {
-        opacity: 0;
-        z-index: 2;
-        pointer-events: none;
-        transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
-        filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.75)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-    }
-
-    .rl-athlete-layer.is-active {
-        opacity: 1;
-        z-index: 4;
-        pointer-events: auto;
-    }
-
-    /* Athletic Ground Silhouette Shadow (Pijakan kaki realistis di lantai) */
-    .rl-athlete-ground-shadow {
-        position: absolute;
-        bottom: 3%;
-        left: 18%;
-        width: 64%;
-        height: 18px;
-        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 75%);
-        border-radius: 50%;
-        filter: blur(6px);
-        pointer-events: none;
-        z-index: 1;
-        transition: transform 0.3s ease, opacity 0.3s ease;
-    }
-
-    /* Motion Ghost Trails */
-    .rl-runner-trail {
-        z-index: 3;
-        opacity: 0;
-        mix-blend-mode: screen;
-        pointer-events: none;
-        transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        border: none !important;
-        box-shadow: none !important;
-    }
-
-    .rl-trail-1 {
-        filter: contrast(1.2) brightness(1.2) hue-rotate(20deg);
-        transform: translate3d(calc(var(--trail-x, 0) * -12px), calc(var(--trail-y, 0) * -6px), 0) scale(0.985);
-    }
-
-    .rl-trail-2 {
-        filter: contrast(1.4) brightness(1.4) hue-rotate(45deg);
-        transform: translate3d(calc(var(--trail-x, 0) * -24px), calc(var(--trail-y, 0) * -12px), 0) scale(0.97);
-    }
-
-    /* Hover Energetic Stride Response - Clean PNG response without any box/frame */
-    .rl-stage-athlete-wrap:hover .rl-athlete-viewport {
-        border: none !important;
-        box-shadow: none !important;
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-athlete-primary,
-    .rl-stage-athlete-wrap.is-hover-surge .rl-athlete-layer.is-active {
-        transform: scale(1.045) translateY(-6px) skewX(-2.5deg);
-        filter: drop-shadow(0 28px 36px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 25px rgba(255, 255, 255, 0.28));
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-athlete-ground-shadow {
-        transform: scale(1.12) translateY(2px);
-        opacity: 0.95;
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-trail-1 {
-        opacity: 0.38;
-        transform: translate3d(-18px, -4px, 0) scale(1.02);
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-trail-2 {
-        opacity: 0.2;
-        transform: translate3d(-34px, -8px, 0) scale(0.99);
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-velocity-energy-field {
-        opacity: 1;
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-athlete-stage-aura {
-        --aura-opacity: 0.22;
-        --aura-scale: 1.15;
-    }
-
-    /* Matikan box blend & ground fade agar PNG pelari tidak terpotong garis hitam/kotak */
-    .rl-athlete-edge-blend,
-    .rl-athlete-ground-fade {
-        display: none !important;
-    }
-
-    .rl-kinetic-flash-layer {
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.15) 0%, transparent 60%);
-        opacity: 0;
-        pointer-events: none;
-        z-index: 7;
-        transition: opacity 0.2s ease;
-    }
-
-    .rl-stage-athlete-wrap.is-hover-surge .rl-kinetic-flash-layer {
-        opacity: 1;
-    }
-
-    /* Dynamic State Telemetry Badge */
-    .rl-athlete-accent-pill {
-        position: absolute;
-        bottom: -0.75rem;
-        left: 50%;
-        transform: translateX(-50%);
-        background: #0A0F18;
-        border: 1px solid var(--rl-line);
-        padding: 0.45rem 0.95rem;
-        border-radius: 4px;
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-        font-size: 0.62rem;
-        font-weight: 700;
-        color: #E2E8F0;
-        letter-spacing: 0.1em;
-        white-space: nowrap;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.85);
-        z-index: 10;
-        transition: all 0.25s ease;
-    }
-
-    .rl-stage-athlete-wrap:hover .rl-athlete-accent-pill {
-        border-color: var(--rl-lime);
-        box-shadow: 0 10px 30px rgba(184, 255, 0, 0.25);
-    }
-
-    /* ----------------------------------------------------
-       BOTTOM OF HERO: WARTA & AGENDA PILIHAN (EDITORIAL SLIDER)
-    ---------------------------------------------------- */
-    .rl-hero-strip {
-        margin-top: 3.5rem;
-        border-top: 1px solid var(--rl-line);
-        background: #080C14;
-        padding: 1.25rem 0 1.35rem;
-        position: relative;
-        z-index: 5;
-    }
-
-    .rl-strip-container {
-        display: flex;
-        flex-direction: column;
-        gap: 0.9rem;
-    }
-
-    .rl-strip-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-    }
-
-    .rl-strip-title-wrap {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-    }
-
-    .rl-strip-pulse-indicator {
-        width: 8px;
-        height: 8px;
-        background-color: var(--rl-lime);
-        border-radius: 50%;
-        box-shadow: 0 0 0 3px rgba(184, 255, 0, 0.2);
-        display: inline-block;
-        flex-shrink: 0;
-    }
-
-    .rl-strip-heading {
-        margin: 0;
-        font-family: var(--rl-font, inherit);
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #F8FAFC;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
-
-    .rl-strip-counter {
-        font-family: var(--rl-font, inherit);
-        color: #94A3B8;
-        font-size: 0.72rem;
-        font-weight: 500;
-        margin-left: 0.35rem;
-    }
-
-    .rl-strip-nav {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-    }
-
-    .rl-strip-nav-btn {
-        width: 1.85rem;
-        height: 1.85rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: #0F172A;
-        border: 1px solid #1E293B;
-        border-radius: 4px;
-        color: #CBD5E1;
-        cursor: pointer;
-        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .rl-strip-nav-btn:hover:not(:disabled) {
-        background: #1E293B;
-        border-color: var(--rl-lime);
-        color: #FFFFFF;
-    }
-
-    .rl-strip-nav-btn:disabled {
-        opacity: 0.3;
-        cursor: not-allowed;
-    }
-
-    .rl-strip-nav-btn svg {
-        width: 0.9rem;
-        height: 0.9rem;
-    }
-
-    /* Slider Track Wrapper */
-    .rl-strip-slider-wrapper {
-        position: relative;
-        width: 100%;
-        overflow: hidden;
-    }
-
-    .rl-strip-track {
-        display: flex;
-        gap: 1rem;
-        transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-        will-change: transform;
-    }
-
-    /* Card styling: Clean horizontal layout with thumbnail on left */
-    .rl-strip-card {
-        flex: 0 0 calc((100% - 2rem) / 3);
-        min-width: calc((100% - 2rem) / 3);
-        box-sizing: border-box;
-        background: #0B111D;
-        border: 1px solid #1A2436;
-        border-radius: 6px;
-        padding: 0.75rem;
-        display: flex;
-        align-items: stretch;
-        gap: 0.85rem;
-        text-decoration: none;
-        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .rl-strip-card:hover {
-        background: #111A2C;
-        border-color: rgba(184, 255, 0, 0.45);
-        transform: translateY(-2px);
-    }
-
-    /* Thumbnail box */
-    .rl-strip-card-thumb {
-        position: relative;
-        flex: 0 0 5.25rem;
-        width: 5.25rem;
-        min-height: 5.25rem;
-        border-radius: 4px;
-        overflow: hidden;
-        background: #080D17;
-    }
-
-    .rl-strip-card-thumb img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-        transition: transform 0.35s ease;
-    }
-
-    .rl-strip-card:hover .rl-strip-card-thumb img {
-        transform: scale(1.05);
-    }
-
-    /* Category Badge under date */
-    .rl-strip-card-tag-wrap {
-        margin: 0.2rem 0 0.15rem;
-        display: flex;
-        align-items: center;
-    }
-
-    .rl-badge-tag {
-        display: inline-block;
-        font-family: var(--rl-font, inherit);
-        font-size: 0.58rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        background: #111A2C;
-        color: #CBD5E1;
-        border: 1px solid #1E293B;
-        padding: 0.1rem 0.4rem;
-        border-radius: 3px;
-        line-height: 1.25;
-    }
-
-    .rl-badge-tag.rl-badge-event {
-        color: var(--rl-lime);
-        border-color: rgba(184, 255, 0, 0.35);
-        background: rgba(184, 255, 0, 0.06);
-    }
-
-    /* Card Right Body */
-    .rl-strip-card-body {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 0.15rem 0;
-    }
-
-    .rl-strip-card-meta {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        font-family: var(--rl-font, inherit);
-        font-size: 0.68rem;
-        color: #CBD5E1;
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    .rl-meta-location {
-        font-weight: 600;
-        color: #E2E8F0;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        flex: 0 1 auto;
-    }
-
-    .rl-meta-sep {
-        color: #64748B;
-        font-size: 0.6rem;
-        flex-shrink: 0;
-    }
-
-    .rl-meta-date {
-        color: #CBD5E1;
-        font-variant-numeric: tabular-nums;
-        flex-shrink: 0;
-        white-space: nowrap;
-    }
-
-    .rl-strip-card-title {
-        margin: 0.25rem 0;
-        font-family: var(--rl-font, inherit);
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: #F1F5F9;
-        line-height: 1.35;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        transition: color 0.15s ease;
-    }
-
-    .rl-strip-card:hover .rl-strip-card-title {
-        color: #FFFFFF;
-    }
-
-    .rl-strip-card-footer {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        margin-top: 0.2rem;
-    }
-
-    .rl-strip-action-text {
-        font-family: var(--rl-font, inherit);
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        color: var(--rl-lime);
-        font-size: 0.68rem;
-        font-weight: 600;
-        transition: gap 0.15s ease;
-    }
-
-    .rl-strip-card:hover .rl-strip-action-text {
-        gap: 0.45rem;
-    }
-
-    .rl-action-arrow {
-        width: 0.75rem;
-        height: 0.75rem;
-    }
-
-    @media (max-width: 1024px) {
-        .rl-strip-card {
-            flex: 0 0 calc((100% - 1rem) / 2);
-            min-width: calc((100% - 1rem) / 2);
-        }
-    }
-
-    @media (max-width: 640px) {
-        .rl-strip-card {
-            flex: 0 0 calc(100% - 1.5rem);
-            min-width: calc(100% - 1.5rem);
-        }
-    }
-
-    /* ----------------------------------------------------
-       COMMON SECTIONS & LAB
-    ---------------------------------------------------- */
-    .rl-overline {
-        display: flex;
-        align-items: center;
-        gap: .8rem;
-        color: var(--rl-lime);
-        font-size: .68rem;
-        font-weight: 900;
-        letter-spacing: .19em;
-        line-height: 1;
-        text-transform: uppercase;
-    }
-
-    .rl-section {
-        padding: clamp(4.5rem, 7vw, 7.5rem) 0;
-        border-top: 1px solid var(--rl-line);
-        background: var(--rl-bg);
-        scroll-margin-top: 4.5rem;
-    }
-
-    .rl-section-alt { background: var(--rl-bg-2); }
-
-    .rl-section-rail {
-        margin-bottom: clamp(2.5rem, 4vw, 4rem);
-        display: grid;
-        grid-template-columns: 4rem 1fr;
-        align-items: center;
-        color: rgba(255,255,255,.38);
-        font-size: .66rem;
-        font-weight: 900;
-        letter-spacing: .16em;
-        text-transform: uppercase;
-    }
-
-    .rl-section-rail span { color: var(--rl-lime); }
-
-    .rl-section-rail p {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        margin: 0;
-    }
-
-    .rl-section-rail p::after {
-        content: "";
-        flex: 1;
-        height: 1px;
-        background: var(--rl-line);
-    }
-
-    .rl-section-head {
-        margin-bottom: clamp(2.5rem, 4vw, 4rem);
-        display: flex;
-        justify-content: space-between;
-        align-items: end;
-        gap: 2rem;
-    }
-
-    .rl-section-head h2,
-    .rl-training-copy h2,
-    .rl-route-copy h2,
-    .rl-connect-copy h2,
-    .rl-eo-intro h2 {
-        margin: 1rem 0 0;
-        color: #fff;
-        font-size: clamp(2.6rem, 4.5vw, 4.8rem);
-        font-weight: 950;
-        letter-spacing: -.055em;
-        line-height: .96;
-    }
-
-    .rl-training-copy h2 em,
-    .rl-route-copy h2 em,
-    .rl-connect-copy h2 em {
-        color: var(--rl-lime);
-        font-style: normal;
-    }
-
-    .rl-section-head p,
-    .rl-section-lead,
-    .rl-route-copy > p,
-    .rl-connect-copy > p {
-        max-width: 38rem;
-        margin: 1.2rem 0 0;
-        color: var(--rl-muted);
-        font-size: 1rem;
-        line-height: 1.8;
-    }
-
-    .rl-training { background: #08101E; }
-
-    .rl-training-grid {
-        display: grid;
-        grid-template-columns: minmax(0,1.08fr) minmax(26rem,.92fr);
-        gap: clamp(3rem, 6vw, 6rem);
-        align-items: start;
-    }
-
-    .rl-feature-lines { margin: 2.5rem 0; }
-
-    .rl-feature-lines > div {
-        padding: 1.2rem 0;
-        display: grid;
-        grid-template-columns: 3rem 1fr;
-        gap: 1rem;
-        border-top: 1px solid var(--rl-line);
-    }
-
-    .rl-feature-lines > div:last-child { border-bottom: 1px solid var(--rl-line); }
-
-    .rl-feature-lines b {
-        color: var(--rl-lime);
-        font-size: .67rem;
-        letter-spacing: .12em;
-    }
-
-    .rl-feature-lines span {
-        color: var(--rl-muted);
-        font-size: .84rem;
-        line-height: 1.6;
-    }
-
-    .rl-feature-lines strong {
-        display: block;
-        margin-bottom: .25rem;
-        color: #fff;
-        font-size: .9rem;
-    }
-
-    .rl-text-link {
-        display: inline-flex;
-        align-items: center;
-        gap: .75rem;
-        color: var(--rl-bg);
-        font-size: .72rem;
-        font-weight: 900;
-        letter-spacing: .1em;
-        text-transform: uppercase;
-        text-decoration: none;
-    }
-
-    .rl-text-link-light { color: #fff; }
-
-    .rl-text-link > span {
-        display: block;
-        width: 2rem;
-        height: 1px;
-        background: currentColor;
-        transition: width .2s ease;
-    }
-
-    .rl-text-link:hover { color: var(--rl-lime); }
-    .rl-text-link:hover > span { width: 3rem; }
-
-    .rl-lab {
-        border-top: 3px solid var(--rl-lime);
-        background: var(--rl-panel);
-        box-shadow: 0 35px 80px rgba(0,0,0,.22);
-    }
-
-    .rl-lab-head {
-        padding: 1.25rem 1.4rem;
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        border-bottom: 1px solid var(--rl-line);
-    }
-
-    .rl-lab-head span,
-    .rl-lab-head > strong,
-    .rl-label,
-    .rl-lab-form label > span,
-    .rl-vdot-score span {
-        color: rgba(255,255,255,.48);
-        font-size: .62rem;
-        font-weight: 850;
-        letter-spacing: .13em;
-        text-transform: uppercase;
-    }
-
-    .rl-lab-head h3 {
-        margin: .2rem 0 0;
-        color: #fff;
-        font-size: 1.25rem;
-        font-weight: 900;
-    }
-
-    .rl-lab-head > strong { color: var(--rl-lime); }
-
-    .rl-lab-form { padding: 1.4rem; }
-
-    .rl-lab-form > label,
-    .rl-lab-form > div { display: block; margin-bottom: 1rem; }
-
-    .rl-lab-form select,
-    .rl-lab-form input {
-        width: 100%;
-        margin-top: .5rem;
-        padding: .8rem .85rem;
-        color: #fff;
-        background: var(--rl-bg);
-        border: 1px solid var(--rl-line);
-        border-radius: 2px;
-        font-size: .83rem;
-        outline: none;
-        transition: border-color .2s ease;
-        box-sizing: border-box;
-    }
-
-    .rl-lab-form select:focus,
-    .rl-lab-form input:focus { border-color: var(--rl-lime); }
-
-    .rl-lab-form small {
-        display: block;
-        margin-top: .4rem;
-        color: #CBD5E1;
-        font-size: .65rem;
-    }
-
-    .rl-time-grid {
-        display: grid;
-        grid-template-columns: repeat(3,1fr);
-        gap: .55rem;
-    }
-
-    .rl-time-grid input {
-        text-align: center;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .rl-time-grid small { text-align: center; }
-
-    .rl-lab-result {
-        padding: 1.4rem;
-        border-top: 1px solid var(--rl-line);
-        transition: opacity .3s ease, transform .3s ease;
-    }
-
-    .rl-vdot-score {
-        margin-bottom: 1rem;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-    }
-
-    .rl-vdot-score > div:last-child { text-align: right; }
-
-    .rl-vdot-score strong {
-        display: block;
-        color: var(--rl-lime);
-        font-size: 2.25rem;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .rl-vdot-score b {
-        display: block;
-        margin-top: .35rem;
-        color: #fff;
-        font-size: .78rem;
-        text-transform: uppercase;
-    }
-
-    .rl-tabbar {
-        margin: 1rem 0;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        border: 1px solid var(--rl-line);
-    }
-
-    .rl-tabbar button {
-        padding: .7rem;
-        color: rgba(255,255,255,.5);
-        font-size: .7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-    }
-
-    .rl-tabbar button.is-active {
-        color: var(--rl-bg);
-        background: var(--rl-lime);
-    }
-
-    .rl-result-list > div {
-        padding: .75rem 0;
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        border-top: 1px solid var(--rl-line);
-        color: rgba(255,255,255,.7);
-        font-size: .72rem;
-    }
-
-    .rl-result-list > div:first-child { border-top: 0; }
-    .rl-result-list span {
-        display: inline-flex;
-        align-items: center;
-    }
-    .rl-result-list span b.rl-pace-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 1.35rem;
-        height: 1.35rem;
-        border-radius: 2px;
-        font-family: var(--rl-mono);
-        font-size: .68rem;
-        font-weight: 800;
-        margin-right: .45rem;
-        flex-shrink: 0;
-    }
-
-    .rl-result-list span b.rl-pace-e {
-        color: #34d399;
-        background: rgba(52, 211, 153, 0.12);
-        border: 1px solid rgba(52, 211, 153, 0.35);
-    }
-
-    .rl-result-list span b.rl-pace-m {
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .rl-result-list span b.rl-pace-t {
-        color: #fbbf24;
-        background: rgba(251, 191, 36, 0.12);
-        border: 1px solid rgba(251, 191, 36, 0.35);
-    }
-
-    .rl-result-list span b.rl-pace-i {
-        color: #fb923c;
-        background: rgba(251, 146, 60, 0.12);
-        border: 1px solid rgba(251, 146, 60, 0.35);
-    }
-
-    .rl-result-list span b.rl-pace-r {
-        color: #f43f5e;
-        background: rgba(244, 63, 94, 0.12);
-        border: 1px solid rgba(244, 63, 94, 0.35);
-    }
-
-    .rl-result-list strong {
-        color: #fff;
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .rl-result-list strong u,
-    .rl-result-list strong small {
-        display: block;
-        text-decoration: none;
-    }
-
-    .rl-result-list strong small {
-        margin-top: .2rem;
-        color: rgba(255,255,255,.42);
-        font-size: .62rem;
-    }
-
-    /* Events List */
-    .rl-event-feed { border-top: 1px solid var(--rl-line); }
-
-    .rl-event-item {
-        min-height: 8.5rem;
-        display: grid;
-        grid-template-columns: 8rem minmax(0,1fr) minmax(12rem,.45fr) auto;
-        gap: 1.5rem;
-        align-items: center;
-        border-bottom: 1px solid var(--rl-line);
-        transition: background .2s ease;
-        text-decoration: none;
-    }
-
-    .rl-event-item:hover { background: rgba(255,255,255,.018); }
-
-    .rl-event-date {
-        padding-left: .4rem;
-        display: grid;
-        grid-template-columns: 2.5rem 1fr;
-        align-items: center;
-        gap: .65rem;
-    }
-
-    .rl-event-date strong {
-        color: #fff;
-        font-size: 2.55rem;
-        font-weight: 950;
-        line-height: 1;
-        letter-spacing: -.06em;
-    }
-
-    .rl-event-date span {
-        color: var(--rl-lime);
-        font-size: .65rem;
-        font-weight: 900;
-        letter-spacing: .1em;
-        text-transform: uppercase;
-    }
-
-    .rl-event-main h3 {
-        margin: 0;
-        color: #fff;
-        font-size: clamp(1.2rem, 1.8vw, 1.65rem);
-        font-weight: 900;
-        letter-spacing: -.025em;
-    }
-
-    .rl-event-main p,
-    .rl-event-meta {
-        margin: .45rem 0 0;
-        color: rgba(255,255,255,.48);
-        font-size: .75rem;
-        line-height: 1.5;
-    }
-
-    .rl-event-distances {
-        display: flex;
-        gap: .4rem;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-
-    .rl-event-distances span {
-        padding: .35rem .5rem;
-        color: var(--rl-lime);
-        border: 1px solid var(--rl-line);
-        font-size: .61rem;
-        font-weight: 900;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-    }
-
-    .rl-event-arrow {
-        width: 2.8rem;
-        height: 2.8rem;
-        display: grid;
-        place-items: center;
-        color: #fff;
-        border: 1px solid var(--rl-line);
-        transition: .2s ease;
-    }
-
-    .rl-event-item:hover .rl-event-arrow {
-        color: var(--rl-bg);
-        background: var(--rl-lime);
-        border-color: var(--rl-lime);
-    }
-
-    .rl-event-arrow svg { width: 1rem; height: 1rem; }
-
-    .rl-loading {
-        padding: 4rem 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: .7rem;
-        color: rgba(255,255,255,.42);
-        font-size: .7rem;
-        font-weight: 800;
-        letter-spacing: .1em;
-        text-transform: uppercase;
-    }
-
-    .rl-loading > span {
-        width: .55rem;
-        height: .55rem;
-        background: var(--rl-lime);
-        border-radius: 50%;
-        animation: rlPulse 1s infinite alternate;
-    }
-
-    @keyframes rlPulse { to { opacity: .25; } }
-
-    /* Routes & Connect */
-    .rl-route-grid,
-    .rl-connect-grid {
-        display: grid;
-        grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);
-        gap: clamp(3rem, 6vw, 6rem);
-        align-items: center;
-    }
-
-    .rl-route-visual,
-    .rl-connect-photo {
-        position: relative;
-        min-height: clamp(24rem, 44vw, 32rem);
-        overflow: hidden;
-        margin: 0;
-    }
-
-    .rl-route-visual img,
-    .rl-connect-photo img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .rl-route-visual::after,
-    .rl-connect-photo::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(to top, rgba(8,17,31,.74), transparent 55%);
-    }
-
-    .rl-route-stamp,
-    .rl-connect-photo figcaption {
-        position: absolute;
-        z-index: 2;
-        left: 1.5rem;
-        right: 1.5rem;
-        bottom: 1.5rem;
-    }
-
-    .rl-route-stamp span,
-    .rl-connect-photo figcaption span {
-        display: block;
-        color: var(--rl-lime);
-        font-size: .63rem;
-        font-weight: 900;
-        letter-spacing: .16em;
-        text-transform: uppercase;
-    }
-
-    .rl-route-stamp strong,
-    .rl-connect-photo figcaption strong {
-        display: block;
-        margin-top: .35rem;
-        color: #fff;
-        font-size: 1.6rem;
-        font-weight: 950;
-    }
-
-    .rl-route-stamp small {
-        color: rgba(255,255,255,.6);
-        font-size: .7rem;
-        text-transform: uppercase;
-    }
-
-    .rl-route-facts { margin: 2rem 0; }
-
-    .rl-route-facts > div {
-        padding: .9rem 0;
-        display: grid;
-        grid-template-columns: 2.5rem 1fr;
-        border-top: 1px solid var(--rl-line);
-        color: var(--rl-muted);
-        font-size: .8rem;
-    }
-
-    .rl-route-facts > div:last-child { border-bottom: 1px solid var(--rl-line); }
-    .rl-route-facts b { color: var(--rl-lime); font-size: .65rem; }
-
-    .rl-service-list { border-top: 1px solid var(--rl-line); }
-
-    .rl-service-list article {
-        min-height: 9.5rem;
-        padding: 1.8rem 0;
-        display: grid;
-        grid-template-columns: 4rem minmax(0,1fr) minmax(18rem,.7fr);
-        gap: 2rem;
-        align-items: center;
-        border-bottom: 1px solid var(--rl-line);
-    }
-
-    .rl-service-list article > span {
-        color: var(--rl-lime);
-        font-size: .65rem;
-        font-weight: 900;
-        letter-spacing: .1em;
-    }
-
-    .rl-service-list h3 {
-        margin: 0 0 .5rem;
-        color: #fff;
-        font-size: 1.45rem;
-        font-weight: 900;
-        letter-spacing: -.025em;
-    }
-
-    .rl-service-list p {
-        max-width: 40rem;
-        margin: 0;
-        color: var(--rl-muted);
-        font-size: .82rem;
-        line-height: 1.65;
-    }
-
-    .rl-service-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .45rem 1.2rem;
-        justify-content: flex-end;
-    }
-
-    .rl-service-links a {
-        color: rgba(255,255,255,.58);
-        font-size: .68rem;
-        font-weight: 850;
-        letter-spacing: .07em;
-        text-transform: uppercase;
-        text-decoration: none;
-    }
-
-    .rl-service-links a:hover { color: var(--rl-lime); }
-
-    .rl-connect { background: #07101C; }
-
-    .rl-connect-points {
-        margin: 2rem 0 2.4rem;
-        display: grid;
-        grid-template-columns: repeat(3,1fr);
-        border-top: 1px solid var(--rl-line);
-        border-bottom: 1px solid var(--rl-line);
-    }
-
-    .rl-connect-points > div {
-        padding: 1rem;
-        border-right: 1px solid var(--rl-line);
-    }
-
-    .rl-connect-points > div:first-child { padding-left: 0; }
-    .rl-connect-points > div:last-child { border-right: 0; }
-
-    .rl-connect-points b {
-        display: block;
-        margin-bottom: .4rem;
-        color: var(--rl-lime);
-        font-size: .7rem;
-        text-transform: uppercase;
-    }
-
-    .rl-connect-points span {
-        color: rgba(255,255,255,.5);
-        font-size: .7rem;
-        line-height: 1.5;
-    }
-
-    /* EO Banner Section */
-    .rl-eo {
-        color: var(--rl-bg);
-        background: var(--rl-lime);
-        border-top-color: var(--rl-lime);
-    }
-
-    .rl-eo .rl-section-rail { color: rgba(8,17,31,.5); }
-    .rl-eo .rl-section-rail span { color: var(--rl-bg); }
-    .rl-eo .rl-section-rail p::after { background: rgba(8,17,31,.25); }
-    .rl-eo .rl-overline { color: var(--rl-bg); }
-
-    .rl-eo-intro {
-        display: grid;
-        grid-template-columns: minmax(0,1.3fr) minmax(15rem,.7fr) auto;
-        gap: 2.5rem;
-        align-items: end;
-    }
-
-    .rl-eo-intro h2 { color: var(--rl-bg); }
-
-    .rl-eo-intro > p {
-        margin: 0;
-        color: rgba(8,17,31,.72);
-        font-size: .85rem;
-        line-height: 1.7;
-    }
-
-    .rl-eo-grid {
-        margin-top: 4rem;
-        display: grid;
-        grid-template-columns: repeat(4,1fr);
-        border-top: 1px solid rgba(8,17,31,.3);
-        border-bottom: 1px solid rgba(8,17,31,.3);
-    }
-
-    .rl-eo-grid article {
-        min-height: 14rem;
-        padding: 1.4rem;
-        border-right: 1px solid rgba(8,17,31,.3);
-    }
-
-    .rl-eo-grid article:first-child { padding-left: 0; }
-    .rl-eo-grid article:last-child { border-right: 0; }
-    .rl-eo-grid b { color: rgba(8,17,31,.48); font-size: .65rem; }
-
-    .rl-eo-grid h3 {
-        margin: 4rem 0 .6rem;
-        color: var(--rl-bg);
-        font-size: 1.45rem;
-        font-weight: 950;
-    }
-
-    .rl-eo-grid p {
-        margin: 0;
-        color: rgba(8,17,31,.7);
-        font-size: .75rem;
-        line-height: 1.6;
-    }
-
-    /* Journal Feed */
-    .rl-journal-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1.5rem;
-    }
-
-    .rl-journal-card {
-        background: var(--rl-panel);
-        border: 1px solid var(--rl-line);
-        border-radius: 4px;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        text-decoration: none;
-        transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
-        height: 100%;
-    }
-
-    .rl-journal-card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(184, 255, 0, 0.4);
-        box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.5);
-    }
-
-    .rl-journal-thumb {
-        width: 100%;
-        aspect-ratio: 16 / 10;
-        overflow: hidden;
-        position: relative;
-        background: #060d18;
-    }
-
-    .rl-journal-thumb img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform .5s ease;
-    }
-
-    .rl-journal-card:hover .rl-journal-thumb img { transform: scale(1.05); }
-
-    .rl-journal-body {
-        padding: 1.35rem 1.4rem 1.1rem;
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-    }
-
-    .rl-journal-meta-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: .5rem;
-        margin-bottom: .75rem;
-        font-size: .68rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: .08em;
-    }
-
-    .rl-journal-date { color: var(--rl-lime); }
-    .rl-journal-cat { color: var(--rl-muted); font-size: .64rem; }
-
-    .rl-journal-title {
-        margin: 0 0 1rem;
-        color: #fff;
-        font-size: 1.05rem;
-        font-weight: 800;
-        line-height: 1.4;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        transition: color .2s ease;
-    }
-
-    .rl-journal-card:hover .rl-journal-title { color: var(--rl-lime); }
-
-    .rl-journal-footer {
-        padding: .85rem 1.4rem 1.1rem;
-        border-top: 1px solid var(--rl-line);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        color: var(--rl-muted);
-        font-size: .72rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: .06em;
-    }
-
-    .rl-journal-card:hover .rl-journal-footer { color: #fff; }
-
-    .rl-journal-arrow {
-        width: 1.75rem;
-        height: 1.75rem;
-        border-radius: 2px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid var(--rl-line);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all .2s ease;
-    }
-
-    .rl-journal-arrow svg { width: .85rem; height: .85rem; }
-
-    .rl-journal-card:hover .rl-journal-arrow {
-        background: var(--rl-lime);
-        border-color: var(--rl-lime);
-        color: var(--rl-bg);
-        transform: translateX(3px);
-    }
-
-    /* ----------------------------------------------------
-       MARKETPLACE / TITIP JUAL TRUST STRIP & FEED
-    ---------------------------------------------------- */
-    .rl-market-trust-strip {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1rem;
-        margin-bottom: 2rem;
-    }
-
-    @media (max-width: 640px) {
-        .rl-market-trust-strip {
-            grid-template-columns: 1fr;
-            margin-bottom: 1.5rem;
-        }
-    }
-
-    .rl-market-trust-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.85rem;
-        padding: 0.9rem 1.15rem;
-        background: var(--rl-panel);
-        border: 1px solid var(--rl-line);
-        border-radius: 8px;
-        transition: border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .rl-market-trust-item:hover {
-        border-color: rgba(255, 255, 255, 0.2);
-        background: #141d2c;
-    }
-
-    .rl-market-trust-icon {
-        width: 2rem;
-        height: 2rem;
-        border-radius: 6px;
-        background: rgba(204, 255, 0, 0.12);
-        color: var(--rl-lime);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.95rem;
-        flex-shrink: 0;
-        margin-top: 0.1rem;
-    }
-
-    .rl-market-trust-text {
-        display: flex;
-        flex-direction: column;
-        gap: 0.2rem;
-    }
-
-    .rl-market-trust-text strong {
-        font-size: 0.82rem;
-        font-weight: 800;
-        color: #FFFFFF;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-    }
-
-    .rl-market-trust-text span {
-        font-size: 0.74rem;
-        color: var(--rl-muted);
-        line-height: 1.4;
-    }
-
-    .rl-market-feed {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 1.25rem;
-    }
-
-    @media (max-width: 1024px) {
-        .rl-market-feed {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-
-    @media (max-width: 640px) {
-        .rl-market-feed {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .rl-market-item {
-        background: var(--rl-panel);
-        border: 1px solid var(--rl-line);
-        border-radius: 8px;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        text-decoration: none;
-        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .rl-market-item:hover {
-        transform: translateY(-3px);
-        border-color: rgba(255, 255, 255, 0.25);
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-    }
-
-    .rl-market-img-wrap {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        background: #080D17;
-        overflow: hidden;
-    }
-
-    .rl-market-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 0.4s ease;
-    }
-
-    .rl-market-item:hover .rl-market-img {
-        transform: scale(1.04);
-    }
-
-    .rl-market-no-img {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #475569;
-        font-family: var(--rl-mono);
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        background: #0B1220;
-    }
-
-    .rl-market-badges {
-        position: absolute;
-        top: 0.65rem;
-        left: 0.65rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
-        z-index: 2;
-    }
-
-    .rl-badge-consignment {
-        background: #FFFFFF;
-        color: #020617;
-        font-size: 0.62rem;
-        font-weight: 900;
-        padding: 0.2rem 0.5rem;
-        border-radius: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-    }
-
-    .rl-badge-new {
-        background: var(--rl-lime);
-        color: #020617;
-        font-size: 0.62rem;
-        font-weight: 900;
-        padding: 0.2rem 0.5rem;
-        border-radius: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-    }
-
-    .rl-badge-used {
-        background: #0F172A;
-        color: #CBD5E1;
-        border: 1px solid var(--rl-line);
-        font-size: 0.62rem;
-        font-weight: 800;
-        padding: 0.2rem 0.5rem;
-        border-radius: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-    }
-
-    .rl-badge-auction {
-        background: #FBBF24;
-        color: #020617;
-        font-size: 0.62rem;
-        font-weight: 900;
-        padding: 0.2rem 0.5rem;
-        border-radius: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-    }
-
-    .rl-market-info {
-        padding: 1rem 1.15rem 0.85rem;
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-    }
-
-    .rl-market-cat {
-        font-size: 0.64rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #94A3B8;
-        margin-bottom: 0.35rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .rl-market-title {
-        margin: 0 0 0.75rem;
-        font-size: 0.92rem;
-        font-weight: 700;
-        color: #FFFFFF;
-        line-height: 1.35;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        transition: color 0.15s ease;
-    }
-
-    .rl-market-item:hover .rl-market-title {
-        color: var(--rl-lime);
-    }
-
-    .rl-market-price-row {
-        margin-top: auto;
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding-top: 0.4rem;
-    }
-
-    .rl-market-price {
-        font-size: 0.95rem;
-        font-weight: 900;
-        color: #FFFFFF;
-        letter-spacing: -0.01em;
-    }
-
-    .rl-market-city {
-        font-size: 0.68rem;
-        color: #94A3B8;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 45%;
-    }
-
-    .rl-market-footer {
-        padding: 0.7rem 1.15rem;
-        border-top: 1px solid var(--rl-line);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        color: var(--rl-muted);
-        font-size: 0.68rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        transition: color 0.15s ease;
-    }
-
-    .rl-market-item:hover .rl-market-footer {
-        color: #FFFFFF;
-    }
-
-    .rl-market-arrow {
-        width: 1.25rem;
-        height: 1.25rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: transform 0.2s ease, color 0.2s ease;
-    }
-
-    .rl-market-arrow svg {
-        width: 0.85rem;
-        height: 0.85rem;
-    }
-
-    .rl-market-item:hover .rl-market-arrow {
-        transform: translateX(3px);
-        color: var(--rl-lime);
-    }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    .rl-home .hidden { display: none; }
-    .rl-home .opacity-0 { opacity: 0; }
-    .rl-home .opacity-100 { opacity: 1; }
-    .rl-home .translate-y-4 { transform: translateY(1rem); }
-    .rl-home .translate-y-0 { transform: translateY(0); }
-
-    /* ----------------------------------------------------
-       RESPONSIVENESS (TABLET & MOBILE BUGPROOFING)
-    ---------------------------------------------------- */
-    @media (max-width: 1024px) {
-        .rl-hero-grid,
-        .rl-training-grid,
-        .rl-route-grid,
-        .rl-connect-grid {
-            grid-template-columns: minmax(0, 1fr) !important;
-            width: 100%;
-        }
-
-        .rl-hero-copy,
-        .rl-featured {
-            width: 100%;
-            max-width: 100%;
-            min-width: 0;
-            box-sizing: border-box;
-        }
-
-        .rl-training-grid { gap: 4rem; }
-        .rl-lab { max-width: 42rem; }
-        .rl-route-copy, .rl-connect-copy { max-width: 42rem; }
-
-        .rl-event-item { grid-template-columns: 7rem minmax(0,1fr) auto; }
-        .rl-event-meta { display: none; }
-
-        .rl-service-list article { grid-template-columns: 3rem 1fr; }
-        .rl-service-links {
-            grid-column: 2;
-            justify-content: flex-start;
-        }
-
-        .rl-eo-intro { grid-template-columns: 1fr 1fr; }
-        .rl-eo-intro .rl-head-actions { grid-column: 1 / -1; }
-
-        .rl-eo-grid { grid-template-columns: repeat(2,1fr); }
-        .rl-eo-grid article:nth-child(2) { border-right: 0; }
-        .rl-eo-grid article:nth-child(-n+2) { border-bottom: 1px solid rgba(8,17,31,.3); }
-
-        .rl-journal-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1.25rem;
-        }
-    }
-
-    @media (max-width: 767px) {
-        .rl-shell {
-            width: calc(100% - 2rem);
-            max-width: 100%;
-        }
-
-        /* ----------------------------------------------------
-           MOBILE HERO: COMPACT ATHLETIC EDITORIAL
-           Top: Tight H1 + high-contrast lead + symmetrical 2-col CTAs
-           Bottom: Centered runner cutout anchored above Warta Pilihan
-        ---------------------------------------------------- */
-        .rl-hero-stage {
-            min-height: auto;
-            background: radial-gradient(ellipse 95% 85% at 50% 80%, #0B1628 0%, #050A14 68%), #050A14;
-            padding: 4.5rem 0 0 !important;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            position: relative;
-            overflow: hidden;
-            width: 100%;
-        }
-
-        /* Hide full blurry background photo slider and indicators on mobile */
-        .rl-hero-bg-slider,
-        .rl-hero-bg-nav,
-        .rl-stage-grid-lines {
-            display: none !important;
-        }
-
-        /* Athletic Running Track Lines Silhouette on Mobile */
-        .rl-hero-track-lines {
-            display: block !important;
-            position: absolute;
-            inset: 0;
-            overflow: hidden;
-            pointer-events: none;
-            user-select: none;
-            z-index: 1;
-        }
-
-        .rl-hero-track-lines svg {
-            position: absolute;
-            right: -24%;
-            bottom: 4%;
-            width: 120%;
-            max-width: 480px;
-            height: auto;
-            aspect-ratio: 1 / 1;
-            mask-image: linear-gradient(to top left, black 45%, transparent 92%);
-            -webkit-mask-image: linear-gradient(to top left, black 45%, transparent 92%);
-            pointer-events: none;
-        }
-
-        /* Remove distracting glow orb on mobile */
-        .rl-stage-glow {
-            display: none !important;
-        }
-
-        .rl-hero-stage > .rl-shell {
-            position: relative;
-            z-index: 5;
-            padding-top: 0 !important;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .rl-hero-grid {
-            display: flex !important;
-            flex-direction: column !important;
-            gap: 0.75rem !important;
-            position: relative;
-            width: 100% !important;
-            min-height: 0;
-            padding-bottom: 0;
-        }
-
-        /* Text Area: Full-width top block with zero runner collision */
-        .rl-hero-copy {
-            position: relative;
-            z-index: 6;
-            max-width: 100%;
-        }
-
-        .rl-hero-title {
-            font-size: clamp(2rem, 8.6vw, 2.55rem);
-            line-height: 1.06;
-            letter-spacing: -0.03em;
-            word-break: break-word;
-            margin: 0;
-            color: #FFFFFF;
-        }
-
-        .rl-title-accent {
-            color: var(--rl-lime, #CCFF00);
-        }
-
-        .rl-hero-lead {
-            margin-top: 0.7rem;
-            font-size: 0.875rem;
-            line-height: 1.55;
-            color: #CBD5E1;
-            max-width: 100%;
-        }
-
-        /* Symmetrical 2-Column CTA Buttons on Mobile (44px tap targets, zero neon blur) */
-        .rl-hero-actions {
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            align-items: stretch !important;
-            gap: 0.625rem !important;
-            margin-top: 1.15rem !important;
-            width: 100% !important;
-        }
-
-        .rl-hero-actions .rl-btn {
-            width: 100% !important;
-            min-height: 2.75rem;
-            padding: 0 0.65rem;
-            font-size: 0.7rem;
-            letter-spacing: 0.04em;
-            border-radius: 6px;
-            white-space: nowrap;
-            text-align: center;
-        }
-
-        .rl-hero-actions .rl-btn-primary {
-            background: var(--rl-lime, #CCFF00);
-            color: #020617;
-            font-weight: 800;
-            border: 1px solid var(--rl-lime, #CCFF00);
-            box-shadow: none !important;
-        }
-
-        .rl-hero-actions .rl-btn-outline {
-            background: #0F172A;
-            color: #FFFFFF;
-            border: 1px solid #334155;
-            font-weight: 700;
-        }
-
-        /* Runner Visual: Centered cleanly below CTAs in normal flow (zero overlap, zero filler stats) */
-        .rl-stage-athlete-wrap {
-            position: relative !important;
-            right: auto !important;
-            bottom: auto !important;
-            width: 100% !important;
-            max-width: 260px !important;
-            height: 200px !important;
-            max-height: 200px !important;
-            min-height: auto !important;
-            z-index: 2 !important;
-            margin: 0.25rem auto 0 !important;
-            pointer-events: none !important;
-            display: flex !important;
-            align-items: flex-end !important;
-            justify-content: center !important;
-        }
-
-        .rl-athlete-viewport {
-            width: 100% !important;
-            height: 100% !important;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            position: relative;
-        }
-
-        .rl-athlete-img {
-            max-height: 100% !important;
-            width: auto !important;
-            object-fit: contain !important;
-            object-position: bottom center !important;
-            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.75));
-        }
-
-        .rl-athlete-stage-aura {
-            display: none !important;
-        }
-
-        .rl-athlete-ground-shadow {
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 80%;
-            height: 16px;
-            background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.8) 0%, transparent 75%);
-            filter: blur(5px);
-        }
-
-        /* Subtle Motion Trail 1 on Mobile */
-        .rl-trail-1 {
-            opacity: 0.16 !important;
-            filter: blur(2px) !important;
-            transform: translate3d(-8px, -2px, 0) scale(0.98) !important;
-        }
-
-        /* Remove cluttering HUD / pill badges on mobile */
-        #athleteStatePill,
-        .rl-velocity-energy-field {
-            display: none !important;
-        }
-
-        .rl-hero-strip {
-            margin-top: 0 !important;
-        }
-
-        .rl-hud-cadence {
-            left: 0;
-            top: 8%;
-        }
-
-        .rl-hud-vdot {
-            right: 0;
-            bottom: 14%;
-        }
-
-        .rl-dock-flex {
-            grid-template-columns: 1fr !important;
-            gap: 1.25rem;
-        }
-
-        .rl-eco-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        }
-
-        .rl-eco-grid a:last-child {
-            grid-column: span 2;
-        }
-
-        .rl-slide-viewport {
-            aspect-ratio: 16 / 10;
-            min-height: 210px;
-            max-height: 250px;
-        }
-
-        .rl-cover-display {
-            font-size: clamp(1.15rem, 5.2vw, 1.45rem);
-        }
-
-        .rl-cover-headline-wrap {
-            bottom: 0.85rem;
-            right: 0.85rem;
-            left: 0.85rem;
-        }
-
-        .rl-slide-editorial {
-            padding: 1.15rem 1.15rem 1.25rem;
-        }
-
-        .rl-editorial-headline {
-            font-size: clamp(1.15rem, 4.8vw, 1.4rem);
-        }
-
-        /* Index grid swipeable on phone */
-        .rl-index-grid {
-            display: flex;
-            overflow-x: auto;
-            scroll-snap-type: x mandatory;
-            padding-bottom: 0.25rem;
-            gap: 0.4rem;
-        }
-
-        .rl-index-item {
-            flex: 0 0 160px;
-            min-width: 160px;
-            max-width: 160px;
-            scroll-snap-align: start;
-            padding: 0.55rem 0.75rem;
-        }
-
-        /* Common sections mobile */
-        .rl-section { padding: 4rem 0; }
-        .rl-section-rail { margin-bottom: 2.2rem; grid-template-columns: 2.6rem 1fr; }
-        .rl-section-head { flex-direction: column; align-items: flex-start; }
-
-        .rl-section-head h2,
-        .rl-training-copy h2,
-        .rl-route-copy h2,
-        .rl-connect-copy h2,
-        .rl-eo-intro h2 {
-            font-size: clamp(2.4rem, 11vw, 3.4rem);
-        }
-
-        .rl-training-grid { gap: 3rem; }
-        .rl-lab { margin-inline: 0; }
-
-        .rl-event-item {
-            padding: 1.2rem 0;
-            grid-template-columns: 4.7rem minmax(0,1fr) auto;
-            gap: .9rem;
-        }
-
-        .rl-event-date { grid-template-columns: 1fr; gap: .2rem; padding-left: 0; }
-        .rl-event-date strong { font-size: 2rem; }
-        .rl-event-main h3 { font-size: 1rem; }
-        .rl-event-main p { font-size: .68rem; }
-        .rl-event-distances { display: none; }
-        .rl-event-arrow { width: 2.4rem; height: 2.4rem; }
-
-        .rl-route-grid, .rl-connect-grid { gap: 2.6rem; }
-        .rl-route-visual, .rl-connect-photo { min-height: 22rem; }
-
-        .rl-service-list article {
-            padding: 1.4rem 0;
-            grid-template-columns: 2.5rem 1fr;
-            gap: .7rem;
-        }
-
-        .rl-service-list h3 { font-size: 1.2rem; }
-        .rl-service-links { gap: .5rem 1rem; }
-
-        .rl-connect-points { grid-template-columns: 1fr; }
-        .rl-connect-points > div {
-            padding: .8rem 0;
-            border-right: 0;
-            border-bottom: 1px solid var(--rl-line);
-        }
-        .rl-connect-points > div:last-child { border-bottom: 0; }
-
-        .rl-eo-intro { grid-template-columns: 1fr; }
-        .rl-eo-intro .rl-head-actions { grid-column: auto; }
-        .rl-eo-grid { grid-template-columns: 1fr; }
-        .rl-eo-grid article {
-            min-height: auto;
-            padding: 1.2rem 0;
-            border-right: 0;
-            border-bottom: 1px solid rgba(8,17,31,.3);
-        }
-        .rl-eo-grid article:last-child { border-bottom: 0; }
-        .rl-eo-grid h3 { margin: 2rem 0 .5rem; }
-
-        .rl-journal-grid { grid-template-columns: 1fr; gap: 1rem; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-        *, *::before, *::after {
-            scroll-behavior: auto !important;
-            animation-duration: .001ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: .001ms !important;
-        }
-    }
-</style>
-@endpush
-
-@push('structured_data')
-<script type="application/ld+json">
-{!! json_encode([
-    '@context' => 'https://schema.org',
-    '@graph' => [
-        [
-            '@type' => 'Organization',
-            'name' => 'Ruang Lari',
-            'url' => url('/'),
-            'logo' => asset('images/ruanglari_green.png'),
-        ],
-        [
-            '@type' => 'WebSite',
-            'name' => 'Ruang Lari',
-            'url' => url('/'),
-        ],
-        [
-            '@type' => 'WebPage',
-            'name' => 'Ruang Lari | Kalender Event Lari, Komunitas, dan Tools Pelari Indonesia',
-            'description' => 'Temukan event lari terbaru, kalender race, komunitas pelari, leaderboard, dan tools latihan dalam satu platform RuangLari.',
-            'url' => url('/'),
-        ],
-    ],
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-</script>
-@endpush
-
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    initHeroBgSlider();
-    initHeroParallax();
-    initFeaturedStripSlider();
-    initEditorialDispatch();
-    initVdotWidget();
-});
-
-function initHeroParallax() {
-    const stage = document.getElementById('heroStage');
-    const athleteWrap = document.getElementById('heroInteractiveStage');
-    const athletePortal = document.getElementById('heroAthletePortal');
-    const athletePrimary = document.getElementById('heroAthleteImg');
-    const trail1 = athletePortal?.querySelector('.rl-trail-1');
-    const trail2 = athletePortal?.querySelector('.rl-trail-2');
-    const stageAura = document.getElementById('athleteStageAura');
-    const energyField = document.getElementById('velocityEnergyField');
-    const pillStateText = document.getElementById('pillStateText');    
-
-    if (!stage || !athletePortal) return;
-
-    const reducedMotion = window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
-
-    // Physics & state variables
-    let targetMouseX = 0;
-    let targetMouseY = 0;
-    let currentMouseX = 0;
-    let currentMouseY = 0;
-    let isTicking = false;
-    let isHovered = false;
-    let hoverBurstTimeout = null;
-    let currentPhase = 1;
-
-    // Initial load: activate breathing state
-    athletePortal.classList.add('is-idle-breathing');
-
-    // Mouse coordinates tracking
-    stage.addEventListener('mousemove', (e) => {
-        const rect = stage.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width;
-        const y = (e.clientY - rect.top) / rect.height;
-        targetMouseX = (x - 0.5) * 2;
-        targetMouseY = (y - 0.5) * 2;
-
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    }, { passive: true });
-
-    stage.addEventListener('mouseleave', () => {
-        targetMouseX = 0;
-        targetMouseY = 0;
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    });
-
-    const athleteLayers = athletePortal?.querySelectorAll('.rl-athlete-layer');
-    function setAthleteActivePose(index) {
-        if (!athleteLayers || !athleteLayers.length) return;
-        const target = Math.min(Math.max(index, 0), athleteLayers.length - 1);
-        athleteLayers.forEach((layer, idx) => {
-            if (idx === target) {
-                layer.classList.add('is-active');
-            } else {
-                layer.classList.remove('is-active');
-            }
-        });
+(function () {
+    // Scroll progress bar
+    const progressEl = document.getElementById('rl27HomeProgress');
+    if (progressEl) {
+        const updateProgress = () => {
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            progressEl.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+        };
+        window.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
     }
 
-    // Hover interaction: refined athletic running surge / stride burst
-    athleteWrap?.addEventListener('mouseenter', () => {
-        isHovered = true;
-        athleteWrap.classList.add('is-hover-surge');
-        athletePortal.classList.remove('is-idle-breathing');
+    // Quick VDOT / Training Zone Estimator
+    const distEl = document.getElementById('rl27-vdot-dist');
+    const minEl = document.getElementById('rl27-vdot-min');
+    const secEl = document.getElementById('rl27-vdot-sec');
+    const outRace = document.getElementById('rl27-out-race');
+    const outEasy = document.getElementById('rl27-out-easy');
+    const outTempo = document.getElementById('rl27-out-tempo');
 
-        // Multi-pose transition: switch to Pose 2 (Hover/Ready state) if available
-        if (athleteLayers && athleteLayers.length > 1) {
-            setAthleteActivePose(1);
-        }
+    function fmtPace(secPerKm) {
+        if (!isFinite(secPerKm) || secPerKm <= 0) return '-';
+        const m = Math.floor(secPerKm / 60);
+        const s = Math.round(secPerKm % 60);
+        return s === 60 ? `${m + 1}:00` : `${m}:${String(s).padStart(2, '0')}`;
+    }
 
-        if (pillStateText) {
-            pillStateText.innerHTML = 'CEPAT';
-        }
-        
+    function recalcZones() {
+        if (!distEl || !minEl || !secEl) return;
+        const km = parseFloat(distEl.value) || 10;
+        const totalSec = Math.max(60, (parseInt(minEl.value, 10) || 0) * 60 + (parseInt(secEl.value, 10) || 0));
+        const racePace = totalSec / km;
+        const easyFactor = km <= 5.5 ? 1.24 : (km <= 10.5 ? 1.20 : 1.15);
+        const tempoFactor = km <= 5.5 ? 1.06 : (km <= 10.5 ? 1.02 : 0.97);
+        if (outRace) outRace.textContent = fmtPace(racePace);
+        if (outEasy) outEasy.textContent = fmtPace(racePace * easyFactor);
+        if (outTempo) outTempo.textContent = fmtPace(racePace * tempoFactor);
+    }
 
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    });
+    [distEl, minEl, secEl].forEach((el) => el?.addEventListener('input', recalcZones));
+    recalcZones();
 
-    athleteWrap?.addEventListener('mouseleave', () => {
-        isHovered = false;
-        athleteWrap.classList.remove('is-hover-surge');
-        
-        // Restore current scroll phase text & athlete pose
-        updatePhaseIndicator(window.scrollY);
+    // Quick Race Distance Filter on Homepage Preview (Instant SSR + Live AJAX fallback from /jadwal-lari)
+    const filterBtns = document.querySelectorAll('.home-race-filter-btn');
+    const raceItems = [...document.querySelectorAll('.home-race-item')];
+    const emptyCard = document.getElementById('rl27-home-race-empty');
+    const dynamicWrap = document.getElementById('rl27-home-race-dynamic');
+    const categoryQueryMap = { '5k': '5k', '10k': '10k', '21': 'half-marathon', '42': 'marathon', 'trail': 'trail' };
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        if (window.scrollY < 30) {
-            athletePortal.classList.add('is-idle-breathing');
-        }
+    function matchDistanceKey(d, key) {
+        if (key === 'all') return true;
+        if (key === '5k') return /\b5\s?k\b/.test(d);
+        if (key === '10k') return /\b10\s?k\b/.test(d);
+        if (key === '21') return /\b21(\.1)?\s?k\b|\bhm\b|half\s*marathon/.test(d);
+        if (key === '42') return /\b42(\.2)?\s?k\b|\bfm\b|full\s*marathon|\bmarathon\b/.test(d) && !/half\s*marathon/.test(d);
+        if (key === 'trail') return /trail|ultra/.test(d);
+        return d.includes(key);
+    }
 
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    });
+    async function applyHomeRaceFilter(key) {
+        filterBtns.forEach((b) => {
+            const active = (b.dataset.homeRaceFilter || 'all') === key;
+            b.className = 'home-race-filter-btn px-3 py-1.5 rounded-md text-xs rl27-mono font-semibold border transition-colors cursor-pointer ' +
+                (active
+                    ? 'bg-rl-accent text-rl-accent-fg border-rl-accent'
+                    : 'bg-rl-surface text-rl-secondary border-rl-border hover:border-rl-accent');
+        });
 
-    // ==========================================
-    // Interactive Kinetic Drag & Snap-Back Physics
-    // ==========================================
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartY = 0;
-    let dragTargetX = 0;
-    let dragTargetY = 0;
-    let dragCurrentX = 0;
-    let dragCurrentY = 0;
-    let isSpringing = false;
-    const groundShadow = athletePortal.querySelector('.rl-athlete-ground-shadow');
+        if (dynamicWrap) dynamicWrap.innerHTML = '';
+        emptyCard?.classList.add('hidden');
 
-    // Prevent default browser ghost image dragging
-    athletePortal.addEventListener('dragstart', (e) => e.preventDefault());
+        let shown = 0;
+        raceItems.forEach((card) => {
+            const d = (card.dataset.distances || '').toLowerCase();
+            const match = matchDistanceKey(d, key);
+            if (match && shown < 4) {
+                card.classList.remove('hidden');
+                shown++;
+            } else {
+                card.classList.add('hidden');
+            }
+        });
 
-    athletePortal.addEventListener('pointerdown', (e) => {
-        if (e.button !== undefined && e.button !== 0) return;
+        if (shown > 0 || key === 'all') return;
 
-        isDragging = true;
-        isSpringing = false;
-        dragStartX = e.clientX;
-        dragStartY = e.clientY;
-        dragTargetX = dragCurrentX;
-        dragTargetY = dragCurrentY;
-
-        athletePortal.classList.add('is-being-dragged');
-        athletePortal.classList.remove('is-idle-breathing');
-
+        // Live AJAX lookup from /jadwal-lari when SSR preview has 0 matches for this distance
         try {
-            athletePortal.setPointerCapture(e.pointerId);
-        } catch (err) {}
-
-        if (pillStateText) {
-            pillStateText.innerHTML = 'PERGERAKAN CEPAT';
-        }
-
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    });
-
-    athletePortal.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-
-        const rawDx = e.clientX - dragStartX;
-        const rawDy = e.clientY - dragStartY;
-
-        // Natural non-linear elastic damping resistance
-        const dist = Math.hypot(rawDx, rawDy);
-        const maxDist = 200;
-        const dampedDist = maxDist * Math.tanh(dist / maxDist);
-        const ratio = dist > 0 ? (dampedDist / dist) : 0;
-
-        dragTargetX = rawDx * ratio;
-        dragTargetY = rawDy * ratio;
-
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    });
-
-    function finishDrag(e) {
-        if (!isDragging) return;
-        isDragging = false;
-        isSpringing = true;
-        dragTargetX = 0;
-        dragTargetY = 0;
-
-        athletePortal.classList.remove('is-being-dragged');
-
-        if (e && e.pointerId) {
-            try {
-                athletePortal.releasePointerCapture(e.pointerId);
-            } catch (err) {}
-        }
-
-        // Restore status text to user's configured text
-        if (pillStateText) {
-            pillStateText.innerHTML = isHovered ? 'CEPAT' : 'FAKTUAL';
-        }
-
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    }
-
-    athletePortal.addEventListener('pointerup', finishDrag);
-    athletePortal.addEventListener('pointercancel', finishDrag);
-
-    // Scroll listener with RAF throttling
-    window.addEventListener('scroll', () => {
-        if (!isTicking) {
-            isTicking = true;
-            requestAnimationFrame(updateKineticStage);
-        }
-    }, { passive: true });
-
-    function updatePhaseIndicator(scrollY) {
-        let newPhase = 1;
-        let text = 'FAKTUAL';
-
-        if (scrollY >= 300) {
-            newPhase = 3;
-            text = 'TERPERCAYA';
-        } else if (scrollY >= 60) {
-            newPhase = 2;
-            text = 'CEPAT';
-        }
-
-        if (newPhase !== currentPhase || !isHovered) {
-            currentPhase = newPhase;
-            if (!isHovered && !isDragging && pillStateText) {
-                pillStateText.innerHTML = (currentPhase === 1) ? 'FAKTUAL' : text;
+            const url = new URL(@json(route('events.index')), window.location.origin);
+            url.searchParams.set('time', 'all');
+            if (categoryQueryMap[key]) {
+                url.searchParams.set('category', categoryQueryMap[key]);
             }
-
-            // Sync athlete active pose with scroll phase if not hovered and not dragging
-            if (!isHovered && !isDragging && athleteLayers && athleteLayers.length > 1) {
-                if (currentPhase === 1) {
-                    setAthleteActivePose(0);
-                } else if (currentPhase === 2) {
-                    setAthleteActivePose(1);
-                } else if (currentPhase === 3) {
-                    setAthleteActivePose(athleteLayers.length > 2 ? 2 : 1);
-                }
-            }
-        }
-    }
-
-    function updateKineticStage() {
-        // Smooth mouse damping (lerp)
-        currentMouseX += (targetMouseX - currentMouseX) * 0.08;
-        currentMouseY += (targetMouseY - currentMouseY) * 0.08;
-
-        // Smooth drag lerp or spring snap-back
-        if (isDragging) {
-            dragCurrentX += (dragTargetX - dragCurrentX) * 0.35;
-            dragCurrentY += (dragTargetY - dragCurrentY) * 0.35;
-        } else if (isSpringing || Math.abs(dragCurrentX) > 0.05 || Math.abs(dragCurrentY) > 0.05) {
-            // Elastic spring return to origin
-            dragCurrentX += (0 - dragCurrentX) * 0.18;
-            dragCurrentY += (0 - dragCurrentY) * 0.18;
-            if (Math.abs(dragCurrentX) < 0.2 && Math.abs(dragCurrentY) < 0.2) {
-                dragCurrentX = 0;
-                dragCurrentY = 0;
-                isSpringing = false;
-                if (window.scrollY < 30 && !isHovered) {
-                    athletePortal.classList.add('is-idle-breathing');
-                }
-            }
-        }
-
-        const scrollY = window.scrollY;
-        const maxScroll = 650;
-        const scrollNorm = Math.min(Math.max(scrollY / maxScroll, 0), 1);
-
-        // Manage breathing class on scroll
-        if (scrollY > 30 || isDragging || isSpringing) {
-            athletePortal.classList.remove('is-idle-breathing');
-        } else if (!isHovered && !isDragging && !isSpringing) {
-            athletePortal.classList.add('is-idle-breathing');
-        }
-
-        updatePhaseIndicator(scrollY);
-
-        // Story-driven scroll physics calculation
-        // 1. Forward Lean Angle (Pitch): scroll pitch + lateral drag tilt
-        const dragTilt = (dragCurrentX * 0.055);
-        const leanAngle = (scrollNorm * 4.8) + dragTilt;
-        
-        // 2. Combined Horizontal & Vertical Position
-        const propulsionX = scrollNorm * 26 + (currentMouseX * 14) + dragCurrentX;
-        const travelY = (currentMouseY * 12) - (scrollY * 0.12) + dragCurrentY;
-
-        // 3. Dynamic Scale (Depth + subtle lift surge when dragged)
-        const dynamicScale = (1 + (scrollNorm * 0.085)) * (isDragging ? 1.035 : 1);
-
-        // Apply transforms to athlete viewport
-        athletePortal.style.transform = `translate3d(${propulsionX.toFixed(1)}px, ${travelY.toFixed(1)}px, 0) scale(${dynamicScale.toFixed(3)}) rotate(${leanAngle.toFixed(2)}deg)`;
-
-        // Athletic Ground Silhouette Shadow reacts to drag height and offset
-        if (groundShadow) {
-            const liftHeight = Math.max(-dragCurrentY, 0);
-            const shadowScaleX = Math.max(1 - (liftHeight * 0.0025), 0.5);
-            const shadowOpacity = Math.max(0.85 - (liftHeight * 0.0035), 0.15);
-            const shadowFollowX = dragCurrentX * 0.28;
-            groundShadow.style.transform = `scale(${shadowScaleX.toFixed(2)}) translate3d(${shadowFollowX.toFixed(1)}px, 0, 0)`;
-            groundShadow.style.opacity = shadowOpacity.toFixed(2);
-        }
-
-        // Update Ghost Trail offsets and opacities based on velocity/scroll + drag
-        if (trail1) {
-            const trail1Opacity = Math.min(scrollNorm * 0.35 + (isHovered ? 0.35 : 0) + (isDragging ? 0.25 : 0), 0.5);
-            trail1.style.opacity = trail1Opacity.toFixed(2);
-            trail1.style.transform = `translate3d(${(-scrollNorm * 14 - (isHovered ? 8 : 0) - dragCurrentX * 0.2).toFixed(1)}px, ${(-scrollNorm * 4 - dragCurrentY * 0.2).toFixed(1)}px, 0) scale(${1 + scrollNorm * 0.02})`;
-        }
-
-        if (trail2) {
-            const trail2Opacity = Math.min(Math.max((scrollNorm - 0.3) * 0.45, 0) + (isHovered ? 0.2 : 0) + (isDragging ? 0.15 : 0), 0.35);
-            trail2.style.opacity = trail2Opacity.toFixed(2);
-            trail2.style.transform = `translate3d(${(-scrollNorm * 28 - (isHovered ? 14 : 0) - dragCurrentX * 0.35).toFixed(1)}px, ${(-scrollNorm * 8 - dragCurrentY * 0.35).toFixed(1)}px, 0) scale(${1 + scrollNorm * 0.04})`;
-        }
-
-        // Atmosphere and energy lines opacity
-        if (energyField) {
-            const energyOp = Math.min(scrollNorm * 0.9 + (isHovered ? 0.8 : 0) + (isDragging ? 0.5 : 0), 1);
-            energyField.style.opacity = energyOp.toFixed(2);
-        }
-
-        if (stageAura) {
-            const auraScale = 1 + (scrollNorm * 0.2) + (isHovered ? 0.15 : 0) + (isDragging ? 0.18 : 0);
-            const auraOpacity = 0.12 + (scrollNorm * 0.1) + (isHovered ? 0.1 : 0) + (isDragging ? 0.15 : 0);
-            stageAura.style.setProperty('--aura-scale', auraScale.toFixed(2));
-            stageAura.style.setProperty('--aura-opacity', auraOpacity.toFixed(2));
-        }
-
-        // Ambient background image parallax
-        const activeBgImg = document.querySelector('#heroBgSlider .rl-hero-bg-slide.is-active .rl-hero-bg-img');
-        if (activeBgImg) {
-            const bgParallaxX = currentMouseX * -15;
-            const bgParallaxY = (currentMouseY * -10) + (scrollY * 0.08);
-            activeBgImg.style.transform = `translate3d(${bgParallaxX.toFixed(1)}px, ${bgParallaxY.toFixed(1)}px, 0) scale(1.06)`;
-        }
-
-        // Loop continuation criteria
-        const isDragActive = isDragging || isSpringing || Math.abs(dragCurrentX) > 0.1 || Math.abs(dragCurrentY) > 0.1;
-        const mouseDelta = Math.abs(targetMouseX - currentMouseX) + Math.abs(targetMouseY - currentMouseY);
-        if (mouseDelta > 0.001 || isHovered || isDragActive) {
-            requestAnimationFrame(updateKineticStage);
-        } else {
-            isTicking = false;
-        }
-    }
-}
-
-function initHeroBgSlider() {
-    const slider = document.getElementById('heroBgSlider');
-    const nav = document.getElementById('heroBgNav');
-    if (!slider) return;
-
-    const slides = slider.querySelectorAll('.rl-hero-bg-slide');
-    const dots = nav ? nav.querySelectorAll('.rl-bg-dot') : [];
-    if (slides.length <= 1) return;
-
-    let currentIndex = 0;
-    let timer = null;
-    const intervalTime = 6500; // 6.5s per slide
-
-    function goToSlide(index) {
-        currentIndex = (index + slides.length) % slides.length;
-
-        slides.forEach((slide, i) => {
-            slide.classList.toggle('is-active', i === currentIndex);
-        });
-
-        dots.forEach((dot, i) => {
-            dot.classList.toggle('is-active', i === currentIndex);
-        });
-    }
-
-    function nextSlide() {
-        goToSlide(currentIndex + 1);
-    }
-
-    function startAutoSlide() {
-        if (timer) clearInterval(timer);
-        timer = setInterval(nextSlide, intervalTime);
-    }
-
-    dots.forEach((dot, i) => {
-        dot.addEventListener('click', () => {
-            goToSlide(i);
-            startAutoSlide();
-        });
-    });
-
-    startAutoSlide();
-
-    // Pause on tab hidden, resume on tab visible
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-            if (timer) clearInterval(timer);
-        } else {
-            startAutoSlide();
-        }
-    });
-}
-
-function initFeaturedStripSlider() {
-    const wrapper = document.getElementById('stripSliderWrapper');
-    const track = document.getElementById('stripTrack');
-    const prevBtn = document.getElementById('stripPrevBtn');
-    const nextBtn = document.getElementById('stripNextBtn');
-    const counterText = document.getElementById('stripCounterText');
-
-    if (!wrapper || !track) return;
-
-    const cards = track.querySelectorAll('.rl-strip-card');
-    const totalCards = cards.length;
-    if (totalCards <= 1) {
-        if (prevBtn) prevBtn.style.display = 'none';
-        if (nextBtn) nextBtn.style.display = 'none';
-        return;
-    }
-
-    let currentIndex = 0;
-    let autoSlideTimer = null;
-    const slideInterval = 4500; // 4.5 detik per slide
-
-    function getVisibleCount() {
-        const width = window.innerWidth;
-        if (width >= 1024) return 3;
-        if (width >= 640) return 2;
-        return 1;
-    }
-
-    function getMaxIndex() {
-        const visible = getVisibleCount();
-        return Math.max(0, totalCards - visible);
-    }
-
-    function updateSlider() {
-        const maxIndex = getMaxIndex();
-        if (currentIndex > maxIndex) currentIndex = maxIndex;
-        if (currentIndex < 0) currentIndex = 0;
-
-        const firstCard = cards[0];
-        if (!firstCard) return;
-
-        // Card step width + gap (1rem = 16px)
-        const cardWidth = firstCard.getBoundingClientRect().width;
-        const gap = 16;
-        const offset = currentIndex * (cardWidth + gap);
-
-        track.style.transform = `translate3d(-${offset}px, 0, 0)`;
-
-        // Clean natural Indonesian counter (misal: 1 dari 5)
-        if (counterText) {
-            counterText.textContent = `${currentIndex + 1} dari ${totalCards}`;
-        }
-
-        // Nav buttons state - responsif dan selalu siap navigasi
-        if (prevBtn) {
-            prevBtn.disabled = false;
-            prevBtn.style.opacity = '1';
-            prevBtn.style.cursor = 'pointer';
-        }
-        if (nextBtn) {
-            nextBtn.disabled = false;
-            nextBtn.style.opacity = '1';
-            nextBtn.style.cursor = 'pointer';
-        }
-    }
-
-    function nextSlide() {
-        const maxIndex = getMaxIndex();
-        if (currentIndex >= maxIndex) {
-            currentIndex = 0; // Loop kembali ke awal
-        } else {
-            currentIndex++;
-        }
-        updateSlider();
-    }
-
-    function prevSlide() {
-        const maxIndex = getMaxIndex();
-        if (currentIndex <= 0) {
-            currentIndex = maxIndex; // Loop ke akhir
-        } else {
-            currentIndex--;
-        }
-        updateSlider();
-    }
-
-    function startAutoSlide() {
-        stopAutoSlide();
-        autoSlideTimer = setInterval(nextSlide, slideInterval);
-    }
-
-    function stopAutoSlide() {
-        if (autoSlideTimer) {
-            clearInterval(autoSlideTimer);
-            autoSlideTimer = null;
-        }
-    }
-
-    prevBtn?.addEventListener('click', (e) => {
-        e.preventDefault();
-        prevSlide();
-        startAutoSlide(); // Reset jeda auto-slide saat ada interaksi
-    });
-
-    nextBtn?.addEventListener('click', (e) => {
-        e.preventDefault();
-        nextSlide();
-        startAutoSlide(); // Reset jeda auto-slide saat ada interaksi
-    });
-
-    // Jeda auto-slide saat kursor berada di atas card atau wrapper slider
-    wrapper.addEventListener('mouseenter', stopAutoSlide);
-    wrapper.addEventListener('mouseleave', startAutoSlide);
-
-    // Touch swipe support untuk mobile / tablet
-    let touchStartX = 0;
-    let touchEndX = 0;
-
-    wrapper.addEventListener('touchstart', (e) => {
-        stopAutoSlide();
-        touchStartX = e.changedTouches[0].screenX;
-    }, { passive: true });
-
-    wrapper.addEventListener('touchend', (e) => {
-        touchEndX = e.changedTouches[0].screenX;
-        const diffX = touchStartX - touchEndX;
-        if (Math.abs(diffX) > 35) {
-            if (diffX > 0) {
-                nextSlide();
-            } else {
-                prevSlide();
-            }
-        }
-        startAutoSlide();
-    }, { passive: true });
-
-    // Hentikan auto-slide jika tab browser di-minimize / pindah tab agar hemat performa
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-            stopAutoSlide();
-        } else {
-            startAutoSlide();
-        }
-    });
-
-    window.addEventListener('resize', () => {
-        updateSlider();
-    });
-
-    // Inisialisasi awal
-    updateSlider();
-    startAutoSlide();
-}
-
-function initEditorialDispatch() {
-    const dispatchEl = document.getElementById('heroEditorialDispatch');
-    if (!dispatchEl) return;
-
-    const slides = [...dispatchEl.querySelectorAll('.rl-dispatch-slide')];
-    if (slides.length <= 1) return;
-
-    const prevBtn = document.getElementById('dispatchPrev');
-    const nextBtn = document.getElementById('dispatchNext');
-    const currentIdxEl = document.getElementById('dispatchCurrentIdx');
-
-    let activeIndex = 0;
-    let timer = null;
-    const reducedMotion = window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    function showSlide(index) {
-        activeIndex = (index + slides.length) % slides.length;
-
-        slides.forEach((slide, i) => {
-            const isActive = i === activeIndex;
-            slide.classList.toggle('is-active', isActive);
-        });
-
-        if (currentIdxEl) {
-            currentIdxEl.textContent = String(activeIndex + 1).padStart(2, '0');
-        }
-    }
-
-    function nextSlide() {
-        showSlide(activeIndex + 1);
-    }
-
-    function prevSlide() {
-        showSlide(activeIndex - 1);
-    }
-
-    function startAuto() {
-        if (reducedMotion || document.hidden || timer) return;
-        timer = setInterval(nextSlide, 6000);
-    }
-
-    function stopAuto() {
-        if (!timer) return;
-        clearInterval(timer);
-        timer = null;
-    }
-
-    prevBtn?.addEventListener('click', () => {
-        prevSlide();
-        stopAuto();
-        startAuto();
-    });
-
-    nextBtn?.addEventListener('click', () => {
-        nextSlide();
-        stopAuto();
-        startAuto();
-    });
-
-    dispatchEl.addEventListener('mouseenter', stopAuto, { passive: true });
-    dispatchEl.addEventListener('mouseleave', startAuto, { passive: true });
-    dispatchEl.addEventListener('touchstart', stopAuto, { passive: true });
-    dispatchEl.addEventListener('touchend', () => setTimeout(startAuto, 1000), { passive: true });
-
-    document.addEventListener('visibilitychange', () => {
-        document.hidden ? stopAuto() : startAuto();
-    });
-
-    startAuto();
-}
-
-function initVdotWidget() {
-    const distanceEl = document.getElementById('vdot_widget_distance');
-    const timeGroup = document.getElementById('vdot_time_input_group');
-    const metersGroup = document.getElementById('vdot_meters_input_group');
-    const metersEl = document.getElementById('vdot_widget_meters');
-    const hEl = document.getElementById('vdot_widget_h');
-    const mEl = document.getElementById('vdot_widget_m');
-    const sEl = document.getElementById('vdot_widget_s');
-    const btnCalc = document.getElementById('btn-vdot-calculate');
-    const resultBox = document.getElementById('vdot_widget_result');
-
-    const tabPacesBtn = document.getElementById('vdot_tab_paces_btn');
-    const tabRacesBtn = document.getElementById('vdot_tab_races_btn');
-    const tabPacesContent = document.getElementById('vdot_tab_paces_content');
-    const tabRacesContent = document.getElementById('vdot_tab_races_content');
-
-    const scoreDisplay = document.getElementById('vdot_score_display');
-    const fitnessLevelDisplay = document.getElementById('vdot_fitness_level');
-    const easyPaceDisplay = document.getElementById('vdot_easy_pace');
-    const marathonPaceDisplay = document.getElementById('vdot_marathon_pace');
-    const tempoPaceDisplay = document.getElementById('vdot_tempo_pace');
-    const intervalPaceDisplay = document.getElementById('vdot_interval_pace');
-    const interval400mDisplay = document.getElementById('vdot_interval_400m');
-    const repetitionPaceDisplay = document.getElementById('vdot_repetition_pace');
-    const repetition400mDisplay = document.getElementById('vdot_repetition_400m');
-
-    const race5kDisplay = document.getElementById('vdot_race_5k');
-    const race10kDisplay = document.getElementById('vdot_race_10k');
-    const race21kDisplay = document.getElementById('vdot_race_21k');
-    const race42kDisplay = document.getElementById('vdot_race_42k');
-    const actionBtn = document.getElementById('vdot_widget_action_btn');
-
-    if (!distanceEl || !btnCalc || !resultBox) return;
-
-    distanceEl.addEventListener('change', function () {
-        const isFieldTest = ['cooper12', 'balke15'].includes(distanceEl.value);
-        timeGroup.classList.toggle('hidden', isFieldTest);
-        metersGroup.classList.toggle('hidden', !isFieldTest);
-    });
-
-    function selectTab(type) {
-        const pacesActive = type === 'paces';
-        tabPacesBtn?.classList.toggle('is-active', pacesActive);
-        tabRacesBtn?.classList.toggle('is-active', !pacesActive);
-        tabPacesContent?.classList.toggle('hidden', !pacesActive);
-        tabRacesContent?.classList.toggle('hidden', pacesActive);
-    }
-
-    tabPacesBtn?.addEventListener('click', () => selectTab('paces'));
-    tabRacesBtn?.addEventListener('click', () => selectTab('races'));
-
-    btnCalc.addEventListener('click', function () {
-        const dist = distanceEl.value;
-        let timeMinutes = 0;
-        let distMeters = 5000;
-        let totalSeconds = 0;
-
-        if (dist === 'cooper12') {
-            timeMinutes = 12;
-            distMeters = parseFloat(metersEl.value || '0');
-            if (distMeters <= 500) {
-                alert('Harap masukkan jarak Cooper Test yang valid (meter).');
+            const res = await fetch(url.toString(), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            const list = Array.isArray(data.mapEvents) ? data.mapEvents.slice(0, 4) : [];
+            if (list.length > 0 && dynamicWrap) {
+                dynamicWrap.innerHTML = list.map((ev) => {
+                    const badges = (ev.distances || []).slice(0, 3).map((d) => `<span class="px-2 py-0.5 rounded bg-rl-surface-2 border border-rl-border text-[10px] rl27-mono text-rl-secondary">${escHtml(d)}</span>`).join('');
+                    return `<article class="rl27-home-race-card">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">${escHtml(ev.race_type || 'Direktori Event')}</span>
+                                <span class="rl27-mono text-[11px] text-rl-muted">${escHtml(ev.start_at || '')}</span>
+                            </div>
+                            <h3 class="mt-3 text-xl font-bold text-rl-text leading-snug" style="font-family: var(--rl27-display);">
+                                <a href="${escHtml(ev.url)}" class="hover:text-rl-accent transition-colors">${escHtml(ev.name)}</a>
+                            </h3>
+                            <p class="mt-1.5 text-xs text-rl-muted truncate">${escHtml(ev.city || ev.location_name || 'Indonesia')}</p>
+                        </div>
+                        <div class="pt-4 mt-5 border-t border-rl-border flex items-center justify-between gap-3">
+                            <div class="flex flex-wrap gap-1.5">${badges}</div>
+                            <a href="${escHtml(ev.url)}" aria-label="Lihat detail ${escHtml(ev.name)}" class="w-8 h-8 rounded-md border border-rl-border flex items-center justify-center text-sm text-rl-text hover:bg-rl-accent hover:text-rl-accent-fg hover:border-rl-accent transition-colors shrink-0">&nearr;</a>
+                        </div>
+                    </article>`;
+                }).join('');
                 return;
             }
-            totalSeconds = 720;
-        } else if (dist === 'balke15') {
-            timeMinutes = 15;
-            distMeters = parseFloat(metersEl.value || '0');
-            if (distMeters <= 500) {
-                alert('Harap masukkan jarak Balke Test yang valid (meter).');
-                return;
-            }
-            totalSeconds = 900;
-        } else {
-            const h = parseInt(hEl.value || '0', 10);
-            const m = parseInt(mEl.value || '0', 10);
-            const s = parseInt(sEl.value || '0', 10);
+        } catch (e) {}
 
-            totalSeconds = (h * 3600) + (m * 60) + s;
+        emptyCard?.classList.remove('hidden');
+    }
 
-            if (totalSeconds <= 60) {
-                alert('Silakan masukkan waktu PB yang valid.');
-                return;
-            }
+    filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => applyHomeRaceFilter(btn.dataset.homeRaceFilter || 'all'));
+    });
+    document.getElementById('rl27-home-race-reset')?.addEventListener('click', () => applyHomeRaceFilter('all'));
 
-            timeMinutes = totalSeconds / 60;
+    // ---------------------------------------------------------------
+    // Hero slider: Media / Latihan / Registrasi
+    // Vanilla JS only — no slider library.
+    // ---------------------------------------------------------------
+    (function initHeroSlider() {
+        const root = document.querySelector('[data-hero-carousel]');
+        if (!root) return;
 
-            if (dist === '5K') distMeters = 5000;
-            else if (dist === '10K') distMeters = 10000;
-            else if (dist === '21K') distMeters = 21097.5;
-            else if (dist === '42K') distMeters = 42195;
-        }
+        const slides = Array.from(root.querySelectorAll('[data-hero-slide]'));
+        const backgrounds = Array.from(root.querySelectorAll('[data-hero-bg]'));
+        const tabs = Array.from(root.querySelectorAll('[data-hero-to]'));
+        const prevBtn = root.querySelector('[data-hero-prev]');
+        const nextBtn = root.querySelector('[data-hero-next]');
+        const pauseBtn = root.querySelector('[data-hero-pause]');
+        const pauseIcon = root.querySelector('[data-hero-pause-icon]');
+        const counter = root.querySelector('[data-hero-current]');
+        const total = slides.length;
 
-        const velocity = distMeters / timeMinutes;
-        const vo2 = -4.60 + 0.182258 * velocity + 0.000104 * Math.pow(velocity, 2);
-        const percentMax =
-            0.8 +
-            0.1894393 * Math.exp(-0.012778 * timeMinutes) +
-            0.2989558 * Math.exp(-0.1932605 * timeMinutes);
+        if (total < 2 || backgrounds.length === 0) return;
 
-        const vdotVal = Math.max(15, Math.min(85, vo2 / percentMax));
+        const interval = Math.max(3000, parseInt(root.dataset.heroInterval, 10) || 7000);
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-        const a = 0.000104;
-        const b = 0.182258;
-        const c = -4.6 - vdotVal;
-        const vVO2max =
-            (-b + Math.sqrt(Math.pow(b, 2) - 4 * a * c)) / (2 * a);
+        let index = 0;
+        let timer = null;
+        let userPaused = false;
+        let hoverPaused = false;
+        let focusPaused = false;
 
-        const eHighVelocity = vVO2max * 0.72;
-        const eLowVelocity = vVO2max * 0.66;
-        const eHighSecPerKm = Math.round((1000 / eHighVelocity) * 60);
-        const eLowSecPerKm = Math.round((1000 / eLowVelocity) * 60);
+        const paint = (next) => {
+            index = ((next % total) + total) % total;
 
-        const mVelocity = vVO2max * 0.82;
-        const mSecPerKm = Math.round((1000 / mVelocity) * 60);
+            slides.forEach((slide, i) => {
+                const isActive = i === index;
+                slide.classList.toggle('is-active', isActive);
+                // Keep inactive slides out of the tab order and the a11y tree.
+                slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+                if ('inert' in slide) slide.inert = !isActive;
+            });
+            backgrounds.forEach((bg, i) => bg.classList.toggle('is-active', i === index));
+            tabs.forEach((tab, i) => {
+                tab.classList.toggle('is-active', i === index);
+                tab.setAttribute('aria-current', i === index ? 'true' : 'false');
+            });
 
-        const tVelocity = vVO2max * 0.88;
-        const tSecPerKm = Math.round((1000 / tVelocity) * 60);
-
-        const iVelocity = vVO2max * 0.97;
-        const iSecPerKm = Math.round((1000 / iVelocity) * 60);
-        const iSec400m = Math.round(iSecPerKm * 0.4);
-
-        const rVelocity = vVO2max * 1.05;
-        const rSecPerKm = Math.round((1000 / rVelocity) * 60);
-        const rSec400m = Math.round(rSecPerKm * 0.4);
-
-        const formatSecToMinKm = (sec) => {
-            const min = Math.floor(sec / 60);
-            const seconds = Math.round(sec % 60);
-            return `${String(min).padStart(2, '0')}:${String(seconds).padStart(2, '0')}/km`;
+            if (counter) counter.textContent = String(index + 1).padStart(2, '0');
         };
 
-        const formatTimeFromSec = (sec) => {
-            const h = Math.floor(sec / 3600);
-            const m = Math.floor((sec % 3600) / 60);
-            const s = Math.round(sec % 60);
-
-            return h > 0
-                ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-                : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        const stop = () => {
+            if (timer) {
+                window.clearTimeout(timer);
+                timer = null;
+            }
         };
 
-        let level = 'Beginner';
-        if (vdotVal >= 60) level = 'Elite / Advanced';
-        else if (vdotVal >= 48) level = 'Advanced';
-        else if (vdotVal >= 38) level = 'Intermediate';
+        const schedule = () => {
+            stop();
+            if (reduceMotion || userPaused || hoverPaused || focusPaused || document.hidden) return;
 
-        scoreDisplay.innerText = vdotVal.toFixed(1);
-        fitnessLevelDisplay.innerText = level;
-        easyPaceDisplay.innerText =
-            `${formatSecToMinKm(eHighSecPerKm)} - ${formatSecToMinKm(eLowSecPerKm)}`;
+            timer = window.setTimeout(() => {
+                paint(index + 1);
+                schedule();
+            }, interval);
+        };
 
-        if (marathonPaceDisplay) marathonPaceDisplay.innerText = formatSecToMinKm(mSecPerKm);
-        tempoPaceDisplay.innerText = formatSecToMinKm(tSecPerKm);
-        intervalPaceDisplay.innerText = formatSecToMinKm(iSecPerKm);
-        interval400mDisplay.innerText = `(${iSec400m}s / 400m)`;
-        repetitionPaceDisplay.innerText = formatSecToMinKm(rSecPerKm);
-        repetition400mDisplay.innerText = `(${rSec400m}s / 400m)`;
+        const goTo = (next, restart = true) => {
+            paint(next);
+            if (restart) schedule();
+        };
 
-        [
-            { id: race5kDisplay, distM: 5000, ratio: 0.957 },
-            { id: race10kDisplay, distM: 10000, ratio: 0.915 },
-            { id: race21kDisplay, distM: 21097.5, ratio: 0.865 },
-            { id: race42kDisplay, distM: 42195, ratio: 0.815 }
-        ].forEach(item => {
-            const raceVelocity = vVO2max * item.ratio;
-            const raceSeconds = (item.distM / raceVelocity) * 60;
-            const racePace = (1000 / raceVelocity) * 60;
+        tabs.forEach((tab) => {
+            tab.addEventListener('click', () => goTo(parseInt(tab.dataset.heroTo, 10) || 0));
+        });
 
-            if (item.id) {
-                item.id.innerText =
-                    `${formatTimeFromSec(raceSeconds)} (${formatSecToMinKm(racePace)})`;
+        prevBtn?.addEventListener('click', () => goTo(index - 1));
+        nextBtn?.addEventListener('click', () => goTo(index + 1));
+
+        pauseBtn?.addEventListener('click', () => {
+            userPaused = !userPaused;
+            pauseBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+            pauseBtn.setAttribute('aria-label', userPaused ? 'Lanjutkan pergantian otomatis' : 'Jeda pergantian otomatis');
+            if (pauseIcon) pauseIcon.innerHTML = userPaused ? '&#9654;' : '&#10074;&#10074;';
+            if (userPaused) stop();
+            else schedule();
+        });
+
+        // Keyboard support when focus is inside the carousel.
+        root.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                goTo(index - 1);
+            } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                goTo(index + 1);
             }
         });
 
-        const distParam = dist.toLowerCase();
-
-        if (['cooper12', 'balke15'].includes(distParam)) {
-            actionBtn.href =
-                `{{ route('programs.realistic') }}?distance=${encodeURIComponent(distParam)}&meters=${encodeURIComponent(distMeters)}`;
-        } else {
-            const h = parseInt(hEl.value || '0', 10);
-            const m = parseInt(mEl.value || '0', 10);
-            const s = parseInt(sEl.value || '0', 10);
-
-            const formattedTime =
-                `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-
-            actionBtn.href =
-                `{{ route('programs.realistic') }}?distance=${encodeURIComponent(distParam)}&time=${encodeURIComponent(formattedTime)}`;
+        // Pause while the pointer or keyboard focus is on the hero.
+        if (canHover) {
+            root.addEventListener('mouseenter', () => { hoverPaused = true; stop(); });
+            root.addEventListener('mouseleave', () => { hoverPaused = false; schedule(); });
         }
-
-        resultBox.classList.remove('hidden');
-
-        requestAnimationFrame(() => {
-            resultBox.classList.remove('opacity-0', 'translate-y-4');
-            resultBox.classList.add('opacity-100', 'translate-y-0');
+        root.addEventListener('focusin', () => { focusPaused = true; stop(); });
+        root.addEventListener('focusout', (event) => {
+            if (root.contains(event.relatedTarget)) return;
+            focusPaused = false;
+            schedule();
         });
-    });
-}
+
+        // Swipe (touch) — horizontal drags only, so vertical scrolling still works.
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+
+        root.addEventListener('touchstart', (event) => {
+            if (event.touches.length !== 1) return;
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+            tracking = true;
+        }, { passive: true });
+
+        root.addEventListener('touchend', (event) => {
+            if (!tracking) return;
+            tracking = false;
+
+            const touch = event.changedTouches[0];
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+
+            if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+
+            goTo(index + (dx < 0 ? 1 : -1));
+        }, { passive: true });
+
+        root.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+
+        // Never advance in a hidden tab; resume when it is visible again.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stop();
+            else schedule();
+        });
+
+        paint(0);
+        schedule();
+    })();
+})();
 </script>
 @endpush

@@ -1,16 +1,22 @@
+@php
+    $isDashboard = (isset($withSidebar) && $withSidebar) || request()->is('admin/*', 'runner/*', 'coach/*', 'eo/*', 'admin', 'runner', 'coach', 'eo');
+    $supportsLight = !empty($supportsLightTheme) || (isset($lightMode) && $lightMode);
+    $resolvedTheme = \App\Models\AppSettings::resolvePageTheme($isDashboard, $supportsLight);
+    $lightMode = $resolvedTheme['mode'] === 'light';
+@endphp
 <!DOCTYPE html>
-<html lang="@yield('html_lang', app()->getLocale() ?: 'id')">
+<html lang="@yield('html_lang', app()->getLocale() ?: 'id')" data-rl-theme="{{ $resolvedTheme['key'] }}" data-rl-mode="{{ $resolvedTheme['mode'] }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $isDashboard = (isset($withSidebar) && $withSidebar) || request()->is('admin/*', 'runner/*', 'coach/*', 'eo/*', 'admin', 'runner', 'coach', 'eo');
-        $gsc = \App\Models\AppSettings::get('google_search_console');
-        $bsc = \App\Models\AppSettings::get('bing_search_console');
-        $ga = \App\Models\AppSettings::get('google_analytics');
-        $gads = \App\Models\AppSettings::get('google_ads_tag');
+        $layoutBundle = \App\Models\AppSettings::layoutBundle();
+        $gsc = $layoutBundle['google_search_console'] ?? null;
+        $bsc = $layoutBundle['bing_search_console'] ?? null;
+        $ga = $layoutBundle['google_analytics'] ?? null;
+        $gads = $layoutBundle['google_ads_tag'] ?? null;
     @endphp
 
     @if($isDashboard)
@@ -50,9 +56,9 @@
     @endif
 
     @php
-        $defaultTitle = \App\Models\AppSettings::get('seo_meta_title_default', 'Ruang Lari | Media Lari Indonesia, Race, Training & Running Tools');
-        $defaultDesc = \App\Models\AppSettings::get('seo_meta_description_default', 'Ruang Lari adalah media dan platform lari Indonesia. Temukan berita running, program latihan gratis, kalender race, rute lari, komunitas, coach, dan running tools.');
-        $defaultKeywords = \App\Models\AppSettings::get('seo_meta_keywords_default', 'ruang lari, media lari indonesia, info lari, tips latihan lari, program latihan 5k, program marathon, event running indonesia, kalender lari, running tools');
+        $defaultTitle = ($layoutBundle['seo_meta_title_default'] ?? null) ?: 'Ruang Lari | Media Lari Indonesia, Race, Training & Running Tools';
+        $defaultDesc = ($layoutBundle['seo_meta_description_default'] ?? null) ?: 'Ruang Lari adalah media dan platform lari Indonesia. Temukan berita running, program latihan gratis, kalender race, rute lari, komunitas, coach, dan running tools.';
+        $defaultKeywords = ($layoutBundle['seo_meta_keywords_default'] ?? null) ?: 'ruang lari, media lari indonesia, info lari, tips latihan lari, program latihan 5k, program marathon, event running indonesia, kalender lari, running tools';
     @endphp
 
     <!-- Primary Meta Tags -->
@@ -212,45 +218,43 @@
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer"></noscript>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    @if(($resolvedTheme['key'] ?? '') === 'editorial-2027')
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @endif
     
     <style>
-        .loader-overlay { position: fixed; inset: 0; background: #0f172a; z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s; }
+        .loader-overlay { position: fixed; inset: 0; background: var(--rl-bg, #050a14); z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s; }
         .animate-pulse { animation: loaderPulse 1.5s ease-in-out infinite; }
         @keyframes loaderPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(.98)} }
         ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: var(--rl-bg, #050a14); }
+        ::-webkit-scrollbar-thumb { background: var(--rl-border-strong, #334155); border-radius: 4px; }
         
         /* FullCalendar Customization */
         :root {
-            --fc-border-color: #334155;
+            --fc-border-color: var(--rl-border, #334155);
             --fc-page-bg-color: transparent;
-            --fc-neutral-bg-color: #1e293b;
-            --fc-list-event-hover-bg-color: #334155;
-            --fc-today-bg-color: rgba(204, 255, 0, 0.05);
+            --fc-neutral-bg-color: var(--rl-surface, #1e293b);
+            --fc-list-event-hover-bg-color: var(--rl-surface-hover, #334155);
+            --fc-today-bg-color: var(--rl-accent-soft, rgba(204, 255, 0, 0.08));
         }
-        .fc-toolbar-title { color: white; font-family: 'Inter', sans-serif; font-weight: 800; }
-        .fc-col-header-cell-cushion { color: #ccff00; text-decoration: none; }
-        .fc-daygrid-day-number { color: #94a3b8; font-family: 'JetBrains Mono', monospace; text-decoration: none; }
+        .fc-toolbar-title { color: var(--rl-text, #ffffff); font-family: var(--rl-font-heading, 'Inter Tight', sans-serif); font-weight: 800; }
+        .fc-col-header-cell-cushion { color: var(--rl-accent, #ccff00); text-decoration: none; }
+        .fc-daygrid-day-number { color: var(--rl-muted, #94a3b8); font-family: 'JetBrains Mono', monospace; text-decoration: none; }
         .fc-event { cursor: pointer; border: none !important; }
-        .fc-button-primary { background-color: #1e293b !important; border-color: #475569 !important; color: #cbd5e1 !important; }
-        .fc-button-active { background-color: #ccff00 !important; color: #0f172a !important; }
+        .fc-button-primary { background-color: var(--rl-surface, #1e293b) !important; border-color: var(--rl-border, #475569) !important; color: var(--rl-text-secondary, #cbd5e1) !important; }
+        .fc-button-active { background-color: var(--rl-accent, #ccff00) !important; color: var(--rl-accent-fg, #0f172a) !important; }
 
         .loader {
-            border: 3px solid rgba(255,255,255,0.1);
+            border: 3px solid rgba(148,163,184,0.2);
             border-radius: 50%;
-            border-top: 3px solid #ccff00;
+            border-top: 3px solid var(--rl-accent, #ccff00);
             width: 30px;
             height: 30px;
             animation: spin 1s linear infinite;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        
-        /* Force White Calendar Icon */
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            filter: invert(1) !important;
-        }
 
         [x-cloak] { display: none !important; }
 
@@ -305,18 +309,18 @@
         }
         @endif
         html, body {
-            overflow-x: hidden !important;
+            overflow-x: clip !important;
         }
     </style>
     @stack('styles')
     @stack('structured_data')
 </head>
-<body class="{{ isset($lightMode) && $lightMode ? 'bg-slate-50 text-slate-900' : 'bg-dark text-white' }} font-sans antialiased flex flex-col min-h-screen">
+<body class="bg-rl-bg text-rl-text font-sans antialiased flex flex-col min-h-screen">
 
     @if(empty($skipLoader))
-    <div id="loader" class="loader-overlay" style="{{ isset($lightMode) && $lightMode ? 'background: #f8fafc;' : '' }}">
-        <div class="text-4xl font-black italic tracking-tighter animate-pulse {{ isset($lightMode) && $lightMode ? 'text-slate-900' : '' }}">
-            RUANG<span class="text-primary" style="{{ isset($lightMode) && $lightMode ? 'color: #000000ff;' : '' }}">LARI</span>
+    <div id="loader" class="loader-overlay">
+        <div class="text-4xl font-black italic tracking-tighter animate-pulse text-rl-text">
+            RUANG<span style="color: var(--rl-accent);">LARI</span>
         </div>
     </div>
     @endif
@@ -326,20 +330,20 @@
         @if($isDashboard)
             <!-- Sidebar backdrop for mobile -->
             <div id="ph-sidebar-backdrop" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"></div>
-            @include('layouts.components.pacerhub-sidebar', ['lightMode' => $lightMode ?? false])
+            @include('layouts.components.pacerhub-sidebar', ['lightMode' => $lightMode])
         @endif
 
         <div id="main-content-wrapper" class="flex flex-col min-h-screen flex-grow">
             @if(!isset($hideNav) || !$hideNav)
-                @include('layouts.components.pacerhub-nav', ['lightMode' => false, 'isDashboard' => $isDashboard])
+                @include('layouts.components.pacerhub-nav', ['lightMode' => $lightMode, 'isDashboard' => $isDashboard])
             @endif
 
-            <main class="flex-grow w-full {{ (!isset($hideNav) || !$hideNav) ? (isset($navHeight) ? 'pt-['.$navHeight.']' : 'pt-20') : '' }}">
+            <main class="flex-grow w-full {{ (!isset($hideNav) || !$hideNav) ? (isset($navHeight) ? 'pt-['.$navHeight.']' : 'pt-16') : '' }} {{ !empty($themeAdapt) ? 'rl-theme-adapt' : '' }}">
                 @yield('content')
             </main>
 
             @if(!isset($hideFooter) || !$hideFooter)
-                @include('layouts.components.pacerhub-footer', ['lightMode' => false])
+                @include('layouts.components.pacerhub-footer', ['lightMode' => $lightMode])
             @endif
         </div>
 
@@ -349,7 +353,7 @@
 
     @auth
     @if((!isset($hideChat) || !$hideChat) && auth()->user()->role !== 'eo' && !request()->routeIs('chat.*', 'programs.realistic'))
-    <button id="chatbox-toggle" class="fixed bottom-5 right-6 z-50 w-14 h-14 rounded-full bg-neon text-dark font-black shadow-lg shadow-neon/30 flex items-center justify-center hover:bg-lime-400 transition">
+    <button id="chatbox-toggle" class="fixed bottom-5 right-6 z-50 w-14 h-14 rounded-full bg-rl-accent text-rl-accent-fg font-black shadow-lg flex items-center justify-center hover:bg-rl-accent-hover transition cursor-pointer">
         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h6m-7 8l4-4h8a4 4 0 004-4V6a4 4 0 00-4-4H7a4 4 0 00-4 4v10a4 4 0 004 4z"/></svg>
         <span id="ph-chat-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
     </button>

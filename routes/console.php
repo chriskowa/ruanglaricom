@@ -49,3 +49,14 @@ Schedule::command('events:purge-payment-proofs --days=7')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(30);
 
+// Sync Strava activities, challenge status transitions, leaderboards, and eligible auto-refunds
+Schedule::command('challenges:sync-strava --limit=150')
+    ->dailyAt('04:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(30);
+
+Schedule::command('challenges:sync-strava --limit=80')
+    ->everySixHours()
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(20);
+

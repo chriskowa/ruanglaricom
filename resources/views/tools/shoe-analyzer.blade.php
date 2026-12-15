@@ -1,470 +1,334 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true])
 
-@section('title', 'Shoe Analyzer – TreadAI')
+@section('title', 'TreadAI Shoe Analyzer — RuangLari Tools')
+@section('meta_description', 'Analisis pola keausan outsole sepatu lari untuk mengestimasi sisa usia midsole, profil pendaratan kaki, risiko cedera, dan rekomendasi sepatu berikutnya.')
 
 @section('content')
-    <div class="min-h-screen bg-slate-950 text-slate-100">
-        <div class="max-w-5xl mx-auto px-4 py-10">
-            <div class="mb-8">
-                <h1 class="text-3xl md:text-4xl font-black tracking-tight text-white">
-                    TreadAI <span class="text-emerald-400">Shoe Analyzer</span>
-                </h1>
-                <p class="mt-3 text-sm md:text-base text-slate-400 max-w-2xl">
-                    Foto outsole sepatu lari kamu dan dapatkan analisis usia sepatu, risiko cedera, rekomendasi sepatu berikutnya, dan fokus penguatan otot yang paling relevan.
-                </p>
+<div class="rl27-page min-h-screen pt-0 pb-16">
+    <section class="rl27-tool-masthead">
+        <div class="rl27-container">
+            <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('tools.index') }}">Running Tools</a>
+                <span>/</span>
+                <strong>TreadAI Shoe Analyzer</strong>
+            </nav>
+            <div class="rl27-tool-masthead-grid">
+                <div>
+                    <h1>TreadAI <span class="accent">Shoe Analyzer.</span></h1>
+                    <p>Foto outsole sepatu lari Anda untuk membaca pola keausan, sisa usia aman midsole, profil pendaratan, risiko cedera, dan rekomendasi sepatu berikutnya.</p>
+                </div>
+                <div class="rl27-mono text-[11px] text-slate-300">
+                    Foto diproses sementara · Tidak disimpan di server
+                </div>
             </div>
+        </div>
+    </section>
 
-            <div id="shoe-analyzer-app" class="grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-6 items-start">
-                <div class="space-y-4">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 relative overflow-hidden">
-                        <div class="flex items-center justify-between mb-4">
-                            <div>
-                                <p class="text-[11px] tracking-widest uppercase text-slate-500">Input</p>
-                                <h2 class="text-lg md:text-xl font-bold text-white">Foto outsole & jarak tempuh</h2>
-                            </div>
-                            <div class="text-[11px] px-2 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                                <span class="hidden md:inline">Langkah 1 dari 2</span>
-                                <span class="md:hidden">1/2</span>
-                            </div>
+    @include('tools.partials.tool-quickbar', ['active' => 'shoe'])
+
+    <div class="rl27-container pt-8">
+        <div id="shoe-analyzer-app" class="grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] gap-6 items-start">
+            <div class="space-y-5">
+                <div class="rl27-tool-card relative overflow-hidden">
+                    <div class="flex items-center justify-between pb-4 mb-5 border-b border-[var(--rl27-line)]">
+                        <div>
+                            <p class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">01 / Input Data</p>
+                            <h2 class="text-lg md:text-xl font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Foto Outsole &amp; Jarak Tempuh</h2>
+                        </div>
+                        <span class="rl27-tool-row-tag">Langkah 1 / 2</span>
+                    </div>
+
+                    <div class="space-y-5">
+                        <div
+                            class="relative border-2 border-dashed rounded-lg px-4 py-8 flex flex-col items-center justify-center cursor-pointer transition"
+                            style="background: var(--rl27-card-2); border-color: var(--rl27-line-strong);"
+                            :style="dragOver ? 'border-color: var(--rl27-accent-text);' : ''"
+                            @dragover.prevent="dragOver = true"
+                            @dragleave.prevent="dragOver = false"
+                            @drop.prevent="handleDrop"
+                            @click="triggerFile"
+                        >
+                            <p class="text-sm font-bold text-center" style="color: var(--rl27-text);">
+                                Tarik &amp; lepas foto outsole sepatu lari Anda
+                            </p>
+                            <p class="mt-1.5 text-xs text-center max-w-sm" style="color: var(--rl27-secondary);">
+                                Ambil tampak bawah sepatu (outsole) dengan pencahayaan merata. Format JPG/PNG, maksimal 10MB.
+                            </p>
+                            <button
+                                type="button"
+                                class="rl27-btn rl27-btn-primary mt-4"
+                                style="min-height: 40px; padding: 0 18px;"
+                            >
+                                Pilih Foto dari Galeri
+                            </button>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                class="hidden"
+                                ref="fileInput"
+                                @change="handleFileChange"
+                            >
+                            <p v-if="fileName" class="mt-3 text-xs font-mono truncate max-w-full" style="color: var(--rl27-accent-text);">
+                                @{{ fileName }}
+                            </p>
                         </div>
 
                         <div class="space-y-4">
-                            <div
-                                class="relative border-2 border-dashed rounded-xl px-4 py-8 flex flex-col items-center justify-center cursor-pointer transition
-                                    bg-slate-900/60 border-slate-700 hover:border-emerald-400/70 hover:bg-slate-900/80"
-                                :class="dragOver ? 'border-emerald-400 bg-slate-900/80' : ''"
-                                @dragover.prevent="dragOver = true"
-                                @dragleave.prevent="dragOver = false"
-                                @drop.prevent="handleDrop"
-                                @click="triggerFile"
-                            >
-                                <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4 border border-slate-700">
-                                    <i class="fa-solid fa-shoe-prints text-emerald-400 text-xl"></i>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--rl27-secondary);">
+                                    Perkiraan Total Jarak Tempuh Sepatu (km)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="10000"
+                                    step="10"
+                                    v-model.number="estimatedMileage"
+                                    class="rl27-tool-field font-mono"
+                                    placeholder="Contoh: 350"
+                                >
+                                <p class="mt-1.5 text-xs" style="color: var(--rl27-muted);">
+                                    Perkiraan kasar sudah cukup untuk membantu mengestimasi sisa nyawa midsole.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--rl27-secondary);">
+                                    Pola Keausan Outsole yang Paling Mirip
+                                </label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <button type="button" class="rl27-tool-choice flex flex-col gap-0.5" :class="wearPattern === 'heel_lateral' ? 'is-selected' : ''" @click="setWearPattern('heel_lateral')">
+                                        <span class="text-xs font-bold">Tumit luar lebih habis</span>
+                                        <span class="rl27-choice-sub text-[11px]" style="color: var(--rl27-muted);">Jejak cenderung di sisi luar tumit.</span>
+                                    </button>
+                                    <button type="button" class="rl27-tool-choice flex flex-col gap-0.5" :class="wearPattern === 'heel_medial' ? 'is-selected' : ''" @click="setWearPattern('heel_medial')">
+                                        <span class="text-xs font-bold">Tumit dalam lebih habis</span>
+                                        <span class="rl27-choice-sub text-[11px]" style="color: var(--rl27-muted);">Jejak berat di sisi dalam tumit.</span>
+                                    </button>
+                                    <button type="button" class="rl27-tool-choice flex flex-col gap-0.5" :class="wearPattern === 'forefoot_lateral' ? 'is-selected' : ''" @click="setWearPattern('forefoot_lateral')">
+                                        <span class="text-xs font-bold">Depan luar lebih habis</span>
+                                        <span class="rl27-choice-sub text-[11px]" style="color: var(--rl27-muted);">Bagian luar forefoot menipis duluan.</span>
+                                    </button>
+                                    <button type="button" class="rl27-tool-choice flex flex-col gap-0.5" :class="wearPattern === 'forefoot_medial' ? 'is-selected' : ''" @click="setWearPattern('forefoot_medial')">
+                                        <span class="text-xs font-bold">Depan dalam lebih habis</span>
+                                        <span class="rl27-choice-sub text-[11px]" style="color: var(--rl27-muted);">Bagian dalam forefoot lebih terkikis.</span>
+                                    </button>
+                                    <button type="button" class="rl27-tool-choice flex flex-col gap-0.5" :class="wearPattern === 'midfoot' ? 'is-selected' : ''" @click="setWearPattern('midfoot')">
+                                        <span class="text-xs font-bold">Tengah tapak paling habis</span>
+                                        <span class="rl27-choice-sub text-[11px]" style="color: var(--rl27-muted);">Keausan fokus di midfoot.</span>
+                                    </button>
+                                    <button type="button" class="rl27-tool-choice flex flex-col gap-0.5" :class="wearPattern === 'even' ? 'is-selected' : ''" @click="setWearPattern('even')">
+                                        <span class="text-xs font-bold">Merata</span>
+                                        <span class="rl27-choice-sub text-[11px]" style="color: var(--rl27-muted);">Hampir semua area aus merata.</span>
+                                    </button>
                                 </div>
-                                <p class="text-sm font-semibold text-white text-center">
-                                    Tarik & lepas foto outsole sepatu lari kamu
-                                </p>
-                                <p class="mt-1 text-xs text-slate-400 text-center max-w-xs">
-                                    Ideal: tampak bawah sepatu (outsole) dengan pencahayaan jelas. Format JPG/PNG, maksimal 10MB.
-                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--rl27-secondary);">
+                                        Simetri Kanan vs Kiri
+                                    </label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 8px 12px;" :class="wearSymmetry === 'symmetrical' ? 'is-selected' : ''" @click="setWearSymmetry('symmetrical')">
+                                            Relatif seimbang
+                                        </button>
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 8px 12px;" :class="wearSymmetry === 'asymmetrical' ? 'is-selected' : ''" @click="setWearSymmetry('asymmetrical')">
+                                            Beda kanan vs kiri
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--rl27-secondary);">
+                                        Area Sering Nyeri (Opsional)
+                                    </label>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;" :class="painZones.has('knee') ? 'is-selected' : ''" @click="togglePainZone('knee')">Lutut</button>
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;" :class="painZones.has('shin') ? 'is-selected' : ''" @click="togglePainZone('shin')">Tulang kering</button>
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;" :class="painZones.has('it_band') ? 'is-selected' : ''" @click="togglePainZone('it_band')">IT Band</button>
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;" :class="painZones.has('achilles') ? 'is-selected' : ''" @click="togglePainZone('achilles')">Achilles</button>
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;" :class="painZones.has('plantar') ? 'is-selected' : ''" @click="togglePainZone('plantar')">Telapak kaki</button>
+                                        <button type="button" class="rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;" :class="painZones.has('hip') ? 'is-selected' : ''" @click="togglePainZone('hip')">Pinggul</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-2">
                                 <button
                                     type="button"
-                                    class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold
-                                        bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition"
+                                    class="rl27-btn rl27-btn-primary w-full disabled:opacity-40 disabled:cursor-not-allowed"
+                                    :disabled="!canAnalyze"
+                                    @click="startAnalysis"
                                 >
-                                    <i class="fa-solid fa-upload"></i>
-                                    Pilih foto dari galeri
+                                    <span v-if="phase === 'idle' || phase === 'error'">Analisis Outsole Sekarang</span>
+                                    <span v-else-if="phase === 'scanning'">Membaca Pola Keausan...</span>
+                                    <span v-else>Analisis Ulang dengan Foto Lain</span>
                                 </button>
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    class="hidden"
-                                    ref="fileInput"
-                                    @change="handleFileChange"
-                                >
-                                <p v-if="fileName" class="mt-3 text-[11px] text-emerald-300 font-mono truncate max-w-full">
-                                    @{{ fileName }}
-                                </p>
-                            </div>
-
-                            <div class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-3">
-                                <div class="space-y-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">
-                                            Perkiraan total jarak tempuh sepatu ini <span class="text-slate-500">(km)</span>
-                                        </label>
-                                        <div class="flex items-center gap-2">
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                max="10000"
-                                                step="10"
-                                                v-model.number="estimatedMileage"
-                                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-400 focus:border-emerald-400"
-                                                placeholder="Contoh: 350"
-                                            >
-                                        </div>
-                                        <p class="mt-1 text-[11px] text-slate-500">
-                                            Boleh kira-kira. Info ini membantu mengestimasi sisa nyawa sepatu.
-                                        </p>
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-300 mb-2">
-                                            Pola keausan outsole yang paling mirip
-                                        </label>
-                                        <div class="grid grid-cols-2 gap-2">
-                                            <button
-                                                type="button"
-                                                class="text-[11px] px-2.5 py-1.5 rounded-lg border flex flex-col items-start gap-0.5"
-                                                :class="wearPattern === 'heel_lateral' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearPattern('heel_lateral')"
-                                            >
-                                                <span class="font-semibold">Tumit luar lebih habis</span>
-                                                <span class="text-[10px] text-slate-400">Jejak cenderung di sisi luar tumit.</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="text-[11px] px-2.5 py-1.5 rounded-lg border flex flex-col items-start gap-0.5"
-                                                :class="wearPattern === 'heel_medial' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearPattern('heel_medial')"
-                                            >
-                                                <span class="font-semibold">Tumit dalam lebih habis</span>
-                                                <span class="text-[10px] text-slate-400">Jejak berat di sisi dalam tumit.</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="text-[11px] px-2.5 py-1.5 rounded-lg border flex flex-col items-start gap-0.5"
-                                                :class="wearPattern === 'forefoot_lateral' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearPattern('forefoot_lateral')"
-                                            >
-                                                <span class="font-semibold">Depan luar lebih habis</span>
-                                                <span class="text-[10px] text-slate-400">Bagian luar forefoot menipis duluan.</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="text-[11px] px-2.5 py-1.5 rounded-lg border flex flex-col items-start gap-0.5"
-                                                :class="wearPattern === 'forefoot_medial' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearPattern('forefoot_medial')"
-                                            >
-                                                <span class="font-semibold">Depan dalam lebih habis</span>
-                                                <span class="text-[10px] text-slate-400">Bagian dalam forefoot lebih terkikis.</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="text-[11px] px-2.5 py-1.5 rounded-lg border flex flex-col items-start gap-0.5"
-                                                :class="wearPattern === 'midfoot' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearPattern('midfoot')"
-                                            >
-                                                <span class="font-semibold">Tengah tapak paling habis</span>
-                                                <span class="text-[10px] text-slate-400">Keausan fokus di midfoot.</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="text-[11px] px-2.5 py-1.5 rounded-lg border flex flex-col items-start gap-0.5"
-                                                :class="wearPattern === 'even' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearPattern('even')"
-                                            >
-                                                <span class="font-semibold">Merata</span>
-                                                <span class="text-[10px] text-slate-400">Hampir semua area aus merata.</span>
-                                            </button>
-                                        </div>
-                                        <p class="mt-1 text-[11px] text-slate-500">
-                                            Lihat outsole baik-baik lalu pilih pola yang paling mendekati.
-                                        </p>
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">
-                                            Keausan kanan-kiri terasa…
-                                        </label>
-                                        <div class="flex flex-wrap gap-2">
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="wearSymmetry === 'symmetrical' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearSymmetry('symmetrical')"
-                                            >
-                                                Kurang lebih seimbang
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="wearSymmetry === 'asymmetrical' ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="setWearSymmetry('asymmetrical')"
-                                            >
-                                                Jelas beda kanan vs kiri
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">
-                                            Bagian tubuh yang paling sering nyeri belakangan ini
-                                        </label>
-                                        <div class="flex flex-wrap gap-1.5">
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="painZones.has('knee') ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="togglePainZone('knee')"
-                                            >
-                                                Lutut
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="painZones.has('shin') ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="togglePainZone('shin')"
-                                            >
-                                                Tulang kering
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="painZones.has('it_band') ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="togglePainZone('it_band')"
-                                            >
-                                                Sisi luar paha/lutut
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="painZones.has('achilles') ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="togglePainZone('achilles')"
-                                            >
-                                                Achilles
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="painZones.has('plantar') ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="togglePainZone('plantar')"
-                                            >
-                                                Telapak kaki
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="px-2.5 py-1.5 rounded-full text-[11px] border"
-                                                :class="painZones.has('hip') ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-200'"
-                                                @click="togglePainZone('hip')"
-                                            >
-                                                Pinggul
-                                            </button>
-                                        </div>
-                                        <p class="mt-1 text-[11px] text-slate-500">
-                                            Info nyeri membantu menghubungkan pola outsole dengan risiko cedera spesifik.
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="flex flex-col justify-between gap-2">
-                                    <button
-                                        type="button"
-                                        class="w-full inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold
-                                            border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                                        :disabled="!canAnalyze"
-                                        @click="startAnalysis"
-                                    >
-                                        <span v-if="phase === 'idle' || phase === 'error'">
-                                            <i class="fa-solid fa-magnifying-glass-chart mr-1 text-emerald-400"></i>
-                                            Analisis outsole sekarang
-                                        </span>
-                                        <span v-else-if="phase === 'scanning'">
-                                            <i class="fa-solid fa-circle-notch mr-2 animate-spin text-emerald-400"></i>
-                                            Membaca pola keausan...
-                                        </span>
-                                        <span v-else>
-                                            <i class="fa-solid fa-rotate mr-1 text-emerald-400"></i>
-                                            Analisis ulang dengan foto lain
-                                        </span>
-                                    </button>
-                                    <p class="text-[11px] text-slate-500 leading-snug">
-                                        TreadAI tidak menyimpan foto di server. Gambar hanya dipakai sementara untuk memproses analisis ini.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div
-                                v-if="errorMessage"
-                                class="mt-2 text-xs text-red-300 bg-red-900/30 border border-red-500/40 rounded-lg px-3 py-2"
-                            >
-                                @{{ errorMessage }}
                             </div>
                         </div>
-                    </div>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 h-full flex flex-col">
-                        <p class="text-[11px] tracking-widest uppercase text-slate-500 mb-3">Preview</p>
-                        <div class="relative flex-1 flex items-center justify-center rounded-xl bg-slate-950 border border-slate-800 overflow-hidden min-h-[220px]">
-                            <template v-if="imagePreviewUrl">
-                                <img :src="imagePreviewUrl" alt="Preview outsole" class="max-h-72 max-w-full object-contain">
-                                <div
-                                    v-if="phase === 'scanning'"
-                                    class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm flex flex-col items-center justify-center"
-                                >
-                                    <div class="relative w-40 h-40 border border-emerald-400/40 rounded-xl overflow-hidden">
-                                        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-emerald-400/20 to-transparent animate-pulse"></div>
-                                        <div class="absolute inset-0 flex items-center justify-center">
-                                            <div class="w-24 h-24 border border-emerald-400/60 rounded-full flex items-center justify-center">
-                                                <i class="fa-solid fa-magnifying-glass-chart text-emerald-400 text-2xl"></i>
-                                            </div>
-                                        </div>
-                                        <div class="absolute inset-x-4 h-[2px] bg-emerald-400 shadow-[0_0_20px_#22c55e] animate-ping opacity-70"></div>
-                                    </div>
-                                    <p class="mt-4 text-xs text-emerald-300 font-mono tracking-wide">MEMBACA POLA KEAUSAN...</p>
-                                    <p class="mt-1 text-[11px] text-slate-300 text-center px-6">
-                                        Mengestimasi distribusi beban, pola pendaratan, dan nyawa midsole berdasarkan jejak outsole.
-                                    </p>
-                                </div>
-                            </template>
-                            <template v-else>
-                                <div class="flex flex-col items-center text-center px-6">
-                                    <div class="w-16 h-16 rounded-full bg-slate-900 flex items-center justify-center mb-3 border border-slate-700">
-                                        <i class="fa-solid fa-camera text-slate-400 text-xl"></i>
-                                    </div>
-                                    <p class="text-sm font-semibold text-slate-200">Belum ada foto outsole</p>
-                                    <p class="mt-1 text-xs text-slate-500">
-                                        Ambil foto tampak bawah sepatu lari favoritmu. Pastikan cahaya cukup dan seluruh outsole terlihat.
-                                    </p>
-                                </div>
-                            </template>
+                        <div v-if="errorMessage" class="text-xs text-rose-500 bg-rose-500/10 border border-rose-500/35 rounded-md px-3.5 py-2.5 font-semibold">
+                            @{{ errorMessage }}
                         </div>
                     </div>
                 </div>
 
-                <div class="space-y-4">
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <div>
-                                <p class="text-[11px] tracking-widest uppercase text-slate-500">Ringkasan</p>
-                                <h2 class="text-lg md:text-xl font-bold text-white">Shoe Health & Landing Profile</h2>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-[11px] text-slate-500">Shoe Health</p>
-                                <p class="text-sm md:text-base font-semibold" :class="healthStatusColor">
-                                    @{{ displayHealthStatus }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="space-y-4">
-                            <div class="space-y-2">
-                                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                                    <span>Persentase keausan outsole</span>
-                                    <span class="font-semibold text-slate-200">@{{ wearPercentageLabel }}</span>
-                                </div>
-                                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                                    <div
-                                        class="h-2 rounded-full transition-all duration-500"
-                                        :class="healthBarColor"
-                                        :style="{ width: wearBarWidth }"
-                                    ></div>
-                                </div>
-                                <p class="text-[11px] text-slate-500">
-                                    Outsole di atas 80% aus biasanya menandakan midsole di dalamnya juga mulai kehilangan kemampuan menyerap benturan.
-                                </p>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3 text-xs">
-                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-                                    <p class="text-[11px] text-slate-500 mb-1">Estimasi jarak tempuh</p>
-                                    <p class="text-sm font-semibold text-slate-100">
-                                        @{{ estimatedMileageLabel }}
-                                    </p>
-                                    <p class="mt-1 text-[11px] text-slate-500">
-                                        Perkiraan dari input kamu, bukan GPS pasti.
-                                    </p>
-                                </div>
-                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-                                    <p class="text-[11px] text-slate-500 mb-1">Sisa aman sebelum “dead foam”</p>
-                                    <p class="text-sm font-semibold" :class="remainingKmColor">
-                                        @{{ remainingKmLabel }}
-                                    </p>
-                                    <p class="mt-1 text-[11px] text-slate-500">
-                                        Setelah melewati batas, risiko nyeri sendi dan otot meningkat signifikan.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="border-t border-slate-800 pt-3 mt-2">
-                                <p class="text-[11px] text-slate-500 mb-1">Landing & support profile</p>
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <div class="px-2 py-1 rounded-full text-[11px] font-semibold" :class="landingBadgeColor">
-                                            @{{ displayBiomechanicsType }}
-                                        </div>
-                                        <span class="text-[11px] text-slate-400">
-                                            Cara kaki mendarat dari jejak outsole.
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                {{-- Image Preview Card --}}
+                <div class="rl27-tool-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Preview Outsole</p>
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-muted);">Tampak Bawah</span>
                     </div>
+                    <div class="relative flex items-center justify-center rounded-md border border-[var(--rl27-line)] overflow-hidden min-h-[220px]" style="background: var(--rl27-card-2);">
+                        <template v-if="imagePreviewUrl">
+                            <img :src="imagePreviewUrl" alt="Preview outsole sepatu lari" class="max-h-72 max-w-full object-contain">
+                            <div v-if="phase === 'scanning'" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center" style="background: rgba(16, 23, 19, 0.88);">
+                                <div class="w-12 h-12 rounded-md border-2 border-[var(--rl27-hero-accent)] flex items-center justify-center mb-3">
+                                    <span class="rl27-mono text-xs font-bold" style="color: var(--rl27-hero-accent);">SCAN</span>
+                                </div>
+                                <p class="rl27-mono text-xs font-bold" style="color: var(--rl27-hero-accent);">MEMBACA POLA KEAUSAN...</p>
+                                <p class="mt-1 text-xs text-slate-300 max-w-xs">
+                                    Mengestimasi distribusi beban, pola pendaratan, dan nyawa midsole.
+                                </p>
+                            </div>
+                        </template>
+                        <template v-else>
+                            <div class="text-center px-6 py-8">
+                                <p class="text-sm font-bold" style="color: var(--rl27-text);">Belum ada foto outsole</p>
+                                <p class="mt-1 text-xs max-w-xs mx-auto" style="color: var(--rl27-muted);">
+                                    Upload foto tampak bawah sepatu lari Anda dengan cahaya jelas untuk melihat preview di sini.
+                                </p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[11px] tracking-widest uppercase text-slate-500">Risk Assessment</p>
-                                <h2 class="text-lg font-bold text-white">Peringatan risiko cedera</h2>
-                            </div>
-                            <div class="flex items-center gap-2 text-[11px]">
-                                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full border" :class="injuryLevelBadgeColor">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="injuryDotColor"></span>
-                                    <span class="font-semibold">@{{ displayInjuryLevel }}</span>
-                                </span>
-                            </div>
+            {{-- Right Results Column --}}
+            <div class="space-y-5 rl27-sticky-aside">
+                <div class="rl27-tool-card">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-[var(--rl27-line)]">
+                        <div>
+                            <p class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">02 / Ringkasan</p>
+                            <h2 class="text-lg font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Shoe Health &amp; Landing Profile</h2>
                         </div>
-
-                        <div class="space-y-3">
-                            <p class="text-xs text-slate-300 leading-relaxed">
-                                @{{ injuryWarning }}
+                        <div class="text-right">
+                            <p class="rl27-mono text-[10px]" style="color: var(--rl27-muted);">Status</p>
+                            <p class="text-sm md:text-base font-bold" :class="healthStatusColor">
+                                @{{ displayHealthStatus }}
                             </p>
-
-                            <div v-if="injuryList.length" class="space-y-1">
-                                <p class="text-[11px] text-slate-500">Cedera yang paling sering muncul pada pola seperti ini:</p>
-                                <ul class="text-xs text-slate-200 space-y-1 list-disc list-inside">
-                                    <li v-for="injury in injuryList" :key="injury">
-                                        @{{ injury }}
-                                    </li>
-                                </ul>
-                            </div>
                         </div>
                     </div>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[11px] tracking-widest uppercase text-slate-500">Next Gear</p>
-                                <h2 class="text-lg font-bold text-white">Kurasi sepatu berikutnya</h2>
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between text-xs" style="color: var(--rl27-secondary);">
+                                <span>Persentase keausan outsole</span>
+                                <span class="font-mono font-bold" style="color: var(--rl27-text);">@{{ wearPercentageLabel }}</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-sm overflow-hidden" style="background: var(--rl27-card-2);">
+                                <div class="h-2.5 rounded-sm transition-all duration-500" :class="healthBarColor" :style="{ width: wearBarWidth }"></div>
+                            </div>
+                            <p class="text-xs" style="color: var(--rl27-muted);">
+                                Keausan di atas 80% umumnya menandakan midsole mulai kehilangan daya redam benturan.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="rl27-tool-panel" style="padding: 14px;">
+                                <p class="rl27-mono text-[10px]" style="color: var(--rl27-muted);">Estimasi Jarak</p>
+                                <p class="text-base font-bold font-mono mt-1" style="color: var(--rl27-text);">@{{ estimatedMileageLabel }}</p>
+                                <p class="mt-1 text-[11px]" style="color: var(--rl27-muted);">Berdasarkan input jarak tempuh.</p>
+                            </div>
+                            <div class="rl27-tool-panel" style="padding: 14px;">
+                                <p class="rl27-mono text-[10px]" style="color: var(--rl27-muted);">Sisa Aman Midsole</p>
+                                <p class="text-base font-bold font-mono mt-1" :class="remainingKmColor">@{{ remainingKmLabel }}</p>
+                                <p class="mt-1 text-[11px]" style="color: var(--rl27-muted);">Batas sebelum risiko cedera naik.</p>
                             </div>
                         </div>
 
-                        <div class="space-y-3">
+                        <div class="border-t border-[var(--rl27-line)] pt-4">
+                            <p class="rl27-mono text-[10px] mb-2" style="color: var(--rl27-muted);">Landing &amp; Support Profile</p>
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                                    @{{ gearTypeLabel }}
+                                <span class="px-2.5 py-1 rounded text-xs font-bold" :class="landingBadgeColor">
+                                    @{{ displayBiomechanicsType }}
+                                </span>
+                                <span class="text-xs" style="color: var(--rl27-secondary);">
+                                    Profil pendaratan dari jejak outsole.
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-300 leading-relaxed">
-                                @{{ gearReason }}
-                            </p>
-
-                            <div v-if="gearExamples.length" class="space-y-1">
-                                <p class="text-[11px] text-slate-500">Contoh lini sepatu dengan karakter mirip:</p>
-                                <div class="flex flex-wrap gap-1.5">
-                                    <span
-                                        v-for="model in gearExamples"
-                                        :key="model"
-                                        class="px-2 py-1 rounded-full text-[11px] bg-slate-950 border border-slate-700 text-slate-200"
-                                    >
-                                        @{{ model }}
-                                    </span>
-                                </div>
-                            </div>
                         </div>
                     </div>
+                </div>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-[11px] tracking-widest uppercase text-slate-500">Coaching</p>
-                                <h2 class="text-lg font-bold text-white">Strength & mobility focus</h2>
-                            </div>
+                <div class="rl27-tool-card space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Risk Assessment</p>
+                            <h2 class="text-base font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Peringatan Risiko Cedera</h2>
                         </div>
-
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            @{{ formAdvice }}
-                        </p>
-                        <p class="text-[11px] text-slate-500">
-                            Fokuskan latihan 2–3x seminggu, lalu pantau apakah pola keausan outsole di sepatu berikutnya mulai lebih seimbang.
-                        </p>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs border font-bold" :class="injuryLevelBadgeColor">
+                            <span class="w-1.5 h-1.5 rounded-full" :class="injuryDotColor"></span>
+                            <span>@{{ displayInjuryLevel }}</span>
+                        </span>
                     </div>
+
+                    <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--rl27-secondary);">
+                        @{{ injuryWarning }}
+                    </p>
+
+                    <div v-if="injuryList.length" class="space-y-1.5 pt-2 border-t border-[var(--rl27-line)]">
+                        <p class="text-xs font-semibold" style="color: var(--rl27-muted);">Cedera yang paling sering muncul pada pola ini:</p>
+                        <ul class="text-xs sm:text-sm space-y-1 list-disc list-inside" style="color: var(--rl27-text);">
+                            <li v-for="injury in injuryList" :key="injury">@{{ injury }}</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="rl27-tool-card space-y-3">
+                    <div>
+                        <p class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Next Gear</p>
+                        <h2 class="text-base font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Kurasi Sepatu Berikutnya</h2>
+                    </div>
+
+                    <span class="inline-block px-2.5 py-1 rounded text-xs font-bold border" style="background: var(--rl-accent-soft); color: var(--rl27-accent-text); border-color: var(--rl27-line-strong);">
+                        @{{ gearTypeLabel }}
+                    </span>
+
+                    <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--rl27-secondary);">
+                        @{{ gearReason }}
+                    </p>
+
+                    <div v-if="gearExamples.length" class="space-y-2 pt-2 border-t border-[var(--rl27-line)]">
+                        <p class="text-xs" style="color: var(--rl27-muted);">Contoh lini sepatu dengan karakter mirip:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span v-for="model in gearExamples" :key="model" class="rl27-tool-row-tag">
+                                @{{ model }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rl27-tool-card space-y-2.5">
+                    <div>
+                        <p class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Coaching</p>
+                        <h2 class="text-base font-bold mt-1" style="font-family: var(--rl27-display); color: var(--rl27-text);">Strength &amp; Mobility Focus</h2>
+                    </div>
+
+                    <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--rl27-secondary);">
+                        @{{ formAdvice }}
+                    </p>
+                    <p class="text-xs" style="color: var(--rl27-muted);">
+                        Lakukan penguatan 2-3 kali seminggu lalu evaluasi pola keausan pada rotasi sepatu berikutnya.
+                    </p>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -523,7 +387,7 @@
                         if (!result.value || !result.value.health_status) {
                             return 'text-slate-400';
                         }
-                        if (result.value.health_status === 'Healthy') return 'text-emerald-400';
+                        if (result.value.health_status === 'Healthy') return 'text-rl-accent';
                         if (result.value.health_status === 'Warning') return 'text-yellow-400';
                         if (result.value.health_status === 'Critical') return 'text-red-400';
                         return 'text-slate-400';
@@ -533,7 +397,7 @@
                         if (!result.value || !result.value.health_status) {
                             return 'bg-slate-700';
                         }
-                        if (result.value.health_status === 'Healthy') return 'bg-emerald-500';
+                        if (result.value.health_status === 'Healthy') return 'bg-lime-400';
                         if (result.value.health_status === 'Warning') return 'bg-yellow-500';
                         if (result.value.health_status === 'Critical') return 'bg-red-500';
                         return 'bg-slate-700';
@@ -579,7 +443,7 @@
                         if (remainingKm.value < 100) {
                             return 'text-yellow-400';
                         }
-                        return 'text-emerald-400';
+                        return 'text-rl-accent';
                     });
 
                     const displayBiomechanicsType = computed(() => {
@@ -600,7 +464,7 @@
                         if (type.includes('supination')) {
                             return 'bg-sky-500/15 text-sky-300 border border-sky-400/40';
                         }
-                        return 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/40';
+                        return 'bg-rl-surface-2 text-rl-accent border border-rl-border-strong';
                     });
 
                     const injuryData = computed(() => {
@@ -627,14 +491,14 @@
                         if (level === 'medium') {
                             return 'border-yellow-500/40 bg-yellow-500/10 text-yellow-200';
                         }
-                        return 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200';
+                        return 'border-rl-border-strong bg-rl-surface-2 text-rl-accent';
                     });
 
                     const injuryDotColor = computed(() => {
                         const level = String(injuryData.value.level || '').toLowerCase();
                         if (level === 'high') return 'bg-red-400';
                         if (level === 'medium') return 'bg-yellow-400';
-                        if (level === 'low') return 'bg-emerald-400';
+                        if (level === 'low') return 'bg-lime-400';
                         return 'bg-slate-500';
                     });
 

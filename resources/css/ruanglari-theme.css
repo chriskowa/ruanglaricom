@@ -1,0 +1,511 @@
+/* ==========================================================================
+   RUANGLARI CENTRALIZED THEME SYSTEM (SINGLE SOURCE OF TRUTH)
+   Ubah token di sini atau pilih preset dari /admin/theme-settings.
+   Mendukung Dark Presets dan Light Presets tanpa rebuild Vite.
+   ========================================================================== */
+
+:root,
+[data-rl-theme="dark-lime"] {
+    color-scheme: dark;
+
+    /* Core Surfaces */
+    --rl-bg: #050a14;
+    --rl-bg-2: #0b1628;
+    --rl-surface: #0d131f;
+    --rl-surface-2: #111a2b;
+    --rl-surface-hover: #162238;
+    --rl-border: #1e293b;
+    --rl-border-strong: #334155;
+
+    /* Shell Surfaces */
+    --rl-nav-bg: #050a14;
+    --rl-sidebar-bg: #050a14;
+    --rl-footer-bg: #040812;
+
+    /* Typography */
+    --rl-text: #ffffff;
+    --rl-text-secondary: #cbd5e1;
+    --rl-muted: #94a3b8;
+
+    /* Brand Accent */
+    --rl-accent: #c7ff00;
+    --rl-accent-hover: #d4ff33;
+    --rl-accent-fg: #050a14;
+    --rl-accent-soft: rgba(199, 255, 0, 0.12);
+
+    /* Elevation & Fonts */
+    --rl-shadow-card: none;
+    --rl-font: 'Inter Tight', 'Inter', system-ui, -apple-system, sans-serif;
+    --rl-font-heading: 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif;
+    --rl-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --rl-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Legacy Home Aliases (agar Home otomatis ikut tema aktif) */
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* DARK PRESET 2: Carbon Signal Orange (Sporty, hangat, natural pelari) */
+[data-rl-theme="dark-orange"] {
+    color-scheme: dark;
+    --rl-bg: #0a0d12;
+    --rl-bg-2: #11161f;
+    --rl-surface: #121720;
+    --rl-surface-2: #18202c;
+    --rl-surface-hover: #202a3a;
+    --rl-border: #222b3a;
+    --rl-border-strong: #334155;
+    --rl-nav-bg: #0a0d12;
+    --rl-sidebar-bg: #0a0d12;
+    --rl-footer-bg: #07090d;
+    --rl-text: #f8fafc;
+    --rl-text-secondary: #cbd5e1;
+    --rl-muted: #94a3b8;
+    --rl-accent: #f95716;
+    --rl-accent-hover: #ff6e33;
+    --rl-accent-fg: #ffffff;
+    --rl-accent-soft: rgba(249, 87, 22, 0.14);
+    --rl-shadow-card: none;
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* DARK PRESET 3: Obsidian Track Red (Editorial olahraga tajam) */
+[data-rl-theme="dark-red"] {
+    color-scheme: dark;
+    --rl-bg: #090b0f;
+    --rl-bg-2: #10141c;
+    --rl-surface: #12161e;
+    --rl-surface-2: #181e29;
+    --rl-surface-hover: #212938;
+    --rl-border: #232a36;
+    --rl-border-strong: #374151;
+    --rl-nav-bg: #090b0f;
+    --rl-sidebar-bg: #090b0f;
+    --rl-footer-bg: #06080b;
+    --rl-text: #f8fafc;
+    --rl-text-secondary: #cbd5e1;
+    --rl-muted: #94a3b8;
+    --rl-accent: #e63946;
+    --rl-accent-hover: #f24c58;
+    --rl-accent-fg: #ffffff;
+    --rl-accent-soft: rgba(230, 57, 70, 0.14);
+    --rl-shadow-card: none;
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* DARK PRESET 4: Warm Carbon Amber (Endurance premium) */
+[data-rl-theme="dark-amber"] {
+    color-scheme: dark;
+    --rl-bg: #0b0c0e;
+    --rl-bg-2: #121418;
+    --rl-surface: #14161a;
+    --rl-surface-2: #1b1e24;
+    --rl-surface-hover: #242830;
+    --rl-border: #262a32;
+    --rl-border-strong: #3b404c;
+    --rl-nav-bg: #0b0c0e;
+    --rl-sidebar-bg: #0b0c0e;
+    --rl-footer-bg: #08090b;
+    --rl-text: #fafafa;
+    --rl-text-secondary: #d4d4d8;
+    --rl-muted: #a1a1aa;
+    --rl-accent: #f59e0b;
+    --rl-accent-hover: #fbbf24;
+    --rl-accent-fg: #0b0c0e;
+    --rl-accent-soft: rgba(245, 158, 11, 0.14);
+    --rl-shadow-card: none;
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* DARK PRESET 5: Midnight Monochrome (Minimalis CTA putih tegas) */
+[data-rl-theme="dark-mono"] {
+    color-scheme: dark;
+    --rl-bg: #060b14;
+    --rl-bg-2: #0c1423;
+    --rl-surface: #0e1624;
+    --rl-surface-2: #141f33;
+    --rl-surface-hover: #1b2942;
+    --rl-border: #1e2d42;
+    --rl-border-strong: #334663;
+    --rl-nav-bg: #060b14;
+    --rl-sidebar-bg: #060b14;
+    --rl-footer-bg: #04080f;
+    --rl-text: #ffffff;
+    --rl-text-secondary: #cbd5e1;
+    --rl-muted: #94a3b8;
+    --rl-accent: #ffffff;
+    --rl-accent-hover: #e2e8f0;
+    --rl-accent-fg: #060b14;
+    --rl-accent-soft: rgba(255, 255, 255, 0.1);
+    --rl-shadow-card: none;
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* LIGHT PRESET 1: Editorial Light Red (Selaras brand red RuangLari) */
+[data-rl-theme="light-red"] {
+    color-scheme: light;
+    --rl-bg: #f8fafc;
+    --rl-bg-2: #f1f5f9;
+    --rl-surface: #ffffff;
+    --rl-surface-2: #f1f5f9;
+    --rl-surface-hover: #e2e8f0;
+    --rl-border: #e2e8f0;
+    --rl-border-strong: #cbd5e1;
+    --rl-nav-bg: #ffffff;
+    --rl-sidebar-bg: #ffffff;
+    --rl-footer-bg: #f1f5f9;
+    --rl-text: #0f172a;
+    --rl-text-secondary: #334155;
+    --rl-muted: #64748b;
+    --rl-accent: #c11e09;
+    --rl-accent-hover: #a61806;
+    --rl-accent-fg: #ffffff;
+    --rl-accent-soft: rgba(193, 30, 9, 0.08);
+    --rl-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* LIGHT PRESET 2: Daylight Signal Orange */
+[data-rl-theme="light-orange"] {
+    color-scheme: light;
+    --rl-bg: #f8fafc;
+    --rl-bg-2: #f1f5f9;
+    --rl-surface: #ffffff;
+    --rl-surface-2: #f1f5f9;
+    --rl-surface-hover: #e2e8f0;
+    --rl-border: #e2e8f0;
+    --rl-border-strong: #cbd5e1;
+    --rl-nav-bg: #ffffff;
+    --rl-sidebar-bg: #ffffff;
+    --rl-footer-bg: #f1f5f9;
+    --rl-text: #0f172a;
+    --rl-text-secondary: #334155;
+    --rl-muted: #64748b;
+    --rl-accent: #ea580c;
+    --rl-accent-hover: #c2410c;
+    --rl-accent-fg: #ffffff;
+    --rl-accent-soft: rgba(234, 88, 12, 0.1);
+    --rl-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* LIGHT PRESET 3: Athletic Light Monochrome */
+[data-rl-theme="light-slate"] {
+    color-scheme: light;
+    --rl-bg: #f8fafc;
+    --rl-bg-2: #f1f5f9;
+    --rl-surface: #ffffff;
+    --rl-surface-2: #f1f5f9;
+    --rl-surface-hover: #e2e8f0;
+    --rl-border: #cbd5e1;
+    --rl-border-strong: #94a3b8;
+    --rl-nav-bg: #ffffff;
+    --rl-sidebar-bg: #ffffff;
+    --rl-footer-bg: #f1f5f9;
+    --rl-text: #0f172a;
+    --rl-text-secondary: #334155;
+    --rl-muted: #475569;
+    --rl-accent: #0f172a;
+    --rl-accent-hover: #1e293b;
+    --rl-accent-fg: #ffffff;
+    --rl-accent-soft: rgba(15, 23, 42, 0.07);
+    --rl-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: var(--rl-accent);
+    --rl-lime-hover: var(--rl-accent-hover);
+}
+
+/* LIGHT PRESET 4: Editorial 2027 (Warm Paper + Deep Forest Ink + Electric Lime + Space Grotesk) */
+[data-rl-theme="editorial-2027"] {
+    color-scheme: light;
+    --rl-bg: #f1f0e9;
+    --rl-bg-2: #e7e8df;
+    --rl-surface: #fbfcf7;
+    --rl-surface-2: #e7e8df;
+    --rl-surface-hover: #dce1d4;
+    --rl-border: #cfd5c9;
+    --rl-border-strong: #adb7a6;
+    --rl-nav-bg: #101713;
+    --rl-sidebar-bg: #fbfcf7;
+    --rl-footer-bg: #101713;
+    --rl-text: #101713;
+    --rl-text-secondary: #39443c;
+    --rl-muted: #657168;
+    --rl-accent: #294d3b;
+    --rl-accent-hover: #1d382a;
+    --rl-accent-fg: #fbfcf7;
+    --rl-accent-soft: rgba(41, 77, 59, 0.1);
+    --rl-shadow-card: 0 1px 3px rgba(16, 23, 19, 0.06);
+    --rl-font: 'Space Grotesk', 'Inter Tight', system-ui, sans-serif;
+    --rl-font-heading: 'Space Grotesk', 'Inter Tight', system-ui, sans-serif;
+    --rl-font-body: 'DM Sans', 'Inter', system-ui, sans-serif;
+    --rl-mono: 'DM Mono', 'JetBrains Mono', ui-monospace, monospace;
+    --rl-panel: var(--rl-surface);
+    --rl-line: var(--rl-border);
+    --rl-border-subtle: var(--rl-border);
+    --rl-lime: #d5ff58;
+    --rl-lime-hover: #e2ff89;
+}
+
+/* Keep global top navigation & mobile drawer always dark with clean standard UI font across Light presets */
+#pacerhub-nav,
+#mobile-menu-panel {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+#pacerhub-nav a,
+#pacerhub-nav button,
+#mobile-menu-panel a,
+#mobile-menu-panel button {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+[data-rl-mode="light"] #pacerhub-nav,
+[data-rl-mode="light"] #mobile-menu-panel {
+    --rl-nav-bg: #050a14;
+    --rl-bg: #050a14;
+    --rl-surface: #0d131f;
+    --rl-surface-2: #141e30;
+    --rl-surface-hover: #1b2840;
+    --rl-border: #1e293b;
+    --rl-border-strong: #334155;
+    --rl-text: #ffffff;
+    --rl-text-secondary: #cbd5e1;
+    --rl-muted: #94a3b8;
+    --rl-accent: #c7ff00;
+    --rl-accent-hover: #d4ff33;
+    --rl-accent-fg: #050a14;
+    --color-rl-nav: #050a14;
+    --color-rl-bg: #050a14;
+    --color-rl-surface: #0d131f;
+    --color-rl-surface-2: #141e30;
+    --color-rl-surface-hover: #1b2840;
+    --color-rl-border: #1e293b;
+    --color-rl-border-strong: #334155;
+    --color-rl-text: #ffffff;
+    --color-rl-secondary: #cbd5e1;
+    --color-rl-muted: #94a3b8;
+    --color-rl-accent: #c7ff00;
+    --color-rl-accent-hover: #d4ff33;
+    --color-rl-accent-fg: #050a14;
+    background-color: #050a14;
+    border-color: #1e293b;
+    color: #cbd5e1;
+}
+[data-rl-theme="editorial-2027"] #pacerhub-nav,
+[data-rl-theme="editorial-2027"] #mobile-menu-panel {
+    --rl-nav-bg: #101713;
+    --rl-bg: #101713;
+    --rl-surface: #18221c;
+    --rl-surface-2: #1e2b23;
+    --rl-surface-hover: #24342a;
+    --rl-border: #25332a;
+    --rl-border-strong: #394d40;
+    --rl-text: #fbfcf7;
+    --rl-text-secondary: #d2dcd5;
+    --rl-muted: #9ba79e;
+    --rl-accent: #d5ff58;
+    --rl-accent-hover: #e4ff8f;
+    --rl-accent-fg: #101713;
+    --color-rl-nav: #101713;
+    --color-rl-bg: #101713;
+    --color-rl-surface: #18221c;
+    --color-rl-surface-2: #1e2b23;
+    --color-rl-surface-hover: #24342a;
+    --color-rl-border: #25332a;
+    --color-rl-border-strong: #394d40;
+    --color-rl-text: #fbfcf7;
+    --color-rl-secondary: #d2dcd5;
+    --color-rl-muted: #9ba79e;
+    --color-rl-accent: #d5ff58;
+    --color-rl-accent-hover: #e4ff8f;
+    --color-rl-accent-fg: #101713;
+    background-color: #101713;
+    border-color: #25332a;
+    color: #d2dcd5;
+}
+
+/* Editorial 2027 signature Deep Ink footer & hero contrast overrides (must override BOTH --rl-* and Tailwind v4 --color-rl-*) */
+[data-rl-theme="editorial-2027"] footer[aria-label="Footer Ruang Lari"] {
+    --rl-bg: #101713;
+    --rl-surface: #18221c;
+    --rl-surface-2: #1e2b23;
+    --rl-surface-hover: #24342a;
+    --rl-border: #2a3a30;
+    --rl-border-strong: #3e5446;
+    --rl-text: #fbfcf7;
+    --rl-text-secondary: #d2dcd5;
+    --rl-muted: #9ba79e;
+    --rl-accent: #d5ff58;
+    --rl-accent-hover: #e4ff8f;
+    --rl-accent-fg: #101713;
+    --color-rl-bg: #101713;
+    --color-rl-surface: #18221c;
+    --color-rl-surface-2: #1e2b23;
+    --color-rl-surface-hover: #24342a;
+    --color-rl-border: #2a3a30;
+    --color-rl-border-strong: #3e5446;
+    --color-rl-text: #fbfcf7;
+    --color-rl-secondary: #d2dcd5;
+    --color-rl-muted: #9ba79e;
+    --color-rl-accent: #d5ff58;
+    --color-rl-accent-hover: #e4ff8f;
+    --color-rl-accent-fg: #101713;
+    background-color: #101713 !important;
+    color: #d2dcd5;
+}
+[data-rl-theme="editorial-2027"] .ch-shell {
+    --ch-hero-accent: #d5ff58;
+    --ch-hero-accent-fg: #101713;
+    --ch-orange: #ff754e;
+}
+
+/* Guard contrast on legacy .bg-neon.text-dark buttons when accent uses white foreground */
+.bg-neon.text-dark,
+.bg-primary.text-dark {
+    color: var(--rl-accent-fg) !important;
+}
+
+/* Native date picker icon adapts cleanly between Dark & Light */
+[data-rl-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-rl-mode="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
+[data-rl-mode="light"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-rl-mode="light"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: none;
+}
+
+/* ==========================================================================
+   SCOPED THEME ADAPTATION BRIDGE (.rl-theme-adapt)
+   Dipakai oleh halaman publik Fase 2 (Blog, Events, Programs, GPX,
+   Marketplace, Wallet, Tools) agar 100% selaras pada SEMUA preset Dark & Light
+   tanpa merusak logika JS/Alpine/Leaflet atau foto hero (.rl-keep-dark).
+   ========================================================================== */
+
+.rl-theme-adapt {
+    background-color: var(--rl-bg);
+    color: var(--rl-text-secondary);
+}
+
+/* Surface & border alignment across all 8 presets (Dark & Light) */
+.rl-theme-adapt :is(.bg-slate-950, .bg-dark, .bg-dark\/95, .bg-dark\/90, [class*="bg-[#05"], [class*="bg-[#06"], [class*="bg-[#07"], [class*="bg-[#08"], [class*="bg-[#09"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    background-color: var(--rl-bg) !important;
+}
+.rl-theme-adapt :is(.bg-slate-900, .bg-card, .bg-card\/50, .bg-card\/30, .glass, .bg-slate-900\/95, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-900\/60, .bg-slate-900\/50, [class*="bg-[#0b"], [class*="bg-[#0B"], [class*="bg-[#0c"], [class*="bg-[#0C"], [class*="bg-[#0d"], [class*="bg-[#0D"], [class*="bg-[#0e"], [class*="bg-[#0E"], [class*="bg-[#11"], [class*="bg-[#12"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    background-color: var(--rl-surface) !important;
+    border-color: var(--rl-border);
+}
+.rl-theme-adapt :is(.bg-slate-800, .bg-slate-800\/80, .bg-slate-800\/70, .bg-slate-800\/60, .bg-slate-800\/50):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    background-color: var(--rl-surface-2) !important;
+}
+.rl-theme-adapt :is(.border-slate-800, .border-slate-700, .border-slate-800\/80, .border-slate-700\/80, .border-slate-700\/50, [class*="border-[#1"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    border-color: var(--rl-border) !important;
+}
+.rl-theme-adapt :is(.divide-slate-800, .divide-slate-700) > :not(:first-child) {
+    border-color: var(--rl-border) !important;
+}
+
+/* Brand accent harmonization across all 8 presets (Orange, Red, Amber, Mono, Lime, Light) */
+.rl-theme-adapt :is(.bg-lime-400, .bg-lime-500, .bg-neon, .bg-primary, [class*="bg-[#ccff00]"], [class*="bg-[#CCFF00]"], [class*="bg-[#B8FF00]"]):not(.rl-keep-dark) {
+    background-color: var(--rl-accent) !important;
+    color: var(--rl-accent-fg) !important;
+}
+.rl-theme-adapt :is(.hover\:bg-lime-300, .hover\:bg-lime-400, .hover\:bg-neon):hover {
+    background-color: var(--rl-accent-hover) !important;
+    color: var(--rl-accent-fg) !important;
+}
+.rl-theme-adapt :is(.text-lime-400, .text-lime-300, .text-neon, .text-primary, [class*="text-[#ccff00]"], [class*="text-[#CCFF00]"], [class*="text-[#B8FF00]"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: var(--rl-accent) !important;
+}
+.rl-theme-adapt :is(.border-lime-400, .border-neon, .border-primary):not(.rl-keep-dark) {
+    border-color: var(--rl-accent) !important;
+}
+.rl-theme-adapt :is(.hover\:text-lime-200, .hover\:text-lime-300, .hover\:text-lime-400, .hover\:text-neon, .hover\:text-primary):hover:not(.rl-keep-dark) {
+    color: var(--rl-accent) !important;
+}
+.rl-theme-adapt .group:hover :is(.group-hover\:text-lime-200, .group-hover\:text-lime-300, .group-hover\:text-lime-400, .group-hover\:text-neon, .group-hover\:text-primary):not(.rl-keep-dark) {
+    color: var(--rl-accent) !important;
+}
+.rl-theme-adapt :is(.hover\:border-lime-400, .hover\:border-neon, .hover\:border-primary):hover:not(.rl-keep-dark),
+.rl-theme-adapt .group:hover :is(.group-hover\:border-lime-400, .group-hover\:border-neon):not(.rl-keep-dark) {
+    border-color: var(--rl-accent) !important;
+}
+.rl-theme-adapt :is(.focus\:border-lime-400, .focus\:border-neon, .focus\:border-primary):focus:not(.rl-keep-dark) {
+    border-color: var(--rl-accent) !important;
+}
+
+/* Light-Mode Typography, Cards, Inputs & Editorial Prose */
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-white, .text-slate-100, .text-slate-200, .text-zinc-100, .text-zinc-200):not(.rl-keep-dark):not(.rl-keep-dark *):not(.bg-rl-accent):not(.bg-lime-400):not(.bg-lime-500):not(.bg-neon):not(.bg-primary):not(.bg-rose-600):not(.bg-red-600):not(.bg-red-500):not(.bg-blue-600):not(.bg-orange-500):not(.bg-amber-600):not(.bg-green-600):not(.bg-slate-950\/90) {
+    color: var(--rl-text) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-slate-300, .text-zinc-300):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: var(--rl-text-secondary) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-slate-400, .text-slate-500, .text-zinc-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: var(--rl-muted) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.hover\:bg-slate-800, .hover\:bg-slate-700, .hover\:bg-slate-900):hover:not(.rl-keep-dark):not(.rl-keep-dark *) {
+    background-color: var(--rl-surface-hover) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.hover\:text-white):hover:not(.rl-keep-dark):not(.rl-keep-dark *):not(.bg-rl-accent):not(.bg-neon) {
+    color: var(--rl-text) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    background-color: var(--rl-surface) !important;
+    color: var(--rl-text) !important;
+    border-color: var(--rl-border-strong) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .prose-invert,
+[data-rl-mode="light"] .rl-theme-adapt .article-content {
+    color: var(--rl-text-secondary) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .prose-invert :is(h1, h2, h3, h4, strong, b, th),
+[data-rl-mode="light"] .rl-theme-adapt .article-content :is(h1, h2, h3, h4, strong, b, th) {
+    color: var(--rl-text) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .prose-invert :is(p, li, td, blockquote),
+[data-rl-mode="light"] .rl-theme-adapt .article-content :is(p, li, td, blockquote) {
+    color: var(--rl-text-secondary) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .prose-invert a,
+[data-rl-mode="light"] .rl-theme-adapt .article-content a {
+    color: var(--rl-accent) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .bg-slate-900,
+[data-rl-mode="light"] .rl-theme-adapt .bg-card {
+    box-shadow: var(--rl-shadow-card);
+}
+/* Ensure image overlay gradients stay dark & text over photos stays crisp white */
+.rl-keep-dark,
+.rl-keep-dark * {
+    color-scheme: dark;
+}
+

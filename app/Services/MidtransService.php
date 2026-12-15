@@ -6,8 +6,10 @@ use App\Models\MembershipTransaction;
 use App\Models\Notification;
 use App\Models\Transaction as EventTransaction;
 use App\Models\User;
+use App\Models\Wallet;
 use App\Models\WalletTopup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Midtrans\Config as MidtransConfig;
 use Midtrans\CoreApi;
@@ -192,6 +194,293 @@ class MidtransService
     }
 
     /**
+     * Atomically and idempotently credit a WalletTopup into the user's wallet.
+     * Safe to invoke concurrently from both Midtrans webhook and AJAX status polling.
+     */
+    public function creditTopupIdempotently(WalletTopup $topup, string $orderId, string $transactionStatus, string $description = 'Top up via Midtrans'): bool
+    {
+        return DB::transaction(function () use ($topup, $orderId, $transactionStatus, $description) {
+            /** @var WalletTopup|null $lockedTopup */
+            $lockedTopup = WalletTopup::query()
+                ->whereKey($topup->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedTopup || $lockedTopup->status === 'success') {
+                return false;
+            }
+
+            $lockedTopup->markAsPaid($orderId, $transactionStatus);
+
+            $user = $lockedTopup->user;
+            if (! $user) {
+                return true;
+            }
+
+            $wallet = Wallet::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $wallet) {
+                $wallet = Wallet::create([
+                    'user_id' => $user->id,
+                    'balance' => 0,
+                    'locked_balance' => 0,
+                ]);
+                $user->update(['wallet_id' => $wallet->id]);
+                $wallet = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->first();
+            }
+
+            $balanceBefore = (float) $wallet->balance;
+            $wallet->increment('balance', (float) $lockedTopup->amount);
+            $wallet->refresh();
+            $balanceAfter = (float) $wallet->balance;
+
+            $wallet->transactions()->create([
+                'type' => 'deposit',
+                'amount' => (float) $lockedTopup->amount,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $balanceAfter,
+                'status' => 'completed',
+                'description' => $description,
+                'reference_id' => $lockedTopup->id,
+                'reference_type' => WalletTopup::class,
+                'metadata' => [
+                    'midtrans_order_id' => $orderId,
+                    'transaction_status' => $transactionStatus,
+                ],
+                'processed_at' => now(),
+            ]);
+
+            Notification::create([
+                'user_id' => $user->id,
+                'type' => 'wallet_deposit',
+                'title' => 'Topup Berhasil',
+                'message' => 'Topup Rp '.number_format((float) $lockedTopup->amount, 0, ',', '.').' berhasil masuk ke wallet.',
+                'reference_type' => WalletTopup::class,
+                'reference_id' => $lockedTopup->id,
+                'is_read' => false,
+            ]);
+
+            $adminIds = User::query()->where('role', 'admin')->pluck('id');
+            foreach ($adminIds as $adminId) {
+                Notification::create([
+                    'user_id' => $adminId,
+                    'type' => 'wallet_deposit',
+                    'title' => 'Deposit Masuk (Topup)',
+                    'message' => ($user->name ?? 'User').' topup Rp '.number_format((float) $lockedTopup->amount, 0, ',', '.').'.',
+                    'reference_type' => WalletTopup::class,
+                    'reference_id' => $lockedTopup->id,
+                    'is_read' => false,
+                ]);
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Create direct Midtrans Core API QRIS top-up transaction (with graceful Snap QRIS fallback).
+     * Used by Challenge Join modal when runner wallet balance is insufficient.
+     */
+    public function createQrisTopupTransaction(User $user, int $amount, string $itemName = 'Deposit Challenge RuangLari'): array
+    {
+        $amount = max(1000, $amount);
+
+        if (! $user->wallet) {
+            $wallet = Wallet::create([
+                'user_id' => $user->id,
+                'balance' => 0,
+                'locked_balance' => 0,
+            ]);
+            $user->update(['wallet_id' => $wallet->id]);
+        }
+
+        $topup = WalletTopup::create([
+            'user_id' => $user->id,
+            'amount' => $amount,
+            'payment_method' => config('midtrans.testing_mode') ? 'testing' : 'midtrans_qris',
+            'status' => 'pending',
+        ]);
+
+        if (config('midtrans.testing_mode')) {
+            $orderId = 'TOPUP-TEST-'.$topup->id.'-'.time();
+            $this->creditTopupIdempotently($topup, $orderId, 'settlement', 'Top up QRIS Challenge (Testing Mode)');
+
+            return [
+                'success' => true,
+                'paid' => true,
+                'channel' => 'testing',
+                'topup_id' => $topup->id,
+                'order_id' => $orderId,
+                'amount' => $amount,
+            ];
+        }
+
+        $orderId = 'TOPUP-'.$topup->id.'-'.time();
+        $cleanItemName = mb_substr(preg_replace('/[^A-Za-z0-9 \-\.\(\)\/]/u', '', $itemName) ?: 'Deposit Challenge', 0, 50);
+
+        $customerDetails = [
+            'first_name' => mb_substr((string) ($user->name ?: 'Runner'), 0, 50),
+            'email' => (string) $user->email,
+            'phone' => (string) ($user->phone ?? ''),
+        ];
+        $itemDetails = [[
+            'id' => 'CHALLENGE-DEPOSIT',
+            'price' => $amount,
+            'quantity' => 1,
+            'name' => $cleanItemName,
+        ]];
+
+        // 1. Primary: Direct Midtrans Core API QRIS (renders QR code right inside modal)
+        try {
+            $chargeResponse = CoreApi::charge([
+                'payment_type' => 'qris',
+                'transaction_details' => [
+                    'order_id' => $orderId,
+                    'gross_amount' => $amount,
+                ],
+                'customer_details' => $customerDetails,
+                'item_details' => $itemDetails,
+                'custom_expiry' => [
+                    'expiry_duration' => 30,
+                    'unit' => 'minute',
+                ],
+            ]);
+
+            $qrUrl = null;
+            $actions = is_object($chargeResponse) ? ($chargeResponse->actions ?? []) : ($chargeResponse['actions'] ?? []);
+            if (is_array($actions)) {
+                foreach ($actions as $action) {
+                    $actionName = is_object($action) ? ($action->name ?? '') : ($action['name'] ?? '');
+                    $actionUrl = is_object($action) ? ($action->url ?? null) : ($action['url'] ?? null);
+                    if (in_array($actionName, ['generate-qr-code-v2', 'generate-qr-code'], true) && $actionUrl) {
+                        $qrUrl = $actionUrl;
+                        if ($actionName === 'generate-qr-code-v2') {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $qrString = is_object($chargeResponse) ? ($chargeResponse->qr_string ?? null) : ($chargeResponse['qr_string'] ?? null);
+            $expiryTime = is_object($chargeResponse) ? ($chargeResponse->expiry_time ?? null) : ($chargeResponse['expiry_time'] ?? null);
+
+            if ($qrUrl || $qrString) {
+                $topup->update([
+                    'midtrans_order_id' => $orderId,
+                    'midtrans_transaction_status' => 'pending',
+                ]);
+
+                return [
+                    'success' => true,
+                    'paid' => false,
+                    'channel' => 'qris',
+                    'topup_id' => $topup->id,
+                    'order_id' => $orderId,
+                    'amount' => $amount,
+                    'qr_url' => $qrUrl,
+                    'qr_string' => $qrString,
+                    'expiry_time' => $expiryTime,
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Midtrans Core API QRIS topup failed, falling back to Snap QRIS', [
+                'topup_id' => $topup->id,
+                'order_id' => $orderId,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        // 2. Fallback: Midtrans Snap locked to QRIS & E-Wallet
+        try {
+            $snapOrderId = 'TOPUP-'.$topup->id.'-'.time().'S';
+            $snapResponse = Snap::createTransaction([
+                'transaction_details' => [
+                    'order_id' => $snapOrderId,
+                    'gross_amount' => $amount,
+                ],
+                'customer_details' => $customerDetails,
+                'item_details' => $itemDetails,
+                'enabled_payments' => ['other_qris', 'gopay', 'shopeepay'],
+                'expiry' => [
+                    'unit' => 'minute',
+                    'duration' => 30,
+                ],
+            ]);
+
+            $snapToken = is_object($snapResponse) ? ($snapResponse->token ?? null) : ($snapResponse['token'] ?? null);
+            $redirectUrl = is_object($snapResponse) ? ($snapResponse->redirect_url ?? null) : ($snapResponse['redirect_url'] ?? null);
+
+            $topup->update([
+                'midtrans_order_id' => $snapOrderId,
+                'midtrans_transaction_status' => 'pending',
+            ]);
+
+            return [
+                'success' => true,
+                'paid' => false,
+                'channel' => 'snap',
+                'topup_id' => $topup->id,
+                'order_id' => $snapOrderId,
+                'amount' => $amount,
+                'snap_token' => $snapToken,
+                'redirect_url' => $redirectUrl,
+                'expiry_time' => now()->addMinutes(30)->format('Y-m-d H:i:s'),
+            ];
+        } catch (\Throwable $e) {
+            $topup->markAsFailed();
+
+            return [
+                'success' => false,
+                'message' => 'Gagal membuat pembayaran QRIS: '.$e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Check WalletTopup status directly against Midtrans Status API and credit idempotently if settled.
+     */
+    public function syncTopupStatus(WalletTopup $topup): array
+    {
+        $topup->refresh();
+        if ($topup->status === 'success') {
+            return ['paid' => true, 'status' => 'success'];
+        }
+        if (in_array($topup->status, ['failed', 'expired'], true)) {
+            return ['paid' => false, 'status' => $topup->status];
+        }
+        if (empty($topup->midtrans_order_id)) {
+            return ['paid' => false, 'status' => 'pending'];
+        }
+
+        $statusResult = $this->checkTransactionStatus((string) $topup->midtrans_order_id);
+        if (! ($statusResult['success'] ?? false)) {
+            return ['paid' => false, 'status' => 'pending'];
+        }
+
+        $statusObj = $statusResult['status'];
+        $statusArr = is_object($statusObj) ? (array) $statusObj : (is_array($statusObj) ? $statusObj : []);
+        $txStatus = strtolower(trim((string) ($statusArr['transaction_status'] ?? '')));
+        $fraudStatus = strtolower(trim((string) ($statusArr['fraud_status'] ?? '')));
+
+        if ($txStatus === 'settlement' || ($txStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'))) {
+            $this->creditTopupIdempotently($topup, (string) $topup->midtrans_order_id, $txStatus, 'Top up QRIS via Midtrans');
+
+            return ['paid' => true, 'status' => 'success'];
+        }
+
+        if (in_array($txStatus, ['deny', 'expire', 'cancel'], true)) {
+            $topup->markAsFailed((string) $topup->midtrans_order_id, $txStatus);
+
+            return ['paid' => false, 'status' => $txStatus];
+        }
+
+        return ['paid' => false, 'status' => $txStatus ?: 'pending'];
+    }
+
+    /**
      * Handle webhook/callback from Midtrans
      */
     public function handleWebhook(Request $request): array
@@ -212,57 +501,8 @@ class MidtransService
 
         // Check transaction status
         if ($transactionStatus == 'settlement' || $transactionStatus == 'capture') {
-            if ($fraudStatus == 'accept') {
-                // Transaction is successful, update topup status
-                $topup->markAsPaid($orderId, $transactionStatus);
-
-                // Add balance to user wallet
-                $user = $topup->user;
-                if ($user->wallet) {
-                    $balanceBefore = $user->wallet->balance;
-                    $user->wallet->increment('balance', $topup->amount);
-                    $balanceAfter = $user->wallet->balance;
-
-                    // Create wallet transaction record
-                    $user->wallet->transactions()->create([
-                        'type' => 'deposit',
-                        'amount' => $topup->amount,
-                        'balance_before' => $balanceBefore,
-                        'balance_after' => $balanceAfter,
-                        'status' => 'completed',
-                        'description' => 'Top up via Midtrans',
-                        'reference_id' => $topup->id,
-                        'reference_type' => WalletTopup::class,
-                        'metadata' => [
-                            'midtrans_order_id' => $orderId,
-                            'transaction_status' => $transactionStatus,
-                        ],
-                        'processed_at' => now(),
-                    ]);
-
-                    Notification::create([
-                        'user_id' => $user->id,
-                        'type' => 'wallet_deposit',
-                        'title' => 'Topup Berhasil',
-                        'message' => 'Topup Rp '.number_format((float) $topup->amount, 0, ',', '.').' berhasil masuk ke wallet.',
-                        'reference_type' => WalletTopup::class,
-                        'reference_id' => $topup->id,
-                        'is_read' => false,
-                    ]);
-
-                    $adminIds = User::query()->where('role', 'admin')->pluck('id');
-                    foreach ($adminIds as $adminId) {
-                        Notification::create([
-                            'user_id' => $adminId,
-                            'type' => 'wallet_deposit',
-                            'title' => 'Deposit Masuk (Topup)',
-                            'message' => ($user->name ?? 'User').' topup Rp '.number_format((float) $topup->amount, 0, ',', '.').'.',
-                            'reference_type' => WalletTopup::class,
-                            'reference_id' => $topup->id,
-                            'is_read' => false,
-                        ]);
-                    }
-                }
+            if ($fraudStatus == 'accept' || empty($fraudStatus)) {
+                $this->creditTopupIdempotently($topup, (string) $orderId, (string) $transactionStatus, 'Top up via Midtrans');
 
                 return [
                     'success' => true,

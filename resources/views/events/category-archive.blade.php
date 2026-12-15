@@ -9,7 +9,7 @@
     }
 @endphp
 
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', $title)
 @section('meta_title', $title)

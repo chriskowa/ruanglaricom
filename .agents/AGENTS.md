@@ -3,6 +3,7 @@
 - **Do not automatically perform `git commit` or `git push`**: Do not stage, commit, or push code changes to the Git repository unless explicitly requested by the user. Leave all changes unstaged in the workspace for manual review.
 - **Ponytail Pragmatic Engineering (The Lazy Senior Dev)**: Always apply the Ponytail Decision Ladder (`.agents/skills/ponytail`). *"The best code is the code you never wrote."* Prioritize YAGNI, code reuse, standard/native features, and simplicity before writing new code. Never over-engineer, over-abstract, or write speculative code.
 - **Graphify Codebase Knowledge Graph & Local Brain (`.agents/skills/graphify`)**: Manfaatkan skill Graphify untuk memetakan dependensi kode (controller, model, view, migration), community clustering, dan eksekusi prompt berkecepatan tinggi. Jika `graphify-out/graph.json` tersedia di workspace, periksa relasi graph terlebih dahulu sebelum melakukan pembacaan file mentah secara berulang. Jalankan `graphify .` untuk initial build dan `graphify . --update` untuk update inkremental.
+- **RuangLari 2027 Skill Suite (`.agents/skills/ruanglari-*`)**: Panduan resmi jangka panjang ekosistem RuangLari 2027 yang terdiri dari `ruanglari-design-system` (palet Paper/Ink/Forest/Lime/Orange & Centralized Theme System), `ruanglari-page-builder` (workflow halaman Blade + Vite), `ruanglari-journal-builder` & `ruanglari-editorial` (Journal/Blog & publikasi), `ruanglari-race-experience` (Race Calendar `/jadwal-lari` & Event Detail `/event-lari/{slug}` tanpa menimpa tema EO `/event/{slug}`), serta `ruanglari-quality-audit` (verifikasi akhir).
 
 ---
 
@@ -18,6 +19,9 @@ AGENTS.md
 ├── ponytail (.agents/skills/ponytail)
 │   → Evaluasi Decision Ladder: YAGNI, Reuse, Native/Standard Library, Simplicity & Zero Over-Engineering
 │
+├── ruanglari-design-system + ruanglari-page-builder (.agents/skills/ruanglari-*)
+│   → Identitas visual RuangLari 2027 (Paper/Ink/Forest/Lime/Orange), kompatibilitas Theme System (Dark & Editorial 2027), serta modul khusus (ruanglari-journal-builder / ruanglari-editorial / ruanglari-race-experience)
+│
 ├── design-intelligence (.agents/skills/design-intelligence)
 │   → Menentukan arah desain, konteks produk, palet warna, tipografi, dan komposisi layout
 │
@@ -27,8 +31,8 @@ AGENTS.md
 ├── web-design-guidelines (.agents/skills/web-design-guidelines)
 │   → Audit kepatuhan standar Vercel Web Interface: WCAG, focus states, CLS image, tabular nums, dan motion
 │
-└── ux-review (.agents/skills/ux-review)
-    → Mengaudit hasil akhir, mendeteksi friksi usability, dan memastikan standard anti-AI terpenuhi
+└── ux-review + ruanglari-quality-audit (.agents/skills/ux-review, .agents/skills/ruanglari-quality-audit)
+    → Mengaudit hasil akhir, mendeteksi friksi usability, kontras Dark/Light, dan memastikan standard anti-AI terpenuhi
 ```
 
 ---

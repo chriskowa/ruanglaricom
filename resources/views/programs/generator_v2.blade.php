@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub', ['skipLoader' => true])
+@extends('layouts.pacerhub', ['skipLoader' => true, 'supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Buat Program Lari Terstruktur: 5K, 10K, Half Marathon & Marathon Gratis | RuangLari')
 
@@ -11,8 +11,7 @@
 @section('og_type', 'website')
 @section('og_image', 'https://ruanglari.com/storage/blog/media/kP2oNYsx0wEzCGJMQYKN1xxUBW3oaUMTCfydDSig.webp')
 
-@push('head')
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
+@push('structured_data')
 @verbatim
 <script type="application/ld+json">
 {
@@ -129,222 +128,1878 @@
 @push('styles')
 <style>
     [v-cloak] { display: none !important; }
-    .coach-chat-prose {
-        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: 1.0625rem;
-        line-height: 1.8;
-        letter-spacing: -0.005em;
-    }
-    /* Heading Typography Pakem */
-    .generator-v2-wrapper h1,
-    .generator-v2-wrapper h2,
-    .generator-v2-wrapper h3,
-    .generator-v2-wrapper h4,
-    .heading-pakem {
-        font-family: 'Inter Tight', 'Sora', sans-serif !important;
-        font-weight: 800 !important;
-        letter-spacing: -0.03em !important;
-    }
 
-    .generator-v2-wrapper {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        background-color: #090D15;
-        color: #f1f5f9;
-        min-height: 100vh;
-        position: relative;
-    }
+    /* ======================================================================
+       TRAINING STUDIO — /buat-program-lari
+       Editorial running-culture shell (master template language) on top of the
+       RuangLari 2027 theme tokens, so it works on Dark and Editorial 2027.
+       ====================================================================== */
+    .pts {
+        --pts-ink: var(--rl27-ink, #101713);
+        --pts-ink-2: var(--rl27-ink-2, #18221c);
+        --pts-surface: var(--rl27-card);
+        --pts-surface-2: var(--rl27-card-2);
+        --pts-bg: var(--rl27-bg);
+        --pts-bg-2: var(--rl27-bg-2);
+        --pts-text: var(--rl27-text);
+        --pts-muted: var(--rl27-secondary);
+        --pts-dim: var(--rl27-muted);
+        --pts-line: var(--rl27-line);
+        --pts-line-2: var(--rl27-line-strong);
+        --pts-accent: var(--rl27-accent);
+        --pts-accent-fg: var(--rl27-accent-fg);
+        --pts-accent-text: var(--rl27-accent-text);
+        --pts-hero-accent: var(--rl27-hero-accent);
+        --pts-hero-accent-fg: var(--rl27-hero-accent-fg);
+        --pts-forest: var(--rl27-forest, #294d3b);
+        --pts-orange: #ff754e;
+        --pts-display: var(--rl27-display);
+        --pts-body: var(--rl27-body);
+        --pts-mono: var(--rl27-mono);
+        --pts-ease: cubic-bezier(.2, .75, .2, 1);
 
-    
-    /* Active States in Parameter Form: Font MUST be dark (#090D15) on Lime */
-    .form-tab-active {
-        background-color: #CCFF00 !important;
-        border-color: #CCFF00 !important;
-        color: #090D15 !important;
+        background: var(--pts-bg);
+        color: var(--pts-text);
+        font-family: var(--pts-body);
     }
-    .form-tab-active,
-    .form-tab-active * {
-        color: #090D15 !important;
+    .pts * { box-sizing: border-box; }
+    .pts svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    .pts-wrap { width: min(1280px, calc(100% - 48px)); margin-inline: auto; }
+
+    .pts-mono,
+    .pts-label-mono {
+        font-family: var(--pts-mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: .14em;
+        text-transform: uppercase;
     }
-    .form-tab-active .badge-active-tag {
-        background-color: #090D15 !important;
-        color: #CCFF00 !important;
+    .pts-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--pts-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: .15em;
+        text-transform: uppercase;
+        color: var(--pts-accent-text);
     }
+    .pts-eyebrow::before {
+        content: "";
+        width: 22px;
+        height: 1.5px;
+        background: currentColor;
+        opacity: .6;
+    }
+    .pts-eyebrow--light { color: var(--pts-hero-accent); }
 
-    /* Brand Utility Classes */
-    .text-brand-lime { color: #CCFF00 !important; }
-    .bg-brand-lime { background-color: #CCFF00 !important; color: #090D15 !important; }
-    .border-brand-lime { border-color: #CCFF00 !important; }
-
-    /* Dark Mode Surface System */
-    .surface-canvas { background-color: #090D15; }
-    .surface-card { background-color: #111726; border: 1px solid #1E293B; }
-    .surface-nested { background-color: #162035; border: 1px solid #1E293B; }
-    .surface-input { background-color: #141D30; border: 1px solid #1E293B; }
-
-    /* Single Primary Action Button (Lime Solid) */
-    .btn-lime-primary {
-        background-color: #CCFF00 !important;
-        color: #090D15 !important;
-        font-weight: 800 !important;
-        border-radius: 0.375rem !important; /* rounded-md */
-        border: 1px solid #CCFF00 !important;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-        transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out !important;
-        text-decoration: none !important;
+    /* -------------------------------------------------------- Buttons */
+    .pts-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
-    }
-    .btn-lime-primary:hover {
-        background-color: #b8e600 !important;
-        border-color: #b8e600 !important;
-        color: #090D15 !important;
-    }
-
-    /* Secondary Ghost Button */
-    .btn-ghost-secondary {
-        background-color: transparent !important;
-        color: #cbd5e1 !important;
-        font-weight: 600 !important;
-        border-radius: 0.375rem !important;
-        border: 1px solid #334155 !important;
-        transition: all 0.15s ease-in-out !important;
-        text-decoration: none !important;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-    }
-    .btn-ghost-secondary:hover {
-        background-color: #1e293b !important;
-        color: #ffffff !important;
-        border-color: #475569 !important;
-    }
-
-    /* Form Fields */
-    .input-field {
-        width: 100%;
-        padding: 0.65rem 0.85rem;
-        font-size: 0.875rem;
+        gap: 9px;
+        min-height: 44px;
+        padding: 0 18px;
         border-radius: 0.375rem;
-        border: 1px solid #1E293B !important;
-        background-color: #141D30 !important;
-        color: #ffffff !important;
-        font-weight: 500;
-        outline: none;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-        appearance: none;
-        -webkit-appearance: none;
-    }
-    .input-field::placeholder {
-        color: #64748b !important;
-        opacity: 1;
-    }
-    .input-field:focus {
-        border-color: #CCFF00 !important;
-        background-color: #18233C !important;
-        box-shadow: 0 0 0 1px rgba(204, 255, 0, 0.3) !important;
-    }
-
-    select.input-field {
-        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
-        background-position: right 0.75rem center !important;
-        background-repeat: no-repeat !important;
-        background-size: 1.25em 1.25em !important;
-        padding-right: 2.25rem !important;
-    }
-
-    input[type="date"].input-field {
-        position: relative;
+        border: 1px solid transparent;
+        font-family: var(--pts-body);
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
         cursor: pointer;
-        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'/%3e%3c/svg%3e") !important;
-        background-position: right 0.75rem center !important;
-        background-repeat: no-repeat !important;
-        background-size: 1.2em 1.2em !important;
-        padding-right: 2.25rem !important;
+        transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .2s var(--pts-ease);
     }
-    input[type="date"].input-field::-webkit-calendar-picker-indicator {
+    .pts-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .pts-btn:focus-visible,
+    .pts-chip:focus-visible,
+    .pts-step-btn:focus-visible,
+    .pts-input:focus-visible,
+    .pts-select:focus-visible,
+    .pts-faq summary:focus-visible,
+    .pts-tab:focus-visible {
+        outline: 3px solid #6d9d31;
+        outline-offset: 2px;
+    }
+    .pts-btn--accent {
+        background: var(--pts-accent);
+        border-color: var(--pts-accent);
+        color: var(--pts-accent-fg);
+    }
+    .pts-btn--accent:hover { background: var(--rl-accent-hover); border-color: var(--rl-accent-hover); }
+    .pts-btn--ink {
+        background: var(--pts-ink);
+        border-color: var(--pts-ink);
+        color: #fbfcf7;
+    }
+    .pts-btn--ink:hover { background: var(--pts-forest); border-color: var(--pts-forest); }
+    .pts-btn--outline {
+        background: transparent;
+        border-color: var(--pts-line-2);
+        color: var(--pts-text);
+    }
+    .pts-btn--outline:hover { border-color: var(--pts-accent-text); color: var(--pts-accent-text); }
+    .pts-btn--hero {
+        background: var(--pts-hero-accent);
+        border-color: var(--pts-hero-accent);
+        color: var(--pts-hero-accent-fg);
+        min-height: 48px;
+        padding: 0 22px;
+        font-size: 13px;
+    }
+    .pts-btn--hero:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .pts-btn--hero-outline {
+        background: rgba(16, 23, 19, .6);
+        border-color: rgba(251, 252, 247, .3);
+        color: #fbfcf7;
+        min-height: 48px;
+        padding: 0 22px;
+        font-size: 13px;
+    }
+    .pts-btn--hero-outline:hover { border-color: var(--pts-hero-accent); color: var(--pts-hero-accent); }
+    .pts-btn--block { width: 100%; }
+    .pts-btn--sm { min-height: 36px; padding: 0 12px; font-size: 11.5px; }
+
+    /* ------------------------------------------------------------ HERO */
+    .pts-hero {
+        position: relative;
+        background: var(--pts-ink);
+        color: #fbfcf7;
+        padding: 44px 0 34px;
+        overflow: hidden;
+        isolation: isolate;
+    }
+    .pts-hero::before {
+        content: "";
         position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        z-index: -1;
+        right: -140px;
+        top: -200px;
+        width: 480px;
+        height: 480px;
+        border: 1px solid rgba(213, 255, 88, .2);
+        border-radius: 50%;
+        box-shadow: 0 0 0 48px rgba(213, 255, 88, .03), 0 0 0 104px rgba(213, 255, 88, .022);
+    }
+    .pts-hero::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background:
+            radial-gradient(120% 90% at 12% 0%, rgba(41, 77, 59, .42) 0%, transparent 60%),
+            linear-gradient(180deg, rgba(10, 17, 13, 0) 40%, rgba(10, 17, 13, .55) 100%);
+        pointer-events: none;
+    }
+    .pts-hero-photo {
+        position: absolute;
+        z-index: -2;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+    .pts-hero-photo img {
         width: 100%;
         height: 100%;
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        cursor: pointer;
-        opacity: 0;
+        object-fit: cover;
+        object-position: center 38%;
+        filter: brightness(.34) saturate(.82) contrast(1.06);
+    }
+    .pts-hero-photo::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(10, 17, 13, .97) 0%, rgba(10, 17, 13, .88) 46%, rgba(10, 17, 13, .66) 100%);
+    }
+    .pts-crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 26px;
+        font-family: var(--pts-mono);
+        font-size: 10px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: #9ba79e;
+    }
+    .pts-crumb a { color: #cbd5cf; text-decoration: none; transition: color .15s ease; }
+    .pts-crumb a:hover { color: var(--pts-hero-accent); }
+    .pts-crumb strong { color: var(--pts-hero-accent); font-weight: 700; }
+
+    .pts-hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 392px;
+        gap: 44px;
+        align-items: start;
+    }
+    .pts-hero h1 {
+        margin: 14px 0 0;
+        font-family: var(--pts-display);
+        font-size: clamp(34px, 4.6vw, 58px);
+        font-weight: 700;
+        line-height: .96;
+        letter-spacing: -.045em;
+        color: #fff;
+    }
+    .pts-hero h1 em {
+        font-style: normal;
+        color: var(--pts-hero-accent);
+    }
+    .pts-lede {
+        margin: 18px 0 0;
+        max-width: 620px;
+        font-size: 14px;
+        line-height: 1.7;
+        color: #c5d0c8;
+    }
+    .pts-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 26px;
+    }
+    .pts-hero-link {
+        margin-left: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #c5d0c8;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: rgba(197, 208, 200, .4);
+    }
+    .pts-hero-link:hover { color: #fff; text-decoration-color: #fff; }
+
+    .pts-hero-proof {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 22px;
+        font-family: var(--pts-mono);
+        font-size: 9.5px;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        color: #8b978e;
+    }
+    .pts-hero-proof b { color: var(--pts-hero-accent); font-weight: 700; }
+    .pts-hero-proof i { width: 22px; height: 1px; background: rgba(251, 252, 247, .28); }
+
+    .pts-hero-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin-top: 38px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(251, 252, 247, .14);
+    }
+    .pts-hero-bottom > span {
+        font-family: var(--pts-mono);
+        font-size: 9.5px;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        color: #8b978e;
+        max-width: 420px;
+    }
+    .pts-hero-stats { display: flex; align-items: center; gap: 0; }
+    .pts-hero-stat { padding: 0 18px; border-left: 1px solid rgba(251, 252, 247, .14); }
+    .pts-hero-stat:first-child { padding-left: 0; border-left: 0; }
+    .pts-hero-stat strong {
+        display: block;
+        font-family: var(--pts-display);
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -.04em;
+        color: #fff;
+    }
+    .pts-hero-stat span {
+        display: block;
+        margin-top: 5px;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: #8b978e;
     }
 
-    .label-text {
+    /* ------------------------------------------- HERO CALCULATOR (VDOT) */
+    .pts-lab {
+        background: #141d18;
+        border: 1px solid rgba(251, 252, 247, .16);
+        border-radius: 0.5rem;
+        overflow: hidden;
+        box-shadow: 0 26px 60px -30px rgba(0, 0, 0, .8);
+    }
+    .pts-lab-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 16px 13px;
+        background: #0d1411;
+        border-bottom: 1px solid rgba(251, 252, 247, .12);
+    }
+    .pts-lab-head span {
         display: block;
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: #8b978e;
+    }
+    .pts-lab-head h2 {
+        margin: 5px 0 0;
+        font-family: var(--pts-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: #fff;
+    }
+    .pts-lab-tag {
+        flex: none;
+        padding: 4px 7px;
+        border: 1px solid rgba(251, 252, 247, .18);
+        border-radius: 3px;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: #c5d0c8;
+    }
+    .pts-lab-body { padding: 16px; display: grid; gap: 13px; }
+    .pts-lab-field > label,
+    .pts-lab-field > .pts-lab-label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #c5d0c8;
+    }
+    .pts-dark-input {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 11px;
+        border: 1px solid rgba(251, 252, 247, .2);
+        border-radius: 3px;
+        background: #0d1411;
+        color: #fff;
+        font-family: var(--pts-body);
+        font-size: 13px;
+        font-weight: 600;
+        outline: 0;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .pts-dark-input::placeholder { color: #6d7a71; font-weight: 400; }
+    .pts-dark-input:focus {
+        border-color: var(--pts-hero-accent);
+        box-shadow: 0 0 0 2px rgba(213, 255, 88, .14);
+    }
+    select.pts-dark-input { cursor: pointer; appearance: none; }
+    .pts-timegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pts-timegrid .pts-dark-input { text-align: center; font-family: var(--pts-mono); font-size: 14px; }
+    .pts-timegrid small {
+        display: block;
+        margin-top: 4px;
+        text-align: center;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: #8b978e;
+    }
+    .pts-lab-divider { height: 1px; background: rgba(251, 252, 247, .12); margin: 2px 0; }
+    .pts-lab-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .pts-lab-row > span { font-size: 11.5px; font-weight: 600; color: #dfe7e1; }
+    .pts-lab-row > span em { font-style: normal; color: #8b978e; font-weight: 400; }
+    .pts-link-lime {
+        border: 0;
+        background: none;
+        padding: 0;
         font-size: 11px;
         font-weight: 700;
-        color: #cbd5e1;
-        margin-bottom: 0.35rem;
+        color: var(--pts-hero-accent);
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .pts-link-lime:hover { text-decoration: underline; }
+    .pts-link-muted {
+        border: 0;
+        background: none;
+        padding: 0;
+        font-size: 11px;
+        color: #8b978e;
+        cursor: pointer;
+    }
+    .pts-link-muted:hover { color: #fff; }
+
+    .pts-lab-result {
+        border-top: 1px solid rgba(251, 252, 247, .12);
+        background: #0d1411;
+        padding: 15px 16px 16px;
+        display: grid;
+        gap: 12px;
+    }
+    .pts-status {
+        padding: 11px 12px;
+        border-radius: 3px;
+        border: 1px solid rgba(251, 252, 247, .14);
+        font-size: 11.5px;
+        line-height: 1.6;
+        color: #dfe7e1;
+        display: grid;
+        gap: 7px;
+    }
+    .pts-status strong { color: #fff; font-size: 11.5px; }
+    .pts-status.is-rejected { background: rgba(244, 63, 94, .12); border-color: rgba(244, 63, 94, .42); }
+    .pts-status.is-caution { background: rgba(245, 158, 11, .12); border-color: rgba(245, 158, 11, .42); }
+    .pts-status.is-realistic { background: rgba(213, 255, 88, .09); border-color: rgba(213, 255, 88, .38); }
+    .pts-status-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pts-status-badge {
+        font-family: var(--pts-mono);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: .06em;
+        padding: 3px 6px;
+        border-radius: 2px;
+        background: rgba(0, 0, 0, .3);
+        color: #fff;
+    }
+    .pts-status-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding-top: 8px;
+        border-top: 1px solid rgba(251, 252, 247, .14);
+        font-family: var(--pts-mono);
+        font-size: 10px;
+        color: #c5d0c8;
+    }
+    .pts-vdot-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 12px;
+        border: 1px solid rgba(251, 252, 247, .14);
+        border-radius: 3px;
+        background: rgba(251, 252, 247, .04);
+    }
+    .pts-vdot-strip span {
+        display: block;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        letter-spacing: .12em;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        color: #8b978e;
+    }
+    .pts-vdot-strip b {
+        display: block;
+        margin-top: 3px;
+        font-family: var(--pts-display);
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -.05em;
+        line-height: 1;
+        color: var(--pts-hero-accent);
+    }
+    .pts-vdot-strip em {
+        display: block;
+        margin-top: 3px;
+        font-style: normal;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+        text-align: right;
+    }
+    .pts-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid rgba(251, 252, 247, .14);
+        border-radius: 3px;
+        background: rgba(0, 0, 0, .28);
+    }
+    .pts-tab {
+        border: 0;
+        background: transparent;
+        border-radius: 2px;
+        padding: 7px 8px;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #a8b4ab;
+        cursor: pointer;
+        transition: background-color .15s ease, color .15s ease;
+    }
+    .pts-tab.is-active { background: var(--pts-hero-accent); color: var(--pts-hero-accent-fg); font-weight: 700; }
+    .pts-pace-list { display: grid; gap: 5px; }
+    .pts-pace-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: 2px;
+        background: rgba(251, 252, 247, .05);
+        font-size: 11px;
+        color: #c5d0c8;
+    }
+    .pts-pace-row b {
+        font-family: var(--pts-mono);
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #fff;
+        white-space: nowrap;
+    }
+    .pts-pace-row b small { color: #8b978e; font-weight: 400; font-size: 9.5px; }
+
+    /* ---------------------------------------------------------- TICKER */
+    .pts-ticker {
+        background: var(--pts-accent);
+        color: var(--pts-accent-fg);
+        overflow: hidden;
+        border-bottom: 1px solid var(--pts-line);
+    }
+    .pts-ticker-track {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        width: max-content;
+        padding: 11px 0;
+        animation: ptsMarquee 40s linear infinite;
+    }
+    .pts-ticker-item {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        white-space: nowrap;
+        font-family: var(--pts-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+    }
+    @keyframes ptsMarquee { to { transform: translateX(-50%); } }
+
+    /* --------------------------------------------------- SECTION RHYTHM */
+    .pts-section { padding: 66px 0; }
+    .pts-section--alt {
+        background: var(--pts-bg-2);
+        border-block: 1px solid var(--pts-line);
+    }
+    .pts-section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 36px;
+        margin-bottom: 34px;
+    }
+    .pts-section-head h2 {
+        margin: 12px 0 0;
+        font-family: var(--pts-display);
+        font-size: clamp(27px, 3.6vw, 42px);
+        font-weight: 700;
+        line-height: .98;
+        letter-spacing: -.045em;
+        color: var(--pts-text);
+    }
+    .pts-section-head h2 em { font-style: normal; color: var(--pts-accent-text); }
+    .pts-section-head p {
+        margin: 0 0 3px;
+        max-width: 360px;
+        font-size: 12.5px;
+        line-height: 1.7;
+        color: var(--pts-muted);
     }
 
-    /* FAQ Details & Summary */
-    details.faq-item summary::-webkit-details-marker { display: none; }
-    details.faq-item summary { list-style: none; }
-    details.faq-item[open] .faq-chevron { transform: rotate(180deg); }
+    /* ---------------------------------------------------- BUILDER SHELL */
+    .pts-builder-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 322px;
+        gap: 20px;
+        align-items: start;
+    }
+    .pts-card {
+        background: var(--pts-surface);
+        border: 1px solid var(--pts-line);
+        border-radius: 0.5rem;
+        box-shadow: var(--rl-shadow-card, 0 10px 30px -22px rgba(0, 0, 0, .4));
+    }
+    .pts-builder-card { padding: 22px; }
+    .pts-builder-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--pts-line);
+    }
+    .pts-builder-head h3 {
+        margin: 7px 0 0;
+        font-family: var(--pts-display);
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -.04em;
+        color: var(--pts-text);
+    }
+    .pts-demo-pill {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 2px;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--pts-muted);
+    }
+    .pts-demo-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--pts-accent-text); }
 
-    .fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
-    .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(4px); }
+    /* Stepper */
+    .pts-stepper {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        margin: 18px 0 4px;
+        padding: 0;
+        list-style: none;
+    }
+    .pts-stepper li { flex: 1 1 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .pts-step-btn {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: 2px;
+        padding: 10px 11px;
+        text-align: left;
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        background: transparent;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease;
+    }
+    .pts-step-btn:hover { border-color: var(--pts-accent-text); }
+    .pts-step-btn > span {
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        color: var(--pts-dim);
+    }
+    .pts-step-btn > b {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--pts-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .pts-step-btn > small {
+        font-size: 9.5px;
+        color: var(--pts-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .pts-stepper li.is-active .pts-step-btn {
+        background: var(--pts-accent);
+        border-color: var(--pts-accent);
+    }
+    .pts-stepper li.is-active .pts-step-btn > span,
+    .pts-stepper li.is-active .pts-step-btn > b,
+    .pts-stepper li.is-active .pts-step-btn > small { color: var(--pts-accent-fg); }
+    .pts-stepper li.is-done .pts-step-btn { border-color: var(--pts-accent); }
+    .pts-stepper li.is-done .pts-step-btn > span { color: var(--pts-accent-text); }
+    .pts-step-line { flex: none; width: 14px; height: 1px; background: var(--pts-line-2); }
+
+    /* Form blocks */
+    .pts-panel {
+        margin-top: 20px;
+        padding: 18px;
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        background: var(--pts-surface-2);
+    }
+    .pts-block + .pts-block { margin-top: 18px; }
+    .pts-block-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding-bottom: 13px;
+        border-bottom: 1px solid var(--pts-line);
+    }
+    .pts-block-head h4 {
+        margin: 0;
+        font-family: var(--pts-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: var(--pts-text);
+    }
+    .pts-block-head p {
+        margin: 5px 0 0;
+        font-size: 11.5px;
+        line-height: 1.6;
+        color: var(--pts-muted);
+        max-width: 460px;
+    }
+    .pts-kicker {
+        display: block;
+        margin-bottom: 6px;
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        color: var(--pts-accent-text);
+    }
+    .pts-field { display: block; }
+    .pts-field + .pts-field { margin-top: 14px; }
+    .pts-field-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--pts-text);
+    }
+    .pts-field-label em {
+        font-style: normal;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+    }
+    .pts-input,
+    .pts-select {
+        width: 100%;
+        min-height: 42px;
+        padding: 0 12px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 0.375rem;
+        background: var(--pts-surface);
+        color: var(--pts-text);
+        font-family: var(--pts-body);
+        font-size: 13px;
+        font-weight: 600;
+        outline: 0;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .pts-input::placeholder { color: var(--pts-dim); font-weight: 400; }
+    .pts-input:focus,
+    .pts-select:focus {
+        border-color: var(--pts-accent-text);
+        box-shadow: 0 0 0 2px var(--rl-accent-soft, rgba(204, 255, 0, .12));
+    }
+    .pts-select {
+        cursor: pointer;
+        appearance: none;
+        background-image: linear-gradient(45deg, transparent 50%, var(--pts-dim) 50%), linear-gradient(135deg, var(--pts-dim) 50%, transparent 50%);
+        background-position: calc(100% - 16px) 19px, calc(100% - 11px) 19px;
+        background-size: 5px 5px, 5px 5px;
+        background-repeat: no-repeat;
+        padding-right: 30px;
+    }
+    .pts-help { margin: 6px 0 0; font-size: 10.5px; line-height: 1.6; color: var(--pts-dim); }
+
+    .pts-chip-grid { display: grid; gap: 7px; }
+    .pts-chip-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pts-chip-grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .pts-chip {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 10px 11px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 0.375rem;
+        background: var(--pts-surface);
+        color: var(--pts-text);
+        text-align: left;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .pts-chip:hover { border-color: var(--pts-accent-text); }
+    .pts-chip b { font-family: var(--pts-display); font-size: 14px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+    .pts-chip small { font-size: 9.5px; line-height: 1.3; color: var(--pts-dim); }
+    .pts-chip.is-active {
+        background: var(--pts-accent);
+        border-color: var(--pts-accent);
+        color: var(--pts-accent-fg);
+    }
+    .pts-chip.is-active small { color: var(--pts-accent-fg); opacity: .8; }
+
+    .pts-toggle {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px;
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        background: var(--pts-surface);
+        cursor: pointer;
+    }
+    .pts-toggle input {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        accent-color: var(--pts-accent);
+        cursor: pointer;
+    }
+    .pts-toggle span { display: block; }
+    .pts-toggle b { display: block; font-size: 12px; font-weight: 700; color: var(--pts-text); }
+    .pts-toggle small { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.6; color: var(--pts-muted); }
+
+    .pts-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        padding-top: 15px;
+        border-top: 1px solid var(--pts-line);
+    }
+    .pts-actions .pts-hint { font-size: 10.5px; color: var(--pts-dim); }
+
+    .pts-inline-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        background: var(--pts-surface);
+        font-size: 11px;
+        line-height: 1.65;
+        color: var(--pts-muted);
+    }
+    .pts-inline-note b { color: var(--pts-text); }
+    .pts-inline-note .pts-dot {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--pts-accent);
+        color: var(--pts-accent-fg);
+        font-family: var(--pts-mono);
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    /* Feasibility meter */
+    .pts-meter-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    .pts-score {
+        font-family: var(--pts-display);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -.05em;
+        line-height: 1;
+        color: var(--pts-text);
+    }
+    .pts-score small { font-size: 10px; font-weight: 600; color: var(--pts-dim); }
+    .pts-meter {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--pts-line);
+        overflow: hidden;
+    }
+    .pts-meter > i { display: block; height: 100%; border-radius: 999px; background: var(--pts-accent); transition: width .45s var(--pts-ease); }
+    .pts-meter.is-caution > i { background: #f59e0b; }
+    .pts-meter.is-risk > i { background: var(--pts-orange); }
+    .pts-meter.is-rejected > i { background: #e11d48; }
+    .pts-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 2px;
+        border: 1px solid var(--pts-line-2);
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--pts-text);
+    }
+    .pts-tag--accent { background: var(--pts-accent); border-color: var(--pts-accent); color: var(--pts-accent-fg); }
+    .pts-options { display: grid; gap: 6px; margin-top: 10px; }
+    .pts-option-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 9px 11px;
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        background: var(--pts-surface);
+        color: var(--pts-text);
+        font-size: 11px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease;
+    }
+    .pts-option-btn:hover { border-color: var(--pts-accent-text); background: var(--rl-accent-soft, rgba(204, 255, 0, .08)); }
+    .pts-option-btn i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--pts-accent); }
+
+    /* ------------------------------------------------------ LIVE SUMMARY */
+    .pts-summary {
+        position: sticky;
+        top: 88px;
+        padding: 20px;
+        border-radius: 0.5rem;
+        background: var(--pts-ink);
+        border: 1px solid var(--pts-ink);
+        color: #fbfcf7;
+        overflow: hidden;
+        isolation: isolate;
+    }
+    .pts-summary::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        right: -60px;
+        top: -70px;
+        width: 170px;
+        height: 170px;
+        border: 1px solid rgba(213, 255, 88, .18);
+        border-radius: 50%;
+    }
+    .pts-summary-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(251, 252, 247, .14);
+    }
+    .pts-summary-top span:first-child {
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        color: #8b978e;
+    }
+    .pts-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--pts-hero-accent);
+    }
+    .pts-live i { width: 5px; height: 5px; border-radius: 50%; background: var(--pts-hero-accent); animation: ptsPulse 2s ease-in-out infinite; }
+    @keyframes ptsPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .pts-summary h3 {
+        margin: 14px 0 0;
+        font-family: var(--pts-display);
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.02;
+        letter-spacing: -.04em;
+        color: #fff;
+    }
+    .pts-summary h3 em { font-style: normal; color: var(--pts-hero-accent); }
+    .pts-summary-distance {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        margin-top: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(251, 252, 247, .14);
+    }
+    .pts-summary-distance strong {
+        font-family: var(--pts-display);
+        font-size: 38px;
+        font-weight: 700;
+        letter-spacing: -.07em;
+        line-height: .9;
+        color: var(--pts-hero-accent);
+    }
+    .pts-summary-distance span {
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: #8b978e;
+    }
+    .pts-summary-list { margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    .pts-summary-list > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 11.5px;
+    }
+    .pts-summary-list dt { color: #8b978e; }
+    .pts-summary-list dd { margin: 0; font-weight: 700; color: #fff; text-align: right; }
+    .pts-summary-note {
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid rgba(251, 252, 247, .14);
+        font-size: 9.5px;
+        line-height: 1.65;
+        color: #8b978e;
+    }
+    .pts-summary-cta { margin-top: 12px; display: grid; gap: 7px; }
+    .pts-summary .pts-btn--hero-outline { min-height: 40px; font-size: 11.5px; padding: 0 14px; }
+    .pts-summary .pts-btn--hero { min-height: 40px; font-size: 11.5px; padding: 0 14px; }
+    /* ----------------------------------------------------------- RESULT */
+    .pts-result-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 30px;
+        margin-bottom: 26px;
+    }
+    .pts-result-head h2 {
+        margin: 12px 0 0;
+        font-family: var(--pts-display);
+        font-size: clamp(27px, 3.6vw, 42px);
+        font-weight: 700;
+        line-height: .98;
+        letter-spacing: -.045em;
+    }
+    .pts-result-head h2 em { font-style: normal; color: var(--pts-accent-text); }
+    .pts-result-head p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--pts-muted); max-width: 520px; }
+    .pts-stamp {
+        flex: none;
+        display: grid;
+        gap: 3px;
+        padding: 11px 13px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 3px;
+        text-align: right;
+        color: var(--pts-text);
+    }
+    .pts-stamp span {
+        font-family: var(--pts-mono);
+        font-size: 8px;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+    }
+    .pts-stamp strong {
+        font-family: var(--pts-display);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -.03em;
+        color: var(--pts-accent-text);
+    }
+
+    .pts-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--pts-line);
+        border: 1px solid var(--pts-line);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 22px;
+    }
+    .pts-strip > div { padding: 13px 15px; background: var(--pts-surface); }
+    .pts-strip span {
+        display: block;
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+    }
+    .pts-strip strong {
+        display: block;
+        margin-top: 5px;
+        font-family: var(--pts-display);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -.04em;
+        line-height: 1;
+        color: var(--pts-text);
+    }
+    .pts-strip strong small { font-size: 10px; font-weight: 600; color: var(--pts-dim); }
+
+    .pts-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 322px;
+        gap: 20px;
+        align-items: start;
+    }
+    .pts-week {
+        padding: 18px;
+        background: var(--pts-surface);
+        border: 1px solid var(--pts-line);
+        border-radius: 0.5rem;
+    }
+    .pts-week + .pts-week { margin-top: 14px; }
+    .pts-week-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-bottom: 12px;
+        margin-bottom: 13px;
+        border-bottom: 1px solid var(--pts-line);
+    }
+    .pts-week-meta > div { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .pts-week-meta h3 {
+        margin: 0;
+        font-family: var(--pts-display);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: var(--pts-text);
+    }
+    .pts-week-meta strong {
+        font-family: var(--pts-mono);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .05em;
+        color: var(--pts-text);
+    }
+    .pts-week-meta > span {
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+    }
+    .pts-deload {
+        padding: 2px 6px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 2px;
+        font-family: var(--pts-mono);
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--pts-accent-text);
+    }
+    .pts-week-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 7px;
+    }
+    .pts-session {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 104px;
+        padding: 9px;
+        border: 1px solid var(--pts-line);
+        border-left: 3px solid var(--tone, var(--pts-line-2));
+        border-radius: 3px;
+        background: var(--tone-bg, transparent);
+    }
+    .pts-session-day {
+        font-family: var(--pts-mono);
+        font-size: 8px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+    }
+    .pts-session h4 {
+        margin: 0 0 5px;
+        font-size: 9.5px;
+        font-weight: 700;
+        line-height: 1.25;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+        color: var(--pts-text);
+    }
+    .pts-session-dist {
+        margin: 0;
+        font-family: var(--pts-display);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: var(--pts-text);
+    }
+    .pts-session-dist small { font-size: 8.5px; font-weight: 500; color: var(--pts-dim); margin-left: 2px; }
+    .pts-session-pace {
+        margin: 4px 0 0;
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--tone, var(--pts-accent-text));
+    }
+    .pts-t-easy_run { --tone: #3f7d9e; --tone-bg: rgba(63, 125, 158, .09); }
+    .pts-t-run_walk { --tone: #0f766e; --tone-bg: rgba(15, 118, 110, .09); }
+    .pts-t-long_run { --tone: #2563eb; --tone-bg: rgba(37, 99, 235, .09); }
+    .pts-t-marathon { --tone: #0891b2; --tone-bg: rgba(8, 145, 178, .09); }
+    .pts-t-tempo { --tone: #b45309; --tone-bg: rgba(180, 83, 9, .09); }
+    .pts-t-threshold { --tone: #b45309; --tone-bg: rgba(180, 83, 9, .09); }
+    .pts-t-interval { --tone: #be123c; --tone-bg: rgba(190, 18, 60, .09); }
+    .pts-t-repetition { --tone: #a21caf; --tone-bg: rgba(162, 28, 175, .09); }
+    .pts-t-hill { --tone: #0e7490; --tone-bg: rgba(14, 116, 144, .09); }
+    .pts-t-strength { --tone: #4338ca; --tone-bg: rgba(67, 56, 202, .09); }
+    .pts-t-rest { --tone: var(--pts-line-2); --tone-bg: transparent; }
+    .pts-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 13px;
+        font-size: 9.5px;
+        color: var(--pts-dim);
+    }
+    .pts-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .pts-legend i { width: 9px; height: 9px; border-radius: 2px; background: var(--tone); display: inline-block; }
+
+    .pts-side { display: grid; gap: 14px; position: sticky; top: 88px; }
+    .pts-side-card { padding: 16px; background: var(--pts-surface); border: 1px solid var(--pts-line); border-radius: 0.5rem; }
+    .pts-side-card h3 {
+        margin: 0 0 11px;
+        padding-bottom: 9px;
+        border-bottom: 1px solid var(--pts-line);
+        font-family: var(--pts-mono);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--pts-muted);
+    }
+    .pts-kv { display: grid; gap: 7px; font-size: 11.5px; }
+    .pts-kv > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .pts-kv dt, .pts-kv span.pts-kv-k { color: var(--pts-dim); }
+    .pts-kv dd, .pts-kv span.pts-kv-v { margin: 0; font-weight: 700; color: var(--pts-text); text-align: right; }
+    .pts-pace-item {
+        padding: 9px 10px;
+        border: 1px solid var(--pts-line);
+        border-radius: 3px;
+        background: var(--pts-surface-2);
+    }
+    .pts-pace-item + .pts-pace-item { margin-top: 6px; }
+    .pts-pace-item-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .pts-pace-item-top b { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .pts-pace-item-top strong { font-family: var(--pts-mono); font-size: 11.5px; font-weight: 700; color: var(--pts-text); white-space: nowrap; }
+    .pts-pace-item-hr {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px solid var(--pts-line);
+        font-size: 9.5px;
+        color: var(--pts-dim);
+    }
+    .pts-runwalk-note {
+        padding: 10px;
+        margin-bottom: 9px;
+        border: 1px solid rgba(15, 118, 110, .35);
+        border-radius: 3px;
+        background: rgba(15, 118, 110, .1);
+        font-size: 10.5px;
+        line-height: 1.6;
+        color: var(--pts-text);
+    }
+    .pts-runwalk-note b { display: block; margin-bottom: 3px; color: #0f766e; }
+
+    /* ----------------------------------------------------------- METHOD */
+    .pts-method-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr 1fr;
+        gap: 14px;
+    }
+    .pts-method-item {
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        background: var(--pts-surface);
+        border: 1px solid var(--pts-line);
+        border-radius: 0.5rem;
+    }
+    .pts-method-item--featured { background: var(--pts-ink); border-color: var(--pts-ink); color: #fbfcf7; }
+    .pts-method-item .pts-method-index {
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+    }
+    .pts-method-item--featured .pts-method-index { color: var(--pts-hero-accent); }
+    .pts-method-graphic {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 88px;
+        margin: 14px 0;
+        border: 1px dashed var(--pts-line-2);
+        border-radius: 3px;
+    }
+    .pts-method-item--featured .pts-method-graphic { border-color: rgba(213, 255, 88, .32); }
+    .pts-method-graphic b {
+        font-family: var(--pts-display);
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -.05em;
+        color: var(--pts-accent-text);
+    }
+    .pts-method-item--featured .pts-method-graphic b { color: var(--pts-hero-accent); }
+    .pts-method-graphic span {
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--pts-dim);
+        padding: 4px 7px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 2px;
+    }
+    .pts-method-item--featured .pts-method-graphic span { color: #c5d0c8; border-color: rgba(251, 252, 247, .2); }
+    .pts-method-graphic svg { width: 86%; height: 60%; color: var(--pts-accent-text); }
+    .pts-method-item h3 {
+        margin: 0;
+        font-family: var(--pts-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: var(--pts-text);
+    }
+    .pts-method-item--featured h3 { color: #fff; }
+    .pts-method-item p {
+        margin: 7px 0 0;
+        font-size: 11.5px;
+        line-height: 1.65;
+        color: var(--pts-muted);
+    }
+    .pts-method-item--featured p { color: rgba(251, 252, 247, .68); }
+
+    /* ---------------------------------------------------------- TARGETS */
+    .pts-target-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .pts-target-card {
+        display: flex;
+        flex-direction: column;
+        padding: 18px;
+        background: var(--pts-surface);
+        border: 1px solid var(--pts-line);
+        border-radius: 0.5rem;
+        transition: border-color .18s ease, transform .2s var(--pts-ease);
+    }
+    .pts-target-card:hover { border-color: var(--pts-accent-text); transform: translateY(-2px); }
+    .pts-target-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .pts-target-dist {
+        font-family: var(--pts-display);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -.06em;
+        line-height: 1;
+        color: var(--pts-text);
+    }
+    .pts-target-card h3 {
+        margin: 8px 0 0;
+        font-family: var(--pts-display);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+        color: var(--pts-text);
+    }
+    .pts-target-card p {
+        margin: 7px 0 14px;
+        font-size: 11px;
+        line-height: 1.6;
+        color: var(--pts-muted);
+    }
+    .pts-target-card a {
+        margin-top: auto;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--pts-accent-text);
+        text-decoration: none;
+    }
+    .pts-target-card a:hover { text-decoration: underline; }
+
+    /* -------------------------------------------------------- VDOT TABLE */
+    .pts-table-wrap {
+        margin-top: 14px;
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        overflow-x: auto;
+    }
+    .pts-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 640px; }
+    .pts-table thead th {
+        padding: 10px 12px;
+        text-align: left;
+        background: var(--pts-surface-2);
+        border-bottom: 1px solid var(--pts-line);
+        font-family: var(--pts-mono);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--pts-muted);
+        white-space: nowrap;
+    }
+    .pts-table tbody td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--pts-line);
+        color: var(--pts-muted);
+        vertical-align: top;
+    }
+    .pts-table tbody tr:last-child td { border-bottom: 0; }
+    .pts-table tbody td:first-child { font-weight: 700; white-space: nowrap; }
+    .pts-zone-e { color: #3f7d9e; }
+    .pts-zone-m { color: #2563eb; }
+    .pts-zone-t { color: #b45309; }
+    .pts-zone-i { color: #be123c; }
+    .pts-zone-r { color: #a21caf; }
+
+    /* --------------------------------------------------------------- FAQ */
+    .pts-faq-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+        gap: 40px;
+        align-items: start;
+    }
+    .pts-faq-intro h2 {
+        margin: 12px 0 0;
+        font-family: var(--pts-display);
+        font-size: clamp(26px, 3.2vw, 38px);
+        font-weight: 700;
+        line-height: .98;
+        letter-spacing: -.045em;
+    }
+    .pts-faq-intro h2 em { font-style: normal; color: var(--pts-accent-text); }
+    .pts-faq-intro p { margin: 12px 0 0; font-size: 12px; line-height: 1.7; color: var(--pts-muted); }
+    .pts-faq { display: grid; gap: 8px; }
+    .pts-faq details {
+        border: 1px solid var(--pts-line);
+        border-radius: 0.375rem;
+        background: var(--pts-surface);
+        transition: border-color .15s ease;
+    }
+    .pts-faq details[open] { border-color: var(--pts-line-2); }
+    .pts-faq summary {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 15px;
+        cursor: pointer;
+        list-style: none;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.5;
+        color: var(--pts-text);
+    }
+    .pts-faq summary::-webkit-details-marker { display: none; }
+    .pts-faq summary svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        margin-top: 2px;
+        color: var(--pts-dim);
+        transition: transform .2s ease;
+    }
+    .pts-faq details[open] summary svg { transform: rotate(180deg); }
+    .pts-faq details p {
+        margin: 0;
+        padding: 0 15px 14px;
+        font-size: 11.5px;
+        line-height: 1.75;
+        color: var(--pts-muted);
+    }
+
+    /* -------------------------------------------------------- CLOSING CTA */
+    .pts-closing {
+        background: var(--pts-ink);
+        color: #fbfcf7;
+        padding: 52px 0;
+        position: relative;
+        overflow: hidden;
+    }
+    .pts-closing::after {
+        content: "RUN / 27";
+        position: absolute;
+        right: 4%;
+        bottom: -10px;
+        font-family: var(--pts-mono);
+        font-size: clamp(40px, 8vw, 110px);
+        font-weight: 500;
+        letter-spacing: .06em;
+        color: rgba(213, 255, 88, .07);
+        pointer-events: none;
+    }
+    .pts-closing-inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 30px;
+        flex-wrap: wrap;
+    }
+    .pts-closing h2 {
+        margin: 12px 0 0;
+        font-family: var(--pts-display);
+        font-size: clamp(26px, 3.4vw, 40px);
+        font-weight: 700;
+        line-height: .98;
+        letter-spacing: -.045em;
+        color: #fff;
+    }
+    .pts-closing h2 em { font-style: normal; color: var(--pts-hero-accent); }
+
+    /* --------------------------------------------------------- ECOSYSTEM */
+    .pts-links {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .pts-link-tile {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 13px;
+        border: 1px solid var(--pts-line);
+        border-radius: 3px;
+        background: var(--pts-surface);
+        color: var(--pts-text);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: border-color .15s ease, color .15s ease;
+    }
+    .pts-link-tile:hover { border-color: var(--pts-accent-text); color: var(--pts-accent-text); }
+    .pts-link-tile span[aria-hidden] { color: var(--pts-dim); font-size: 10px; }
+
+    /* ------------------------------------------------------------ MODALS */
+    .pts-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 150;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(10, 17, 13, .78);
+        backdrop-filter: blur(4px);
+    }
+    .pts-modal {
+        width: min(460px, 100%);
+        max-height: 88vh;
+        overflow: auto;
+        padding: 20px;
+        border: 1px solid var(--pts-line-2);
+        border-radius: 0.5rem;
+        background: var(--pts-surface);
+        color: var(--pts-text);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, .35);
+    }
+    .pts-modal h3 {
+        margin: 0;
+        font-family: var(--pts-display);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+    }
+    .pts-modal p { margin: 8px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--pts-muted); }
+    .pts-modal-actions { display: grid; gap: 7px; margin-top: 16px; }
+
+    /* --------------------------------------------------------- RESPONSIVE */
+    @media (max-width: 1180px) {
+        .pts-hero-grid { grid-template-columns: minmax(0, 1fr) 356px; gap: 30px; }
+        .pts-builder-layout,
+        .pts-workspace { grid-template-columns: minmax(0, 1fr) 290px; }
+        .pts-method-grid { grid-template-columns: 1fr 1fr; }
+        .pts-method-item--featured { grid-column: 1 / -1; }
+        .pts-target-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pts-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1020px) {
+        .pts-hero-grid { grid-template-columns: minmax(0, 1fr); }
+        .pts-lab { max-width: 540px; width: 100%; }
+        .pts-builder-layout,
+        .pts-workspace { grid-template-columns: minmax(0, 1fr); }
+        .pts-summary, .pts-side { position: static; }
+        .pts-summary { order: 2; }
+        .pts-week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .pts-faq-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+        .pts-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+        .pts-wrap { width: calc(100% - 32px); }
+        .pts-hero { padding: 34px 0 28px; }
+        .pts-hero h1 { font-size: 34px; }
+        .pts-lede { font-size: 12.5px; }
+        .pts-hero-actions .pts-btn { width: 100%; }
+        .pts-hero-link { margin: 4px 0 0; }
+        .pts-hero-bottom { flex-direction: column; align-items: flex-start; gap: 14px; }
+        .pts-hero-stats { flex-wrap: wrap; gap: 12px 0; }
+        .pts-hero-stat { padding: 0 14px; }
+        .pts-section { padding: 44px 0; }
+        .pts-section-head { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 22px; }
+        .pts-builder-card { padding: 16px; }
+        .pts-stepper { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .pts-stepper li { display: block; }
+        .pts-step-line { display: none; }
+        .pts-chip-grid--3,
+        .pts-chip-grid--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pts-panel { padding: 13px; }
+        .pts-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pts-result-head { flex-direction: column; align-items: flex-start; gap: 14px; }
+        .pts-stamp { display: none; }
+        .pts-method-grid { grid-template-columns: minmax(0, 1fr); }
+        .pts-target-grid { grid-template-columns: minmax(0, 1fr); }
+        .pts-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pts-closing-inner { flex-direction: column; align-items: flex-start; }
+        .pts-closing .pts-btn { width: 100%; }
+    }
+    @media (max-width: 480px) {
+        .pts-wrap { width: calc(100% - 24px); }
+        .pts-hero h1 { font-size: 30px; }
+        .pts-lab-body { padding: 13px; }
+        .pts-timegrid { gap: 6px; }
+        .pts-week-grid { grid-template-columns: minmax(0, 1fr); }
+        .pts-session { min-height: 0; }
+        .pts-strip { grid-template-columns: minmax(0, 1fr); }
+        .pts-builder-head h3 { font-size: 19px; }
+    }
+
+    /* --------------------------------------------------- CHAT (AI COACH) */
+    .coach-chat-prose {
+        font-family: var(--pts-body);
+        font-size: 1rem;
+        line-height: 1.8;
+        letter-spacing: -.004em;
+    }
+    .pts-chat-shell {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        background: var(--rl-bg);
+        color: var(--rl-text);
+    }
+    .pts-chat-bar {
+        flex: none;
+        padding: 12px 16px;
+        background: var(--rl-surface);
+        border-bottom: 1px solid var(--rl-border);
+    }
+    .pts-chat-inner { width: min(880px, 100%); margin-inline: auto; }
+    .pts-chat-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .pts-chat-title {
+        margin: 0;
+        font-family: var(--pts-display);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: var(--rl-text);
+    }
+    .pts-chat-sub { margin: 3px 0 0; font-size: 11px; color: var(--rl-muted); }
+    .pts-chat-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 2px;
+        border: 1px solid var(--rl-border-strong);
+        font-family: var(--pts-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--rl-accent);
+    }
+    .pts-chat-btn {
+        padding: 6px 11px;
+        border-radius: 3px;
+        border: 1px solid var(--rl-border-strong);
+        background: var(--rl-surface-2);
+        color: var(--rl-text-secondary);
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: color .15s ease, border-color .15s ease;
+    }
+    .pts-chat-btn:hover { color: var(--rl-text); border-color: var(--rl-accent); }
+    .pts-chat-strip {
+        flex: none;
+        padding: 8px 16px;
+        background: var(--rl-surface);
+        border-bottom: 1px solid var(--rl-border);
+        overflow-x: auto;
+    }
+    .pts-chat-strip-inner { width: min(880px, 100%); margin-inline: auto; display: flex; gap: 6px; }
+    .pts-chat-chip {
+        white-space: nowrap;
+        padding: 4px 8px;
+        border: 1px solid var(--rl-border);
+        border-radius: 2px;
+        font-family: var(--pts-mono);
+        font-size: 9.5px;
+        font-weight: 600;
+        color: var(--rl-muted);
+        background: var(--rl-surface-2);
+    }
+    .pts-chat-chip.is-set { border-color: var(--rl-accent); color: var(--rl-accent); }
+    .pts-chat-thread { flex: 1; overflow-y: auto; padding: 24px 16px; }
+    .pts-chat-thread-inner { width: min(760px, 100%); margin-inline: auto; display: grid; gap: 18px; }
+    .pts-bubble-user {
+        justify-self: end;
+        max-width: 88%;
+        padding: 12px 16px;
+        border-radius: 4px;
+        background: var(--rl-accent);
+        color: var(--rl-accent-fg);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+    .pts-bubble-ai {
+        justify-self: start;
+        max-width: 94%;
+        padding: 16px 18px;
+        border-radius: 4px;
+        border: 1px solid var(--rl-border);
+        background: var(--rl-surface);
+        color: var(--rl-text);
+        font-size: 13.5px;
+    }
+    .pts-bubble-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 9px;
+        margin-bottom: 11px;
+        border-bottom: 1px solid var(--rl-border);
+    }
+    .pts-bubble-head b {
+        font-family: var(--pts-mono);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--rl-accent);
+    }
+    .pts-bubble-head span { font-size: 10px; color: var(--rl-muted); }
+    .pts-composer {
+        flex: none;
+        padding: 12px 16px;
+        background: var(--rl-surface);
+        border-top: 1px solid var(--rl-border);
+    }
+    .pts-composer-inner { width: min(760px, 100%); margin-inline: auto; display: grid; gap: 9px; }
+    .pts-composer input[type="text"] {
+        width: 100%;
+        min-height: 46px;
+        padding: 0 13px;
+        border: 1px solid var(--rl-border-strong);
+        border-radius: 3px;
+        background: var(--rl-surface-2);
+        color: var(--rl-text);
+        font-size: 13.5px;
+        outline: 0;
+    }
+    .pts-composer input[type="text"]:focus { border-color: var(--rl-accent); }
+
+    /* --------------------------------------------------- REDUCED MOTION */
+    @media (prefers-reduced-motion: reduce) {
+        .pts *,
+        .pts *::before,
+        .pts *::after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important;
+        }
+        .pts-ticker-track { animation: none; }
+        .pts-target-card:hover,
+        .pts-btn--hero:hover { transform: none; }
+    }
 </style>
 @endpush
 
 @section('content')
-<div id="generator-v2-app" class="generator-v2-wrapper relative w-full pt-0 pb-16">
+<div id="generator-v2-app" class="rl27-page pts relative w-full">
 
-    <!-- Notification Toast -->
+    {{-- NOTIFICATION --}}
     <transition name="fade">
-        <div v-if="notification" v-cloak class="fixed top-6 right-4 z-[100] max-w-sm w-full">
-            <div :class="notification.type === 'error' ? 'bg-red-950 border-red-800 text-red-100' : 'bg-slate-900 border-brand-lime/60 text-slate-100'" 
-                 class="p-4 rounded-md border shadow-lg flex items-start gap-3">
-                <div class="flex-1 text-xs font-medium">@{{ notification.message }}</div>
-                <button @click="notification = null" class="text-slate-400 hover:text-slate-200 text-xs">✕</button>
+        <div v-if="notification" v-cloak class="fixed top-5 right-4 z-[100] w-[min(360px,calc(100%-32px))]" role="status" aria-live="polite">
+            <div class="pts-card" style="padding:13px 15px;display:flex;align-items:flex-start;gap:10px;border-color:var(--pts-accent-text)">
+                <div style="flex:1;font-size:12px;font-weight:600;line-height:1.6">@{{ notification.message }}</div>
+                <button type="button" @click="notification = null" aria-label="Tutup notifikasi"
+                        style="border:0;background:none;color:var(--pts-dim);cursor:pointer;font-size:14px;line-height:1">✕</button>
             </div>
         </div>
     </transition>
 
-    <!-- Active Program Conflict Modal -->
+    {{-- ACTIVE PROGRAM CONFLICT --}}
     <transition name="fade">
-        <div v-if="conflictModal.show" v-cloak class="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/80">
-            <div class="surface-card max-w-md w-full p-6 rounded-lg border border-amber-500/40 shadow-xl space-y-4 relative">
-                <div>
-                    <h3 class="text-base font-bold text-white">Program Aktif Terdeteksi</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">Kalender Anda sudah memiliki program latihan aktif saat ini.</p>
-                </div>
+        <div v-if="conflictModal.show" v-cloak class="pts-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ptsConflictTitle">
+            <div class="pts-modal">
+                <span class="pts-eyebrow">Kalender latihan</span>
+                <h3 id="ptsConflictTitle" style="margin-top:8px">Program aktif terdeteksi.</h3>
+                <p>Kalender Anda sudah memiliki program latihan yang sedang berjalan.</p>
 
-                <div class="p-3 rounded-md surface-nested space-y-1">
-                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Program Aktif Saat Ini:</div>
-                    <div class="text-sm font-semibold text-white">@{{ conflictModal.activeTitle }}</div>
-                    <div v-if="conflictModal.activeStartDate" class="text-xs text-slate-400">
-                        Periode: @{{ conflictModal.activeStartDate }} - @{{ conflictModal.activeEndDate }}
+                <div class="pts-panel" style="margin-top:14px">
+                    <span class="pts-mono" style="color:var(--pts-dim)">Program aktif saat ini</span>
+                    <div style="margin-top:5px;font-size:13px;font-weight:700">@{{ conflictModal.activeTitle }}</div>
+                    <div v-if="conflictModal.activeStartDate" style="margin-top:4px;font-size:11px;color:var(--pts-dim)">
+                        Periode: @{{ conflictModal.activeStartDate }} – @{{ conflictModal.activeEndDate }}
                     </div>
                 </div>
 
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    Apakah Anda ingin mengganti program lama dengan program baru ini, atau menambahkan program baru ini ke kalender?
-                </p>
+                <p>Pilih apakah program lama diganti, atau program baru ditambahkan ke kalender.</p>
 
-                <div class="flex flex-col gap-2 pt-2">
-                    <button @click="confirmConflictAction('replace')" :disabled="saving" 
-                            class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-md transition cursor-pointer">
-                        Ganti Program Aktif (Replace)
+                <div class="pts-modal-actions">
+                    <button type="button" class="pts-btn pts-btn--accent" :disabled="saving" @click="confirmConflictAction('replace')">
+                        Ganti program aktif
                     </button>
-                    <button @click="confirmConflictAction('add')" :disabled="saving" 
-                            class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-semibold text-xs uppercase tracking-wider rounded-md transition cursor-pointer">
-                        Tambahkan Saja (Add)
+                    <button type="button" class="pts-btn pts-btn--outline" :disabled="saving" @click="confirmConflictAction('add')">
+                        Tambahkan ke kalender
                     </button>
-                    <button @click="conflictModal.show = false" :disabled="saving" 
-                            class="w-full py-2 text-slate-400 hover:text-slate-200 text-xs font-medium transition cursor-pointer">
+                    <button type="button" class="pts-btn" :disabled="saving" @click="conflictModal.show = false"
+                            style="border-color:transparent;color:var(--pts-dim)">
                         Batal
                     </button>
                 </div>
@@ -352,1805 +2007,1547 @@
         </div>
     </transition>
 
-    <!-- SECTION 1: HERO VIEWPORT -->
-    <header class="relative w-full border-b border-slate-800 bg-slate-950 text-white py-12 sm:py-16 overflow-hidden">
-        <!-- Editorial Background Image with Athletic Gradients -->
-        <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
+    {{-- ============================================================ HERO --}}
+    <section class="pts-hero rl-keep-dark" id="top" aria-labelledby="ptsHeroTitle">
+        <div class="pts-hero-photo" aria-hidden="true">
             <img src="{{ asset('images/hero/vdot-runner-training.jpg') }}"
-                 alt="Program Lari VDOT RuangLari"
-                 class="w-full h-full object-cover object-center"
-                 style="filter: brightness(0.22) contrast(1.15);"
+                 alt=""
                  fetchpriority="high"
                  decoding="async">
-            <div class="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-slate-950/70"></div>
-            <div class="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950"></div>
         </div>
-        <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div class="pts-wrap">
+            <nav class="pts-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ route('tools.index') }}">Running Tools</a>
+                <span aria-hidden="true">/</span>
+                <strong aria-current="page">Buat Program Lari</strong>
+            </nav>
 
-            <!-- Left Column: Focused Copy, 3 Micro Steps, 1 Primary CTA -->
-            <div class="lg:col-span-7 space-y-6 text-left">
-                
-                <!-- Main H1 Heading -->
-                <h1 class="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-white tracking-tight leading-[1.12]">
-                    Buat Program Lari Terstruktur.<br>
-                    <span class="text-brand-lime">Capai Target 5K Hingga Marathon.</span>
-                </h1>
+            <div class="pts-hero-grid">
+                <div class="pts-hero-copy">
+                    <span class="pts-eyebrow pts-eyebrow--light">Training Studio / 001</span>
 
-                <!-- Subhead -->
-                <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl font-normal">
-                    Susun jadwal latihan harian yang dipersonalisasi dari catatan waktu terbaik (PB) Anda. Dihitung menggunakan formula empiris VDOT Jack Daniels untuk 5 zona pace presisi yang aman dan bebas cedera.
-                </p>
+                    <h1 id="ptsHeroTitle">
+                        Buat Program Lari<br>
+                        <em>terstruktur &amp; terukur.</em>
+                    </h1>
 
-                <!-- 3 Inline Micro Steps under Subhead -->
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-300 pt-1">
-                    <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-md">
-                        <span class="w-4 h-4 rounded bg-brand-lime text-slate-950 font-black text-[10px] flex items-center justify-center">1</span>
-                        <span class="font-medium text-slate-200">Input PB Terkini</span>
+                    <p class="pts-lede">
+                        Susun jadwal latihan 5K, 10K, Half Marathon, dan Marathon dari catatan waktu terbaik Anda.
+                        Setiap sesi dihitung dengan formula VDOT Jack Daniels, lengkap dengan lima zona pace dan
+                        kalender harian yang bisa disimpan ke akun.
+                    </p>
+
+                    <div class="pts-hero-actions">
+                        <a href="#builder" class="pts-btn pts-btn--hero" @click="openWizard">
+                            Susun program saya <span aria-hidden="true">↓</span>
+                        </a>
+                        <button type="button" class="pts-btn pts-btn--hero-outline" @click="openAiCoachModal">
+                            Konsultasi Coach AI
+                        </button>
+                        <a href="#dasar-vdot" class="pts-hero-link">Dasar ilmiah VDOT</a>
                     </div>
-                    <span class="text-slate-600 hidden sm:inline">→</span>
-                    <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-md">
-                        <span class="w-4 h-4 rounded bg-brand-lime text-slate-950 font-black text-[10px] flex items-center justify-center">2</span>
-                        <span class="font-medium text-slate-200">Tentukan Target Lomba</span>
-                    </div>
-                    <span class="text-slate-600 hidden sm:inline">→</span>
-                    <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-md">
-                        <span class="w-4 h-4 rounded bg-brand-lime text-slate-950 font-black text-[10px] flex items-center justify-center">3</span>
-                        <span class="font-medium text-slate-200">Dapatkan Kalender Latihan</span>
+
+                    <div class="pts-hero-proof">
+                        <b>✳</b>
+                        <span>100% gratis</span>
+                        <i aria-hidden="true"></i>
+                        <span>Berbasis VDOT</span>
+                        <i aria-hidden="true"></i>
+                        <span>Kalender harian</span>
                     </div>
                 </div>
 
-                <!-- CTAs: Primary Private Coach AI + Manual Form -->
-                <div class="flex flex-wrap items-center gap-3 pt-2">
-                    <button type="button" @click="openAiCoachModal"
-                            class="btn-lime-primary px-5 py-3.5 text-xs sm:text-sm tracking-wider uppercase font-extrabold">
-                        <span>Konsultasi Privat Coach AI</span>
-                    </button>
-
-                    <button type="button" @click="openWizard"
-                            class="btn-ghost-secondary px-5 py-3.5 text-xs sm:text-sm tracking-wider uppercase font-bold">
-                        <span>Isi Form Manual</span>
-                    </button>
-
-                    <a href="#dasar-vdot"
-                       class="text-xs sm:text-sm font-semibold text-slate-300 hover:text-white underline-offset-4 hover:underline transition">
-                        Lihat Dasar Ilmiah VDOT
-                    </a>
-                </div>
-
-                <!-- Trust Line -->
-                <div class="pt-2 text-xs text-slate-400 font-medium flex items-center gap-2 flex-wrap">
-                    <span class="text-slate-200">100% Gratis</span>
-                    <span class="text-slate-600">•</span>
-                    <span>Berbasis VDOT Jack Daniels</span>
-                    <span class="text-slate-600">•</span>
-                    <span>5 Zona Pace & Kalender Harian</span>
-                </div>
-
-            </div>
-
-            <!-- Right Column: Interactive Training Lab (VDOT Pace Calculator) -->
-            <div class="lg:col-span-5 relative">
-                <div class="rounded-lg border border-slate-800 bg-slate-900 shadow-sm overflow-hidden">
-                    <!-- Card Header -->
-                    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+                {{-- VDOT PACE LAB --}}
+                <aside class="pts-lab" aria-labelledby="ptsLabTitle">
+                    <div class="pts-lab-head">
                         <div>
-                            <span class="text-[10px] font-mono font-bold tracking-widest text-slate-400 uppercase block">Performance Lab / VDOT</span>
-                            <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Kalkulator Pace & Target Lari</h2>
+                            <span>Performance lab / VDOT</span>
+                            <h2 id="ptsLabTitle">Kalkulator pace &amp; target</h2>
                         </div>
-                        <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono font-bold text-slate-300">Jack Daniels VDOT</span>
+                        <span class="pts-lab-tag">RL / 27</span>
                     </div>
 
-                    <!-- Form Input Body -->
-                    <div class="p-5 sm:p-6 space-y-4">
-                        <!-- Distance Parameter Selection -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">
-                                Jarak Parameter / PB Terakhir
-                            </label>
-                            <select v-model="heroVdotDistance"
-                                    class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:outline-none focus:border-brand-lime transition cursor-pointer">
-                                <option value="5k">5K (5 Kilometer)</option>
-                                <option value="10k">10K (10 Kilometer)</option>
-                                <option value="21k">Half Marathon (21.1K)</option>
-                                <option value="42k">Full Marathon (42.2K)</option>
+                    <div class="pts-lab-body">
+                        <div class="pts-lab-field">
+                            <label for="ptsHeroDist">Jarak parameter / PB terakhir</label>
+                            <select id="ptsHeroDist" v-model="heroVdotDistance" class="pts-dark-input">
+                                <option value="5k">5K (5 kilometer)</option>
+                                <option value="10k">10K (10 kilometer)</option>
+                                <option value="21k">Half Marathon (21,1K)</option>
+                                <option value="42k">Full Marathon (42,2K)</option>
                             </select>
                         </div>
 
-                        <!-- Time Input (Jam, Menit, Detik) -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">
-                                Catatan Waktu PB
-                            </label>
-                            <div class="grid grid-cols-3 gap-2.5">
+                        <div class="pts-lab-field">
+                            <span class="pts-lab-label">Catatan waktu PB</span>
+                            <div class="pts-timegrid">
                                 <div>
-                                    <div class="relative">
-                                        <input v-model.number="heroVdotH" type="number" min="0" max="99"
-                                               class="w-full px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-white text-center text-sm font-bold font-mono tabular-nums focus:outline-none focus:border-brand-lime transition">
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 block text-center mt-1">Jam</span>
+                                    <input v-model.number="heroVdotH" type="number" min="0" max="99" class="pts-dark-input"
+                                           inputmode="numeric" aria-label="Jam pada waktu PB">
+                                    <small>Jam</small>
                                 </div>
                                 <div>
-                                    <div class="relative">
-                                        <input v-model.number="heroVdotM" type="number" min="0" max="59"
-                                               class="w-full px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-white text-center text-sm font-bold font-mono tabular-nums focus:outline-none focus:border-brand-lime transition">
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 block text-center mt-1">Menit</span>
+                                    <input v-model.number="heroVdotM" type="number" min="0" max="59" class="pts-dark-input"
+                                           inputmode="numeric" aria-label="Menit pada waktu PB">
+                                    <small>Menit</small>
                                 </div>
                                 <div>
-                                    <div class="relative">
-                                        <input v-model.number="heroVdotS" type="number" min="0" max="59"
-                                               class="w-full px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-white text-center text-sm font-bold font-mono tabular-nums focus:outline-none focus:border-brand-lime transition">
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 block text-center mt-1">Detik</span>
+                                    <input v-model.number="heroVdotS" type="number" min="0" max="59" class="pts-dark-input"
+                                           inputmode="numeric" aria-label="Detik pada waktu PB">
+                                    <small>Detik</small>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Target Lomba (Opsional - Uji Kelayakan Realistis) -->
-                        <div class="pt-3 border-t border-slate-800 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-200">Target Waktu Lomba <span class="text-slate-400 font-normal">(Auto / Edit Manual)</span></span>
-                                <div class="flex items-center gap-2.5">
-                                    <button type="button" @click="heroAutoSetTarget(true)" class="text-[11px] font-semibold text-brand-lime hover:underline transition cursor-pointer">Auto Realistis</button>
-                                    <button v-if="(heroTargetH || heroTargetM || heroTargetS)" type="button" @click="heroClearTarget" class="text-[11px] text-slate-400 hover:text-white transition cursor-pointer">Kosongkan</button>
-                                </div>
+                        <div class="pts-lab-divider" aria-hidden="true"></div>
+
+                        <div class="pts-lab-field">
+                            <div class="pts-lab-row">
+                                <span>Target lomba <em>(opsional)</em></span>
+                                <span style="display:inline-flex;gap:10px;align-items:center">
+                                    <button type="button" class="pts-link-lime" @click="heroAutoSetTarget(true)">Auto realistis</button>
+                                    <button v-if="(heroTargetH || heroTargetM || heroTargetS)" type="button"
+                                            class="pts-link-muted" @click="heroClearTarget">Kosongkan</button>
+                                </span>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2.5">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Jarak Target</label>
-                                    <select v-model="heroTargetDistance" @change="heroTargetDistTouched = true"
-                                            class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-brand-lime transition cursor-pointer">
+                                    <label for="ptsHeroTargetDist" class="pts-mono" style="display:block;margin-bottom:4px;color:#8b978e;font-size:8.5px">Jarak</label>
+                                    <select id="ptsHeroTargetDist" v-model="heroTargetDistance" @change="heroTargetDistTouched = true" class="pts-dark-input">
                                         <option value="5k">5K</option>
                                         <option value="10k">10K</option>
-                                        <option value="21k">Half Marathon (21.1K)</option>
-                                        <option value="42k">Full Marathon (42.2K)</option>
+                                        <option value="21k">21,1K</option>
+                                        <option value="42k">42,2K</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] text-slate-400 mb-1">Persiapan</label>
-                                    <select v-model.number="heroTargetWeeks"
-                                            class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-brand-lime transition cursor-pointer">
-                                        <option :value="8">8 Minggu</option>
-                                        <option :value="10">10 Minggu</option>
-                                        <option :value="12">12 Minggu</option>
-                                        <option :value="16">16 Minggu</option>
-                                        <option :value="20">20 Minggu</option>
+                                    <label for="ptsHeroWeeks" class="pts-mono" style="display:block;margin-bottom:4px;color:#8b978e;font-size:8.5px">Persiapan</label>
+                                    <select id="ptsHeroWeeks" v-model.number="heroTargetWeeks" class="pts-dark-input">
+                                        <option :value="8">8 minggu</option>
+                                        <option :value="10">10 minggu</option>
+                                        <option :value="12">12 minggu</option>
+                                        <option :value="16">16 minggu</option>
+                                        <option :value="20">20 minggu</option>
                                     </select>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-3 gap-2.5">
+                            <div class="pts-timegrid" style="margin-top:8px">
                                 <div>
                                     <input v-model.number="heroTargetH" type="number" min="0" max="99" placeholder="0"
-                                           class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-white text-center text-sm font-bold font-mono tabular-nums focus:outline-none focus:border-brand-lime transition">
-                                    <span class="text-[10px] text-slate-400 block text-center mt-1">Jam</span>
+                                           class="pts-dark-input" inputmode="numeric" aria-label="Jam target lomba">
+                                    <small>Jam</small>
                                 </div>
                                 <div>
                                     <input v-model.number="heroTargetM" type="number" min="0" max="59" placeholder="00"
-                                           class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-white text-center text-sm font-bold font-mono tabular-nums focus:outline-none focus:border-brand-lime transition">
-                                    <span class="text-[10px] text-slate-400 block text-center mt-1">Menit</span>
+                                           class="pts-dark-input" inputmode="numeric" aria-label="Menit target lomba">
+                                    <small>Menit</small>
                                 </div>
                                 <div>
                                     <input v-model.number="heroTargetS" type="number" min="0" max="59" placeholder="00"
-                                           class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-white text-center text-sm font-bold font-mono tabular-nums focus:outline-none focus:border-brand-lime transition">
-                                    <span class="text-[10px] text-slate-400 block text-center mt-1">Detik</span>
+                                           class="pts-dark-input" inputmode="numeric" aria-label="Detik target lomba">
+                                    <small>Detik</small>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Action Calculate Button -->
-                        <button type="button" @click="heroCalculateVdot"
-                                class="w-full btn-lime-primary py-3 rounded-md font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition">
-                            <span>Hitung VDOT & Target Pace</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                            </svg>
+                        <button type="button" class="pts-btn pts-btn--hero pts-btn--block" @click="heroCalculateVdot">
+                            Hitung VDOT &amp; target pace
                         </button>
                     </div>
 
-                    <!-- Result Display Box (Revealed on calculate) -->
                     <transition name="fade">
-                        <div v-if="heroVdotCalculated" class="border-t border-slate-800 bg-slate-950 p-5 space-y-4">
-                            <!-- Target Realism Guardrail Feedback -->
-                            <div v-if="heroTargetStatus.hasTarget"
+                        <div v-if="heroVdotCalculated" class="pts-lab-result" aria-live="polite">
+                            <div v-if="heroTargetStatus.hasTarget" class="pts-status"
                                  :class="{
-                                     'bg-rose-950 border-rose-800 text-rose-100': heroTargetStatus.status === 'rejected',
-                                     'bg-amber-950 border-amber-800 text-amber-100': heroTargetStatus.status === 'caution',
-                                     'bg-emerald-950 border-emerald-800 text-emerald-100': heroTargetStatus.status === 'realistic'
-                                 }"
-                                 class="p-3.5 rounded-md border text-xs space-y-2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="font-bold">
-                                        <template v-if="heroTargetStatus.status === 'rejected'">Target Ditolak (Tidak Realistis)</template>
-                                        <template v-else-if="heroTargetStatus.status === 'caution'">Target Ambisius (Perlu Durasi Lebih Panjang)</template>
-                                        <template v-else>Target Realistis</template>
-                                    </span>
-                                    <span class="font-mono tabular-nums px-2 py-0.5 rounded bg-slate-950 text-[11px] font-bold"
-                                          :class="heroTargetStatus.status === 'rejected' ? 'text-rose-300' : (heroTargetStatus.status === 'caution' ? 'text-amber-300' : 'text-emerald-300')">
+                                     'is-rejected': heroTargetStatus.status === 'rejected',
+                                     'is-caution': heroTargetStatus.status === 'caution',
+                                     'is-realistic': heroTargetStatus.status === 'realistic'
+                                 }">
+                                <div class="pts-status-top">
+                                    <strong>
+                                        <template v-if="heroTargetStatus.status === 'rejected'">Target tidak realistis</template>
+                                        <template v-else-if="heroTargetStatus.status === 'caution'">Target ambisius</template>
+                                        <template v-else>Target realistis</template>
+                                    </strong>
+                                    <span class="pts-status-badge">
                                         VDOT @{{ heroTargetStatus.currentVdot.toFixed(1) }} → @{{ heroTargetStatus.targetVdot.toFixed(1) }}
                                     </span>
                                 </div>
-                                <p class="leading-relaxed opacity-90">@{{ heroTargetStatus.reason }}</p>
-                                <div v-if="heroTargetStatus.status === 'rejected' || heroTargetStatus.status === 'caution'" class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-[11px] font-mono tabular-nums">
-                                        Rekomendasi @{{ heroTargetWeeks }} minggu: <strong class="text-white">@{{ heroTargetStatus.safeTimeFormatted }}</strong> (VDOT @{{ heroTargetStatus.safeVdot.toFixed(1) }})
-                                    </span>
-                                    <button type="button" @click="heroApplyRealisticTarget"
-                                            class="px-2.5 py-1 rounded bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-[11px] transition cursor-pointer">
-                                        Pakai @{{ heroTargetStatus.safeTimeFormatted }}
-                                    </button>
+                                <p style="margin:0">@{{ heroTargetStatus.reason }}</p>
+                                <div v-if="heroTargetStatus.status === 'rejected' || heroTargetStatus.status === 'caution'" class="pts-status-foot">
+                                    <span>Rekomendasi @{{ heroTargetWeeks }} minggu: <strong style="color:#fff">@{{ heroTargetStatus.safeTimeFormatted }}</strong></span>
+                                    <button type="button" class="pts-link-lime" @click="heroApplyRealisticTarget">Pakai waktu ini</button>
                                 </div>
                             </div>
 
-                            <!-- VDOT Score Strip -->
-                            <div class="p-3.5 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-between">
+                            <div class="pts-vdot-strip">
                                 <div>
-                                    <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">
-                                        @{{ heroTargetStatus.hasTarget && heroTargetStatus.status !== 'rejected' ? 'VDOT Target Latihan' : 'Estimasi VDOT Score' }}
-                                    </span>
-                                    <span class="text-2xl font-black text-brand-lime font-mono tabular-nums mt-0.5 block">@{{ (heroVdotCompute.vdot || 0).toFixed(1) }}</span>
+                                    <span>@{{ heroTargetStatus.hasTarget && heroTargetStatus.status !== 'rejected' ? 'VDOT target latihan' : 'Estimasi VDOT' }}</span>
+                                    <b>@{{ (heroVdotCompute.vdot || 0).toFixed(1) }}</b>
                                 </div>
-                                <div class="text-right">
-                                    <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">Level Kebugaran</span>
-                                    <span class="text-xs sm:text-sm font-bold text-white mt-0.5 block">@{{ heroVdotLevel }}</span>
+                                <div>
+                                    <span>Level kebugaran</span>
+                                    <em>@{{ heroVdotLevel }}</em>
                                 </div>
                             </div>
 
-                            <!-- Tab Buttons -->
-                            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-md bg-slate-900 border border-slate-800 text-xs font-semibold">
-                                <button type="button" @click="heroVdotTab = 'paces'"
-                                        :class="heroVdotTab === 'paces' ? 'bg-brand-lime text-slate-950 font-bold' : 'text-slate-300 hover:text-white'"
-                                        class="py-1.5 px-3 rounded text-center transition">
-                                    Pace Latihan (min/km)
-                                </button>
-                                <button type="button" @click="heroVdotTab = 'races'"
-                                        :class="heroVdotTab === 'races' ? 'bg-brand-lime text-slate-950 font-bold' : 'text-slate-300 hover:text-white'"
-                                        class="py-1.5 px-3 rounded text-center transition">
-                                    Prediksi Race
-                                </button>
+                            <div class="pts-tabs" role="group" aria-label="Tampilan hasil kalkulasi">
+                                <button type="button" class="pts-tab" :class="{ 'is-active': heroVdotTab === 'paces' }"
+                                        :aria-pressed="heroVdotTab === 'paces'" @click="heroVdotTab = 'paces'">Pace latihan</button>
+                                <button type="button" class="pts-tab" :class="{ 'is-active': heroVdotTab === 'races' }"
+                                        :aria-pressed="heroVdotTab === 'races'" @click="heroVdotTab = 'races'">Prediksi race</button>
                             </div>
 
-                            <!-- Tab 1: Paces -->
-                            <div v-show="heroVdotTab === 'paces'" class="space-y-2 text-xs">
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Easy / Recovery (Zone 2)</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatPaceRange(heroVdotCompute.easy_high, heroVdotCompute.easy_low) }}</strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Marathon Pace</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatPace(heroVdotCompute.marathon) }}</strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Threshold / Tempo</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatPace(heroVdotCompute.threshold) }}</strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Interval (VO2max)</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatPace(heroVdotCompute.interval) }} <span class="text-slate-400 font-normal text-[11px]">(@{{ heroVdotCompute.interval_400 }}s/400m)</span></strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Repetition (Speed Form)</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatPace(heroVdotCompute.repetition) }} <span class="text-slate-400 font-normal text-[11px]">(@{{ heroVdotCompute.repetition_400 }}s/400m)</span></strong>
-                                </div>
+                            <div v-show="heroVdotTab === 'paces'" class="pts-pace-list">
+                                <div class="pts-pace-row"><span>Easy / recovery (Z2)</span><b>@{{ heroFormatPaceRange(heroVdotCompute.easy_high, heroVdotCompute.easy_low) }}</b></div>
+                                <div class="pts-pace-row"><span>Marathon pace</span><b>@{{ heroFormatPace(heroVdotCompute.marathon) }}</b></div>
+                                <div class="pts-pace-row"><span>Threshold / tempo</span><b>@{{ heroFormatPace(heroVdotCompute.threshold) }}</b></div>
+                                <div class="pts-pace-row"><span>Interval (VO2max)</span><b>@{{ heroFormatPace(heroVdotCompute.interval) }} <small>(@{{ heroVdotCompute.interval_400 }}s/400m)</small></b></div>
+                                <div class="pts-pace-row"><span>Repetition (speed)</span><b>@{{ heroFormatPace(heroVdotCompute.repetition) }} <small>(@{{ heroVdotCompute.repetition_400 }}s/400m)</small></b></div>
                             </div>
 
-                            <!-- Tab 2: Races -->
-                            <div v-show="heroVdotTab === 'races'" class="space-y-2 text-xs">
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">5K Race Target</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatDur(heroVdotCompute.r_5k) }}</strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">10K Race Target</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatDur(heroVdotCompute.r_10k) }}</strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Half Marathon (21.1K)</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatDur(heroVdotCompute.r_21k) }}</strong>
-                                </div>
-                                <div class="p-2.5 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <span class="text-slate-300 font-medium">Marathon (42.2K)</span>
-                                    <strong class="text-white font-mono font-bold">@{{ heroFormatDur(heroVdotCompute.r_42k) }}</strong>
-                                </div>
+                            <div v-show="heroVdotTab === 'races'" class="pts-pace-list">
+                                <div class="pts-pace-row"><span>5K race target</span><b>@{{ heroFormatDur(heroVdotCompute.r_5k) }}</b></div>
+                                <div class="pts-pace-row"><span>10K race target</span><b>@{{ heroFormatDur(heroVdotCompute.r_10k) }}</b></div>
+                                <div class="pts-pace-row"><span>Half marathon</span><b>@{{ heroFormatDur(heroVdotCompute.r_21k) }}</b></div>
+                                <div class="pts-pace-row"><span>Marathon</span><b>@{{ heroFormatDur(heroVdotCompute.r_42k) }}</b></div>
                             </div>
 
-                            <!-- Action Buttons: Bridge to Coach Ruang Lari or Manual Wizard -->
-                            <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                                <button type="button" @click="heroApplyToAiCoach"
-                                        class="flex-1 btn-lime-primary py-2.5 px-4 rounded-md text-slate-950 text-xs font-bold tracking-wide transition cursor-pointer text-center">
-                                    Lanjut via Coach Ruang Lari
+                            <div style="display:grid;gap:7px">
+                                <button type="button" class="pts-btn pts-btn--hero" @click="heroApplyToAiCoach">
+                                    Lanjut konsultasi Coach AI
                                 </button>
-                                <button v-if="heroTargetStatus.hasTarget && heroTargetStatus.status === 'rejected'"
-                                        type="button" @click="heroApplyRealisticAndWizard"
-                                        class="flex-1 text-center py-2.5 px-4 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs tracking-wide transition cursor-pointer">
-                                    Form Manual (@{{ heroTargetStatus.safeTimeFormatted }})
+                                <button v-if="heroTargetStatus.hasTarget && heroTargetStatus.status === 'rejected'" type="button"
+                                        class="pts-btn pts-btn--hero-outline" @click="heroApplyRealisticAndWizard">
+                                    Isi form manual (@{{ heroTargetStatus.safeTimeFormatted }})
                                 </button>
-                                <button v-else type="button" @click="heroApplyToWizard"
-                                        class="flex-1 text-center py-2.5 px-4 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs tracking-wide transition cursor-pointer">
-                                    Isi Form Manual
+                                <button v-else type="button" class="pts-btn pts-btn--hero-outline" @click="heroApplyToWizard">
+                                    Isi form manual dengan data ini
                                 </button>
                             </div>
                         </div>
                     </transition>
-                </div>
+                </aside>
             </div>
 
+            <div class="pts-hero-bottom">
+                <span>Program yang baik dimulai dari satu langkah yang realistis</span>
+                <div class="pts-hero-stats">
+                    <div class="pts-hero-stat">
+                        <strong>05</strong>
+                        <span>Zona pace VDOT</span>
+                    </div>
+                    <div class="pts-hero-stat">
+                        <strong>04</strong>
+                        <span>Tahap input</span>
+                    </div>
+                    <div class="pts-hero-stat">
+                        <strong>100%</strong>
+                        <span>Gratis digunakan</span>
+                    </div>
+                </div>
+            </div>
         </div>
+    </section>
 
-    </header>
+    @include('tools.partials.tool-quickbar', ['active' => 'program'])
 
-    <!-- SECTION 2: TOOL AREA (Visual Separator 96px Spacing, Surface Elevation Shift) -->
-    <section id="tool-container" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-16">
-        
-        <!-- Breadcrumb Navigation placed at top of tool area -->
-        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-slate-400">
-            <ol class="flex items-center gap-2 flex-wrap">
-                <li><a href="{{ route('home') }}" class="hover:text-white transition">Beranda</a></li>
-                <li class="text-slate-600">/</li>
-                <li><a href="{{ route('tools.index') }}" class="hover:text-white transition">Running Tools</a></li>
-                <li class="text-slate-600">/</li>
-                <li class="text-slate-200 font-semibold" aria-current="page">Buat Program Lari</li>
-            </ol>
-        </nav>
-
-        <!-- STATE A: PREVIEW TOOL (Static High-Converting Mock, not broken 0:00:00 form) -->
-        <div v-if="!isWizardOpen && step === 1" class="space-y-8">
-            
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-800">
-                <div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Preview Generator Program Lari</h2>
-                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Lihat alur 4 tahap bagaimana Personal Best (PB) Anda diolah menjadi jadwal periodik terukur.</p>
-                </div>
-                <div>
-                    <button type="button" @click="openWizard" class="btn-lime-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider">
-                        Buka Formulir Lengkap
-                    </button>
-                </div>
-            </div>
-
-            <!-- 4-Step Progress Preview (Clean Roadmap, Visual Guide) -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div class="p-3.5 rounded-lg surface-card border border-slate-800 flex flex-col justify-between opacity-90">
-                    <div class="text-[10px] font-bold text-brand-lime uppercase tracking-wider mb-1">Tahap 01</div>
-                    <div class="text-xs sm:text-sm font-bold text-white">Kebugaran PB</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">Tolok Ukur VDOT</div>
-                </div>
-                <div class="p-3.5 rounded-lg surface-card border border-slate-800 flex flex-col justify-between opacity-75">
-                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tahap 02</div>
-                    <div class="text-xs sm:text-sm font-bold text-white">Target Lomba</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">Jarak & Kalender Race</div>
-                </div>
-                <div class="p-3.5 rounded-lg surface-card border border-slate-800 flex flex-col justify-between opacity-75">
-                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tahap 03</div>
-                    <div class="text-xs sm:text-sm font-bold text-white">Beban Latihan</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">Mileage & Frekuensi</div>
-                </div>
-                <div class="p-3.5 rounded-lg surface-card border border-slate-800 flex flex-col justify-between opacity-75">
-                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tahap 04</div>
-                    <div class="text-xs sm:text-sm font-bold text-white">Profil & Review</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">Konfirmasi Program</div>
-                </div>
-            </div>
-
-            <!-- Single Mock/Preview Card with Realistic Sample (PB 5K 00:27:30 -> VDOT 36.5) -->
-            <div class="surface-card p-6 sm:p-8 rounded-lg border border-slate-800 space-y-6">
-                
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-800">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-lg font-bold text-white">Simulasi Output Program</h3>
-                            <span class="text-[10px] font-bold text-slate-950 bg-brand-lime px-2 py-0.5 rounded uppercase">Contoh Hasil</span>
-                        </div>
-                        <p class="text-xs text-slate-300 mt-1">Ilustrasi program race 10K yang dihasilkan secara otomatis dari data tolok ukur PB 5K.</p>
-                    </div>
-                    <div class="text-left sm:text-right">
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block">Skor Kebugaran Terhitung</span>
-                        <span class="text-xl font-black text-white">VDOT 36.5</span>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="p-4 rounded-md surface-nested space-y-1">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Tolok Ukur Contoh:</span>
-                        <div class="text-sm font-bold text-white">5K (00:27:30)</div>
-                        <div class="text-[11px] text-slate-400">Pace rata-rata 05:30 min/km</div>
-                    </div>
-                    <div class="p-4 rounded-md surface-nested space-y-1">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Target Lomba Contoh:</span>
-                        <div class="text-sm font-bold text-white">10K (12 Pekan)</div>
-                        <div class="text-[11px] text-slate-400">4 Sesi / Minggu • Puncak 35 km</div>
-                    </div>
-                    <div class="p-4 rounded-md surface-nested space-y-1">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Kelayakan Target:</span>
-                        <div class="text-sm font-bold text-brand-lime">Realistis</div>
-                        <div class="text-[11px] text-slate-400">+4.2% peningkatan terukur</div>
-                    </div>
-                </div>
-
-                <!-- 5 Pace Zones Snapshot -->
-                <div class="p-4 rounded-md surface-nested space-y-3">
-                    <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">5 Zona Pace Latihan Terkalibrasi:</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-                        <div class="p-2.5 rounded bg-slate-900 border border-slate-800">
-                            <span class="text-sky-400 font-bold block text-[11px]">Easy (E)</span>
-                            <span class="text-white text-xs mt-0.5 block font-bold">06:45–07:15 min/km</span>
-                            <span class="text-[10px] text-slate-400">65–78% HR Max</span>
-                        </div>
-                        <div class="p-2.5 rounded bg-slate-900 border border-slate-800">
-                            <span class="text-blue-400 font-bold block text-[11px]">Marathon (M)</span>
-                            <span class="text-white text-xs mt-0.5 block font-bold">06:12 min/km</span>
-                            <span class="text-[10px] text-slate-400">79–88% HR Max</span>
-                        </div>
-                        <div class="p-2.5 rounded bg-slate-900 border border-slate-800">
-                            <span class="text-amber-400 font-bold block text-[11px]">Threshold (T)</span>
-                            <span class="text-white text-xs mt-0.5 block font-bold">05:40 min/km</span>
-                            <span class="text-[10px] text-slate-400">88–92% HR Max</span>
-                        </div>
-                        <div class="p-2.5 rounded bg-slate-900 border border-slate-800">
-                            <span class="text-rose-400 font-bold block text-[11px]">Interval (I)</span>
-                            <span class="text-white text-xs mt-0.5 block font-bold">05:12 min/km</span>
-                            <span class="text-[10px] text-slate-400">95–100% HR Max</span>
-                        </div>
-                        <div class="p-2.5 rounded bg-slate-900 border border-slate-800 col-span-2 sm:col-span-1">
-                            <span class="text-orange-500 font-bold block text-[11px]">Repetition (R)</span>
-                            <span class="text-white text-xs mt-0.5 block font-bold">04:50 min/km</span>
-                            <span class="text-[10px] text-slate-400">>105% Anaerobik</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Call to Action -->
-                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800">
-                    <p class="text-xs text-slate-400 text-center sm:text-left">
-                        Mulai dari catatan waktu PB asli Anda untuk menyusun kalender harian yang 100% dipersonalisasi.
-                    </p>
-                    <button type="button" @click="openWizard" 
-                            class="btn-lime-primary w-full sm:w-auto px-5 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider">
-                        <span>Mulai</span>
-                    </button>
-                </div>
-
-            </div>
-
+    <div class="pts-ticker" aria-label="Prinsip latihan RuangLari">
+        <div class="pts-ticker-track">
+            <span class="pts-ticker-item">
+                Train with intention <i aria-hidden="true">✳</i> Respect your recovery <i aria-hidden="true">✳</i>
+                Make consistency count <i aria-hidden="true">✳</i> Find your rhythm <i aria-hidden="true">✳</i>
+            </span>
+            <span class="pts-ticker-item" aria-hidden="true">
+                Train with intention <i>✳</i> Respect your recovery <i>✳</i>
+                Make consistency count <i>✳</i> Find your rhythm <i>✳</i>
+            </span>
         </div>
+    </div>
 
-        <!-- STATE B: ACTIVE OPERATIONAL WIZARD (Opens upon clicking CTA) -->
-        <div v-if="isWizardOpen && step === 1" id="wizard-container" class="space-y-6">
-            
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800">
+    {{-- ========================================================= BUILDER --}}
+    <section v-if="step === 1" id="tool-container" class="pts-section" aria-labelledby="ptsBuilderTitle">
+        <div class="pts-wrap">
+            <div class="pts-section-head">
                 <div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Formulir Parameter Program Latihan</h2>
-                    <p class="text-xs text-slate-300 mt-0.5">Panduan 4 tahap untuk menghasilkan periodisasi yang presisi dan realistis.</p>
+                    <span class="pts-eyebrow">Your training starts here</span>
+                    <h2 id="ptsBuilderTitle">Bangun program<br>yang <em>pas untukmu.</em></h2>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" @click="closeWizard" class="text-xs text-slate-300 hover:text-white py-1.5 px-3 rounded-md border border-slate-800 bg-slate-800 hover:bg-slate-700 transition cursor-pointer">
-                        Tutup Formulir
-                    </button>
-                    <button type="button" @click="resetFormDraft" class="text-xs text-slate-300 hover:text-rose-400 py-1.5 px-3 rounded-md border border-slate-800 bg-slate-800 hover:bg-slate-700 transition cursor-pointer">
-                        Reset Draf
-                    </button>
-                </div>
+                <p>Empat tahap singkat: tolok ukur kebugaran, target lomba, beban latihan, lalu profil fisik. Semua bisa diubah sebelum program dibuat.</p>
             </div>
 
-            <!-- 4-Step Interactive Stepper Bar -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <button v-for="s in [
-                            { step: 1, title: 'Kebugaran PB', sub: 'Tolok Ukur VDOT' },
-                            { step: 2, title: 'Target Lomba', sub: 'Jarak & Kalender' },
-                            { step: 3, title: 'Beban Latihan', sub: 'Mileage & Jadwal' },
-                            { step: 4, title: 'Profil & Review', sub: 'Konfirmasi Program' }
-                        ]" 
-                        :key="s.step"
-                        type="button"
-                        @click="goToWizardStep(s.step)"
-                        :class="[
-                            wizardStep === s.step 
-                                ? 'form-tab-active font-bold' 
-                                : (wizardStep > s.step 
-                                    ? 'bg-slate-800 text-brand-lime border-slate-800' 
-                                    : 'bg-slate-900 text-slate-300 border-slate-800')
-                        ]"
-                        class="p-3 rounded-md border text-left transition cursor-pointer flex flex-col justify-between">
-                    <div class="flex items-center justify-between mb-1">
-                        <span :class="wizardStep === s.step ? 'text-slate-950 font-extrabold' : 'text-slate-400 opacity-80'" class="text-[10px] uppercase tracking-wider">Tahap 0@{{ s.step }}</span>
-                        <span v-if="wizardStep > s.step" class="text-xs font-black">✓</span>
-                        <span v-else-if="wizardStep === s.step" class="badge-active-tag text-[10px] font-extrabold px-1.5 py-0.5 rounded">Aktif</span>
+            <div class="pts-builder-layout">
+                <section class="pts-card pts-builder-card" id="wizard-container" aria-label="Formulir parameter program">
+                    <div class="pts-builder-head">
+                        <div>
+                            <span class="pts-mono" style="color:var(--pts-dim)">Program builder / interactive</span>
+                            <h3>Mari tentukan arah latihan.</h3>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                            <span class="pts-demo-pill"><i aria-hidden="true"></i> Preview</span>
+                            <button type="button" class="pts-btn pts-btn--outline pts-btn--sm" @click="resetFormDraft">Reset draf</button>
+                        </div>
                     </div>
-                    <div :class="wizardStep === s.step ? 'text-slate-950 font-extrabold' : 'text-white font-bold'" class="text-xs sm:text-sm truncate">@{{ s.title }}</div>
-                    <div :class="wizardStep === s.step ? 'text-slate-950 font-medium' : 'text-slate-400 opacity-75'" class="text-[10px] truncate mt-0.5">@{{ s.sub }}</div>
-                </button>
-            </div>
 
-            <div>
-                
-                <!-- Wizard Step 1: Benchmark PB -->
-                <div v-show="wizardStep === 1" key="wiz1" class="space-y-6">
-                    <div class="surface-card p-5 sm:p-6 rounded-lg border border-slate-800">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 pb-4 border-b border-slate-800">
+                    <ol class="pts-stepper" aria-label="Tahapan pembuatan program">
+                        <li v-for="s in [
+                                { step: 1, title: 'Tolok ukur', sub: 'PB & VDOT' },
+                                { step: 2, title: 'Target lomba', sub: 'Jarak & kalender' },
+                                { step: 3, title: 'Beban latihan', sub: 'Mileage & jadwal' },
+                                { step: 4, title: 'Profil & review', sub: 'Konfirmasi' }
+                            ]"
+                            :key="s.step"
+                            :class="{ 'is-active': wizardStep === s.step, 'is-done': wizardStep > s.step }">
+                            <button type="button" class="pts-step-btn" @click="goToWizardStep(s.step)"
+                                    :aria-current="wizardStep === s.step ? 'step' : false">
+                                <span>0@{{ s.step }}</span>
+                                <b>@{{ s.title }}</b>
+                                <small>@{{ s.sub }}</small>
+                            </button>
+                            <i v-if="s.step < 4" class="pts-step-line" aria-hidden="true"></i>
+                        </li>
+                    </ol>
+
+                    {{-- STEP 1 — BASELINE --}}
+                    <div v-show="wizardStep === 1" class="pts-panel">
+                        <div class="pts-block-head">
                             <div>
-                                <h3 class="text-base font-bold text-white">1. Tolok Ukur Kebugaran Awal (Benchmark / PB)</h3>
-                                <p class="text-xs text-slate-300 mt-0.5">Hasil tes kebugaran atau PB terkini untuk kalkulasi VDOT Jack Daniels</p>
+                                <span class="pts-kicker">01 / Know your starting point</span>
+                                <h4>Dari mana titik awalmu?</h4>
+                                <p>Program yang baik menghormati kebugaran yang sudah kamu miliki, bukan angka yang ingin dicapai.</p>
                             </div>
-                            <div v-if="current_vdot && current_vdot > 0" class="text-left sm:text-right bg-slate-800 sm:bg-transparent p-2.5 sm:p-0 rounded-md sm:rounded-none border border-slate-800 sm:border-0">
-                                <span class="text-[10px] text-slate-400 uppercase tracking-wider block font-medium">Estimasi VDOT</span>
-                                <span class="text-base font-black text-slate-950 bg-brand-lime px-2.5 py-0.5 rounded inline-block mt-0.5 font-bold">
+                            <div v-if="current_vdot && current_vdot > 0" style="text-align:right">
+                                <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">Estimasi VDOT</span>
+                                <strong style="display:inline-block;margin-top:4px;padding:3px 9px;border-radius:2px;background:var(--pts-accent);color:var(--pts-accent-fg);font-family:var(--pts-mono);font-size:15px;font-weight:700">
                                     @{{ current_vdot.toFixed(1) }}
-                                </span>
+                                </strong>
                             </div>
-                            <div v-else class="text-left sm:text-right text-xs text-slate-400">
-                                <span class="text-[10px] text-slate-400 uppercase tracking-wider block font-medium">Estimasi VDOT</span>
-                                <span class="text-xs text-slate-400 italic">Isi waktu PB di bawah</span>
-                            </div>
-                        </div>
-
-                        <div class="space-y-5">
-                            <div>
-                                <label class="label-text">Pilih Jarak Parameter Test / Personal Best Terkini</label>
-                                <select v-model="form.pb_distance" @change="onPbDistanceChange" class="input-field cursor-pointer text-sm">
-                                    <option value="5k">5 Kilometer (5K)</option>
-                                    <option value="10k">10 Kilometer (10K)</option>
-                                    <option value="21k">Half Marathon (21.1K)</option>
-                                    <option value="42k">Full Marathon (42.2K)</option>
-                                    <option value="cooper12">Cooper Test (Lari Maksimal 12 Menit)</option>
-                                    <option value="balke15">Balke Test (Lari Maksimal 15 Menit)</option>
-                                </select>
-                                <p class="text-[11px] text-slate-400 mt-1">Pilih jarak yang baru saja Anda selesaikan dengan upaya maksimal dalam 3-6 bulan terakhir.</p>
-                            </div>
-
-                            <!-- Standard Time Input (No dummy 0:30:0, clean placeholders) -->
-                            <div v-if="form.pb_distance !== 'cooper12' && form.pb_distance !== 'balke15'">
-                                <label class="label-text">Waktu Tempuh Parameter Test (Jam : Menit : Detik)</label>
-                                <div class="grid grid-cols-3 gap-3">
-                                    <div>
-                                        <input v-model.number="pb_hours" type="number" min="0" max="99" class="input-field text-center font-bold text-base sm:text-lg" placeholder="00">
-                                        <span class="text-[11px] text-slate-300 text-center block mt-1 font-medium">Jam</span>
-                                    </div>
-                                    <div>
-                                        <input v-model.number="pb_minutes" type="number" min="0" max="59" class="input-field text-center font-bold text-base sm:text-lg" placeholder="mis. 27">
-                                        <span class="text-[11px] text-slate-300 text-center block mt-1 font-medium">Menit</span>
-                                    </div>
-                                    <div>
-                                        <input v-model.number="pb_seconds" type="number" min="0" max="59" class="input-field text-center font-bold text-base sm:text-lg" placeholder="mis. 30">
-                                        <span class="text-[11px] text-slate-300 text-center block mt-1 font-medium">Detik</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Cooper/Balke Distance Input -->
-                            <div v-else>
-                                <label class="label-text">Jarak Tempuh Hasil Tes (Meter)</label>
-                                <div class="relative">
-                                    <input v-model.number="pb_distance_meters" type="number" min="100" max="9999" class="input-field font-bold text-base sm:text-lg pr-16" placeholder="Contoh: 2400">
-                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-300">meter</span>
-                                </div>
-                                <p class="text-[11px] text-slate-300 mt-1.5 leading-normal">Standar tes 12 menit: 2.000m - 2.800m untuk rekreasional, >3.000m untuk terlatih.</p>
-                            </div>
-
-                            <!-- Informational Tip Box -->
-                            <div class="p-3.5 surface-nested rounded-md flex items-start gap-3">
-                                <div class="w-5 h-5 rounded bg-slate-900 text-brand-lime font-bold flex items-center justify-center text-xs shrink-0 mt-0.5">i</div>
-                                <div class="text-xs text-slate-300 leading-relaxed">
-                                    <span class="font-semibold text-white">Prinsip Fisiologi:</span> Waktu tolok ukur digunakan untuk memetakan kapasitas VO2 Max fungsional (VDOT). Seluruh target pace latihan harian akan berpatokan dari data ini untuk mencegah overtraining.
-                                </div>
+                            <div v-else style="text-align:right">
+                                <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">Estimasi VDOT</span>
+                                <em style="display:block;margin-top:5px;font-size:10.5px;font-style:normal;color:var(--pts-dim)">Pilih jarak di bawah</em>
                             </div>
                         </div>
 
-                        <!-- Next Button (Only Primary Lime Button in this step) -->
-                        <div class="flex justify-end pt-5 mt-6 border-t border-slate-800">
-                            <button type="button" @click="nextWizardStep" class="btn-lime-primary px-6 py-2.5 text-xs sm:text-sm tracking-wider uppercase font-bold">
-                                <span>Lanjut ke Target Lomba →</span>
+                        <div class="pts-block">
+                            <span class="pts-field-label">Jarak parameter test <em>personal best</em></span>
+                            <div class="pts-chip-grid pts-chip-grid--3" role="group" aria-label="Pilih jarak parameter test">
+                                <button v-for="opt in [
+                                        { v: '5k', t: '5K', s: '5 kilometer' },
+                                        { v: '10k', t: '10K', s: '10 kilometer' },
+                                        { v: '21k', t: '21,1K', s: 'Half marathon' },
+                                        { v: '42k', t: '42,2K', s: 'Marathon' },
+                                        { v: 'cooper12', t: 'Cooper', s: 'Tes 12 menit' },
+                                        { v: 'balke15', t: 'Balke', s: 'Tes 15 menit' }
+                                    ]"
+                                        :key="opt.v"
+                                        type="button"
+                                        class="pts-chip"
+                                        :class="{ 'is-active': form.pb_distance === opt.v }"
+                                        :aria-pressed="form.pb_distance === opt.v"
+                                        @click="form.pb_distance = opt.v; onPbDistanceChange()">
+                                    <b>@{{ opt.t }}</b>
+                                    <small>@{{ opt.s }}</small>
+                                </button>
+                            </div>
+                            <p class="pts-help">Pilih jarak yang baru saja kamu selesaikan dengan upaya maksimal dalam 3–6 bulan terakhir.</p>
+                        </div>
+
+                        <div class="pts-block" v-if="form.pb_distance !== 'cooper12' && form.pb_distance !== 'balke15'">
+                            <span class="pts-field-label">Waktu tempuh <em>jam : menit : detik</em></span>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">
+                                <div>
+                                    <input v-model.number="pb_hours" type="number" min="0" max="99" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Jam waktu PB">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Jam</small>
+                                </div>
+                                <div>
+                                    <input v-model.number="pb_minutes" type="number" min="0" max="59" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="27" inputmode="numeric" aria-label="Menit waktu PB">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Menit</small>
+                                </div>
+                                <div>
+                                    <input v-model.number="pb_seconds" type="number" min="0" max="59" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="30" inputmode="numeric" aria-label="Detik waktu PB">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Detik</small>
+                                </div>
+                            </div>
+                            <p class="pts-help">Memilih jarak di atas akan mengisi contoh waktu; ganti dengan catatan waktumu sendiri.</p>
+                        </div>
+
+                        <div class="pts-block" v-else>
+                            <span class="pts-field-label">Jarak tempuh hasil tes <em>meter</em></span>
+                            <input v-model.number="pb_distance_meters" type="number" min="100" max="9999" class="pts-input"
+                                   placeholder="Contoh: 2400" inputmode="numeric" aria-label="Jarak tempuh hasil tes dalam meter">
+                            <p class="pts-help">Standar tes 12 menit: 2.000–2.800 m untuk rekreasional, di atas 3.000 m untuk terlatih.</p>
+                        </div>
+
+                        <div class="pts-inline-note" style="margin-top:16px">
+                            <span class="pts-dot" aria-hidden="true">i</span>
+                            <p style="margin:0">
+                                <b>Prinsip fisiologi.</b> Waktu tolok ukur dipetakan ke kapasitas VO2 Max fungsional (VDOT).
+                                Seluruh target pace harian berpatokan pada nilai ini untuk mencegah overtraining.
+                            </p>
+                        </div>
+
+                        <div class="pts-actions">
+                            <span class="pts-hint">Langkah 1 dari 4</span>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
+                                Lanjut ke target lomba <span aria-hidden="true">→</span>
                             </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Wizard Step 2: Target Lomba & Kalender -->
-                <div v-show="wizardStep === 2" key="wiz2" class="space-y-6">
-                    <div class="surface-card p-5 sm:p-6 rounded-lg border border-slate-800">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 pb-4 border-b border-slate-800">
+                    {{-- STEP 2 — TARGET --}}
+                    <div v-show="wizardStep === 2" class="pts-panel">
+                        <div class="pts-block-head">
                             <div>
-                                <h3 class="text-base font-bold text-white">2. Target Lomba & Kalender Persiapan</h3>
-                                <p class="text-xs text-slate-300 mt-0.5">Jarak sasaran, batas waktu persiapan, dan estimasi waktu finish</p>
+                                <span class="pts-kicker">02 / Pick your race</span>
+                                <h4>Target lomba &amp; kalender.</h4>
+                                <p>Jarak sasaran, rentang persiapan, dan estimasi waktu finish yang ingin kamu kejar.</p>
                             </div>
-                            <span v-if="realism" :class="realism.color" class="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider self-start sm:self-auto border">
-                                @{{ realism.label }}
+                            <span v-if="realism" class="pts-tag" :class="{ 'pts-tag--accent': realism.feasibility === 'FEASIBLE' }">
+                                @{{ realism.label.split('·')[0] }}
                             </span>
                         </div>
 
-                        <div class="space-y-5">
-                            <div>
-                                <label class="label-text">Target Jarak Lomba</label>
-                                <select v-model="form.target_distance" @change="onTargetDistanceChange" class="input-field cursor-pointer text-sm">
-                                    <option value="5k">5K (5 Kilometer)</option>
-                                    <option value="10k">10 Kilometer (10K)</option>
-                                    <option value="21k">Half Marathon (21.0975 Km)</option>
-                                    <option value="42k">Full Marathon (42.195 Km)</option>
-                                    <option value="cooper12">Cooper Test 12 Menit</option>
-                                </select>
+                        <div class="pts-block">
+                            <span class="pts-field-label">Jarak target lomba</span>
+                            <div class="pts-chip-grid pts-chip-grid--3" role="group" aria-label="Pilih jarak target lomba">
+                                <button v-for="opt in [
+                                        { v: '5k', t: '5K', s: '5 kilometer' },
+                                        { v: '10k', t: '10K', s: '10 kilometer' },
+                                        { v: '21k', t: '21,1K', s: 'Half marathon' },
+                                        { v: '42k', t: '42,2K', s: 'Marathon' },
+                                        { v: 'cooper12', t: 'Cooper', s: 'Tes 12 menit' }
+                                    ]"
+                                        :key="opt.v"
+                                        type="button"
+                                        class="pts-chip"
+                                        :class="{ 'is-active': form.target_distance === opt.v }"
+                                        :aria-pressed="form.target_distance === opt.v"
+                                        @click="form.target_distance = opt.v; onTargetDistanceChange()">
+                                    <b>@{{ opt.t }}</b>
+                                    <small>@{{ opt.s }}</small>
+                                </button>
                             </div>
+                        </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="label-text">Tanggal Mulai Latihan</label>
-                                    <input v-model="form.start_date" type="date" @click="openDatePicker($event)" class="input-field cursor-pointer">
-                                    <p class="text-[11px] text-slate-400 mt-1">Default hari Senin (awal siklus mingguan). Anda tetap dapat memilih hari lain.</p>
-                                </div>
-                                <div>
-                                    <div class="flex items-center justify-between mb-1">
-                                        <label class="label-text !mb-0">Tanggal Race / Target Selesai</label>
-                                        <button v-if="recommendedTargetDate && form.target_date !== recommendedTargetDate" 
-                                                @click="userEditedTargetDate = false; applyRecommendedTargetDate();" 
-                                                type="button" 
-                                                class="text-[10px] font-semibold text-brand-lime hover:underline cursor-pointer">
-                                            Set @{{ recommendedWeeks }} Mgg
-                                        </button>
-                                    </div>
-                                    <input v-model="form.target_date" @input="userEditedTargetDate = true" type="date" @click="openDatePicker($event)" class="input-field cursor-pointer">
-                                </div>
-                            </div>
-
+                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
                             <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label class="label-text !mb-0">Target Waktu Finish (Jam : Menit : Detik)</label>
-                                    <button v-if="current_vdot > 0" 
-                                            @click="recalculateRecommendedGoalTime" 
-                                            type="button" 
-                                            class="text-[10px] font-semibold text-brand-lime hover:underline cursor-pointer">
-                                        Hitung Ulang Rekomendasi VDOT
+                                <span class="pts-field-label">Tanggal mulai latihan</span>
+                                <input v-model="form.start_date" type="date" class="pts-input" aria-label="Tanggal mulai latihan" @click="openDatePicker($event)">
+                                <p class="pts-help">Default Senin, awal siklus mingguan. Hari lain tetap boleh dipilih.</p>
+                            </div>
+                            <div>
+                                <div class="pts-field-label">
+                                    <span>Tanggal race</span>
+                                    <button v-if="recommendedTargetDate && form.target_date !== recommendedTargetDate"
+                                            type="button" class="pts-link-lime" style="font-size:10px"
+                                            @click="userEditedTargetDate = false; applyRecommendedTargetDate();">
+                                        Set @{{ recommendedWeeks }} mgg
                                     </button>
                                 </div>
-                                <div class="grid grid-cols-3 gap-3">
-                                    <div>
-                                        <input v-model.number="goal_hours" type="number" min="0" max="99" class="input-field text-center font-bold text-base sm:text-lg" placeholder="00">
-                                        <span class="text-[11px] text-slate-300 text-center block mt-1 font-medium">Jam</span>
-                                    </div>
-                                    <div>
-                                        <input v-model.number="goal_minutes" type="number" min="0" max="59" class="input-field text-center font-bold text-base sm:text-lg" placeholder="00">
-                                        <span class="text-[11px] text-slate-300 text-center block mt-1 font-medium">Menit</span>
-                                    </div>
-                                    <div>
-                                        <input v-model.number="goal_seconds" type="number" min="0" max="59" class="input-field text-center font-bold text-base sm:text-lg" placeholder="00">
-                                        <span class="text-[11px] text-slate-300 text-center block mt-1 font-medium">Detik</span>
-                                    </div>
+                                <input v-model="form.target_date" type="date" class="pts-input" aria-label="Tanggal race atau target selesai"
+                                       @input="userEditedTargetDate = true" @click="openDatePicker($event)">
+                                <p class="pts-help">Dipakai sebagai akhir periodisasi dan pekan tapering.</p>
+                            </div>
+                        </div>
+
+                        <div class="pts-block">
+                            <div class="pts-field-label">
+                                <span>Target waktu finish</span>
+                                <button v-if="current_vdot > 0" type="button" class="pts-link-lime" style="font-size:10px"
+                                        @click="recalculateRecommendedGoalTime">
+                                    Hitung ulang rekomendasi
+                                </button>
+                            </div>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">
+                                <div>
+                                    <input v-model.number="goal_hours" type="number" min="0" max="99" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Jam target finish">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Jam</small>
                                 </div>
-                                <div v-if="realism" class="mt-4 space-y-3">
-                                    <div class="surface-nested p-4 rounded-lg border border-slate-700/60">
-                                        <div class="flex items-start justify-between gap-3 mb-3">
-                                            <div>
-                                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Skor Kelayakan</span>
-                                                <div class="mt-1.5 flex items-center gap-2">
-                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border" :class="realism.color">
-                                                        @{{ realism.label }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div class="text-right">
-                                                <div class="text-2xl font-black text-white">@{{ realism.score }}<span class="text-sm font-semibold text-slate-500">/100</span></div>
-                                                <div class="w-24 h-1.5 mt-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                                    <div class="h-full transition-all duration-500 rounded-full" :class="{
-                                                        'bg-brand-lime': realism.feasibility === 'FEASIBLE',
-                                                        'bg-amber-500': realism.feasibility === 'AGGRESSIVE',
-                                                        'bg-orange-500': realism.feasibility === 'HIGH_RISK',
-                                                        'bg-red-500': realism.feasibility === 'INFEASIBLE'
-                                                    }" :style="{ width: (realism.score + '%') }"></div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <p class="text-xs text-slate-200 leading-relaxed">@{{ realism.description }}</p>
-
-                                        <div class="mt-4 pt-3 border-t border-slate-700/50">
-                                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 block">Tingkat Agresivitas Latihan</span>
-                                            <div class="grid grid-cols-3 gap-2">
-                                                <button type="button" @click="formAggressiveness = 'conservative'"
-                                                        :class="formAggressiveness === 'conservative' ? 'bg-slate-800 border-brand-lime/60 text-brand-lime font-bold' : 'bg-slate-800/50 border-slate-700/60 text-slate-300'"
-                                                        class="py-2 px-2 rounded-md text-[11px] border transition cursor-pointer">
-                                                    <div class="font-bold">Konservatif</div>
-                                                    <div class="text-[10px] opacity-70 mt-0.5">Beban -8%, Minggu +15%</div>
-                                                </button>
-                                                <button type="button" @click="formAggressiveness = 'standard'"
-                                                        :class="formAggressiveness === 'standard' ? 'bg-amber-900/40 border-amber-500/50 text-amber-300 font-bold' : 'bg-slate-800/50 border-slate-700/60 text-slate-300'"
-                                                        class="py-2 px-2 rounded-md text-[11px] border transition cursor-pointer">
-                                                    <div class="font-bold">Standar</div>
-                                                    <div class="text-[10px] opacity-70 mt-0.5">Rekomendasi default</div>
-                                                </button>
-                                                <button type="button" @click="formAggressiveness = 'sharp'"
-                                                        :class="formAggressiveness === 'sharp' ? 'bg-rose-900/40 border-rose-500/50 text-rose-300 font-bold' : 'bg-slate-800/50 border-slate-700/60 text-slate-300'"
-                                                        class="py-2 px-2 rounded-md text-[11px] border transition cursor-pointer">
-                                                    <div class="font-bold">Agresif</div>
-                                                    <div class="text-[10px] opacity-70 mt-0.5">Beban +10%, Minggu -10%</div>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div v-if="realism.options && realism.options.length" class="space-y-2">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pl-1">Saran Penyesuaian 1-Klik</span>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
-                                            <button v-for="(opt, idx) in realism.options" :key="opt.id || ('chip-'+idx)"
-                                                    type="button" @click="applyChipOption(opt)"
-                                                    class="text-left px-3 py-2.5 rounded-md border text-xs transition cursor-pointer hover:scale-[1.01] border-slate-700/60 bg-slate-800/40 text-slate-200 hover:bg-slate-800 hover:border-slate-600">
-                                                <span class="inline-block w-1.5 h-1.5 rounded-full mr-2 align-middle bg-brand-lime"></span>
-                                                @{{ opt.label }}
-                                            </button>
-                                        </div>
-                                    </div>
+                                <div>
+                                    <input v-model.number="goal_minutes" type="number" min="0" max="59" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Menit target finish">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Menit</small>
+                                </div>
+                                <div>
+                                    <input v-model.number="goal_seconds" type="number" min="0" max="59" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Detik target finish">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Detik</small>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Navigation Buttons -->
-                        <div class="flex items-center justify-between pt-5 mt-6 border-t border-slate-800">
-                            <button type="button" @click="prevWizardStep" class="btn-ghost-secondary px-5 py-2.5 text-xs font-semibold">
-                                ← Kembali
+                        <div v-if="realism" class="pts-block pts-panel" style="margin-top:16px">
+                            <div class="pts-meter-head">
+                                <div>
+                                    <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">Skor kelayakan target</span>
+                                    <span class="pts-tag" style="margin-top:6px">@{{ realism.label.split('·')[0] }}</span>
+                                </div>
+                                <div style="text-align:right">
+                                    <div class="pts-score">@{{ realism.score }}<small>/100</small></div>
+                                    <div class="pts-meter" style="width:110px;margin-top:6px"
+                                         :class="{
+                                             'is-caution': realism.feasibility === 'AGGRESSIVE',
+                                             'is-risk': realism.feasibility === 'HIGH_RISK',
+                                             'is-rejected': realism.feasibility === 'INFEASIBLE'
+                                         }">
+                                        <i :style="{ width: realism.score + '%' }"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--pts-muted)">@{{ realism.description }}</p>
+
+                            <div style="margin-top:13px;padding-top:12px;border-top:1px solid var(--pts-line)">
+                                <span class="pts-mono" style="display:block;margin-bottom:7px;color:var(--pts-dim);font-size:8.5px">Tingkat agresivitas latihan</span>
+                                <div class="pts-chip-grid pts-chip-grid--3">
+                                    <button type="button" class="pts-chip" :class="{ 'is-active': formAggressiveness === 'conservative' }"
+                                            :aria-pressed="formAggressiveness === 'conservative'" @click="formAggressiveness = 'conservative'">
+                                        <b style="font-size:12px">Konservatif</b>
+                                        <small>Beban −8%, pekan +15%</small>
+                                    </button>
+                                    <button type="button" class="pts-chip" :class="{ 'is-active': formAggressiveness === 'standard' }"
+                                            :aria-pressed="formAggressiveness === 'standard'" @click="formAggressiveness = 'standard'">
+                                        <b style="font-size:12px">Standar</b>
+                                        <small>Rekomendasi default</small>
+                                    </button>
+                                    <button type="button" class="pts-chip" :class="{ 'is-active': formAggressiveness === 'sharp' }"
+                                            :aria-pressed="formAggressiveness === 'sharp'" @click="formAggressiveness = 'sharp'">
+                                        <b style="font-size:12px">Agresif</b>
+                                        <small>Beban +10%, pekan −10%</small>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div v-if="realism.options && realism.options.length" style="margin-top:13px">
+                                <span class="pts-mono" style="display:block;margin-bottom:7px;color:var(--pts-dim);font-size:8.5px">Saran penyesuaian satu klik</span>
+                                <div class="pts-options">
+                                    <button v-for="(opt, idx) in realism.options" :key="opt.id || ('chip-' + idx)"
+                                            type="button" class="pts-option-btn" @click="applyChipOption(opt)">
+                                        <i aria-hidden="true"></i>
+                                        <span>@{{ opt.label }}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pts-actions">
+                            <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep">
+                                <span aria-hidden="true">←</span> Kembali
                             </button>
-                            <button type="button" @click="nextWizardStep" class="btn-lime-primary px-6 py-2.5 text-xs sm:text-sm tracking-wider uppercase font-bold">
-                                <span>Lanjut ke Beban Latihan →</span>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
+                                Lanjut ke beban latihan <span aria-hidden="true">→</span>
                             </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Wizard Step 3: Beban Latihan & Jadwal -->
-                <div v-show="wizardStep === 3" key="wiz3" class="space-y-6">
-                    <div class="surface-card p-5 sm:p-6 rounded-lg border border-slate-800">
-                        <div class="mb-5 pb-4 border-b border-slate-800">
-                            <h3 class="text-base font-bold text-white">3. Beban & Jadwal Latihan</h3>
-                            <p class="text-xs text-slate-300 mt-0.5">Alokasi volume mingguan, frekuensi hari latihan, dan preferensi penguatan</p>
+                    {{-- STEP 3 — LOAD & SCHEDULE --}}
+                    <div v-show="wizardStep === 3" class="pts-panel">
+                        <div class="pts-block-head">
+                            <div>
+                                <span class="pts-kicker">03 / Make it work</span>
+                                <h4>Beban &amp; jadwal latihan.</h4>
+                                <p>Konsistensi lebih penting daripada memaksakan semua hari. Pilih ritme yang bisa kamu jaga.</p>
+                            </div>
                         </div>
 
-                        <div class="space-y-5">
-                            <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="label-text !mb-0">Mileage Mingguan Puncak (Km)</label>
-                                    <span class="text-[11px] font-semibold" :class="coachAssessment && (coachAssessment.color === 'emerald' || coachAssessment.color === 'lime') ? 'text-brand-lime' : (coachAssessment && coachAssessment.color === 'red' ? 'text-red-300' : 'text-brand-lime')">Saran: @{{ idealMileage }} km · Min: @{{ coachAssessment.min_required_peak_mileage || '-' }} km</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <input v-model.number="form.weekly_mileage" type="number" :min="minMileageDynamic" max="150" step="1"
-                                           class="font-bold text-base rounded-md transition-all duration-300 w-full bg-slate-900/70 border text-slate-100 px-3 py-2.5 outline-none focus:ring-2 focus:ring-brand-lime/30"
-                                           :class="[
-                                               highlightMileage ? 'border-brand-lime ring-2 ring-brand-lime/50 bg-slate-900 shadow-sm' : 'border-slate-700 focus:border-brand-lime',
-                                               (coachAssessment && form.weekly_mileage > 0 && form.weekly_mileage < (coachAssessment.min_required_peak_mileage||0) * 0.85) ? '!border-red-500/70 !ring-2 !ring-red-500/20' : ''
-                                           ]">
-                                    <button type="button" @click="recommendMileage" class="btn-ghost-secondary px-3 py-2.5 text-xs whitespace-nowrap">
-                                        Reset Saran
-                                    </button>
-                                </div>
-                                <p class="text-[11px] text-slate-400 mt-1">Volume puncak pada fase transisi sebelum periode tapering perlombaan.</p>
-
-                                <div v-if="coachAssessment && form.weekly_mileage > 0" class="mt-3 p-3 rounded-md border text-xs leading-relaxed"
-                                     :class="{
-                                        'bg-slate-900/90 border-brand-lime/30 text-slate-200': coachAssessment.feasibility === 'FEASIBLE',
-                                        'bg-amber-900/15 border-amber-600/30 text-slate-200': coachAssessment.feasibility === 'AGGRESSIVE',
-                                        'bg-orange-900/15 border-orange-600/30 text-slate-200': coachAssessment.feasibility === 'HIGH_RISK',
-                                        'bg-red-900/15 border-red-600/50 text-slate-200': coachAssessment.feasibility === 'INFEASIBLE'
-                                     }">
-                                    <div class="flex items-start gap-2">
-                                        <span class="inline-flex items-center justify-center shrink-0 w-5 h-5 rounded-full font-bold mt-0.5"
-                                              :class="{
-                                                'bg-brand-lime/20 text-brand-lime border border-brand-lime/40': coachAssessment.feasibility === 'FEASIBLE',
-                                                'bg-amber-500/20 text-amber-300 border border-amber-500/40': coachAssessment.feasibility === 'AGGRESSIVE',
-                                                'bg-orange-500/20 text-orange-300 border border-orange-500/40': coachAssessment.feasibility === 'HIGH_RISK',
-                                                'bg-red-500/20 text-red-300 border border-red-500/40': coachAssessment.feasibility === 'INFEASIBLE'
-                                              }">
-                                            <span v-if="coachAssessment.feasibility === 'FEASIBLE'">✓</span>
-                                            <span v-else-if="coachAssessment.feasibility === 'AGGRESSIVE'">!</span>
-                                            <span v-else-if="coachAssessment.feasibility === 'HIGH_RISK'">⚠</span>
-                                            <span v-else>✕</span>
-                                        </span>
-                                        <div class="flex-1 space-y-2">
-                                            <div>
-                                                <span class="font-bold">
-                                                    <span v-if="coachAssessment.feasibility === 'FEASIBLE'">Kelayakan Terpenuhi</span>
-                                                    <span v-else-if="coachAssessment.feasibility === 'AGGRESSIVE'">Target Agresif</span>
-                                                    <span v-else-if="coachAssessment.feasibility === 'HIGH_RISK'">Risiko Cedera Tinggi</span>
-                                                    <span v-else>Tidak Realistis</span>
-                                                </span>
-                                                <span class="text-slate-400 ml-2 text-[10px] tabular-nums">Puncak @{{ form.weekly_mileage }}km vs batas @{{ coachAssessment.min_required_peak_mileage }}km</span>
-                                            </div>
-                                            <p class="text-slate-200">@{{ coachAssessment.reason }}</p>
-                                            <div v-if="coachAssessment.feasibility === 'INFEASIBLE'" class="pt-1">
-                                                <button type="button" @click="recommendMileage"
-                                                        class="px-3 py-1.5 rounded-md bg-red-500/20 border border-red-500/40 text-red-300 hover:bg-red-500/30 transition cursor-pointer text-[11px] font-bold inline-flex items-center gap-1.5">
-                                                    ↻ Terapkan Saran Pelatih (@{{ coachAssessment.ideal_peak_mileage }} km)
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                        <div class="pts-block">
+                            <div class="pts-field-label">
+                                <span>Mileage mingguan puncak</span>
+                                <em>Saran @{{ idealMileage }} km · min @{{ coachAssessment.min_required_peak_mileage || '-' }} km</em>
                             </div>
+                            <div style="display:flex;gap:8px;align-items:center">
+                                <input v-model.number="form.weekly_mileage" type="number" :min="minMileageDynamic" max="150" step="1"
+                                       class="pts-input"
+                                       style="font-family:var(--pts-mono);font-weight:700"
+                                       :style="highlightMileage ? 'border-color:var(--pts-accent);box-shadow:0 0 0 2px var(--rl-accent-soft, rgba(204,255,0,.12))' : ''"
+                                       inputmode="numeric" aria-label="Mileage mingguan puncak dalam kilometer">
+                                <button type="button" class="pts-btn pts-btn--outline pts-btn--sm" @click="recommendMileage">Reset saran</button>
+                            </div>
+                            <p class="pts-help">Volume puncak pada fase transisi sebelum tapering perlombaan.</p>
 
-                            <div>
-                                <label class="label-text">Frekuensi Latihan Mingguan</label>
-                                <div class="grid grid-cols-5 gap-2">
-                                    <button v-for="f in [3,4,5,6,7]" :key="f" type="button" @click="form.frequency = f" 
-                                            :class="form.frequency === f ? 'form-tab-active font-bold' : 'surface-nested text-slate-200 border-slate-800'"
-                                            class="py-2.5 rounded-md text-xs sm:text-sm transition border text-center cursor-pointer font-medium">
-                                        @{{ f }} Hari
+                            <div v-if="coachAssessment && form.weekly_mileage > 0"
+                                 class="pts-inline-note" style="margin-top:10px"
+                                 :style="{
+                                     'border-color': coachAssessment.feasibility === 'INFEASIBLE' ? '#e11d48' : (coachAssessment.feasibility === 'HIGH_RISK' ? 'var(--pts-orange)' : (coachAssessment.feasibility === 'AGGRESSIVE' ? '#f59e0b' : 'var(--pts-accent)')),
+                                     'background': coachAssessment.feasibility === 'INFEASIBLE' ? 'rgba(225,29,72,.08)' : (coachAssessment.feasibility === 'HIGH_RISK' ? 'rgba(255,117,78,.08)' : (coachAssessment.feasibility === 'AGGRESSIVE' ? 'rgba(245,158,11,.08)' : 'var(--pts-surface)'))
+                                 }">
+                                <span class="pts-dot" aria-hidden="true"
+                                      :style="{ background: coachAssessment.feasibility === 'INFEASIBLE' ? '#e11d48' : (coachAssessment.feasibility === 'HIGH_RISK' ? 'var(--pts-orange)' : (coachAssessment.feasibility === 'AGGRESSIVE' ? '#f59e0b' : 'var(--pts-accent)')) }">
+                                    <template v-if="coachAssessment.feasibility === 'FEASIBLE'">✓</template>
+                                    <template v-else-if="coachAssessment.feasibility === 'AGGRESSIVE'">!</template>
+                                    <template v-else>!</template>
+                                </span>
+                                <div>
+                                    <b>
+                                        <template v-if="coachAssessment.feasibility === 'FEASIBLE'">Kelayakan terpenuhi</template>
+                                        <template v-else-if="coachAssessment.feasibility === 'AGGRESSIVE'">Target agresif</template>
+                                        <template v-else-if="coachAssessment.feasibility === 'HIGH_RISK'">Risiko cedera tinggi</template>
+                                        <template v-else>Tidak realistis</template>
+                                    </b>
+                                    <span class="pts-mono" style="margin-left:6px;color:var(--pts-dim);font-size:8.5px">
+                                        puncak @{{ form.weekly_mileage }} km vs batas @{{ coachAssessment.min_required_peak_mileage }} km
+                                    </span>
+                                    <p style="margin:5px 0 0">@{{ coachAssessment.reason }}</p>
+                                    <button v-if="coachAssessment.feasibility === 'INFEASIBLE'" type="button"
+                                            class="pts-btn pts-btn--outline pts-btn--sm" style="margin-top:8px"
+                                            @click="recommendMileage">
+                                        Terapkan saran pelatih (@{{ coachAssessment.ideal_peak_mileage }} km)
                                     </button>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="pts-block">
+                            <span class="pts-field-label">Frekuensi latihan mingguan</span>
+                            <div class="pts-chip-grid pts-chip-grid--5">
+                                <button v-for="f in [3, 4, 5, 6, 7]" :key="f" type="button"
+                                        class="pts-chip" style="align-items:center;text-align:center"
+                                        :class="{ 'is-active': form.frequency === f }"
+                                        :aria-pressed="form.frequency === f"
+                                        @click="form.frequency = f">
+                                    <b style="font-size:15px">@{{ f }}</b>
+                                    <small>hari</small>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                            <div>
+                                <span class="pts-field-label">Level pelari</span>
+                                <select v-model="form.runner_level" class="pts-select" aria-label="Level pelari" @change="onRunnerLevelChange">
+                                    <option value="beginner">Pemula (beginner)</option>
+                                    <option value="intermediate">Menengah (intermediate)</option>
+                                    <option value="advanced">Mahir (advanced)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="pts-field-label">Hari long run</span>
+                                <select v-model="form.long_run_day" class="pts-select" aria-label="Hari long run">
+                                    <option value="saturday">Sabtu</option>
+                                    <option value="sunday">Minggu</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pts-block">
+                            <label class="pts-toggle">
+                                <input type="checkbox" v-model="form.include_strength">
+                                <span>
+                                    <b>Sertakan strength training</b>
+                                    <small>Dua sesi penguatan per minggu untuk menjaga stabilitas sendi dan running economy.</small>
+                                </span>
+                            </label>
+
+                            <div v-if="form.include_strength" style="margin-top:10px;display:grid;gap:9px">
                                 <div>
-                                    <label class="label-text">Level Pelari</label>
-                                    <select v-model="form.runner_level" @change="onRunnerLevelChange" class="input-field cursor-pointer text-sm">
-                                        <option value="beginner">Pemula (Beginner)</option>
-                                        <option value="intermediate">Menengah (Intermediate)</option>
-                                        <option value="advanced">Mahir (Advanced)</option>
+                                    <span class="pts-field-label">Fokus latihan kekuatan</span>
+                                    <select v-model="form.strength_type" class="pts-select" aria-label="Fokus latihan kekuatan" @change="onStrengthTypeChange">
+                                        <option value="hybrid">Kombinasi strength &amp; plyometrics (disarankan)</option>
+                                        <option value="bodyweight">Rumah / bodyweight (tanpa alat)</option>
+                                        <option value="gym">Gym / weighted (dumbbell, squat, deadlift)</option>
+                                        <option value="plyometric">Plyometric murni (daya ledak &amp; Achilles)</option>
+                                        <option value="isometric">Isometric (stabilitas sendi &amp; core hold)</option>
                                     </select>
                                 </div>
-                                <div>
-                                    <label class="label-text">Hari Long Run</label>
-                                    <select v-model="form.long_run_day" class="input-field cursor-pointer text-sm">
-                                        <option value="saturday">Sabtu</option>
-                                        <option value="sunday">Minggu</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Strength Training -->
-                            <div class="p-4 surface-nested rounded-md space-y-2.5">
-                                <div class="flex items-center justify-between">
-                                    <label class="flex items-center gap-2.5 cursor-pointer select-none">
-                                        <input type="checkbox" v-model="form.include_strength" class="w-4 h-4 accent-[#CCFF00] rounded">
-                                        <span class="text-xs sm:text-sm font-semibold text-slate-200">Sertakan Strength Training</span>
-                                    </label>
-                                    <span v-if="form.include_strength" class="text-[10px] text-brand-lime bg-slate-800 px-2 py-0.5 rounded font-semibold border border-brand-lime/30">2x/Mgg</span>
-                                </div>
-                                <div v-if="form.include_strength" class="pt-1 space-y-2.5">
-                                    <div>
-                                        <label class="label-text !text-[10px] !mb-1">Fokus / Tipe Latihan Kekuatan</label>
-                                        <select v-model="form.strength_type" @change="onStrengthTypeChange" class="input-field text-xs sm:text-sm cursor-pointer">
-                                            <option value="hybrid">Kombinasi Strength & Plyometrics (Hybrid Runner - Sangat Disarankan)</option>
-                                            <option value="bodyweight">Rumah / Bodyweight (Tanpa Alat - Calisthenics & Core)</option>
-                                            <option value="gym">Gym / Weighted (Beban Dumbbell, Squat & Deadlift)</option>
-                                            <option value="plyometric">Plyometric Murni (Daya Ledak & Tendon Achilles)</option>
-                                            <option value="isometric">Isometric (Stabilitas Sendi, Patella & Core Hold)</option>
-                                        </select>
-                                    </div>
-                                    <div class="p-3 bg-slate-900/80 rounded-md border border-slate-800">
-                                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                                            <input type="checkbox" v-model="form.combine_plyometric" @change="onToggleCombinePlyometric" class="w-4 h-4 mt-0.5 accent-[#CCFF00] rounded">
-                                            <div>
-                                                <span class="text-xs font-semibold text-white block">Kombinasikan dengan Latihan Plyometric</span>
-                                                <span class="text-[11px] text-slate-300 block mt-0.5 leading-relaxed">
-                                                    Membagi 2 sesi mingguan: 1 sesi penguatan otot/beban (Strength) dan 1 sesi drill daya ledak & tendon Achilles (Plyometric) untuk meningkatkan running economy.
-                                                </span>
-                                            </div>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tropical Adjustment -->
-                            <div class="p-4 surface-nested rounded-md">
-                                <label class="flex items-start gap-3 cursor-pointer select-none">
-                                    <input type="checkbox" v-model="form.is_tropical" class="w-4 h-4 mt-0.5 accent-[#CCFF00] rounded">
-                                    <div>
-                                        <span class="text-xs sm:text-sm font-semibold text-slate-200 block">Adaptasi Iklim Tropis Indonesia</span>
-                                        <span class="text-[11px] text-slate-300 block mt-1 leading-relaxed">
-                                            Menyesuaikan target pace (+10 s/d 15 detik/km) untuk menjaga zona detak jantung dan toleransi kardiovaskular terhadap panas & kelembapan tinggi.
-                                        </span>
-                                    </div>
+                                <label class="pts-toggle">
+                                    <input type="checkbox" v-model="form.combine_plyometric" @change="onToggleCombinePlyometric">
+                                    <span>
+                                        <b>Kombinasikan dengan plyometric</b>
+                                        <small>Membagi dua sesi: satu penguatan beban, satu drill daya ledak dan tendon Achilles.</small>
+                                    </span>
                                 </label>
                             </div>
                         </div>
 
-                        <!-- Navigation Buttons -->
-                        <div class="flex items-center justify-between pt-5 mt-6 border-t border-slate-800">
-                            <button type="button" @click="prevWizardStep" class="btn-ghost-secondary px-5 py-2.5 text-xs font-semibold">
-                                ← Kembali
-                            </button>
-                            <button type="button" @click="nextWizardStep" class="btn-lime-primary px-6 py-2.5 text-xs sm:text-sm tracking-wider uppercase font-bold">
-                                <span>Lanjut ke Profil & Review →</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Wizard Step 4: Profil Fisik & Konfirmasi Program -->
-                <div v-show="wizardStep === 4" key="wiz4" class="space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        
-                        <!-- Left Side: Physical Profile (6 cols) -->
-                        <div class="lg:col-span-6 surface-card p-5 sm:p-6 rounded-lg border border-slate-800 space-y-5">
-                            <div class="mb-4 pb-3 border-b border-slate-800">
-                                <h3 class="text-base font-bold text-white">4. Profil Fisik & Riwayat Cedera</h3>
-                                <p class="text-xs text-slate-300 mt-0.5">Penyesuaian nutrisi protein, indeks massa tubuh, dan rekomendasi protektif</p>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="label-text">Jenis Kelamin</label>
-                                    <div class="grid grid-cols-2 gap-1 p-1 surface-nested rounded-md">
-                                        <button type="button" @click="form.gender = 'male'" :class="form.gender === 'male' ? 'form-tab-active font-bold' : 'text-slate-300 hover:text-white'" class="py-1.5 rounded text-xs transition cursor-pointer">Laki-laki</button>
-                                        <button type="button" @click="form.gender = 'female'" :class="form.gender === 'female' ? 'form-tab-active font-bold' : 'text-slate-300 hover:text-white'" class="py-1.5 rounded text-xs transition cursor-pointer">Perempuan</button>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="label-text">Usia (Tahun)</label>
-                                    <input v-model.number="form.age" type="number" min="12" max="99" class="input-field font-bold">
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="label-text">Tinggi Badan (cm)</label>
-                                    <input v-model.number="form.height_cm" type="number" min="100" max="230" class="input-field" placeholder="170">
-                                </div>
-                                <div>
-                                    <label class="label-text">Berat Badan (kg)</label>
-                                    <input v-model.number="form.weight_kg" type="number" min="30" max="200" class="input-field" placeholder="65">
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="label-text">Riwayat Cedera Terkini</label>
-                                <select v-model="form.injury_history" class="input-field cursor-pointer text-sm">
-                                    <option value="none">Tidak Ada (Sehat & Bugar)</option>
-                                    <option value="knee">Lutut (Runner's Knee / Patella)</option>
-                                    <option value="hamstring">Hamstring / Paha Belakang</option>
-                                    <option value="ankle">Pergelangan Kaki (Ankle / Tendon)</option>
-                                    <option value="shin">Shin Splints / Tulang Kering</option>
-                                    <option value="back">Punggung Bawah (Lower Back)</option>
-                                </select>
-                            </div>
-                            
-                            <div class="p-3.5 surface-nested rounded-md text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
-                                <span>Indeks Massa Tubuh: <strong class="text-white">@{{ bmi || '-' }}</strong> <span v-if="bmiCategory" :class="bmiCategory.color" class="font-semibold">(@{{ bmiCategory.label }})</span></span>
-                                <span>Target Protein: <strong class="text-brand-lime">@{{ proteinRecommendation ? (proteinRecommendation.min + '–' + proteinRecommendation.max + ' g/hari') : '-' }}</strong></span>
-                            </div>
-                        </div>
-
-                        <!-- Right Side: Program Snapshot Review & CTA (6 cols) -->
-                        <div class="lg:col-span-6 surface-card p-5 sm:p-6 rounded-lg border border-slate-800 space-y-5">
-                            <div class="mb-4 pb-3 border-b border-slate-800 flex items-center justify-between">
-                                <div>
-                                    <h3 class="text-base font-bold text-white">Ringkasan Parameter Program</h3>
-                                    <p class="text-xs text-slate-300 mt-0.5">Tinjau seluruh data sebelum membuat jadwal latihan</p>
-                                </div>
-                                <span class="text-[10px] font-bold text-slate-950 bg-brand-lime px-2 py-0.5 rounded uppercase">
-                                    Siap Generate
+                        <div class="pts-block">
+                            <label class="pts-toggle">
+                                <input type="checkbox" v-model="form.is_tropical">
+                                <span>
+                                    <b>Adaptasi iklim tropis Indonesia</b>
+                                    <small>Menyesuaikan target pace 10–15 detik/km untuk menjaga zona detak jantung pada panas dan kelembapan tinggi.</small>
                                 </span>
-                            </div>
+                            </label>
+                        </div>
 
-                            <div class="space-y-2.5">
-                                <div class="flex items-center justify-between p-3 surface-nested rounded-md text-xs">
-                                    <span class="text-slate-400">Tolok Ukur / VDOT</span>
-                                    <span class="font-bold text-white text-right">@{{ formatPbDisplay }} (VDOT @{{ current_vdot?.toFixed(1) || '-' }})</span>
-                                </div>
-                                <div class="flex items-center justify-between p-3 surface-nested rounded-md text-xs">
-                                    <span class="text-slate-400">Target Lomba & Waktu</span>
-                                    <span class="font-bold text-white text-right">@{{ form.target_distance.toUpperCase() }} (@{{ formatGoalTimeDisplay }})</span>
-                                </div>
-                                <div class="flex items-center justify-between p-3 surface-nested rounded-md text-xs">
-                                    <span class="text-slate-400">Durasi Kalender</span>
-                                    <span class="font-bold text-white text-right">@{{ calculatedDurationWeeks }} Pekan (@{{ form.start_date }} s/d @{{ form.target_date }})</span>
-                                </div>
-                                <div class="flex items-center justify-between p-3 surface-nested rounded-md text-xs">
-                                    <span class="text-slate-400">Alokasi Latihan</span>
-                                    <span class="font-bold text-white text-right">@{{ form.frequency }}x/minggu • Puncak @{{ form.weekly_mileage }} km</span>
-                                </div>
-                                <div class="p-3.5 surface-nested rounded-md text-xs space-y-3 border border-slate-700/40">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Status Kelayakan Program</span>
-                                        <div class="flex items-center gap-2">
-                                            <span class="font-black text-lg text-white">@{{ realism?.score || coachAssessment?.score || '-' }}<span class="text-[10px] font-semibold text-slate-500">/100</span></span>
-                                            <span class="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold border" :class="realism?.color || 'bg-slate-800 text-brand-lime border-brand-lime/40'">@{{ realism?.label || coachAssessment?.label || 'Realistis' }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                        <div class="h-full rounded-full transition-all duration-500"
-                                             :class="{
-                                                'bg-brand-lime': (realism?.feasibility || coachAssessment?.feasibility) === 'FEASIBLE',
-                                                'bg-amber-500': (realism?.feasibility || coachAssessment?.feasibility) === 'AGGRESSIVE',
-                                                'bg-orange-500': (realism?.feasibility || coachAssessment?.feasibility) === 'HIGH_RISK',
-                                                'bg-red-500': (realism?.feasibility || coachAssessment?.feasibility) === 'INFEASIBLE'
-                                             }"
-                                             :style="{ width: ((realism?.score || coachAssessment?.score || 0) + '%') }"></div>
-                                    </div>
-                                    <p v-if="realism?.description || coachAssessment?.reason" class="text-slate-200 leading-relaxed">@{{ realism?.description || coachAssessment?.reason }}</p>
-                                    <div v-if="realism?.options && realism.options.length" class="grid grid-cols-1 gap-1.5 pt-1">
-                                        <button v-for="(opt, idx) in realism.options" :key="'rv-'+(opt.id||idx)"
-                                                type="button" @click="applyChipOption(opt); wizardStep = 3;"
-                                                class="text-left px-2.5 py-1.5 rounded border border-slate-700/60 bg-slate-800/50 text-slate-200 hover:bg-slate-800 hover:border-slate-600 transition cursor-pointer text-[11px]">
-                                            <span class="inline-block w-1 h-1 rounded-full mr-2 align-middle bg-brand-lime"></span>
-                                            @{{ opt.label }} <span class="text-slate-500 text-[10px] ml-1">→ ke Step 3</span>
-                                        </button>
-                                    </div>
+                        <div class="pts-actions">
+                            <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep">
+                                <span aria-hidden="true">←</span> Kembali
+                            </button>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
+                                Lanjut ke profil <span aria-hidden="true">→</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- STEP 4 — PROFILE & REVIEW --}}
+                    <div v-show="wizardStep === 4" class="pts-panel">
+                        <div class="pts-block-head">
+                            <div>
+                                <span class="pts-kicker">04 / Review &amp; confirm</span>
+                                <h4>Profil fisik &amp; ringkasan.</h4>
+                                <p>Profil dipakai untuk penyesuaian BMI, target protein, dan rekomendasi protektif terhadap riwayat cedera.</p>
+                            </div>
+                            <span class="pts-tag pts-tag--accent">Siap generate</span>
+                        </div>
+
+                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                            <div>
+                                <span class="pts-field-label">Jenis kelamin</span>
+                                <div class="pts-chip-grid" style="grid-template-columns:1fr 1fr">
+                                    <button type="button" class="pts-chip" style="align-items:center;text-align:center"
+                                            :class="{ 'is-active': form.gender === 'male' }"
+                                            :aria-pressed="form.gender === 'male'" @click="form.gender = 'male'">
+                                        <b style="font-size:12px">Laki-laki</b>
+                                    </button>
+                                    <button type="button" class="pts-chip" style="align-items:center;text-align:center"
+                                            :class="{ 'is-active': form.gender === 'female' }"
+                                            :aria-pressed="form.gender === 'female'" @click="form.gender = 'female'">
+                                        <b style="font-size:12px">Perempuan</b>
+                                    </button>
                                 </div>
                             </div>
+                            <div>
+                                <span class="pts-field-label">Usia</span>
+                                <input v-model.number="form.age" type="number" min="12" max="99" class="pts-input"
+                                       placeholder="28" inputmode="numeric" aria-label="Usia dalam tahun">
+                            </div>
+                        </div>
 
-                            <!-- Action Buttons -->
-                            <div class="pt-2 space-y-3">
-                                <button @click="generateProgram" :disabled="loading" 
-                                        class="btn-lime-primary w-full py-3.5 text-xs sm:text-sm tracking-wider uppercase font-extrabold disabled:opacity-50 disabled:cursor-not-allowed">
-                                    <span v-if="!loading">Buat Program</span>
-                                    <span v-else class="flex items-center gap-2">
-                                        <svg class="animate-spin h-4 w-4 text-slate-950" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        Memproses Perhitungan VDOT...
-                                    </span>
-                                </button>
+                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                            <div>
+                                <span class="pts-field-label">Tinggi badan <em>cm</em></span>
+                                <input v-model.number="form.height_cm" type="number" min="100" max="230" class="pts-input"
+                                       placeholder="170" inputmode="numeric" aria-label="Tinggi badan dalam sentimeter">
+                            </div>
+                            <div>
+                                <span class="pts-field-label">Berat badan <em>kg</em></span>
+                                <input v-model.number="form.weight_kg" type="number" min="30" max="200" class="pts-input"
+                                       placeholder="65" inputmode="numeric" aria-label="Berat badan dalam kilogram">
+                            </div>
+                        </div>
 
-                                <button type="button" @click="prevWizardStep" class="btn-ghost-secondary w-full py-2.5 text-xs font-semibold">
-                                    ← Kembali ke Langkah Sebelumnya
+                        <div class="pts-block">
+                            <span class="pts-field-label">Riwayat cedera terkini</span>
+                            <select v-model="form.injury_history" class="pts-select" aria-label="Riwayat cedera terkini">
+                                <option value="none">Tidak ada (sehat &amp; bugar)</option>
+                                <option value="knee">Lutut (runner's knee / patella)</option>
+                                <option value="hamstring">Hamstring / paha belakang</option>
+                                <option value="ankle">Pergelangan kaki (ankle / tendon)</option>
+                                <option value="shin">Shin splints / tulang kering</option>
+                                <option value="back">Punggung bawah (lower back)</option>
+                            </select>
+                        </div>
+
+                        <div class="pts-inline-note" style="margin-top:14px">
+                            <span class="pts-dot" aria-hidden="true">Σ</span>
+                            <p style="margin:0">
+                                Indeks massa tubuh <b>@{{ bmi || '-' }}</b>
+                                <span v-if="bmiCategory">(@{{ bmiCategory.label }})</span>
+                                · Target protein
+                                <b>@{{ proteinRecommendation ? (proteinRecommendation.min + '–' + proteinRecommendation.max + ' g/hari') : '-' }}</b>
+                            </p>
+                        </div>
+
+                        <div class="pts-block" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--pts-line)">
+                            <span class="pts-mono" style="display:block;margin-bottom:9px;color:var(--pts-dim);font-size:8.5px">Ringkasan parameter</span>
+                            <dl class="pts-kv" style="margin:0">
+                                <div><dt>Tolok ukur</dt><dd>@{{ formatPbDisplay }} · VDOT @{{ current_vdot?.toFixed(1) || '-' }}</dd></div>
+                                <div><dt>Target lomba</dt><dd>@{{ form.target_distance ? form.target_distance.toUpperCase() : '-' }} · @{{ formatGoalTimeDisplay }}</dd></div>
+                                <div><dt>Durasi kalender</dt><dd>@{{ calculatedDurationWeeks }} pekan</dd></div>
+                                <div><dt>Alokasi</dt><dd>@{{ form.frequency || '-' }}x/minggu · puncak @{{ form.weekly_mileage || '-' }} km</dd></div>
+                                <div><dt>Kelulusan target</dt><dd>@{{ realism?.label || coachAssessment?.label || '-' }}</dd></div>
+                            </dl>
+                            <div v-if="realism?.options && realism.options.length" class="pts-options" style="margin-top:10px">
+                                <button v-for="(opt, idx) in realism.options" :key="'review-' + (opt.id || idx)"
+                                        type="button" class="pts-option-btn" @click="applyChipOption(opt); wizardStep = 3;">
+                                    <i aria-hidden="true"></i>
+                                    <span>@{{ opt.label }} <em style="font-style:normal;color:var(--pts-dim)">→ ubah di tahap 3</em></span>
                                 </button>
                             </div>
                         </div>
 
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <div v-if="showFeasibilityModal" v-cloak class="fixed inset-0 z-[9998] flex items-center justify-center px-4" role="dialog" aria-modal="true">
-            <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" @click="showFeasibilityModal = false"></div>
-            <div class="relative surface-card border border-red-500/40 rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-800 bg-red-900/15">
-                    <div class="flex items-center gap-3">
-                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-500/15 border border-red-500/40 text-red-300 font-black text-xl shrink-0">!</span>
-                        <div>
-                            <h3 class="text-white font-extrabold text-base">Target Tidak Realistis</h3>
-                            <p class="text-xs text-slate-300 mt-0.5">Skor Kelayakan: @{{ feasibilityModalPayload.score }}/100</p>
+                        <div class="pts-actions" style="justify-content:flex-end;gap:9px">
+                            <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep">
+                                <span aria-hidden="true">←</span> Kembali
+                            </button>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="generateProgram" :disabled="loading">
+                                <template v-if="!loading">Buat program <span aria-hidden="true">→</span></template>
+                                <template v-else>Menghitung VDOT…</template>
+                            </button>
                         </div>
                     </div>
-                </div>
-                <div class="px-5 py-4 space-y-3 max-h-[55vh] overflow-y-auto">
-                    <p class="text-xs text-slate-200 leading-relaxed">@{{ feasibilityModalPayload.reason }}</p>
-                    <div v-if="feasibilityModalPayload.options && feasibilityModalPayload.options.length" class="space-y-2 pt-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Saran Pelatih:</span>
-                        <button v-for="(opt, idx) in feasibilityModalPayload.options" :key="'mopt-'+idx"
-                                type="button"
-                                @click="applyChipOption(opt); showFeasibilityModal = false; setTimeout(() => generateProgram(), 120);"
-                                class="w-full text-left px-3 py-2.5 rounded-md border border-slate-700/70 bg-slate-800/50 text-slate-200 hover:bg-slate-800 hover:border-brand-lime/50 transition cursor-pointer text-xs">
-                            <span class="inline-block w-1.5 h-1.5 rounded-full mr-2 align-middle bg-brand-lime"></span>
-                            <span class="font-semibold">@{{ opt.label }}</span>
+                </section>
+
+                {{-- LIVE SUMMARY --}}
+                <aside class="pts-summary rl-keep-dark" aria-labelledby="ptsSummaryTitle">
+                    <div class="pts-summary-top">
+                        <span>Live configuration</span>
+                        <span class="pts-live"><i aria-hidden="true"></i> Updating</span>
+                    </div>
+
+                    <h3 id="ptsSummaryTitle">Programmu,<br><em>sekilas.</em></h3>
+
+                    <div class="pts-summary-distance">
+                        <strong>@{{ form.target_distance ? form.target_distance.toUpperCase() : '—' }}</strong>
+                        <span>Goal distance</span>
+                    </div>
+
+                    <dl class="pts-summary-list">
+                        <div><dt>VDOT</dt><dd>@{{ current_vdot ? current_vdot.toFixed(1) : '—' }}</dd></div>
+                        <div><dt>Tolok ukur</dt><dd>@{{ formatPbDisplay }}</dd></div>
+                        <div><dt>Durasi blok</dt><dd>@{{ calculatedDurationWeeks ? calculatedDurationWeeks + ' pekan' : '—' }}</dd></div>
+                        <div><dt>Hari latihan</dt><dd>@{{ form.frequency ? form.frequency + ' / minggu' : '—' }}</dd></div>
+                        <div><dt>Volume puncak</dt><dd>@{{ form.weekly_mileage ? form.weekly_mileage + ' km' : '—' }}</dd></div>
+                        <div><dt>Long run</dt><dd>@{{ form.long_run_day === 'saturday' ? 'Sabtu' : (form.long_run_day === 'sunday' ? 'Minggu' : '—') }}</dd></div>
+                        <div><dt>Status target</dt><dd>@{{ realism?.label || coachAssessment?.label || '—' }}</dd></div>
+                    </dl>
+
+                    <div class="pts-summary-cta">
+                        <button type="button" class="pts-btn pts-btn--hero" @click="openAiCoachModal">
+                            Konsultasi Coach AI
+                        </button>
+                        <button type="button" class="pts-btn pts-btn--hero-outline" @click="resetFormDraft">
+                            Mulai ulang input
                         </button>
                     </div>
-                </div>
-                <div class="px-5 py-4 border-t border-slate-800 flex flex-col sm:flex-row gap-2.5">
-                    <button type="button"
-                            @click="form.force_infeasible_ack = true; showFeasibilityModal = false; setTimeout(() => generateProgram(), 80);"
-                            class="px-4 py-2.5 rounded-md border-2 border-red-500/40 bg-red-500/10 text-red-300 font-bold hover:bg-red-500/20 transition cursor-pointer text-xs flex-1">
-                        Lanjut dengan Pemahaman Risiko
-                    </button>
-                    <button type="button"
-                            @click="showFeasibilityModal = false;"
-                            class="px-4 py-2.5 rounded-md btn-ghost-secondary font-bold text-xs flex-1">
-                        Perbaiki Manual
-                    </button>
-                </div>
+
+                    <p class="pts-summary-note">
+                        Ringkasan berubah mengikuti pilihanmu. Hasil akhir adalah simulasi berbasis aturan VDOT,
+                        bukan pengganti evaluasi pelatih.
+                    </p>
+                </aside>
             </div>
         </div>
+    </section>
 
-        <!-- STATE C: RESULTS DISPLAY (step === 2) -->
-        <div v-if="step === 2" class="space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-800">
+    {{-- ========================================================== RESULT --}}
+    <section v-if="step === 2" id="hasil" class="pts-section pts-section--alt" aria-labelledby="ptsResultTitle">
+        <div class="pts-wrap">
+            <div class="pts-result-head">
                 <div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-white">Program Latihan @{{ form.target_distance.toUpperCase() }} Selesai Dirancang</h2>
-                    <p class="text-xs text-slate-300 mt-0.5">Estimasi skor VDOT @{{ result?.vdot }} • Durasi @{{ result?.weeks }} pekan • @{{ form.frequency }} sesi/minggu</p>
+                    <span class="pts-eyebrow">01 / Your plan</span>
+                    <h2 id="ptsResultTitle">Program <em>@{{ form.target_distance ? form.target_distance.toUpperCase() : '' }}</em><br>selesai dirancang.</h2>
+                    <p>
+                        VDOT @{{ result?.vdot }} · durasi @{{ result?.weeks }} pekan · @{{ form.frequency }} sesi per minggu.
+                        Tinjau jadwal tiap pekan, lalu simpan ke kalender bila sudah sesuai.
+                    </p>
                 </div>
-                <button @click="step = 1; isWizardOpen = true" class="btn-ghost-secondary px-4 py-2 text-xs font-semibold self-start sm:self-auto">
-                    Ubah Parameter
-                </button>
+                <div class="pts-stamp" aria-hidden="true">
+                    <span>RuangLari / plan</span>
+                    <strong>TRAIN<br>SMARTER.</strong>
+                    <span>Preview</span>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                
-                <!-- Left: Summary Sidebar (4 cols) -->
-                <div class="lg:col-span-4 space-y-5">
-                    
-                    <!-- Save Action Card -->
-                    <div class="surface-card p-5 rounded-lg border border-slate-800">
-                        <div class="flex justify-between items-center mb-3 pb-3 border-b border-slate-800">
-                            <span class="text-xs text-slate-400">Skor Kebugaran VDOT</span>
-                            <span class="text-2xl font-bold text-white">@{{ result?.vdot }}</span>
-                        </div>
-                        <div class="space-y-2 text-xs mb-4">
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">Target Jarak</span>
-                                <span class="font-bold text-white uppercase">@{{ form.target_distance }}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">Durasi Persiapan</span>
-                                <span class="font-bold text-white">@{{ result?.weeks }} Minggu</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">Frekuensi Latihan</span>
-                                <span class="font-bold text-white">@{{ form.frequency }} Hari / Minggu</span>
-                            </div>
-                        </div>
+            <div class="pts-strip">
+                <div>
+                    <span>Goal</span>
+                    <strong>@{{ form.target_distance ? form.target_distance.toUpperCase() : '—' }}</strong>
+                </div>
+                <div>
+                    <span>Program length</span>
+                    <strong>@{{ result?.weeks }} <small>pekan</small></strong>
+                </div>
+                <div>
+                    <span>Run days</span>
+                    <strong>@{{ form.frequency }} <small>/ minggu</small></strong>
+                </div>
+                <div>
+                    <span>Skor VDOT</span>
+                    <strong>@{{ result?.vdot }}</strong>
+                </div>
+            </div>
 
-                        <button @click="saveAndOpenCalendar()" :disabled="saving" 
-                                class="btn-lime-primary w-full py-3 text-xs uppercase tracking-wider font-extrabold mb-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                            <span>@{{ saving ? 'Menyimpan...' : 'Simpan ke Kalender Lari' }}</span>
-                        </button>
-                        <button @click="step = 1; isWizardOpen = true" class="btn-ghost-secondary w-full py-2 text-xs font-semibold">
-                            Ubah Parameter
-                        </button>
-                    </div>
-
-                    <!-- Training Paces & HR Zones Card -->
-                    <div class="surface-card p-5 rounded-lg border border-slate-800">
-                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider mb-3 pb-2 border-b border-slate-800">Target Pace & Zona HR</h3>
-
-                        <!-- Run-Walk Beginner Educational Notice -->
-                        <div v-if="result?.paces?.is_run_walk" class="p-3 mb-3 rounded-md bg-teal-950/40 border border-teal-500/30 text-[11px] text-teal-200/90 leading-relaxed">
-                            <div class="font-bold text-teal-300 mb-1">Metode Lari-Jalan (Run-Walk) Aktif</div>
-                            Sesi lari santai Anda dikalibrasi ke ritme alami (<span class="text-white font-bold">Pace 8:00 - 8:30</span>) diselingi jalan cepat aktif (<span class="text-white font-bold">Pace 10:30 - 11:30</span>) untuk melindungi sendi dan menjaga detak jantung aerobik Zona 2.
-                        </div>
-
-                        <div class="space-y-2">
-                            <div v-for="(pace, type) in displayPaces" :key="type" class="p-2.5 rounded-md surface-nested space-y-1">
-                                <div class="flex justify-between items-center">
-                                    <span class="font-bold text-xs uppercase" :class="getPaceColor(type)">
-                                        @{{ getPaceLabel(type) }}
-                                    </span>
-                                    <span class="font-bold text-xs text-white">@{{ formatPace(pace, type) }}</span>
-                                </div>
-                                <div v-if="result?.hr_zones && result.hr_zones[type]" class="flex justify-between items-center text-[10px] text-slate-400 pt-1 border-t border-slate-800/50">
-                                    <span>Target HR</span>
-                                    <span class="text-slate-300">@{{ result.hr_zones[type].min }}–@{{ result.hr_zones[type].max }} BPM</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Athlete Profile & Nutrition Card -->
-                    <div v-if="result?.bmi || result?.protein_recommendation || bmi || proteinRecommendation" class="surface-card p-5 rounded-lg border border-slate-800 space-y-3">
-                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider pb-2 border-b border-slate-800">Profil & Nutrisi</h3>
-
-                        <div v-if="result?.bmi || bmi" class="p-2.5 rounded-md surface-nested flex justify-between items-center">
+            <div class="pts-workspace">
+                <div>
+                    <article v-for="(weekSessions, weekNum) in sessionsByWeek" :key="weekNum" class="pts-week">
+                        <div class="pts-week-meta">
                             <div>
-                                <div class="text-[10px] text-slate-400 uppercase tracking-wider">Indeks Massa Tubuh (BMI)</div>
-                                <div class="text-base font-bold text-white">@{{ result?.bmi || bmi }} <span class="text-xs text-slate-400 font-normal">kg/m²</span></div>
+                                <h3>Pekan @{{ weekNum }}</h3>
+                                <span v-if="weekSessions && weekSessions.length > 0 && weekSessions[0].is_deload" class="pts-deload">De-load</span>
                             </div>
-                            <div v-if="bmiCategory" :class="bmiCategory.badgeClass + ' ' + bmiCategory.color" class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider">
-                                @{{ bmiCategory.label }}
+                            <div>
+                                <strong>@{{ weekSessions.reduce((a, s) => a + (Number(s.distance) || 0), 0).toFixed(1) }} KM</strong>
+                                <span>@{{ weekSessions.length }} sesi</span>
                             </div>
                         </div>
 
-                        <div v-if="result?.protein_recommendation || proteinRecommendation" class="p-2.5 rounded-md surface-nested space-y-1">
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-400">Target Protein Harian</span>
-                                <span class="font-bold text-indigo-400">
-                                    @{{ (result?.protein_recommendation || proteinRecommendation)?.min }}–@{{ (result?.protein_recommendation || proteinRecommendation)?.max }} g/hari
-                                </span>
+                        <div class="pts-week-grid">
+                            <div v-for="day in weekSessions" :key="day.day" class="pts-session" :class="'pts-t-' + day.type">
+                                <span class="pts-session-day">Hari @{{ day.day }}</span>
+                                <div>
+                                    <h4>@{{ day.workout_name || day.type.replace('_', ' ') }}</h4>
+                                    <p class="pts-session-dist">@{{ day.distance }}<small>KM</small></p>
+                                    <p v-if="day.target_pace" class="pts-session-pace">@{{ day.target_pace }}</p>
+                                </div>
                             </div>
-                            <p class="text-[10px] text-slate-400 italic leading-tight">
+                        </div>
+                    </article>
+
+                    <div class="pts-legend" aria-hidden="true">
+                        <span class="pts-t-easy_run"><i></i> Easy / recovery</span>
+                        <span class="pts-t-long_run"><i></i> Long run</span>
+                        <span class="pts-t-threshold"><i></i> Quality session</span>
+                        <span class="pts-t-interval"><i></i> Interval</span>
+                        <span class="pts-t-strength"><i></i> Strength</span>
+                        <span class="pts-t-rest"><i></i> Rest</span>
+                    </div>
+                </div>
+
+                <aside class="pts-side" aria-label="Ringkasan program">
+                    <div class="pts-side-card">
+                        <h3>Simpan program</h3>
+                        <dl class="pts-kv" style="margin:0 0 12px">
+                            <div><dt>Skor VDOT</dt><dd>@{{ result?.vdot }}</dd></div>
+                            <div><dt>Target jarak</dt><dd>@{{ form.target_distance ? form.target_distance.toUpperCase() : '—' }}</dd></div>
+                            <div><dt>Durasi</dt><dd>@{{ result?.weeks }} minggu</dd></div>
+                            <div><dt>Frekuensi</dt><dd>@{{ form.frequency }} hari/minggu</dd></div>
+                        </dl>
+                        <button type="button" class="pts-btn pts-btn--accent pts-btn--block" @click="saveAndOpenCalendar()" :disabled="saving">
+                            @{{ saving ? 'Menyimpan…' : 'Simpan ke kalender lari' }}
+                        </button>
+                        <button type="button" class="pts-btn pts-btn--outline pts-btn--block" style="margin-top:7px"
+                                @click="step = 1; isWizardOpen = true">
+                            Ubah parameter
+                        </button>
+                        <p class="pts-help" style="margin-top:9px">Perlu akun untuk menyimpan. Preview tetap bisa dilihat tanpa login.</p>
+                    </div>
+
+                    <div class="pts-side-card">
+                        <h3>Target pace &amp; zona HR</h3>
+
+                        <div v-if="result?.paces?.is_run_walk" class="pts-runwalk-note">
+                            <b>Metode run-walk aktif</b>
+                            Sesi mudah dikalibrasi ke ritme alami (pace 8:00–8:30) diselingi jalan cepat (10:30–11:30)
+                            untuk melindungi sendi dan menjaga Zona 2.
+                        </div>
+
+                        <div v-for="(pace, type) in displayPaces" :key="type" class="pts-pace-item">
+                            <div class="pts-pace-item-top">
+                                <b :style="{ color: 'var(--pts-text)' }">@{{ getPaceLabel(type) }}</b>
+                                <strong>@{{ formatPace(pace, type) }}</strong>
+                            </div>
+                            <div v-if="result?.hr_zones && result.hr_zones[type]" class="pts-pace-item-hr">
+                                <span>Target HR</span>
+                                <span>@{{ result.hr_zones[type].min }}–@{{ result.hr_zones[type].max }} BPM</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="result?.bmi || result?.protein_recommendation || bmi || proteinRecommendation" class="pts-side-card">
+                        <h3>Profil &amp; nutrisi</h3>
+                        <div v-if="result?.bmi || bmi" class="pts-pace-item">
+                            <div class="pts-pace-item-top">
+                                <b>BMI</b>
+                                <strong>@{{ result?.bmi || bmi }} kg/m²</strong>
+                            </div>
+                            <div v-if="bmiCategory" class="pts-pace-item-hr">
+                                <span>Kategori</span>
+                                <span>@{{ bmiCategory.label }}</span>
+                            </div>
+                        </div>
+                        <div v-if="result?.protein_recommendation || proteinRecommendation" class="pts-pace-item">
+                            <div class="pts-pace-item-top">
+                                <b>Protein harian</b>
+                                <strong>@{{ (result?.protein_recommendation || proteinRecommendation)?.min }}–@{{ (result?.protein_recommendation || proteinRecommendation)?.max }} g</strong>
+                            </div>
+                            <p style="margin:6px 0 0;font-size:10px;line-height:1.5;color:var(--pts-dim)">
                                 @{{ (result?.protein_recommendation || proteinRecommendation)?.note }}
                             </p>
                         </div>
                     </div>
-                </div>
-
-                <!-- Right: Weekly Schedule Preview (8 cols) -->
-                <div class="lg:col-span-8 space-y-5">
-                    <div v-for="(weekSessions, weekNum) in sessionsByWeek" :key="weekNum" class="surface-card p-5 rounded-lg border border-slate-800">
-                        <div class="flex justify-between items-center mb-3 pb-2.5 border-b border-slate-800">
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-sm font-bold text-white uppercase tracking-tight">
-                                    Pekan @{{ weekNum }}
-                                </h3>
-                                <span v-if="weekSessions && weekSessions.length > 0 && weekSessions[0].is_deload" 
-                                      class="px-2 py-0.5 bg-slate-800 text-sky-300 text-[10px] font-semibold rounded border border-sky-500/30 uppercase tracking-wider">
-                                    De-load / Pemulihan
-                                </span>
-                            </div>
-                            <span class="text-[11px] text-slate-400">@{{ weekSessions.length }} Sesi</span>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
-                            <div v-for="day in weekSessions" :key="day.day" 
-                                 class="p-2.5 rounded-md border min-h-[105px] flex flex-col justify-between transition border-slate-800"
-                                 :class="getSessionClass(day.type)">
-                                <div class="flex justify-between items-center mb-1">
-                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Hari @{{ day.day }}</span>
-                                </div>
-                                <div>
-                                    <h4 class="text-[10px] font-bold text-white leading-tight mb-1 uppercase tracking-tight">@{{ day.workout_name || day.type.replace('_', ' ') }}</h4>
-                                    <p class="text-xs font-bold text-white">@{{ day.distance }} <span class="text-[9px] font-normal text-slate-400">KM</span></p>
-                                    <p v-if="day.target_pace" class="text-[9px] text-brand-lime font-bold mt-0.5">@{{ day.target_pace }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                </aside>
             </div>
-        </div>
 
+            <p class="pts-help" style="margin-top:18px;max-width:840px">
+                <b style="color:var(--pts-text)">Catatan:</b> Preview ini dihasilkan dari aturan VDOT dan input yang kamu isi,
+                bukan program yang ditinjau pelatih. Tingkatkan beban secara bertahap, prioritaskan pemulihan, dan hentikan
+                latihan bila muncul nyeri. Untuk target kompetitif atau kondisi khusus, mintalah evaluasi pelatih atau tenaga kesehatan.
+            </p>
+        </div>
     </section>
 
-    <!-- SECTION 3: CARA KERJA (3 Horizontal Steps, Clean Icons, Short Copy) -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/80">
-        <div class="space-y-8">
-            <div>
-                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Cara Kerja Generator Program Lari</h2>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1">Tiga langkah ilmiah menyusun program latihan terukur yang selaras dengan kapasitas riil Anda.</p>
+    {{-- ========================================================== METHOD --}}
+    <section id="metode" class="pts-section" aria-labelledby="ptsMethodTitle">
+        <div class="pts-wrap">
+            <div class="pts-section-head">
+                <div>
+                    <span class="pts-eyebrow">02 / The process</span>
+                    <h2 id="ptsMethodTitle">Cara kerja generator<br><em>program lari.</em></h2>
+                </div>
+                <p>Tiga langkah ilmiah yang menyelaraskan kapasitas riil tubuh dengan target perlombaanmu.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                
-                <div class="surface-card p-6 rounded-lg border border-slate-800 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="w-8 h-8 rounded-md bg-slate-800 text-brand-lime font-bold text-sm flex items-center justify-center border border-slate-700">
-                            01
-                        </div>
-                        <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
+            <div class="pts-method-grid">
+                <article class="pts-method-item pts-method-item--featured">
+                    <span class="pts-method-index">01 / Define</span>
+                    <div class="pts-method-graphic" aria-hidden="true">
+                        <span>GOAL</span>
+                        <b>5K</b>
+                        <span>PB</span>
                     </div>
-                    <h3 class="text-base font-bold text-white">Masukkan Waktu PB Terkini</h3>
-                    <p class="text-xs text-slate-300 leading-relaxed">
-                        Gunakan catatan waktu terbaik 3–6 bulan terakhir pada jarak 5K hingga Marathon, atau hasil uji waktu Cooper 12 menit.
+                    <h3>Mulai dari tolok ukur nyata.</h3>
+                    <p>
+                        Masukkan catatan waktu terbaik 3–6 bulan terakhir pada 5K hingga marathon, atau hasil tes
+                        Cooper 12 menit dan Balke 15 menit. Waktu ini dipetakan menjadi skor VDOT.
                     </p>
-                </div>
+                </article>
 
-                <div class="surface-card p-6 rounded-lg border border-slate-800 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="w-8 h-8 rounded-md bg-slate-800 text-brand-lime font-bold text-sm flex items-center justify-center border border-slate-700">
-                            02
-                        </div>
-                        <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                        </svg>
+                <article class="pts-method-item">
+                    <span class="pts-method-index">02 / Understand</span>
+                    <div class="pts-method-graphic" aria-hidden="true">
+                        <svg viewBox="0 0 240 92"><path d="M4 62 C34 62 30 20 62 20 S92 78 124 58 155 24 178 35 208 80 236 20"/></svg>
                     </div>
-                    <h3 class="text-base font-bold text-white">Tentukan Target & Kalender</h3>
-                    <p class="text-xs text-slate-300 leading-relaxed">
-                        Pilih jarak sasaran lomba, tanggal race, dan frekuensi latihan mingguan yang realistis dengan rutinitas aktivitas harian Anda.
+                    <h3>Hormati titik awalmu.</h3>
+                    <p>
+                        Pilih jarak sasaran lomba, tanggal race, dan frekuensi mingguan yang realistis. Sistem menilai
+                        kelayakan target sebelum menyusun beban latihan.
                     </p>
-                </div>
+                </article>
 
-                <div class="surface-card p-6 rounded-lg border border-slate-800 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="w-8 h-8 rounded-md bg-slate-800 text-brand-lime font-bold text-sm flex items-center justify-center border border-slate-700">
-                            03
-                        </div>
-                        <svg class="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
+                <article class="pts-method-item">
+                    <span class="pts-method-index">03 / Build</span>
+                    <div class="pts-method-graphic" aria-hidden="true">
+                        <span>MON</span>
+                        <span>WED</span>
+                        <span>FRI</span>
+                        <span>SUN</span>
                     </div>
-                    <h3 class="text-base font-bold text-white">Dapatkan Jadwal & Pace Presisi</h3>
-                    <p class="text-xs text-slate-300 leading-relaxed">
-                        Sistem menyusun periodisasi harian lengkap dengan 5 zona pace Jack Daniels yang siap disinkronkan ke kalender lari pribadi Anda.
+                    <h3>Jadikan bisa diulang.</h3>
+                    <p>
+                        Periodisasi harian lengkap dengan lima zona pace Jack Daniels, sesi de-load, dan tapering—
+                        siap disinkronkan ke kalender lari pribadimu.
                     </p>
-                </div>
-
+                </article>
             </div>
         </div>
     </section>
 
-    <!-- SECTION 4: TARGET LOMBA (4 Cards: 5K, 10K, HM, FM, 1 Sentence + Duration) -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/80">
-        <div class="space-y-8">
-            <div>
-                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Program Latihan Berdasarkan Target Lomba</h2>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1">Pilih periodisasi yang dirancang spesifik untuk tuntutan energi masing-masing jarak.</p>
+    {{-- ========================================================= TARGETS --}}
+    <section id="target" class="pts-section pts-section--alt" aria-labelledby="ptsTargetTitle">
+        <div class="pts-wrap">
+            <div class="pts-section-head">
+                <div>
+                    <span class="pts-eyebrow">03 / By distance</span>
+                    <h2 id="ptsTargetTitle">Program latihan berdasarkan<br><em>target lomba.</em></h2>
+                </div>
+                <p>Pilih periodisasi yang dirancang spesifik untuk tuntutan energi masing-masing jarak.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
-                <!-- 5K -->
-                <div class="surface-card p-5 rounded-lg border border-slate-800 flex flex-col justify-between space-y-3">
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-base font-bold text-white">Program 5K</h3>
-                            <span class="text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">8–10 Pekan</span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Membangun kecepatan dasar, kapasitas pompa VO2 Max, dan efisiensi biomekanik gerak aerobik.
-                        </p>
+            <div class="pts-target-grid">
+                <article class="pts-target-card">
+                    <div class="pts-target-top">
+                        <span class="pts-target-dist">5K</span>
+                        <span class="pts-tag">8–10 pekan</span>
                     </div>
-                    <div class="pt-2 text-xs">
-                        <a href="{{ route('landing.program-lari-5k') }}" class="text-brand-lime hover:underline font-semibold">Pelajari Program 5K →</a>
-                    </div>
-                </div>
+                    <h3>Program 5K</h3>
+                    <p>Membangun kecepatan dasar, kapasitas VO2 Max, dan efisiensi biomekanik gerak aerobik.</p>
+                    <a href="{{ route('landing.program-lari-5k') }}">Pelajari program 5K →</a>
+                </article>
 
-                <!-- 10K -->
-                <div class="surface-card p-5 rounded-lg border border-slate-800 flex flex-col justify-between space-y-3">
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-base font-bold text-white">Program 10K</h3>
-                            <span class="text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">10–12 Pekan</span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Mengembangkan ketahanan ambang laktat (threshold) untuk mempertahankan kecepatan kompetitif lebih lama.
-                        </p>
+                <article class="pts-target-card">
+                    <div class="pts-target-top">
+                        <span class="pts-target-dist">10K</span>
+                        <span class="pts-tag">10–12 pekan</span>
                     </div>
-                    <div class="pt-2 text-xs">
-                        <a href="{{ route('landing.program-lari-10k') }}" class="text-brand-lime hover:underline font-semibold">Pelajari Program 10K →</a>
-                    </div>
-                </div>
+                    <h3>Program 10K</h3>
+                    <p>Mengembangkan ambang laktat untuk mempertahankan kecepatan kompetitif lebih lama.</p>
+                    <a href="{{ route('landing.program-lari-10k') }}">Pelajari program 10K →</a>
+                </article>
 
-                <!-- Half Marathon -->
-                <div class="surface-card p-5 rounded-lg border border-slate-800 flex flex-col justify-between space-y-3">
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-base font-bold text-white">Half Marathon</h3>
-                            <span class="text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">12–14 Pekan</span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Melatih efisiensi metabolisme lemak dan ketahanan muskuloskeletal menuntaskan 21.1 km tanpa drop stamina.
-                        </p>
+                <article class="pts-target-card">
+                    <div class="pts-target-top">
+                        <span class="pts-target-dist">21,1K</span>
+                        <span class="pts-tag">12–14 pekan</span>
                     </div>
-                    <div class="pt-2 text-xs">
-                        <a href="{{ route('programs.index') }}" class="text-brand-lime hover:underline font-semibold">Katalog Half Marathon →</a>
-                    </div>
-                </div>
+                    <h3>Half Marathon</h3>
+                    <p>Melatih efisiensi metabolisme lemak dan ketahanan muskuloskeletal menuntaskan 21,1 km.</p>
+                    <a href="{{ route('programs.index') }}">Katalog half marathon →</a>
+                </article>
 
-                <!-- Full Marathon -->
-                <div class="surface-card p-5 rounded-lg border border-slate-800 flex flex-col justify-between space-y-3">
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-base font-bold text-white">Full Marathon</h3>
-                            <span class="text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">16–20 Pekan</span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Fokus pada adaptasi cadangan glikogen, nutrisi gel saat lari, dan ketahanan mental 42.2 km.
-                        </p>
+                <article class="pts-target-card">
+                    <div class="pts-target-top">
+                        <span class="pts-target-dist">42,2K</span>
+                        <span class="pts-tag">16–20 pekan</span>
                     </div>
-                    <div class="pt-2 text-xs">
-                        <a href="{{ route('programs.index') }}" class="text-brand-lime hover:underline font-semibold">Katalog Marathon →</a>
-                    </div>
-                </div>
-
+                    <h3>Full Marathon</h3>
+                    <p>Fokus pada cadangan glikogen, nutrisi gel saat lari, dan ketahanan mental 42,2 km.</p>
+                    <a href="{{ route('programs.index') }}">Katalog marathon →</a>
+                </article>
             </div>
         </div>
     </section>
 
-    <!-- SECTION 5: DASAR ILMIAH VDOT (Collapsible Accordion Table, 5 Rows) -->
-    <section id="dasar-vdot" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/80">
-        <div class="space-y-6">
-            <div>
-                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Dasar Ilmiah: Formula VDOT Jack Daniels</h2>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl leading-relaxed">
-                    Formula VDOT karya Dr. Jack Daniels menyelaraskan konsumsi oksigen maksimal (VO2 Max) dengan efisiensi mekanik lari (Running Economy). Setiap sesi latihan memiliki zona pace spesifik agar memicu adaptasi fisiologis tepat sasaran tanpa memicu overtraining.
+    {{-- ======================================================= VDOT BASIS --}}
+    <section id="dasar-vdot" class="pts-section" aria-labelledby="ptsVdotTitle">
+        <div class="pts-wrap">
+            <div class="pts-section-head">
+                <div>
+                    <span class="pts-eyebrow">04 / The science</span>
+                    <h2 id="ptsVdotTitle">Dasar ilmiah: formula<br><em>VDOT Jack Daniels.</em></h2>
+                </div>
+                <p>
+                    VDOT menyelaraskan konsumsi oksigen maksimal (VO2 Max) dengan efisiensi mekanik lari.
+                    Tiap sesi punya zona pace spesifik agar adaptasi terjadi tanpa overtraining.
                 </p>
             </div>
 
-            <!-- Collapsible Accordion for Pace Zones -->
-            <details class="faq-item surface-card rounded-lg border border-slate-800 transition">
-                <summary class="p-4 sm:p-5 flex items-center justify-between cursor-pointer select-none">
-                    <span class="text-xs sm:text-sm font-bold text-white">
-                        Lihat Rincian 5 Zona Pace Ilmiah (Easy, Marathon, Threshold, Interval, Repetition)
-                    </span>
-                    <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                </summary>
-
-                <div class="p-4 sm:p-5 pt-0 border-t border-slate-800">
-                    <div class="overflow-x-auto rounded-md border border-slate-800 mt-3">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-800 border-b border-slate-800 text-slate-400 uppercase font-semibold">
-                                <tr>
-                                    <th class="py-2.5 px-3">Zona Pace</th>
-                                    <th class="py-2.5 px-3">% VO2 Max</th>
-                                    <th class="py-2.5 px-3">% HR Max</th>
-                                    <th class="py-2.5 px-3">Tujuan & Stimulus</th>
-                                    <th class="py-2.5 px-3">Contoh Sesi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-800 text-slate-300">
-                                <tr>
-                                    <td class="py-2.5 px-3 font-bold text-sky-400">Easy (E)</td>
-                                    <td class="py-2.5 px-3">59% - 74%</td>
-                                    <td class="py-2.5 px-3">65% - 78%</td>
-                                    <td class="py-2.5 px-3">Kapilarisasi otot, mitokondria, pemulihan aktif.</td>
-                                    <td class="py-2.5 px-3 text-slate-400">Easy Run, Long Run Dasar</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-3 font-bold text-blue-400">Marathon (M)</td>
-                                    <td class="py-2.5 px-3">75% - 84%</td>
-                                    <td class="py-2.5 px-3">79% - 88%</td>
-                                    <td class="py-2.5 px-3">Efisiensi glikogen pada kecepatan race target.</td>
-                                    <td class="py-2.5 px-3 text-slate-400">Long Run Spesifik</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-3 font-bold text-amber-400">Threshold (T)</td>
-                                    <td class="py-2.5 px-3">83% - 88%</td>
-                                    <td class="py-2.5 px-3">88% - 92%</td>
-                                    <td class="py-2.5 px-3">Pembersihan laktat darah (Lactate Clearance).</td>
-                                    <td class="py-2.5 px-3 text-slate-400">Tempo Run, Cruise Interval</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-3 font-bold text-rose-400">Interval (I)</td>
-                                    <td class="py-2.5 px-3">95% - 100%</td>
-                                    <td class="py-2.5 px-3">95% - 100%</td>
-                                    <td class="py-2.5 px-3">VO2 Max puncak dan kekuatan pompa stroke jantung.</td>
-                                    <td class="py-2.5 px-3 text-slate-400">Repeats 800m–1200m</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-3 font-bold text-orange-500">Repetition (R)</td>
-                                    <td class="py-2.5 px-3">> 105%</td>
-                                    <td class="py-2.5 px-3">Anaerobik</td>
-                                    <td class="py-2.5 px-3">Kecepatan neuromuskular dan irama cadence tinggi.</td>
-                                    <td class="py-2.5 px-3 text-slate-400">Repeats 200m–400m</td>
-                                </tr>
-                            </tbody>
-                        </table>
+            <div class="pts-faq" style="max-width:100%">
+                <details>
+                    <summary>
+                        <span>Lihat rincian 5 zona pace ilmiah (Easy, Marathon, Threshold, Interval, Repetition)</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div style="padding:0 15px 15px">
+                        <div class="pts-table-wrap">
+                            <table class="pts-table">
+                                <caption class="sr-only">Zona pace VDOT Jack Daniels, intensitas, dan contoh sesi</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Zona pace</th>
+                                        <th scope="col">% VO2 Max</th>
+                                        <th scope="col">% HR Max</th>
+                                        <th scope="col">Tujuan &amp; stimulus</th>
+                                        <th scope="col">Contoh sesi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="pts-zone-e">Easy (E)</td>
+                                        <td>59%–74%</td>
+                                        <td>65%–78%</td>
+                                        <td>Kapilarisasi otot, mitokondria, pemulihan aktif.</td>
+                                        <td>Easy run, long run dasar</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="pts-zone-m">Marathon (M)</td>
+                                        <td>75%–84%</td>
+                                        <td>79%–88%</td>
+                                        <td>Efisiensi glikogen pada kecepatan race target.</td>
+                                        <td>Long run spesifik</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="pts-zone-t">Threshold (T)</td>
+                                        <td>83%–88%</td>
+                                        <td>88%–92%</td>
+                                        <td>Pembersihan laktat darah (lactate clearance).</td>
+                                        <td>Tempo run, cruise interval</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="pts-zone-i">Interval (I)</td>
+                                        <td>95%–100%</td>
+                                        <td>95%–100%</td>
+                                        <td>VO2 Max puncak dan kekuatan pompa stroke jantung.</td>
+                                        <td>Repeats 800–1200 m</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="pts-zone-r">Repetition (R)</td>
+                                        <td>&gt; 105%</td>
+                                        <td>Anaerobik</td>
+                                        <td>Kecepatan neuromuskular dan irama cadence tinggi.</td>
+                                        <td>Repeats 200–400 m</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
+                </details>
+            </div>
+
+            {{-- RUN-WALK --}}
+            <div class="pts-card" style="margin-top:14px;padding:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap">
+                <div style="max-width:720px">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <h3 style="margin:0;font-family:var(--pts-display);font-size:16px;font-weight:700;letter-spacing:-.03em">
+                            Metode lari-jalan (run-walk) untuk pelari pemula
+                        </h3>
+                        <span class="pts-tag" style="border-color:rgba(15,118,110,.4);color:#0f766e">Protektif</span>
+                    </div>
+                    <p style="margin:7px 0 0;font-size:11.5px;line-height:1.7;color:var(--pts-muted)">
+                        Untuk VDOT di bawah 32, sistem otomatis mengaktifkan interval lari santai (pace 08:00–08:30 /km)
+                        diselingi jalan cepat aktif (10:30–11:30 /km). Metode ini menjaga detak jantung stabil di Zona 2
+                        dan melindungi persendian lutut serta tulang kering.
+                    </p>
                 </div>
-            </details>
+                <a href="{{ route('landing.program-lari-5k-pemula') }}" class="pts-btn pts-btn--outline pts-btn--sm">
+                    Panduan run-walk →
+                </a>
+            </div>
         </div>
     </section>
 
-    <!-- SECTION 6: METODE RUN-WALK (1 Compact Block + Link, No Essay) -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div class="surface-card p-6 rounded-lg border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-            <div class="space-y-1.5 max-w-3xl">
-                <div class="flex items-center gap-2">
-                    <h3 class="text-base font-bold text-white">Metode Lari-Jalan (Run-Walk) untuk Pelari Pemula</h3>
-                    <span class="text-[10px] font-bold text-teal-400 bg-teal-950/40 px-2 py-0.5 rounded border border-teal-500/30 uppercase">Protektif</span>
+    {{-- ============================================================= FAQ --}}
+    <section id="faq" class="pts-section pts-section--alt" aria-labelledby="ptsFaqTitle">
+        <div class="pts-wrap">
+            <div class="pts-faq-layout">
+                <div class="pts-faq-intro">
+                    <span class="pts-eyebrow">05 / Good to know</span>
+                    <h2 id="ptsFaqTitle">Sebelum kamu<br><em>mulai berlari.</em></h2>
+                    <p>Pertanyaan yang sering diajukan seputar metodologi kalkulator VDOT dan sinkronisasi kalender latihan.</p>
                 </div>
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    Bagi pelari dengan VDOT di bawah 32, sistem otomatis mengaktifkan interval lari santai (pace 08:00–08:30 /km) diselingi jalan cepat aktif (pace 10:30–11:30 /km). Metode ini menjaga detak jantung stabil di Zona 2 dan melindungi persendian lutut serta tulang kering.
-                </p>
+
+                <div class="pts-faq">
+                    <details open>
+                        <summary>
+                            <span>Bagaimana cara kerja kalkulator VDOT dalam membuat program latihan lari?</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <p>
+                            Kalkulator VDOT mengukur tingkat kebugaran aerobik (VO2 Max fungsional) berdasarkan catatan waktu
+                            terbaik (Personal Best) terkini pada jarak standar (5K, 10K, Half Marathon, Full Marathon, atau tes
+                            waktu Cooper/Balke). Dari nilai VDOT ini, sistem menghitung 5 intensitas pace spesifik (Easy, Marathon,
+                            Threshold, Interval, Repetition) sesuai metodologi ilmiah Dr. Jack Daniels untuk menstimulasi adaptasi
+                            kardiovaskular secara optimal tanpa risiko overtraining.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>
+                            <span>Berapa lama durasi persiapan ideal untuk 5K, 10K, Half Marathon, dan Full Marathon?</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <p>
+                            Durasi persiapan terstruktur yang direkomendasikan adalah 8–10 pekan untuk 5K, 10–12 pekan untuk 10K,
+                            12–14 pekan untuk Half Marathon (21.1K), dan 16–20 pekan untuk Full Marathon (42.2K). Rentang waktu ini
+                            memastikan adaptasi tendon, ligamen, dan kapasitas simpanan glikogen otot terbangun secara bertahap dengan
+                            fase de-load dan tapering menjelang hari perlombaan.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>
+                            <span>Apakah program latihan ini aman untuk pelari pemula yang baru mulai lari?</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <p>
+                            Sangat aman. Untuk pelari pemula dengan tingkat kebugaran awal (VDOT di bawah 32), sistem secara otomatis
+                            mengaktifkan Metode Run-Walk (Lari-Jalan Berirama). Pelari tidak dipaksa berlari lambat terus-menerus pada
+                            pace 11–13 min/km yang berisiko merusak postur, melainkan berlari pada ritme alami (08:00 - 08:30 /km)
+                            diselingi interval jalan cepat aktif untuk menjaga detak jantung aerobik Zona 2 dan melindungi sendi lutut
+                            serta tulang kering.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>
+                            <span>Mengapa ada opsi penyesuaian iklim tropis Indonesia?</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <p>
+                            Berlari di lingkungan tropis dengan suhu tinggi dan kelembapan di atas 75% memicu kenaikan detak jantung
+                            lebih cepat (cardiac drift) akibat beban termoregulasi tubuh. Fitur adaptasi tropis melonggarkan target pace
+                            sebesar 10–15 detik/km agar beban fisiologis pada sistem kardiovaskular tetap sesuai dengan tujuan latihan
+                            tanpa memicu kelelahan ekstrem.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>
+                            <span>Bagaimana cara menyimpan dan menyinkronkan program ke kalender lari?</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <p>
+                            Setelah menekan tombol 'Buat Program Latihan' dan meninjau hasil kalkulasi, klik tombol 'Simpan ke Kalender Lari'.
+                            Jika Anda telah masuk (login), seluruh jadwal latihan harian (jarak, target pace, dan jenis sesi) akan
+                            tersinkronisasi otomatis ke dashboard Kalender Lari Anda.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>
+                            <span>Apakah generator program lari ini 100% gratis digunakan?</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <p>
+                            Ya, Anda dapat buat program lari secara 100% gratis tanpa biaya langganan. Fitur ini mencakup penentuan target
+                            pace VDOT, periodisasi jadwal latihan harian (5K, 10K, Half Marathon, Full Marathon), panduan nutrisi protein,
+                            hingga sinkronisasi langsung ke kalender lari pribadi Anda.
+                        </p>
+                    </details>
+                </div>
             </div>
-            <a href="{{ route('landing.program-lari-5k-pemula') }}" class="btn-ghost-secondary px-4 py-2.5 text-xs whitespace-nowrap shrink-0">
-                Panduan Run-Walk →
+        </div>
+    </section>
+
+    {{-- ========================================================= CLOSING --}}
+    <section class="pts-closing rl-keep-dark" aria-labelledby="ptsClosingTitle">
+        <div class="pts-wrap pts-closing-inner">
+            <div>
+                <span class="pts-eyebrow pts-eyebrow--light">One step at a time</span>
+                <h2 id="ptsClosingTitle">Jadikan kilometer berikutnya<br><em>lebih berarti.</em></h2>
+            </div>
+            <a href="#builder" class="pts-btn pts-btn--hero" @click="openWizard">
+                Susun program saya <span aria-hidden="true">↑</span>
             </a>
         </div>
     </section>
 
-    <!-- SECTION 7: FAQ (6 Questions, Tight Accordion) -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-800/80">
-        <div class="space-y-6">
-            <div>
-                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Pertanyaan yang Sering Diajukan (FAQ)</h2>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1">Jawaban seputar metodologi kalkulator VDOT dan sinkronisasi kalender latihan.</p>
-            </div>
-
-            <div class="space-y-2.5">
-                
-                <details class="faq-item surface-card p-4 rounded-lg border border-slate-800 transition">
-                    <summary class="flex justify-between items-center cursor-pointer font-semibold text-xs sm:text-sm text-white select-none">
-                        <span>Bagaimana cara kerja kalkulator VDOT dalam membuat program latihan lari?</span>
-                        <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </summary>
-                    <p class="text-xs text-slate-300 leading-relaxed mt-2.5 pt-2.5 border-t border-slate-800">
-                        Kalkulator VDOT mengukur tingkat kebugaran aerobik (VO2 Max fungsional) berdasarkan catatan waktu terbaik (Personal Best) terkini pada jarak standar (5K, 10K, Half Marathon, Full Marathon, atau tes waktu Cooper/Balke). Dari nilai VDOT ini, sistem menghitung 5 intensitas pace spesifik (Easy, Marathon, Threshold, Interval, Repetition) sesuai metodologi ilmiah Dr. Jack Daniels untuk menstimulasi adaptasi kardiovaskular secara optimal tanpa risiko overtraining.
-                    </p>
-                </details>
-
-                <details class="faq-item surface-card p-4 rounded-lg border border-slate-800 transition">
-                    <summary class="flex justify-between items-center cursor-pointer font-semibold text-xs sm:text-sm text-white select-none">
-                        <span>Berapa lama durasi persiapan ideal untuk 5K, 10K, Half Marathon, dan Full Marathon?</span>
-                        <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </summary>
-                    <p class="text-xs text-slate-300 leading-relaxed mt-2.5 pt-2.5 border-t border-slate-800">
-                        Durasi persiapan terstruktur yang direkomendasikan adalah 8–10 pekan untuk 5K, 10–12 pekan untuk 10K, 12–14 pekan untuk Half Marathon (21.1K), dan 16–20 pekan untuk Full Marathon (42.2K). Rentang waktu ini memastikan adaptasi tendon, ligamen, dan kapasitas simpanan glikogen otot terbangun secara bertahap dengan fase de-load dan tapering menjelang hari perlombaan.
-                    </p>
-                </details>
-
-                <details class="faq-item surface-card p-4 rounded-lg border border-slate-800 transition">
-                    <summary class="flex justify-between items-center cursor-pointer font-semibold text-xs sm:text-sm text-white select-none">
-                        <span>Apakah program latihan ini aman untuk pelari pemula yang baru mulai lari?</span>
-                        <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </summary>
-                    <p class="text-xs text-slate-300 leading-relaxed mt-2.5 pt-2.5 border-t border-slate-800">
-                        Sangat aman. Untuk pelari pemula dengan tingkat kebugaran awal (VDOT di bawah 32), sistem secara otomatis mengaktifkan Metode Run-Walk (Lari-Jalan Berirama). Pelari tidak dipaksa berlari lambat terus-menerus pada pace 11–13 min/km yang berisiko merusak postur, melainkan berlari pada ritme alami (08:00 - 08:30 /km) diselingi interval jalan cepat aktif untuk menjaga detak jantung aerobik Zona 2 dan melindungi sendi lutut serta tulang kering.
-                    </p>
-                </details>
-
-                <details class="faq-item surface-card p-4 rounded-lg border border-slate-800 transition">
-                    <summary class="flex justify-between items-center cursor-pointer font-semibold text-xs sm:text-sm text-white select-none">
-                        <span>Mengapa ada opsi penyesuaian iklim tropis Indonesia?</span>
-                        <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </summary>
-                    <p class="text-xs text-slate-300 leading-relaxed mt-2.5 pt-2.5 border-t border-slate-800">
-                        Berlari di lingkungan tropis dengan suhu tinggi dan kelembapan di atas 75% memicu kenaikan detak jantung lebih cepat (cardiac drift) akibat beban termoregulasi tubuh. Fitur adaptasi tropis melonggarkan target pace sebesar 10–15 detik/km agar beban fisiologis pada sistem kardiovaskular tetap sesuai dengan tujuan latihan tanpa memicu kelelahan ekstrem.
-                    </p>
-                </details>
-
-                <details class="faq-item surface-card p-4 rounded-lg border border-slate-800 transition">
-                    <summary class="flex justify-between items-center cursor-pointer font-semibold text-xs sm:text-sm text-white select-none">
-                        <span>Bagaimana cara menyimpan dan menyinkronkan program ke kalender lari?</span>
-                        <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </summary>
-                    <p class="text-xs text-slate-300 leading-relaxed mt-2.5 pt-2.5 border-t border-slate-800">
-                        Setelah menekan tombol 'Buat Program Latihan' dan meninjau hasil kalkulasi, klik tombol 'Simpan ke Kalender Lari'. Jika Anda telah masuk (login), seluruh jadwal latihan harian (jarak, target pace, dan jenis sesi) akan tersinkronisasi otomatis ke dashboard Kalender Lari Anda.
-                    </p>
-                </details>
-
-                <details class="faq-item surface-card p-4 rounded-lg border border-slate-800 transition">
-                    <summary class="flex justify-between items-center cursor-pointer font-semibold text-xs sm:text-sm text-white select-none">
-                        <span>Apakah generator program lari ini 100% gratis digunakan?</span>
-                        <svg class="faq-chevron w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </summary>
-                    <p class="text-xs text-slate-300 leading-relaxed mt-2.5 pt-2.5 border-t border-slate-800">
-                        Ya, Anda dapat buat program lari secara 100% gratis tanpa biaya langganan. Fitur ini mencakup penentuan target pace VDOT, periodisasi jadwal latihan harian (5K, 10K, Half Marathon, Full Marathon), panduan nutrisi protein, hingga sinkronisasi langsung ke kalender lari pribadi Anda.
-                    </p>
-                </details>
-
+    {{-- ======================================================= ECOSYSTEM --}}
+    <section class="pts-section" aria-label="Jelajahi ekosistem lari RuangLari" style="padding-top:38px;padding-bottom:44px">
+        <div class="pts-wrap">
+            <span class="pts-mono" style="display:block;margin-bottom:12px;color:var(--pts-dim)">Jelajahi ekosistem lari RuangLari</span>
+            <div class="pts-links">
+                <a class="pts-link-tile" href="{{ route('landing.program-lari-5k') }}">Program 5K <span aria-hidden="true">↗</span></a>
+                <a class="pts-link-tile" href="{{ route('landing.program-lari-5k-pemula') }}">5K pemula <span aria-hidden="true">↗</span></a>
+                <a class="pts-link-tile" href="{{ route('landing.program-lari-10k') }}">Program 10K <span aria-hidden="true">↗</span></a>
+                <a class="pts-link-tile" href="{{ route('tools.index') }}">Running tools <span aria-hidden="true">↗</span></a>
+                <a class="pts-link-tile" href="{{ route('gpx.index') }}">Database GPX <span aria-hidden="true">↗</span></a>
             </div>
         </div>
     </section>
 
-    <!-- SECTION 8: ECOSYSTEM NAVIGATION -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-slate-800/80">
-        <div class="surface-card p-6 rounded-lg border border-slate-800 space-y-4">
-            <h2 class="text-sm font-bold text-white uppercase tracking-wider">Jelajahi Ekosistem Lari RuangLari</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
-                <a href="{{ route('landing.program-lari-5k') }}" class="p-3 surface-nested rounded border border-slate-800 text-slate-200 hover:text-white font-medium transition block text-center">
-                    Program 5K
-                </a>
-                <a href="{{ route('landing.program-lari-5k-pemula') }}" class="p-3 surface-nested rounded border border-slate-800 text-slate-200 hover:text-white font-medium transition block text-center">
-                    5K Pemula
-                </a>
-                <a href="{{ route('landing.program-lari-10k') }}" class="p-3 surface-nested rounded border border-slate-800 text-slate-200 hover:text-white font-medium transition block text-center">
-                    Program 10K
-                </a>
-                <a href="{{ route('tools.index') }}" class="p-3 surface-nested rounded border border-slate-800 text-slate-200 hover:text-white font-medium transition block text-center">
-                    Running Tools
-                </a>
-                <a href="{{ route('gpx.index') }}" class="p-3 surface-nested rounded border border-slate-800 text-slate-200 hover:text-white font-medium transition block text-center">
-                    Database GPX
-                </a>
-            </div>
-        </div>
-    </section>
+    {{-- =========================================== FEASIBILITY GUARDRAIL --}}
+    <div v-if="showFeasibilityModal" v-cloak class="pts-modal-backdrop" style="z-index:9998" role="dialog" aria-modal="true" aria-labelledby="ptsFeasibilityTitle">
+        <div class="absolute inset-0 bg-black/75" @click="showFeasibilityModal = false"></div>
+        <div class="pts-modal" style="position:relative;max-width:520px">
+            <span class="pts-eyebrow" style="color:#e11d48">Guardrail kelayakan</span>
+            <h3 id="ptsFeasibilityTitle" style="margin-top:8px">Target tidak realistis.</h3>
+            <p>Skor kelayakan: @{{ feasibilityModalPayload.score }}/100</p>
 
-    <!-- FULL-SCREEN PRIVATE COACH AI MODAL (Inside #generator-v2-app) -->
-    <div v-if="aiModalOpen"
-         v-cloak
-         class="fixed inset-0 z-[90] bg-slate-950 text-slate-200 flex flex-col"
-         role="dialog"
-         aria-modal="true"
-         aria-label="Sesi Privat Coach AI RuangLari">
-    <!-- Top Bar -->
-    <div class="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3.5 shrink-0">
-        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="heading-pakem text-base sm:text-lg text-white truncate">Sesi Privat Coach Ruang Lari</h2>
-                    @auth
-                        <span v-if="aiHasTrial" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 text-[11px] font-semibold">1x Free Trial</span>
-                        <span v-else class="px-2 py-0.5 rounded bg-slate-800 text-lime-300 text-[11px] font-mono font-semibold">Rp 15.000 / Program</span>
-                    @else
-                        <span class="px-2 py-0.5 rounded bg-slate-800 text-lime-300 text-[11px] font-semibold">Khusus Member</span>
-                    @endauth
+            <p style="margin-top:10px">@{{ feasibilityModalPayload.reason }}</p>
+
+            <div v-if="feasibilityModalPayload.options && feasibilityModalPayload.options.length" style="margin-top:14px">
+                <span class="pts-mono" style="display:block;margin-bottom:7px;color:var(--pts-dim);font-size:8.5px">Saran pelatih</span>
+                <div class="pts-options">
+                    <button v-for="(opt, idx) in feasibilityModalPayload.options" :key="'mopt-' + idx"
+                            type="button" class="pts-option-btn"
+                            @click="applyChipOption(opt); showFeasibilityModal = false; setTimeout(() => generateProgram(), 120);">
+                        <i aria-hidden="true"></i>
+                        <span>@{{ opt.label }}</span>
+                    </button>
                 </div>
-                <p class="text-xs text-slate-300 truncate mt-0.5">Tanya jawab parameter coaching untuk menyusun jadwal kompatibel My Program &amp; Kalender.</p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <button type="button" @click="resetAiCoachSession"
-                        class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer">
-                    Reset Sesi
+
+            <div class="pts-modal-actions">
+                <button type="button" class="pts-btn pts-btn--outline"
+                        @click="form.force_infeasible_ack = true; showFeasibilityModal = false; setTimeout(() => generateProgram(), 80);">
+                    Lanjut dengan pemahaman risiko
                 </button>
-                <button type="button" @click="closeAiCoachModal(true)"
-                        class="px-3 py-1.5 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-white transition cursor-pointer">
-                    Pakai Form Manual
+                <button type="button" class="pts-btn pts-btn--accent" @click="showFeasibilityModal = false;">
+                    Perbaiki manual
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Collected Parameters Progress Strip -->
-    <div class="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-2.5 shrink-0 overflow-x-auto">
-        <div class="max-w-4xl mx-auto flex items-center gap-2 text-xs whitespace-nowrap">
-            <div class="px-2.5 py-1 rounded border font-medium"
-                 :class="(aiState.target_distance && aiState.goal_time) ? 'bg-slate-950 border-lime-400 text-lime-300' : 'bg-slate-950 border-slate-800 text-slate-400'">
-                Target: <span class="font-mono tabular-nums">@{{ (aiState.target_distance && aiState.goal_time) ? (aiState.target_distance.toUpperCase() + ' ' + aiState.goal_time) : 'Belum' }}</span>
-            </div>
-            <div class="px-2.5 py-1 rounded border font-medium"
-                 :class="(aiState.pb_distance && aiState.pb_time) ? 'bg-slate-950 border-lime-400 text-lime-300' : 'bg-slate-950 border-slate-800 text-slate-400'">
-                PB: <span class="font-mono tabular-nums">@{{ (aiState.pb_distance && aiState.pb_time) ? (aiState.pb_distance.toUpperCase() + ' ' + aiState.pb_time) : 'Belum' }}</span>
-            </div>
-            <div class="px-2.5 py-1 rounded border font-medium"
-                 :class="(aiState.weekly_mileage && aiState.frequency) ? 'bg-slate-950 border-lime-400 text-lime-300' : 'bg-slate-950 border-slate-800 text-slate-400'">
-                Beban: <span class="font-mono tabular-nums">@{{ (aiState.weekly_mileage && aiState.frequency) ? (aiState.weekly_mileage + 'km / ' + aiState.frequency + 'x') : 'Belum' }}</span>
-            </div>
-            <div class="px-2.5 py-1 rounded border font-medium"
-                 :class="aiState.weeks ? 'bg-slate-950 border-lime-400 text-lime-300' : 'bg-slate-950 border-slate-800 text-slate-400'">
-                Durasi: <span class="font-mono tabular-nums">@{{ aiState.weeks ? (aiState.weeks + ' minggu') : 'Belum' }}</span>
-            </div>
-            <div class="px-2.5 py-1 rounded border font-medium"
-                 :class="(aiState.age && aiState.gender && aiState.injury_history) ? 'bg-slate-950 border-lime-400 text-lime-300' : 'bg-slate-950 border-slate-800 text-slate-400'">
-                Profil: <span>@{{ (aiState.age && aiState.gender && aiState.injury_history) ? (aiState.age + ' thn • ' + aiState.injury_history) : 'Belum' }}</span>
+    {{-- ================================================ COACH AI (CHAT) --}}
+    <div v-if="aiModalOpen" v-cloak class="pts-chat-shell" role="dialog" aria-modal="true" aria-label="Sesi privat Coach AI RuangLari">
+
+        <div class="pts-chat-bar">
+            <div class="pts-chat-inner">
+                <div class="pts-chat-row">
+                    <div style="min-width:0">
+                        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                            <h2 class="pts-chat-title">Sesi privat Coach RuangLari</h2>
+                            @auth
+                                <span v-if="aiHasTrial" class="pts-chat-pill">1x free trial</span>
+                                <span v-else class="pts-chat-pill">Rp 15.000 / program</span>
+                            @else
+                                <span class="pts-chat-pill">Khusus member</span>
+                            @endauth
+                        </div>
+                        <p class="pts-chat-sub">Tanya jawab parameter coaching untuk menyusun jadwal yang kompatibel dengan My Program &amp; Kalender.</p>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none">
+                        <button type="button" class="pts-chat-btn" @click="resetAiCoachSession">Reset sesi</button>
+                        <button type="button" class="pts-chat-btn" @click="closeAiCoachModal(true)">Pakai form manual</button>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Chat Thread -->
-    <div ref="aiChatScrollRef" class="flex-1 overflow-y-auto px-4 sm:px-6 py-8">
-        <div class="max-w-3xl mx-auto space-y-6">
-            <div v-for="(msg, idx) in aiMessages" :key="idx"
-                 class="flex"
-                 :class="msg.role === 'user' ? 'justify-end' : 'justify-start'">
-                <div class="max-w-[94%] sm:max-w-[86%] rounded-lg coach-chat-prose"
-                     :class="msg.role === 'user'
-                        ? 'bg-lime-400 text-slate-950 font-semibold px-5 py-3.5'
-                        : 'bg-slate-900 border border-slate-800 text-slate-100 px-5 sm:px-7 py-5 sm:py-6'">
-                    <div v-if="msg.role === 'assistant'" class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-800">
-                        <span class="text-xs font-mono text-lime-300 font-bold tracking-wide">Coach Ruang Lari</span>
-                        <span class="text-[11px] text-slate-400">Sesi Konsultasi Privat</span>
-                    </div>
-                    <div class="whitespace-pre-line">@{{ msg.content }}</div>
+        <div class="pts-chat-strip">
+            <div class="pts-chat-strip-inner">
+                <span class="pts-chat-chip" :class="{ 'is-set': aiState.target_distance && aiState.goal_time }">
+                    Target: @{{ (aiState.target_distance && aiState.goal_time) ? (aiState.target_distance.toUpperCase() + ' ' + aiState.goal_time) : 'belum' }}
+                </span>
+                <span class="pts-chat-chip" :class="{ 'is-set': aiState.pb_distance && aiState.pb_time }">
+                    PB: @{{ (aiState.pb_distance && aiState.pb_time) ? (aiState.pb_distance.toUpperCase() + ' ' + aiState.pb_time) : 'belum' }}
+                </span>
+                <span class="pts-chat-chip" :class="{ 'is-set': aiState.weekly_mileage && aiState.frequency }">
+                    Beban: @{{ (aiState.weekly_mileage && aiState.frequency) ? (aiState.weekly_mileage + ' km / ' + aiState.frequency + 'x') : 'belum' }}
+                </span>
+                <span class="pts-chat-chip" :class="{ 'is-set': aiState.weeks }">
+                    Durasi: @{{ aiState.weeks ? (aiState.weeks + ' minggu') : 'belum' }}
+                </span>
+                <span class="pts-chat-chip" :class="{ 'is-set': aiState.age && aiState.gender && aiState.injury_history }">
+                    Profil: @{{ (aiState.age && aiState.gender && aiState.injury_history) ? (aiState.age + ' thn · ' + aiState.injury_history) : 'belum' }}
+                </span>
+            </div>
+        </div>
 
-                    <!-- Feasibility Confirmation Actions -->
-                    <div v-if="msg.confirmation_actions && msg.confirmation_actions.length" class="mt-3.5 pt-3 border-t border-slate-800 flex flex-wrap gap-2">
-                        <button v-for="act in msg.confirmation_actions"
-                                :key="act.action"
-                                type="button"
-                                :disabled="aiChatBusy"
-                                @click="sendAiCoachAction(act.action, act.label)"
-                                class="px-3 py-1.5 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-lime-300 transition cursor-pointer disabled:opacity-50">
-                            @{{ act.label }}
-                        </button>
-                    </div>
+        <div ref="aiChatScrollRef" class="pts-chat-thread">
+            <div class="pts-chat-thread-inner">
+                <div v-for="(msg, idx) in aiMessages" :key="idx" style="display:contents">
+                    <div v-if="msg.role === 'user'" class="pts-bubble-user">@{{ msg.content }}</div>
 
-                    <!-- Generated Program Summary Card inside Chat -->
-                    <div v-if="msg.program_data" class="mt-4 pt-4 border-t border-slate-800 space-y-3">
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-2.5">
-                                <div class="text-slate-400">Target</div>
-                                <div class="font-bold text-white font-mono mt-0.5">@{{ msg.program_data.summary.target }}</div>
-                            </div>
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-2.5">
-                                <div class="text-slate-400">Durasi</div>
-                                <div class="font-bold text-white font-mono tabular-nums mt-0.5">@{{ msg.program_data.weeks }} Minggu</div>
-                            </div>
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-2.5">
-                                <div class="text-slate-400">VDOT Awal</div>
-                                <div class="font-bold text-lime-300 font-mono tabular-nums mt-0.5">@{{ msg.program_data.summary.vdot }}</div>
-                            </div>
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-2.5">
-                                <div class="text-slate-400">Target VDOT</div>
-                                <div class="font-bold text-white font-mono tabular-nums mt-0.5">@{{ msg.program_data.summary.target_vdot }}</div>
-                            </div>
+                    <div v-else class="pts-bubble-ai">
+                        <div class="pts-bubble-head">
+                            <b>Coach RuangLari</b>
+                            <span>Sesi konsultasi privat</span>
                         </div>
+                        <div class="coach-chat-prose" style="white-space:pre-line">@{{ msg.content }}</div>
 
-                        <div class="bg-slate-950 border border-slate-800 rounded-md p-3 text-xs space-y-2">
-                            <div class="font-semibold text-white">Zona Pace Latihan Anda</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 font-mono tabular-nums text-slate-300">
-                                <div class="bg-slate-900 rounded px-2.5 py-1.5 flex items-center justify-between gap-2"><span>Easy:</span> <strong class="text-white">@{{ formatPace(msg.program_data.paces.E) }}</strong></div>
-                                <div class="bg-slate-900 rounded px-2.5 py-1.5 flex items-center justify-between gap-2"><span>Marathon:</span> <strong class="text-white">@{{ formatPace(msg.program_data.paces.M) }}</strong></div>
-                                <div class="bg-slate-900 rounded px-2.5 py-1.5 flex items-center justify-between gap-2"><span>Tempo (T):</span> <strong class="text-white">@{{ formatPace(msg.program_data.paces.T) }}</strong></div>
-                                <div class="bg-slate-900 rounded px-2.5 py-1.5 flex items-center justify-between gap-2"><span>Interval (I):</span> <strong class="text-lime-300">@{{ formatPace(msg.program_data.paces.I) }}</strong></div>
-                                <div class="bg-slate-900 rounded px-2.5 py-1.5 flex items-center justify-between gap-2"><span>Repetition (R):</span> <strong class="text-white">@{{ formatPace(msg.program_data.paces.R) }}</strong></div>
-                                <div class="bg-slate-900 rounded px-2.5 py-1.5 flex items-center justify-between gap-2"><span>Total Sesi:</span> <strong class="text-white">@{{ msg.program_data.sessions.length }} hari</strong></div>
-                            </div>
-                        </div>
-
-                        <div v-if="msg.program_data.sessions && msg.program_data.sessions.length" class="bg-slate-950 border border-slate-800 rounded-md p-3 text-xs space-y-2">
-                            <div class="font-semibold text-white">Cuplikan Minggu 1 (Terhubung ke Kalender)</div>
-                            <div class="space-y-1.5">
-                                <div v-for="s in msg.program_data.sessions.slice(0, 4)" :key="s.day"
-                                     class="flex items-center justify-between gap-2 bg-slate-900 rounded px-2.5 py-1.5 text-slate-200">
-                                    <span class="truncate"><strong class="font-mono text-lime-300">Hari @{{ s.day }}</strong> — @{{ s.workout_name || s.type }}</span>
-                                    <span class="font-mono tabular-nums text-slate-300 shrink-0">@{{ s.distance > 0 ? (s.distance + ' km') : (s.duration || 'Rest') }}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div v-if="msg.saved_to_calendar && !msg.requires_payment" class="p-3 rounded-md bg-emerald-950 border border-emerald-800 text-xs sm:text-sm text-emerald-200 font-medium">
-                            Sudah aktif penuh di My Program &amp; Kalender Dashboard Anda.
-                        </div>
-                        <div v-else-if="msg.saved_to_calendar && msg.requires_payment" class="p-3 rounded-md bg-amber-950 border border-amber-800 text-xs sm:text-sm text-amber-200">
-                            Program tersimpan (preview 50% minggu awal terbuka). Selesaikan pembayaran <strong class="text-white">Rp 15.000</strong> via QRIS untuk membuka seluruh jadwal &amp; pendampingan penuh Coach Ruang Lari.
-                        </div>
-                        <div v-else-if="msg.has_active_program" class="p-3 rounded-md bg-amber-950 border border-amber-800 text-xs sm:text-sm text-amber-200">
-                            Anda memiliki program aktif: <strong class="text-white">@{{ msg.active_program_title }}</strong>. Pilih aksi untuk menerapkan program baru ini ke kalender:
-                        </div>
-
-                        <div class="flex flex-col sm:flex-row gap-2.5">
-                            <template v-if="msg.saved_to_calendar && !msg.requires_payment">
-                                <a :href="msg.calendar_url || '{{ route('runner.calendar') }}'"
-                                   class="flex-1 btn-lime-primary py-2.5 px-4 text-xs sm:text-sm font-bold text-center">
-                                    Buka Kalender Dashboard
-                                </a>
-                            </template>
-                            <template v-else-if="msg.saved_to_calendar && msg.requires_payment">
-                                <button type="button"
-                                        :disabled="saving"
-                                        @click="payEnrollmentSnap(msg.enrollment_id, msg.price_idr || 15000)"
-                                        class="flex-1 btn-lime-primary py-2.5 px-4 text-xs sm:text-sm font-bold">
-                                    @{{ saving ? 'Memproses...' : 'Bayar Rp 15.000 (QRIS) & Buka Kalender' }}
-                                </button>
-                            </template>
-                            <template v-else-if="msg.has_active_program">
-                                <button type="button"
-                                        :disabled="saving"
-                                        @click="saveAiProgramWithAction('replace')"
-                                        class="flex-1 btn-lime-primary py-2.5 px-4 text-xs font-bold">
-                                    @{{ saving ? 'Menerapkan...' : 'Ganti Program Aktif & Buka Kalender' }}
-                                </button>
-                                <button type="button"
-                                        :disabled="saving"
-                                        @click="saveAiProgramWithAction('add')"
-                                        class="flex-1 btn-ghost-secondary py-2.5 px-4 text-xs font-semibold">
-                                    Tambahkan ke Kalender
-                                </button>
-                            </template>
-                            <template v-else>
-                                <button type="button"
-                                        :disabled="saving"
-                                        @click="saveAiProgramToCalendar"
-                                        class="flex-1 btn-lime-primary py-2.5 px-4 text-xs font-bold">
-                                    @{{ saving ? 'Menyimpan...' : 'Simpan ke My Program & Kalender' }}
-                                </button>
-                            </template>
-                            <button type="button"
-                                    @click="viewAiProgramInPage"
-                                    class="flex-1 btn-ghost-secondary py-2.5 px-4 text-xs font-semibold">
-                                Lihat Jadwal Lengkap
+                        <div v-if="msg.confirmation_actions && msg.confirmation_actions.length"
+                             style="margin-top:12px;padding-top:10px;border-top:1px solid var(--rl-border);display:flex;flex-wrap:wrap;gap:6px">
+                            <button v-for="act in msg.confirmation_actions"
+                                    :key="act.action"
+                                    type="button"
+                                    :disabled="aiChatBusy"
+                                    @click="sendAiCoachAction(act.action, act.label)"
+                                    class="pts-chat-btn">
+                                @{{ act.label }}
                             </button>
                         </div>
+
+                        <div v-if="msg.program_data" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--rl-border);display:grid;gap:10px">
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px">
+                                <div class="pts-pace-item">
+                                    <div class="pts-pace-item-top"><b>Target</b></div>
+                                    <strong style="display:block;margin-top:4px;font-family:var(--pts-mono);font-size:12px">@{{ msg.program_data.summary.target }}</strong>
+                                </div>
+                                <div class="pts-pace-item">
+                                    <div class="pts-pace-item-top"><b>Durasi</b></div>
+                                    <strong style="display:block;margin-top:4px;font-family:var(--pts-mono);font-size:12px">@{{ msg.program_data.weeks }} minggu</strong>
+                                </div>
+                                <div class="pts-pace-item">
+                                    <div class="pts-pace-item-top"><b>VDOT awal</b></div>
+                                    <strong style="display:block;margin-top:4px;font-family:var(--pts-mono);font-size:12px">@{{ msg.program_data.summary.vdot }}</strong>
+                                </div>
+                                <div class="pts-pace-item">
+                                    <div class="pts-pace-item-top"><b>Target VDOT</b></div>
+                                    <strong style="display:block;margin-top:4px;font-family:var(--pts-mono);font-size:12px">@{{ msg.program_data.summary.target_vdot }}</strong>
+                                </div>
+                            </div>
+
+                            <div class="pts-pace-item">
+                                <div class="pts-pace-item-top"><b>Zona pace latihan</b></div>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:5px;margin-top:7px;font-family:var(--pts-mono);font-size:10.5px">
+                                    <div style="display:flex;justify-content:space-between;gap:6px"><span>Easy</span><strong>@{{ formatPace(msg.program_data.paces.E) }}</strong></div>
+                                    <div style="display:flex;justify-content:space-between;gap:6px"><span>Marathon</span><strong>@{{ formatPace(msg.program_data.paces.M) }}</strong></div>
+                                    <div style="display:flex;justify-content:space-between;gap:6px"><span>Tempo</span><strong>@{{ formatPace(msg.program_data.paces.T) }}</strong></div>
+                                    <div style="display:flex;justify-content:space-between;gap:6px"><span>Interval</span><strong>@{{ formatPace(msg.program_data.paces.I) }}</strong></div>
+                                    <div style="display:flex;justify-content:space-between;gap:6px"><span>Repetition</span><strong>@{{ formatPace(msg.program_data.paces.R) }}</strong></div>
+                                    <div style="display:flex;justify-content:space-between;gap:6px"><span>Total sesi</span><strong>@{{ msg.program_data.sessions.length }} hari</strong></div>
+                                </div>
+                            </div>
+
+                            <div v-if="msg.program_data.sessions && msg.program_data.sessions.length" class="pts-pace-item">
+                                <div class="pts-pace-item-top"><b>Cuplikan pekan 1</b></div>
+                                <div style="display:grid;gap:5px;margin-top:7px">
+                                    <div v-for="s in msg.program_data.sessions.slice(0, 4)" :key="s.day"
+                                         style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px">
+                                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                                            <strong style="font-family:var(--pts-mono);color:var(--rl-accent)">Hari @{{ s.day }}</strong>
+                                            — @{{ s.workout_name || s.type }}
+                                        </span>
+                                        <span style="font-family:var(--pts-mono);flex:none">@{{ s.distance > 0 ? (s.distance + ' km') : (s.duration || 'Rest') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div v-if="msg.saved_to_calendar && !msg.requires_payment" class="pts-runwalk-note" style="margin:0">
+                                <b>Tersimpan</b>
+                                Sudah aktif penuh di My Program &amp; Kalender dashboard Anda.
+                            </div>
+                            <div v-else-if="msg.saved_to_calendar && msg.requires_payment" class="pts-runwalk-note" style="margin:0;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.1);color:var(--rl-text)">
+                                <b style="color:#b45309">Perlu pembayaran</b>
+                                Program tersimpan dengan preview 50% pekan awal. Selesaikan pembayaran Rp 15.000 via QRIS
+                                untuk membuka seluruh jadwal dan pendampingan penuh.
+                            </div>
+                            <div v-else-if="msg.has_active_program" class="pts-runwalk-note" style="margin:0;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.1);color:var(--rl-text)">
+                                <b style="color:#b45309">Program aktif terdeteksi</b>
+                                Anda memiliki program aktif: @{{ msg.active_program_title }}. Pilih aksi untuk menerapkan program baru ini.
+                            </div>
+
+                            <div style="display:flex;flex-wrap:wrap;gap:6px">
+                                <template v-if="msg.saved_to_calendar && !msg.requires_payment">
+                                    <a :href="msg.calendar_url || '{{ route('runner.calendar') }}'" class="pts-btn pts-btn--accent pts-btn--sm" style="flex:1">
+                                        Buka kalender dashboard
+                                    </a>
+                                </template>
+                                <template v-else-if="msg.saved_to_calendar && msg.requires_payment">
+                                    <button type="button" :disabled="saving" class="pts-btn pts-btn--accent pts-btn--sm" style="flex:1"
+                                            @click="payEnrollmentSnap(msg.enrollment_id, msg.price_idr || 15000)">
+                                        @{{ saving ? 'Memproses…' : 'Bayar Rp 15.000 (QRIS) & buka kalender' }}
+                                    </button>
+                                </template>
+                                <template v-else-if="msg.has_active_program">
+                                    <button type="button" :disabled="saving" class="pts-btn pts-btn--accent pts-btn--sm" style="flex:1"
+                                            @click="saveAiProgramWithAction('replace')">
+                                        @{{ saving ? 'Menerapkan…' : 'Ganti program aktif' }}
+                                    </button>
+                                    <button type="button" :disabled="saving" class="pts-btn pts-btn--outline pts-btn--sm" style="flex:1"
+                                            @click="saveAiProgramWithAction('add')">
+                                        Tambahkan ke kalender
+                                    </button>
+                                </template>
+                                <template v-else>
+                                    <button type="button" :disabled="saving" class="pts-btn pts-btn--accent pts-btn--sm" style="flex:1"
+                                            @click="saveAiProgramToCalendar">
+                                        @{{ saving ? 'Menyimpan…' : 'Simpan ke My Program & kalender' }}
+                                    </button>
+                                </template>
+                                <button type="button" class="pts-btn pts-btn--outline pts-btn--sm" style="flex:1" @click="viewAiProgramInPage">
+                                    Lihat jadwal lengkap
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div v-if="aiChatBusy" class="flex justify-start">
-                <div class="bg-slate-900 border border-slate-800 rounded-lg px-5 py-4 text-sm sm:text-base text-slate-300 font-mono">
-                    Coach AI sedang menganalisis parameter Anda...
+                <div v-if="aiChatBusy" class="pts-bubble-ai" style="font-family:var(--pts-mono);font-size:12px;color:var(--rl-muted)">
+                    Coach AI sedang menganalisis parameter Anda…
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Bottom Composer -->
-    <div class="bg-slate-900 border-t border-slate-800 px-4 sm:px-6 py-4 shrink-0">
-        <div class="max-w-3xl mx-auto space-y-3">
-            @guest
-                <div class="rounded-lg bg-slate-950 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="text-sm text-slate-200 leading-relaxed">
-                        Login atau daftar gratis (verifikasi WhatsApp) untuk mendapatkan <strong class="text-lime-300">1x Free Trial</strong> konsultasi privat Coach Ruang Lari.
+        <div class="pts-composer">
+            <div class="pts-composer-inner">
+                @guest
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--rl-border);border-radius:4px;background:var(--rl-surface-2)">
+                        <p style="margin:0;font-size:12px;line-height:1.6;color:var(--rl-text-secondary)">
+                            Login atau daftar gratis (verifikasi WhatsApp) untuk mendapatkan <strong style="color:var(--rl-accent)">1x free trial</strong>
+                            konsultasi privat Coach RuangLari.
+                        </p>
+                        <button type="button" class="pts-btn pts-btn--accent pts-btn--sm" @click="openLoginForAiCoach">Login / daftar gratis</button>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" @click="openLoginForAiCoach" class="btn-lime-primary px-4 py-2.5 text-xs sm:text-sm font-bold">
-                            Login / Daftar Gratis
+                @else
+                    <div v-if="aiQuickReplies.length" style="display:flex;flex-wrap:wrap;gap:6px">
+                        <button v-for="qr in aiQuickReplies" :key="qr" type="button"
+                                class="pts-chat-btn" style="font-size:11.5px;padding:7px 11px"
+                                :disabled="aiChatBusy" @click="sendAiChatMessage(qr)">
+                            @{{ qr }}
                         </button>
                     </div>
-                </div>
-            @else
-                <div v-if="aiQuickReplies.length" class="flex flex-wrap gap-2">
-                    <button v-for="qr in aiQuickReplies"
-                            :key="qr"
-                            type="button"
-                            :disabled="aiChatBusy"
-                            @click="sendAiChatMessage(qr)"
-                            class="px-3.5 py-2 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-xs sm:text-sm text-slate-200 transition cursor-pointer disabled:opacity-50">
-                        @{{ qr }}
-                    </button>
-                </div>
 
-                <form @submit.prevent="sendAiChatMessage()" class="flex items-center gap-2.5">
-                    <input v-model="aiChatInput"
-                           type="text"
-                           :disabled="aiChatBusy"
-                           placeholder="Ketik target atau jawaban Anda (cth: Buatkan program 5K sub 20 menit)..."
-                           class="flex-1 h-12 px-4 rounded-md bg-slate-950 border border-slate-800 text-base text-white placeholder-slate-400 focus:outline-none focus:border-lime-400">
-                    <button type="submit"
-                            :disabled="aiChatBusy || !aiChatInput.trim()"
-                            class="h-12 px-6 btn-lime-primary text-sm font-bold disabled:opacity-50">
-                        Kirim
-                    </button>
-                </form>
-            @endguest
+                    <form @submit.prevent="sendAiChatMessage()" style="display:flex;align-items:center;gap:8px">
+                        <input v-model="aiChatInput" type="text" :disabled="aiChatBusy"
+                               placeholder="Ketik target atau jawaban Anda (cth: Buatkan program 5K sub 20 menit)…"
+                               aria-label="Tulis pesan untuk Coach AI">
+                        <button type="submit" class="pts-btn pts-btn--accent" :disabled="aiChatBusy || !aiChatInput.trim()">
+                            Kirim
+                        </button>
+                    </form>
+                @endguest
+            </div>
         </div>
-    </div>
     </div>
 </div>
 @endsection
-
 @push('scripts')
 <script>
     const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
@@ -4273,7 +5670,7 @@
                 goal_hours, goal_minutes, goal_seconds,
                 idealMileage, recommendMileage, realism,
                 current_vdot, target_vdot, recommendedTargetDate, recommendedWeeks, applyRecommendedTargetDate, suggestGoalTime,
-                openDatePicker, onPbDistanceChange, onTargetDistanceChange, recalculateRecommendedGoalTime, onToggleCombinePlyometric, onStrengthTypeChange,
+                openDatePicker, onPbDistanceChange, onTargetDistanceChange, recalculateRecommendedGoalTime, onToggleCombinePlyometric, onStrengthTypeChange, onRunnerLevelChange,
                 bmi, bmiCategory, proteinRecommendation,
                 showNotification,
                 wizardStep, lastSavedTime, goToWizardStep, nextWizardStep, prevWizardStep, resetFormDraft,

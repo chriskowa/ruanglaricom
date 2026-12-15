@@ -212,23 +212,27 @@ class PageController extends Controller
         });
 
         // 3. Upcoming Events for Race Calendar section (SSR - Zero CLS, Instant FCP)
-        $upcomingEvents = Cache::remember('home.upcoming_events_ssr_v10', 300, function () {
+        $upcomingEvents = Cache::remember('home.upcoming_events_ssr_v11', 300, function () {
             try {
-                $events = Event::with(['categories', 'raceDistances'])
-                    ->select('id', 'user_id', 'name', 'slug', 'start_at', 'location_name', 'created_at', 'event_kind', 'external_registration_link')
+                $events = Event::with(['categories', 'raceDistances', 'raceType', 'city'])
+                    ->select('id', 'user_id', 'city_id', 'race_type_id', 'name', 'slug', 'start_at', 'location_name', 'created_at', 'event_kind', 'external_registration_link')
                     ->published()
                     ->upcoming()
-                    ->limit(6)
+                    ->orderBy('start_at', 'asc')
+                    ->limit(12)
                     ->get();
 
-                // If upcoming events are empty, fallback to recent published events so the section is never blank
-                if ($events->isEmpty()) {
-                    $events = Event::with(['categories', 'raceDistances'])
-                        ->select('id', 'user_id', 'name', 'slug', 'start_at', 'location_name', 'created_at', 'event_kind', 'external_registration_link')
+                // Pad with latest published events when upcoming count < 12 so distance filters stay rich
+                if ($events->count() < 12) {
+                    $existingIds = $events->pluck('id')->all();
+                    $pad = Event::with(['categories', 'raceDistances', 'raceType', 'city'])
+                        ->select('id', 'user_id', 'city_id', 'race_type_id', 'name', 'slug', 'start_at', 'location_name', 'created_at', 'event_kind', 'external_registration_link')
                         ->published()
+                        ->when(! empty($existingIds), fn ($q) => $q->whereNotIn('id', $existingIds))
                         ->orderBy('start_at', 'desc')
-                        ->limit(6)
+                        ->limit(12 - $events->count())
                         ->get();
+                    $events = $events->concat($pad);
                 }
 
                 return $events->map(function ($e) {
@@ -255,7 +259,8 @@ class PageController extends Controller
                             $t = optional($dt)->format('H:i');
                             return ($t === '00:00' || ! $t) ? '05:00' : $t;
                         })(),
-                        'location'  => $e->location_name ?: 'Indonesia',
+                        'location'  => $e->city?->name ?: ($e->location_name ?: 'Indonesia'),
+                        'race_type' => $e->raceType?->name ?? '',
                         'url'       => $e->public_url ?: route('running-event.detail', $e->slug ?: $e->id, false),
                         'distances' => $distanceList,
                     ];

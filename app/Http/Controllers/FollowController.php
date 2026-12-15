@@ -26,6 +26,7 @@ class FollowController extends Controller
         }
 
         Auth::user()->following()->attach($user->id);
+        $user->increment('followers_count');
 
         if (request()->wantsJson()) {
             return response()->json(['message' => 'Berhasil follow '.$user->name, 'status' => 'following']);

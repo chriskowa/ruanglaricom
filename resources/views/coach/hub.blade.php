@@ -1,6 +1,6 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
-@section('title', 'Coach Command Hub')
+@section('title', 'Coach Command Hub — RuangLari')
 
 @push('styles')
 <style>
@@ -10,32 +10,29 @@
 @endpush
 
 @section('content')
-<div id="coach-hub-app" class="h-full flex flex-col min-h-screen pt-20 font-sans">
-    
-    <!-- Top Bar -->
-    <header class="bg-slate-900 border border-slate-800 flex items-center justify-between px-6 py-3.5 z-20 mx-4 rounded-lg mb-4">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-white text-xs">
-                CH
-            </div>
-            <div>
-                <h1 class="font-bold text-sm text-white">Coach Command Hub</h1>
-                <p class="text-[11px] text-slate-400">Roster & Performance Overview</p>
-            </div>
-        </div>
-        
-        <div class="flex items-center gap-3">
-            <div class="relative hidden md:block">
-                <input v-model="searchQuery" type="text" placeholder="Cari nama runner..." class="bg-slate-950 border border-slate-800 rounded-md py-1.5 px-3 text-xs text-white placeholder-slate-400 outline-none w-56 focus:border-slate-600">
-            </div>
-
-            <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">
-                CO
+<div id="coach-hub-app" class="rl27-page h-full flex flex-col min-h-screen pt-0 pb-10">
+    <section class="rl27-tool-masthead mb-6">
+        <div class="rl27-container">
+            <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('coaches.index') }}">Coach Lari</a>
+                <span>/</span>
+                <strong>Command Hub</strong>
+            </nav>
+            <div class="rl27-tool-masthead-grid">
+                <div>
+                    <h1>Coach <span class="accent">Command Hub.</span></h1>
+                    <p>Roster atlet, klasifikasi level performa, dan pemantauan target mingguan dalam satu panel terpusat.</p>
+                </div>
+                <div class="w-full sm:w-64">
+                    <input v-model="searchQuery" type="text" placeholder="Cari nama runner..." class="rl27-tool-field">
+                </div>
             </div>
         </div>
-    </header>
+    </section>
 
-    <div class="flex-1 flex overflow-hidden px-4 pb-4 gap-4">
+    <div class="flex-1 flex overflow-hidden rl27-container gap-5">
         
         <!-- Sidebar Overview -->
         <aside class="w-60 bg-slate-900 border border-slate-800 rounded-lg hidden lg:flex flex-col p-5 space-y-5">
@@ -178,7 +175,7 @@
                         </div>
                         <div class="pt-2 border-t border-slate-800 text-[11px]">
                             <span class="text-slate-400">Rekomendasi Coach:</span>
-                            <p class="text-emerald-300 mt-1">Fokus pada Base Building 4 minggu. Targetkan sub @{{ calculateMicroTarget(selectedAthlete.latestTime) }} terlebih dahulu.</p>
+                            <p class="text-rl-accent mt-1">Fokus pada Base Building 4 minggu. Targetkan sub @{{ calculateMicroTarget(selectedAthlete.latestTime) }} terlebih dahulu.</p>
                         </div>
                     </div>
 
@@ -338,7 +335,7 @@
                     case 'elite': return 'border-purple-800 text-purple-300 bg-purple-950';
                     case 'fast': return 'border-sky-800 text-sky-300 bg-sky-950';
                     case 'intermediate': return 'border-amber-800 text-amber-300 bg-amber-950';
-                    case 'beginner': return 'border-emerald-800 text-emerald-300 bg-emerald-950';
+                    case 'beginner': return 'border-lime-700 text-lime-300 bg-slate-900';
                     default: return 'border-slate-700 text-slate-300 bg-slate-800';
                 }
             };

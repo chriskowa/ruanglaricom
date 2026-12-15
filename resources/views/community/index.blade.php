@@ -3,21 +3,18 @@
 @section('title', 'Pendaftaran Komunitas - Ruang Lari')
 
 @push('styles')
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <style>
     .kp-community-reg {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--rl-font-body, 'Inter', sans-serif);
     }
     .kp-community-reg h1,
     .kp-community-reg h2 {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
         font-weight: 800;
         letter-spacing: -0.03em;
     }
     .kp-mono {
-        font-family: 'JetBrains Mono', monospace;
+        font-family: var(--rl-mono, 'JetBrains Mono', monospace);
         font-variant-numeric: tabular-nums;
     }
 </style>

@@ -1,9 +1,14 @@
+@php
+    $resolvedTheme = \App\Models\AppSettings::resolvePageTheme(false, true);
+    $isLightTheme = ($resolvedTheme['mode'] ?? 'dark') === 'light';
+@endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-rl-theme="{{ $resolvedTheme['key'] }}" data-rl-mode="{{ $resolvedTheme['mode'] }}" class="{{ $isLightTheme ? '' : 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="{{ $resolvedTheme['meta_color'] ?? '#0f172a' }}">
     <title>Race Master Pro - Ruang Lari</title>
     
     <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
@@ -19,12 +24,12 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Oswald:wght@500;700;800&family=Orbitron:wght@700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@700;800;900&family=Space+Grotesk:wght@600;700&display=swap');
         @import url('https://cdn.jsdelivr.net/npm/dseg@0.46.0/css/dseg.css');
 
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: var(--rl-font-body, 'Inter', sans-serif); }
         .font-mono-numbers { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
-        .font-oswald { font-family: 'Oswald', sans-serif; }
+        .font-oswald { font-family: var(--rl-font-heading, 'Inter Tight', sans-serif); font-weight: 800; letter-spacing: -0.02em; }
         .font-dseg { font-family: 'DSEG7-Classic', 'Orbitron', monospace !important; font-style: italic; letter-spacing: 4px; }
         .font-orbitron { font-family: 'Orbitron', monospace !important; letter-spacing: 2px; }
 
@@ -68,7 +73,7 @@
             .no-print { display: none !important; }
         }
 
-        .scanner-active { border: 4px solid #10B981; }
+        .scanner-active { border: 4px solid var(--rl-accent); }
         
         .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -81,7 +86,7 @@
     </style>
 
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
+<body class="bg-rl-bg text-rl-text min-h-screen transition-colors duration-300">
 
 <div id="app" :class="{'dark': isDarkMode}" v-cloak>
 
@@ -177,7 +182,7 @@
                         <!-- Finish -->
                         <div class="px-3.5 border-r border-slate-800 text-left">
                             <div class="flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
                                 <div class="text-[9px] uppercase tracking-wider text-slate-500 font-semibold">Finish</div>
                             </div>
                             <div class="mt-0.5 font-mono text-base font-semibold text-white tabular-nums">@{{ finishedCount }}</div>
@@ -283,7 +288,7 @@
                         'font-orbitron': tvTimerFont === 'orbitron',
                         'font-mono-numbers': tvTimerFont === 'mono',
                         'text-amber-400': tvTimerColor === 'amber',
-                        'text-emerald-400': tvTimerColor === 'emerald',
+                        'text-green-400': tvTimerColor === 'emerald',
                         'text-red-500': tvTimerColor === 'red',
                         'text-white': tvTimerColor === 'white',
                      }"
@@ -321,9 +326,9 @@
 
             <!-- Realtime Finisher Flash Hero Overlay (appears on crossing) -->
             <transition enter-active-class="transition duration-300 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100" leave-active-class="transition duration-200 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-                <div v-if="tvLatestFinisher" class="absolute inset-x-3 max-w-3xl mx-auto p-4 sm:p-6 rounded-3xl bg-slate-900 border-2 border-emerald-500 shadow-2xl text-center animate-fade-in z-20" style="background-color: #0f172a !important;">
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2 border border-emerald-600">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <div v-if="tvLatestFinisher" class="absolute inset-x-3 max-w-3xl mx-auto p-4 sm:p-6 rounded-3xl bg-slate-900 border-2 border-green-500 shadow-2xl text-center animate-fade-in z-20" style="background-color: #0f172a !important;">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green-950 text-green-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2 border border-green-600">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping"></span>
                         BARU SAJA FINISH
                     </div>
                     <div class="text-2xl sm:text-5xl font-black text-white uppercase tracking-tight">
@@ -331,7 +336,7 @@
                         @{{ tvLatestFinisher.name }}
                     </div>
                     <div class="mt-2.5 flex items-center justify-center gap-4 sm:gap-6 text-xs sm:text-lg font-mono">
-                        <span class="text-slate-200">Waktu: <strong class="text-emerald-400">@{{ tvLatestFinisher.time }}</strong></span>
+                        <span class="text-slate-200">Waktu: <strong class="text-green-400">@{{ tvLatestFinisher.time }}</strong></span>
                         <span v-if="tvLatestFinisher.rank" class="text-slate-200">Peringkat: <strong class="text-white">#@{{ tvLatestFinisher.rank }}</strong></span>
                     </div>
                 </div>
@@ -363,7 +368,7 @@
                             <span class="text-indigo-400 font-oswald mr-1">#@{{ p.bib }}</span>
                             @{{ p.name }}
                         </div>
-                        <div class="text-[10px] sm:text-[11px] font-mono text-emerald-400 font-bold mt-0.5">
+                        <div class="text-[10px] sm:text-[11px] font-mono text-green-400 font-bold mt-0.5">
                             @{{ formatTime(p.totalTime) }}
                         </div>
                     </div>
@@ -381,41 +386,41 @@
         </div>
     </div>
 
-    <header class="bg-white shadow-sm sticky top-0 z-50 no-print dark:bg-slate-800 dark:border-b dark:border-slate-700 transition-colors duration-300">
+    <header class="bg-rl-surface border-b border-rl-border sticky top-0 z-50 no-print transition-colors duration-300">
         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center relative">
             <div class="flex items-center gap-2">
-                <a href="{{ route('tools.index') }}" class="text-slate-400 hover:text-indigo-600 mr-2 dark:text-slate-500 dark:hover:text-indigo-400"><i class="fa-solid fa-arrow-left"></i></a>
-                <i class="fa-solid fa-stopwatch text-indigo-600 text-2xl dark:text-indigo-400"></i>
-                <h1 class="font-bold text-xl tracking-tight text-slate-900 dark:text-white">Race Master <span class="text-indigo-600 dark:text-indigo-400">Pro</span></h1>
+                <a href="{{ route('tools.index') }}" class="text-rl-muted hover:text-rl-accent mr-2 transition-colors"><i class="fa-solid fa-arrow-left"></i></a>
+                <i class="fa-solid fa-stopwatch text-rl-accent text-2xl"></i>
+                <h1 class="rl-heading text-xl text-rl-text">Race Master <span class="text-rl-accent">Pro</span></h1>
             </div>
             
             <div class="flex items-center gap-2">
                 <!-- Desktop Nav -->
-                <div class="hidden md:flex bg-slate-100 rounded-lg p-1 dark:bg-slate-700">
-                    <button @click="currentView = 'setup'" :class="{'bg-white shadow-sm text-indigo-700 dark:bg-slate-600 dark:text-indigo-300': currentView==='setup', 'text-slate-500 dark:text-slate-400': currentView!=='setup'}" class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap">Setup</button>
-                    <button @click="currentView = 'bibs'" :class="{'bg-white shadow-sm text-indigo-700 dark:bg-slate-600 dark:text-indigo-300': currentView==='bibs', 'text-slate-500 dark:text-slate-400': currentView!=='bibs'}" class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap">BIBs</button>
-                    <button @click="currentView = 'race'" :class="{'bg-white shadow-sm text-indigo-700 dark:bg-slate-600 dark:text-indigo-300': currentView==='race', 'text-slate-500 dark:text-slate-400': currentView!=='race'}" class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap">Race</button>
-                    <button @click="currentView = 'results'" :class="{'bg-white shadow-sm text-indigo-700 dark:bg-slate-600 dark:text-indigo-300': currentView==='results', 'text-slate-500 dark:text-slate-400': currentView!=='results'}" class="px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap">Results</button>
-                    <button @click="openTvDisplay" class="px-3 py-1.5 rounded-md text-sm font-bold transition-all whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 shadow-sm ml-1">
+                <div class="hidden md:flex bg-rl-surface-2 border border-rl-border rounded-md p-1">
+                    <button @click="currentView = 'setup'" :class="{'bg-rl-surface shadow-sm text-rl-accent': currentView==='setup', 'text-rl-muted hover:text-rl-text': currentView!=='setup'}" class="px-3 py-1.5 rounded text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">Setup</button>
+                    <button @click="currentView = 'bibs'" :class="{'bg-rl-surface shadow-sm text-rl-accent': currentView==='bibs', 'text-rl-muted hover:text-rl-text': currentView!=='bibs'}" class="px-3 py-1.5 rounded text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">BIBs</button>
+                    <button @click="currentView = 'race'" :class="{'bg-rl-surface shadow-sm text-rl-accent': currentView==='race', 'text-rl-muted hover:text-rl-text': currentView!=='race'}" class="px-3 py-1.5 rounded text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">Race</button>
+                    <button @click="currentView = 'results'" :class="{'bg-rl-surface shadow-sm text-rl-accent': currentView==='results', 'text-rl-muted hover:text-rl-text': currentView!=='results'}" class="px-3 py-1.5 rounded text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">Results</button>
+                    <button @click="openTvDisplay" class="rl-btn rl-btn-primary !px-3 !py-1.5 !text-xs gap-1.5 ml-1">
                         <i class="fa-solid fa-tv text-xs"></i>
                         <span>Layar TV</span>
                     </button>
                 </div>
 
                 <!-- Dark Mode Toggle -->
-                <button @click="toggleDarkMode" class="text-slate-400 hover:text-indigo-600 dark:text-slate-500 dark:hover:text-indigo-400 transition-colors w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+                <button @click="toggleDarkMode" class="text-rl-muted hover:text-rl-accent transition-colors w-10 h-10 flex items-center justify-center rounded-md hover:bg-rl-surface-2 cursor-pointer" title="Ganti Mode Gelap / Terang">
                     <i class="fa-solid" :class="isDarkMode ? 'fa-sun' : 'fa-moon'"></i>
                 </button>
 
                 <!-- Mobile Burger -->
-                <button @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 w-10 h-10 flex items-center justify-center transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden text-rl-muted hover:text-rl-accent w-10 h-10 flex items-center justify-center transition-colors rounded-md hover:bg-rl-surface-2 cursor-pointer">
                     <i class="fa-solid" :class="mobileMenuOpen ? 'fa-times' : 'fa-bars'"></i>
                 </button>
             </div>
         </div>
         
         <!-- Mobile Menu Dropdown -->
-        <div v-show="mobileMenuOpen" class="md:hidden border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg animate-fade-in">
+        <div v-show="mobileMenuOpen" class="md:hidden border-t border-rl-border bg-rl-surface shadow-lg animate-fade-in">
              <div class="p-2 space-y-1">
                  <button @click="currentView = 'setup'; mobileMenuOpen = false" :class="currentView==='setup' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'" class="block w-full text-left px-4 py-3 rounded-xl font-medium transition-colors">
                     <i class="fa-solid fa-cog w-6"></i> Setup
@@ -463,15 +468,15 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-satellite-dish"></i></span>
+                            <span class="w-7 h-7 rounded-lg bg-green-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-satellite-dish"></i></span>
                             Sinkronisasi Multi-Admin (Live Room Sync)
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
                             Hubungkan Admin 1 (TV Display), Admin 2 (Kamera Gate), Admin 3 (Spotter Numpad), dan Admin 4 (Marshal) ke sesi balap yang sama dari laptop/HP masing-masing.
                         </p>
                     </div>
-                    <div v-if="sessionSyncActive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-bold border border-emerald-300 dark:border-emerald-800 self-start sm:self-auto">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    <div v-if="sessionSyncActive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-300 text-xs font-bold border border-green-300 dark:border-green-800 self-start sm:self-auto">
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-ping"></span>
                         <span>Live Sync Aktif</span>
                         <span class="text-[10px] opacity-70">(@{{ sessionSyncLastUpdated }})</span>
                     </div>
@@ -483,8 +488,8 @@
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">Sesi Lomba Saat Ini:</span>
-                                <span v-if="timer.running" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Running
+                                <span v-if="timer.running" class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border border-green-300 dark:border-green-800 flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Running
                                 </span>
                                 <span v-else-if="timer.elapsed > 0" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
                                     Jeda / Selesai
@@ -495,7 +500,7 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <button v-if="!sessionSlug && !currentSessionId" type="button" @click="initializeRaceSession(false)" :disabled="initializingSession"
-                                    class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5">
+                                    class="px-3 py-1.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5">
                                     <i v-if="initializingSession" class="fa-solid fa-circle-notch fa-spin text-xs"></i>
                                     <i v-else class="fa-solid fa-play text-xs"></i>
                                     <span>@{{ initializingSession ? 'Menyiapkan...' : 'Buat Sesi Sekarang' }}</span>
@@ -536,7 +541,7 @@
                                     <span>Salin Sesi</span>
                                 </button>
                                 <button type="button" @click="copyTvDisplayUrl" 
-                                    class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5" title="Salin link yang otomatis fullscreen untuk layar TV">
+                                    class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5" title="Salin link yang otomatis fullscreen untuk layar TV">
                                     <i class="fa-solid fa-tv"></i>
                                     <span>URL TV Display</span>
                                 </button>
@@ -545,7 +550,7 @@
                         <div v-else class="text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                             <span>Sesi belum dibuat. Buat sesi terlebih dahulu untuk membagikan link ke Layar TV & Admin sebelum timer jalan.</span>
                             <button type="button" @click="initializeRaceSession(false)" :disabled="initializingSession" 
-                                class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shrink-0">
+                                class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-xl transition shrink-0">
                                 Buat Sesi
                             </button>
                         </div>
@@ -774,14 +779,14 @@
                         <div class="w-12 h-12 rounded-full border-2 border-indigo-500 overflow-hidden bg-slate-200 dark:bg-slate-800 flex items-center justify-center shrink-0 shadow-inner relative">
                             <img v-if="newFacePhoto" :src="newFacePhoto" class="w-full h-full object-cover" alt="Avatar">
                             <i v-else class="fa-solid fa-user text-slate-400 text-base"></i>
-                            <span v-if="enrolledAngleCount > 0" class="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-slate-900">
+                            <span v-if="enrolledAngleCount > 0" class="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-green-600 text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-slate-900">
                                 @{{ enrolledAngleCount }}
                             </span>
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
                                 <span>Biometrik Wajah AI Multi-Angle</span>
-                                <span v-if="enrolledAngleCount === 3" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                                <span v-if="enrolledAngleCount === 3" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border border-green-300 dark:border-green-800">
                                     3 Sudut (Optimal)
                                 </span>
                                 <span v-else-if="enrolledAngleCount > 0" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800">
@@ -794,7 +799,7 @@
                             <div v-else-if="newFaceProcessing" class="text-[11px] text-indigo-500 font-medium flex items-center gap-1 mt-0.5">
                                 <i class="fa-solid fa-circle-notch fa-spin"></i> Mengekstrak Biometrik Wajah...
                             </div>
-                            <div v-else-if="enrolledAngleCount > 0" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 mt-0.5">
+                            <div v-else-if="enrolledAngleCount > 0" class="text-[11px] text-green-600 dark:text-green-400 font-bold flex items-center gap-1 mt-0.5">
                                 <i class="fa-solid fa-circle-check"></i> Terdaftar @{{ enrolledAngleCount }} Sudut (Depan, Kanan, Kiri)
                             </div>
                             <div v-else class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -864,7 +869,7 @@
                                 </div>
                                 <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
                                     <span>Prediksi: @{{ p.predictedTimeMs ? formatTime(p.predictedTimeMs) : '-' }}</span>
-                                    <span v-if="Array.isArray(p.faceDescriptors) && p.faceDescriptors.length >= 3" class="text-emerald-500 font-bold">• 3 Sudut AI</span>
+                                    <span v-if="Array.isArray(p.faceDescriptors) && p.faceDescriptors.length >= 3" class="text-green-500 font-bold">• 3 Sudut AI</span>
                                     <span v-else-if="p.faceDescriptor" class="text-indigo-400 font-bold">• 1 Sudut AI</span>
                                 </div>
                             </div>
@@ -910,7 +915,7 @@
                                             <img v-if="p.photoUrl" :src="p.photoUrl" class="w-full h-full object-cover" alt="Foto">
                                             <i v-else class="fa-solid fa-user text-slate-400 text-xs"></i>
                                         </div>
-                                        <span v-if="Array.isArray(p.faceDescriptors) && p.faceDescriptors.length >= 3" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                                        <span v-if="Array.isArray(p.faceDescriptors) && p.faceDescriptors.length >= 3" class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border border-green-300 dark:border-green-800">
                                             3 Sudut AI
                                         </span>
                                         <span v-else-if="p.faceDescriptor || (Array.isArray(p.faceDescriptors) && p.faceDescriptors.length > 0)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800">
@@ -962,7 +967,7 @@
                     <button @click="printBibs" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 transition">
                         <i class="fa-solid fa-print mr-2"></i> Print / Download PDF
                     </button>
-                    <button @click="currentView = 'race'" class="bg-emerald-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-200 dark:shadow-none hover:bg-emerald-700 transition">
+                    <button @click="currentView = 'race'" class="bg-green-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-green-200 dark:shadow-none hover:bg-green-700 transition">
                         Siap Race <i class="fa-solid fa-flag-checkered ml-2"></i>
                     </button>
                 </div>
@@ -1028,11 +1033,11 @@
 
                     <!-- Left: Live status dot -->
                     <div class="flex flex-col items-center shrink-0 min-w-[44px]">
-                        <div v-if="timer.running" class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse mb-1"></div>
+                        <div v-if="timer.running" class="w-3 h-3 rounded-full bg-green-500 animate-pulse mb-1"></div>
                         <div v-else-if="timer.elapsed > 0" class="w-3 h-3 rounded-full bg-amber-400 mb-1"></div>
                         <div v-else class="w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 mb-1"></div>
                         <span class="text-[9px] font-bold uppercase tracking-widest leading-none"
-                            :class="timer.running ? 'text-emerald-500' : timer.elapsed > 0 ? 'text-amber-400' : 'text-slate-400 dark:text-slate-500'">
+                            :class="timer.running ? 'text-green-500' : timer.elapsed > 0 ? 'text-amber-400' : 'text-slate-400 dark:text-slate-500'">
                             @{{ timer.running ? 'Live' : timer.elapsed > 0 ? 'Paused' : 'Ready' }}
                         </span>
                     </div>
@@ -1053,7 +1058,7 @@
                                 class="h-11 sm:h-12 px-5 sm:px-6 rounded-lg font-bold text-sm flex items-center gap-2 transition shadow-sm"
                                 :class="timer.elapsed > 0
                                     ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'">
+                                    : 'bg-green-600 hover:bg-green-500 text-white'">
                                 <i class="fa-solid fa-play"></i>
                                 <span>@{{ timer.elapsed > 0 ? 'Resume' : 'Start' }}</span>
                             </button>
@@ -1113,7 +1118,7 @@
                     </button>
                     <button v-if="camera.active" @click="triggerManualCapture"
                         :disabled="camera.busy"
-                        class="shrink-0 h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 transition"
+                        class="shrink-0 h-8 px-3 rounded-md bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 transition"
                         title="Manual Capture Foto & Kunci Waktu (Spasi)">
                         <i class="fa-solid fa-camera-retro text-[10px]"></i>
                         <span>Capture (Spasi)</span>
@@ -1154,7 +1159,7 @@
                 :class="{
                     'bg-red-950 border-2 border-red-600 text-red-100': manualValidationAlert.type === 'error',
                     'bg-amber-950 border-2 border-amber-500 text-amber-100': manualValidationAlert.type === 'warning',
-                    'bg-emerald-950 border-2 border-emerald-500 text-emerald-100': manualValidationAlert.type === 'success',
+                    'bg-green-950 border-2 border-green-500 text-green-100': manualValidationAlert.type === 'success',
                     'bg-indigo-950 border-2 border-indigo-500 text-indigo-100': manualValidationAlert.type === 'info'
                 }">
                 <div class="flex items-start gap-3">
@@ -1162,7 +1167,7 @@
                         :class="{
                             'bg-red-600 text-white': manualValidationAlert.type === 'error',
                             'bg-amber-500 text-slate-950': manualValidationAlert.type === 'warning',
-                            'bg-emerald-500 text-slate-950': manualValidationAlert.type === 'success',
+                            'bg-green-500 text-slate-950': manualValidationAlert.type === 'success',
                             'bg-indigo-500 text-white': manualValidationAlert.type === 'info'
                         }">
                         <i class="fa-solid" :class="{
@@ -1227,7 +1232,7 @@
                                 Tekan Enter
                             </button>
                             <button v-for="d in [3, 4, 5]" :key="d" type="button" @click="autoSubmitDigits = (autoSubmitDigits === d ? 0 : d)"
-                                :class="autoSubmitDigits === d ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
+                                :class="autoSubmitDigits === d ? 'bg-green-600 text-white font-bold shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'"
                                 class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition shrink-0 border border-transparent dark:border-slate-700">
                                 @{{ d }} Digit
                             </button>
@@ -1290,7 +1295,7 @@
                                     <span class="font-bold text-slate-900 dark:text-white truncate">@{{ p.name }}</span>
                                 </div>
                                 <span class="text-[10px] font-mono shrink-0 ml-2 font-bold px-2 py-0.5 rounded-lg"
-                                    :class="p.status === 'finished' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800' : (p.status === 'dnf' ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-300 dark:border-red-800' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800')">
+                                    :class="p.status === 'finished' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800' : (p.status === 'dnf' ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-300 dark:border-red-800' : 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border border-green-300 dark:border-green-800')">
                                     @{{ p.status === 'finished' ? 'Finish ' + formatTime(p.totalTime) : (p.status === 'dnf' ? 'DNF' : 'Berlari') }}
                                 </span>
                             </button>
@@ -1303,7 +1308,7 @@
                             <span class="text-slate-400">Cocok:</span>
                             <span class="font-bold text-slate-900 dark:text-white truncate">#@{{ liveMatchedRunner.bib }} @{{ liveMatchedRunner.name }}</span>
                         </div>
-                        <span :class="liveMatchedRunner.status === 'finished' ? 'text-amber-500 font-bold' : 'text-emerald-500 font-bold'" class="shrink-0 ml-2">
+                        <span :class="liveMatchedRunner.status === 'finished' ? 'text-amber-500 font-bold' : 'text-green-500 font-bold'" class="shrink-0 ml-2">
                             @{{ liveMatchedRunner.status === 'finished' ? 'Sudah Finish: ' + formatTime(liveMatchedRunner.totalTime) : 'Sedang Berlari' }}
                         </span>
                     </div>
@@ -1471,7 +1476,7 @@
                         <!-- FAST GLOBAL OCR: fixed full-frame mode -->
                         <div v-if="raceSettings.enableOcr" class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs">
                             <span class="font-bold text-slate-600 dark:text-slate-400">Mode OCR:</span>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 font-bold">
                                 <i class="fa-solid fa-bolt"></i>
                                 PaddleOCR AI • Global Full Frame • Fast Scan ~450 ms
                             </span>
@@ -1512,11 +1517,11 @@
                             <!-- Manual Capture Button -->
                             <button type="button" @click="triggerManualCapture" 
                                 :disabled="camera.busy"
-                                class="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+                                class="px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 transition-colors shadow-sm"
                                 title="Ambil foto saat ini secara manual dan proses nomor BIB (Shortcut: Spasi)">
                                 <i class="fa-solid fa-camera-retro"></i>
                                 <span>Manual Capture</span>
-                                <span class="hidden sm:inline-block px-1 py-0.5 text-[9px] bg-emerald-800 text-emerald-100 rounded font-mono">Spasi</span>
+                                <span class="hidden sm:inline-block px-1 py-0.5 text-[9px] bg-green-800 text-green-100 rounded font-mono">Spasi</span>
                             </button>
 
                             <!-- Upload Foto for BIB Test -->
@@ -1549,7 +1554,7 @@
                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold border border-slate-700">
                                 <i class="fa-solid fa-microchip"></i>
                                 <span v-if="camera.aiModelLoading">Memuat AI...</span>
-                                <span v-else-if="camera.aiModelReady" class="text-emerald-400">AI Ready</span>
+                                <span v-else-if="camera.aiModelReady" class="text-green-400">AI Ready</span>
                                 <span v-else>Standby</span>
                             </span>
                         </div>
@@ -1557,7 +1562,7 @@
                         <!-- Right Stats & Tuning Drawer Toggle -->
                         <div class="flex items-center gap-2">
                             <span class="font-mono text-slate-400">@{{ camera.fps }} FPS</span>
-                            <span class="font-mono text-emerald-400 font-bold">@{{ camera.crossingCount }} Crossings</span>
+                            <span class="font-mono text-green-400 font-bold">@{{ camera.crossingCount }} Crossings</span>
 
                             <!-- OCR Test Mode Toggle -->
                             <button type="button" @click="toggleOcrTestMode"
@@ -1664,7 +1669,7 @@
                         <!-- Camera Console FAST GLOBAL OCR -->
                         <div v-if="raceSettings.enableOcr" class="sm:col-span-2 md:col-span-4 flex items-center justify-between flex-wrap gap-2 text-xs pt-1 border-t border-slate-800">
                             <span class="text-slate-400 font-bold text-[11px]">Pipeline Vision:</span>
-                            <span class="text-emerald-400 font-bold text-[11px]">
+                            <span class="text-green-400 font-bold text-[11px]">
                                 @{{ raceSettings.aiVisionEngine === 'gpt_preferred' ? 'GPT-4o-mini Vision (Server)' : 'PaddleOCR AI' }} • 
                                 @{{ raceSettings.ocrTriggerMode === 'crossing' ? 'Event Lewat Garis/Kotak (Hemat Token)' : (raceSettings.ocrTriggerMode === 'manual' ? 'Manual Capture Saja' : 'Full Frame 450ms') }} •
                                 Sensor: @{{ raceSettings.gateType === 'box' ? 'Kotak Gate (Overhead ROI)' : 'Garis Finish' }}
@@ -1711,23 +1716,23 @@
                         </label>
                         <button type="button" @click="triggerManualCapture"
                             :disabled="camera.busy"
-                            class="h-9 sm:h-10 px-3 sm:px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 active:scale-95 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 sm:gap-2 shadow-2xl border border-emerald-400 transition-all select-none"
+                            class="h-9 sm:h-10 px-3 sm:px-4 rounded-md bg-green-600 hover:bg-green-500 active:scale-95 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 sm:gap-2 shadow-2xl border border-green-400 transition-all select-none"
                             title="Snap foto finish sekarang (Spasi)">
                             <i class="fa-solid fa-camera-retro text-xs sm:text-sm"></i>
                             <span class="hidden sm:inline">Manual Capture</span>
-                            <span class="font-mono text-[10px] bg-emerald-800 px-1.5 py-0.5 rounded">Spasi</span>
+                            <span class="font-mono text-[10px] bg-green-800 px-1.5 py-0.5 rounded">Spasi</span>
                         </button>
                     </div>
 
                     <!-- BIB Scan Mode: Detected BIB overlay -->
                     <transition name="fade">
                         <div v-if="camera.mode === 'bib_scan' && bibScan.lastDetected"
-                             class="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-5 py-3 rounded-2xl bg-slate-950 border-2 border-emerald-500 text-center shadow-2xl pointer-events-none">
-                            <div class="font-oswald text-4xl font-black text-emerald-400 leading-none tracking-tight">
+                             class="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-5 py-3 rounded-2xl bg-slate-950 border-2 border-green-500 text-center shadow-2xl pointer-events-none">
+                            <div class="font-oswald text-4xl font-black text-green-400 leading-none tracking-tight">
                                 #@{{ bibScan.lastDetected.bib }}
                             </div>
                             <div class="text-slate-300 font-semibold text-xs mt-1 truncate max-w-[180px]">@{{ bibScan.lastDetected.name }}</div>
-                            <div class="font-mono text-emerald-300 font-bold text-xs mt-0.5">@{{ bibScan.lastDetected.time }}</div>
+                            <div class="font-mono text-green-300 font-bold text-xs mt-0.5">@{{ bibScan.lastDetected.time }}</div>
                         </div>
                     </transition>
 
@@ -1751,8 +1756,8 @@
 
                     <!-- BIB Scan: Locked/recorded flash -->
                     <div v-if="camera.mode === 'bib_scan' && bibScan.scanStatus === 'locked'"
-                         class="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-950 border border-emerald-500 text-xs font-bold text-emerald-300 pointer-events-none">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                         class="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-2 rounded-full bg-green-950 border border-green-500 text-xs font-bold text-green-300 pointer-events-none">
+                        <span class="w-2 h-2 rounded-full bg-green-400"></span>
                         Waktu Tercatat
                     </div>
 
@@ -1770,7 +1775,7 @@
                     </div>
 
                     <!-- Status Notification Message -->
-                    <div v-if="camera.lastScanMsg" class="absolute top-2 right-2 z-20 px-3 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-emerald-400 font-mono text-xs font-bold shadow-lg">
+                    <div v-if="camera.lastScanMsg" class="absolute top-2 right-2 z-20 px-3 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-green-400 font-mono text-xs font-bold shadow-lg">
                         @{{ camera.lastScanMsg }}
                     </div>
 
@@ -1802,13 +1807,13 @@
                                     <div>
                                         <div class="text-[10px] font-bold text-slate-500 uppercase mb-0.5">Cocok Peserta (Database)</div>
                                         <div v-if="ocrTestResult.matchedBib !== null" class="flex items-baseline gap-1.5">
-                                            <span class="font-oswald text-base font-black text-emerald-400 leading-none">#@{{ ocrTestResult.matchedBib }}</span>
+                                            <span class="font-oswald text-base font-black text-green-400 leading-none">#@{{ ocrTestResult.matchedBib }}</span>
                                             <span class="text-slate-300 text-[10px] truncate">@{{ ocrTestResult.matchedName }}</span>
                                         </div>
                                         <div v-else class="text-slate-600 text-[10px]">Tidak ada peserta terdaftar</div>
                                     </div>
                                     <div class="border-t border-slate-800 pt-1.5 flex gap-3 text-[10px] font-mono">
-                                        <span v-if="ocrTestResult.score !== null" :class="ocrTestResult.score >= 70 ? 'text-emerald-400' : 'text-amber-400'">Score: @{{ ocrTestResult.score }}</span>
+                                        <span v-if="ocrTestResult.score !== null" :class="ocrTestResult.score >= 70 ? 'text-green-400' : 'text-amber-400'">Score: @{{ ocrTestResult.score }}</span>
                                         <span v-if="ocrTestResult.latencyMs !== null" class="text-slate-400">@{{ ocrTestResult.latencyMs }}ms</span>
                                     </div>
                                 </div>
@@ -1825,7 +1830,7 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Pengaturan BIB Number Scan</span>
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700/60 text-emerald-400 font-mono text-[10px] font-bold">
+                                <span class="px-2 py-0.5 rounded-full bg-green-950 border border-green-700/60 text-green-400 font-mono text-[10px] font-bold">
                                     Tahap 2: RoI Micro-OCR (~80ms)
                                 </span>
                             </div>
@@ -1882,7 +1887,7 @@
                                     <div class="text-xs font-bold text-slate-200 uppercase tracking-wider">Pola BIB Aktif (Dari Data Peserta)</div>
                                     <div class="text-[11px] text-slate-400 mt-0.5">Sistem otomatis menggunakan struktur nomor peserta yang terdaftar sebagai basis deteksi OCR</div>
                                 </div>
-                                <span v-if="activeBibPattern.isReady" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950 border border-emerald-700/60 text-emerald-400 text-xs font-bold shrink-0">
+                                <span v-if="activeBibPattern.isReady" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-green-950 border border-green-700/60 text-green-400 text-xs font-bold shrink-0">
                                     <i class="fa-solid fa-circle-check"></i>
                                     <span>Pola Aktif (@{{ activeBibPattern.totalBibs }} Peserta)</span>
                                 </span>
@@ -1917,7 +1922,7 @@
                                     <div class="text-[11px] text-slate-500 mt-0.5">Unggah foto cetak BIB untuk menguji keterbacaan OCR terhadap font fisik sebelum start lomba</div>
                                 </div>
                                 <span v-if="bibScan.trainStatus === 'processing'" class="text-xs text-amber-400 font-bold animate-pulse shrink-0">Memproses...</span>
-                                <span v-else-if="bibScan.trainStatus === 'done'" class="text-xs text-emerald-400 font-bold shrink-0">Selesai (@{{ bibScan.sampleImages.length }} Foto)</span>
+                                <span v-else-if="bibScan.trainStatus === 'done'" class="text-xs text-green-400 font-bold shrink-0">Selesai (@{{ bibScan.sampleImages.length }} Foto)</span>
                             </div>
 
                             <div class="flex items-center gap-3">
@@ -1939,7 +1944,7 @@
                                      class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-700 bg-slate-950 shrink-0">
                                     <img :src="img.src" class="w-full h-full object-cover">
                                     <div class="absolute bottom-0 left-0 right-0 bg-slate-950/95 text-[9px] font-bold text-center py-0.5 truncate px-0.5"
-                                         :class="img.extractedBibs && img.extractedBibs.length > 0 ? 'text-emerald-400' : 'text-slate-500'">
+                                         :class="img.extractedBibs && img.extractedBibs.length > 0 ? 'text-green-400' : 'text-slate-500'">
                                         @{{ img.extractedBibs && img.extractedBibs.length > 0 ? img.extractedBibs.join(', ') : '...' }}
                                     </div>
                                 </div>
@@ -1952,7 +1957,7 @@
                 <div v-if="liveFinishFeed.length > 0" class="p-3 sm:p-4 bg-slate-950 border-t border-slate-800">
                     <div class="flex items-center justify-between gap-2 mb-2.5">
                         <div class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
                             Live Finish Feed & Snapshot Audit
                         </div>
                         <button type="button" @click="liveFinishFeed = []" class="text-[11px] text-slate-500 hover:text-slate-300 transition-colors">
@@ -2038,7 +2043,7 @@
                         <button 
                             type="button" 
                             @click="raceStatusFilter = 'finished'"
-                            :class="raceStatusFilter === 'finished' ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'"
+                            :class="raceStatusFilter === 'finished' ? 'bg-green-600 text-white font-bold shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'"
                             class="px-3 py-2 rounded-xl text-xs transition border border-transparent dark:border-slate-700 flex items-center gap-1.5"
                         >
                             <span>Sudah Finish</span>
@@ -2119,7 +2124,7 @@
             <!-- Mode 1: Grid Cards -->
             <div v-if="raceViewMode === 'grid' && paginatedRaceParticipants.length > 0" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 pt-2">
                 <div v-for="p in paginatedRaceParticipants" :key="p.id" 
-                     class="relative bg-white dark:bg-[#0c121e] rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-200 cursor-pointer hover:border-indigo-500 dark:hover:border-indigo-500 group select-none overflow-hidden"
+                     class="relative bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-200 cursor-pointer hover:border-indigo-500 dark:hover:border-indigo-500 group select-none overflow-hidden"
                      :class="{'border-indigo-500 ring-2 ring-indigo-500/30': p.recentlyScanned}"
                      @click="recordLap(p.id, 'manual')">
                     
@@ -2196,7 +2201,7 @@
                                 </td>
                                 <td class="p-3 text-center">
                                     <span v-if="p.status === 'dnf'" class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 font-bold text-[10px]">DNF</span>
-                                    <span v-else-if="p.status === 'finished'" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-[10px]">FINISH</span>
+                                    <span v-else-if="p.status === 'finished'" class="px-2 py-0.5 rounded-lg bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 font-bold text-[10px]">FINISH</span>
                                     <span v-else class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 font-bold text-[10px]">ON TRACK</span>
                                 </td>
                                 <td class="p-3 text-center">
@@ -2340,7 +2345,7 @@
                             <span v-if="p.status === 'dnf'" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-800 shrink-0">
                                 DNF
                             </span>
-                            <span v-else-if="p.status === 'finished'" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
+                            <span v-else-if="p.status === 'finished'" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border border-green-200 dark:border-green-800 shrink-0">
                                 FINISH
                             </span>
                             <span v-else class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 shrink-0">
@@ -2397,7 +2402,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                        <tr v-for="(p, idx) in sortedResults" :key="p.id" :class="{'bg-emerald-50/50 dark:bg-emerald-950/40': idx < 3 && p.status === 'finished'}" class="hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors">
+                        <tr v-for="(p, idx) in sortedResults" :key="p.id" :class="{'bg-green-50/50 dark:bg-green-950/40': idx < 3 && p.status === 'finished'}" class="hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors">
                             <td class="p-4 font-bold text-slate-400 dark:text-slate-500">
                                 <span v-if="p.status === 'finished'" :class="{'text-amber-500 font-black text-xl': idx===0, 'text-slate-500 dark:text-slate-400': idx > 2}">#@{{ idx + 1 }}</span>
                                 <span v-else>-</span>
@@ -2413,7 +2418,7 @@
                             <td class="p-4 text-right font-mono text-slate-700 dark:text-slate-300">@{{ formatPace(p) }}</td>
                             <td class="p-4 text-center">
                                 <span v-if="p.status === 'dnf'" class="bg-red-100 text-red-700 text-xs px-2.5 py-1 rounded-lg font-bold dark:bg-red-950 dark:text-red-300 dark:border dark:border-red-800">DNF</span>
-                                <span v-else-if="p.status === 'finished'" class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-lg font-bold dark:bg-emerald-950 dark:text-emerald-300 dark:border dark:border-emerald-800">FINISH</span>
+                                <span v-else-if="p.status === 'finished'" class="bg-green-100 text-green-800 text-xs px-2.5 py-1 rounded-lg font-bold dark:bg-green-950 dark:text-green-300 dark:border dark:border-green-800">FINISH</span>
                                 <span v-else class="text-slate-400 text-xs dark:text-slate-500 font-bold">RUNNING</span>
                             </td>
                             <td class="p-4 text-center no-print flex justify-center gap-2">
@@ -2474,11 +2479,11 @@
             <!-- Explanation -->
             <div class="bg-slate-800 rounded-md p-3.5 space-y-2 text-sm text-slate-300">
                 <div class="flex items-start gap-2">
-                    <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5 shrink-0 text-xs"></i>
+                    <i class="fa-solid fa-circle-check text-green-400 mt-0.5 shrink-0 text-xs"></i>
                     <span>Tanpa login, Race Master tetap berjalan penuh secara <strong class="text-white">offline di browser ini</strong> (timer, peserta, hasil).</span>
                 </div>
                 <div class="flex items-start gap-2">
-                    <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5 shrink-0 text-xs"></i>
+                    <i class="fa-solid fa-circle-check text-green-400 mt-0.5 shrink-0 text-xs"></i>
                     <span>Login dibutuhkan untuk <strong class="text-white">Sesi Bersama</strong> (multi-admin, link TV Display, sinkronisasi antar perangkat).</span>
                 </div>
             </div>
@@ -2514,30 +2519,30 @@
             <!-- Angle Step Selector Tabs -->
             <div class="grid grid-cols-3 gap-2 text-xs">
                 <button type="button" @click="faceEnrollStep = 'front'"
-                    :class="faceEnrollStep === 'front' ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-400' : (newFacePhotos.front ? 'bg-emerald-950 border border-emerald-600 text-emerald-300 font-bold' : 'bg-slate-800 text-slate-400')"
+                    :class="faceEnrollStep === 'front' ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-400' : (newFacePhotos.front ? 'bg-green-950 border border-green-600 text-green-300 font-bold' : 'bg-slate-800 text-slate-400')"
                     class="py-2 px-2 rounded-xl text-center transition flex flex-col items-center gap-1">
                     <div class="flex items-center gap-1 text-[11px]">
-                        <i v-if="newFacePhotos.front" class="fa-solid fa-check text-emerald-400"></i>
+                        <i v-if="newFacePhotos.front" class="fa-solid fa-check text-green-400"></i>
                         <span>1. Depan (0°)</span>
                     </div>
                     <span class="text-[10px] opacity-75">Tatap Lurus</span>
                 </button>
 
                 <button type="button" @click="faceEnrollStep = 'right'"
-                    :class="faceEnrollStep === 'right' ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-400' : (newFacePhotos.right ? 'bg-emerald-950 border border-emerald-600 text-emerald-300 font-bold' : 'bg-slate-800 text-slate-400')"
+                    :class="faceEnrollStep === 'right' ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-400' : (newFacePhotos.right ? 'bg-green-950 border border-green-600 text-green-300 font-bold' : 'bg-slate-800 text-slate-400')"
                     class="py-2 px-2 rounded-xl text-center transition flex flex-col items-center gap-1">
                     <div class="flex items-center gap-1 text-[11px]">
-                        <i v-if="newFacePhotos.right" class="fa-solid fa-check text-emerald-400"></i>
+                        <i v-if="newFacePhotos.right" class="fa-solid fa-check text-green-400"></i>
                         <span>2. Kanan (30°)</span>
                     </div>
                     <span class="text-[10px] opacity-75">Serong Kanan</span>
                 </button>
 
                 <button type="button" @click="faceEnrollStep = 'left'"
-                    :class="faceEnrollStep === 'left' ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-400' : (newFacePhotos.left ? 'bg-emerald-950 border border-emerald-600 text-emerald-300 font-bold' : 'bg-slate-800 text-slate-400')"
+                    :class="faceEnrollStep === 'left' ? 'bg-indigo-600 text-white font-bold ring-2 ring-indigo-400' : (newFacePhotos.left ? 'bg-green-950 border border-green-600 text-green-300 font-bold' : 'bg-slate-800 text-slate-400')"
                     class="py-2 px-2 rounded-xl text-center transition flex flex-col items-center gap-1">
                     <div class="flex items-center gap-1 text-[11px]">
-                        <i v-if="newFacePhotos.left" class="fa-solid fa-check text-emerald-400"></i>
+                        <i v-if="newFacePhotos.left" class="fa-solid fa-check text-green-400"></i>
                         <span>3. Kiri (30°)</span>
                     </div>
                     <span class="text-[10px] opacity-75">Serong Kiri</span>
@@ -2575,7 +2580,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="text-[11px] font-bold text-white truncate">Depan</div>
-                        <div class="text-[10px]" :class="newFacePhotos.front ? 'text-emerald-400 font-bold' : 'text-slate-500'">
+                        <div class="text-[10px]" :class="newFacePhotos.front ? 'text-green-400 font-bold' : 'text-slate-500'">
                             @{{ newFacePhotos.front ? 'Tercatat' : 'Kosong' }}
                         </div>
                     </div>
@@ -2588,7 +2593,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="text-[11px] font-bold text-white truncate">Serong Kanan</div>
-                        <div class="text-[10px]" :class="newFacePhotos.right ? 'text-emerald-400 font-bold' : 'text-slate-500'">
+                        <div class="text-[10px]" :class="newFacePhotos.right ? 'text-green-400 font-bold' : 'text-slate-500'">
                             @{{ newFacePhotos.right ? 'Tercatat' : 'Kosong' }}
                         </div>
                     </div>
@@ -2601,7 +2606,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="text-[11px] font-bold text-white truncate">Serong Kiri</div>
-                        <div class="text-[10px]" :class="newFacePhotos.left ? 'text-emerald-400 font-bold' : 'text-slate-500'">
+                        <div class="text-[10px]" :class="newFacePhotos.left ? 'text-green-400 font-bold' : 'text-slate-500'">
                             @{{ newFacePhotos.left ? 'Tercatat' : 'Kosong' }}
                         </div>
                     </div>
@@ -2641,10 +2646,10 @@
             <div v-if="selectedUnassignedFinish?.bib" class="p-3 rounded-lg bg-slate-950 border border-indigo-900/60 mb-3">
                 <div class="text-[11px] text-slate-400 uppercase font-semibold mb-1">Hasil Deteksi AI Vision:</div>
                 <div class="flex items-center justify-between gap-2">
-                    <div class="font-mono font-bold text-lg text-emerald-400">
+                    <div class="font-mono font-bold text-lg text-green-400">
                         #@{{ selectedUnassignedFinish.bib }}
                     </div>
-                    <button type="button" @click="quickRegisterAndAssign(selectedUnassignedFinish)" class="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+                    <button type="button" @click="quickRegisterAndAssign(selectedUnassignedFinish)" class="px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-500 text-white font-bold text-xs transition">
                         Tetapkan BIB Ini
                     </button>
                 </div>
@@ -2755,7 +2760,7 @@
             <div class="flex items-center gap-2 flex-wrap">
                 <!-- Start / Resume Timer -->
                 <button v-if="!timer.running" @click="startRace" 
-                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition shadow-lg" :title="timer.elapsed > 0 ? 'Resume Timer' : 'Start Timer'">
+                    class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition shadow-lg" :title="timer.elapsed > 0 ? 'Resume Timer' : 'Start Timer'">
                     <i class="fa-solid fa-play text-xs"></i>
                     <span>@{{ timer.elapsed > 0 ? 'Resume' : 'Start Timer' }}</span>
                 </button>
@@ -2835,7 +2840,7 @@
             <!-- Finish -->
             <div class="px-4 py-4 sm:py-5 text-left">
                 <div class="flex items-center gap-2 mb-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
                     <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Finish
                     </span>
@@ -2884,20 +2889,20 @@
         <!-- Bottom TV Section: Latest Finisher + Top 5 Leaderboard -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-800/80">
             <!-- Left: Latest Finisher Live Alert -->
-            <div class="p-4 sm:p-5 bg-slate-900 rounded-2xl border-2 border-emerald-500 shadow-xl space-y-2">
+            <div class="p-4 sm:p-5 bg-slate-900 rounded-2xl border-2 border-green-500 shadow-xl space-y-2">
                 <div class="flex items-center justify-between">
-                    <div class="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <div class="text-xs font-black uppercase tracking-wider text-green-400 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>
                         <span>Finisher Terbaru (Live)</span>
                     </div>
-                    <span v-if="tvLatestFinisher" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40">
+                    <span v-if="tvLatestFinisher" class="text-xs px-2.5 py-0.5 rounded-full bg-green-500/20 text-green-300 font-bold border border-green-500/40">
                         Finish Berhasil
                     </span>
                 </div>
 
                 <div v-if="tvLatestFinisher" class="space-y-1.5 pt-1">
                     <div class="flex items-center gap-2.5">
-                        <span class="font-mono text-2xl sm:text-3xl font-black text-emerald-400">#@{{ tvLatestFinisher.bib }}</span>
+                        <span class="font-mono text-2xl sm:text-3xl font-black text-green-400">#@{{ tvLatestFinisher.bib }}</span>
                         <span class="text-xl sm:text-2xl font-black text-white truncate">@{{ tvLatestFinisher.name }}</span>
                     </div>
                     <div class="flex items-center gap-4 text-xs sm:text-sm font-mono text-slate-300">
@@ -2928,7 +2933,7 @@
                             <span class="font-mono font-bold text-indigo-400">#@{{ p.bib }}</span>
                             <span class="font-bold text-white truncate">@{{ p.name }}</span>
                         </div>
-                        <div class="font-mono font-black text-emerald-400 shrink-0 ml-2">
+                        <div class="font-mono font-black text-green-400 shrink-0 ml-2">
                             @{{ formatTime(p.totalTime) }}
                         </div>
                     </div>
@@ -3058,7 +3063,7 @@
                     <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Status Perlombaan</label>
                     <div class="grid grid-cols-3 gap-2 bg-slate-950 p-1 rounded-md border border-slate-800">
                         <button type="button" @click="editRunnerForm.status = 'finished'"
-                            :class="editRunnerForm.status === 'finished' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400 hover:text-white font-medium'"
+                            :class="editRunnerForm.status === 'finished' ? 'bg-green-600 text-white font-bold' : 'text-slate-400 hover:text-white font-medium'"
                             class="py-1.5 px-2 rounded-md text-xs transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-flag-checkered text-[10px]"></i>
                             <span>Finish</span>
@@ -3227,7 +3232,7 @@
             <div class="p-3.5 bg-slate-950 rounded-xl border border-indigo-900/40 flex items-center justify-between">
                 <div>
                     <div class="text-[10px] uppercase font-bold text-slate-400">Estimasi Waktu Berjalan Sekarang:</div>
-                    <div class="font-mono text-xl font-black text-emerald-400 mt-0.5">
+                    <div class="font-mono text-xl font-black text-green-400 mt-0.5">
                         @{{ previewRecalculatedElapsed() }}
                     </div>
                 </div>
@@ -9032,16 +9037,36 @@
                 return participants.value.filter(p => p.status === 'dnf');
             });
 
-            // Dark Mode
-            const isDarkMode = ref(localStorage.getItem('race-master-theme') === 'dark');
-            const toggleDarkMode = () => {
-                isDarkMode.value = !isDarkMode.value;
-                localStorage.setItem('race-master-theme', isDarkMode.value ? 'dark' : 'light');
+            // Theme Mode synced with RuangLari Admin Theme Registry
+            const rlAdminThemeKey = @json($resolvedTheme['key']);
+            const rlAdminMode = @json($resolvedTheme['mode']);
+            const rlFallbackDark = rlAdminMode === 'dark' ? rlAdminThemeKey : 'dark-lime';
+            const rlFallbackLight = rlAdminMode === 'light' ? rlAdminThemeKey : 'light-red';
+            let rlStoredMode = null;
+            try {
+                const rawPref = localStorage.getItem('race-master-theme-v2');
+                if (rawPref) {
+                    const parsedPref = JSON.parse(rawPref);
+                    if (parsedPref && parsedPref.adminTheme === rlAdminThemeKey && (parsedPref.mode === 'dark' || parsedPref.mode === 'light')) {
+                        rlStoredMode = parsedPref.mode;
+                    }
+                }
+            } catch (e) {}
+            const isDarkMode = ref((rlStoredMode || rlAdminMode) === 'dark');
+            const applyRaceMasterTheme = () => {
+                const mode = isDarkMode.value ? 'dark' : 'light';
+                const themeKey = mode === 'dark' ? rlFallbackDark : rlFallbackLight;
+                document.documentElement.setAttribute('data-rl-theme', themeKey);
+                document.documentElement.setAttribute('data-rl-mode', mode);
                 if (isDarkMode.value) document.documentElement.classList.add('dark');
                 else document.documentElement.classList.remove('dark');
             };
-            // Init dark mode
-            if (isDarkMode.value) document.documentElement.classList.add('dark');
+            const toggleDarkMode = () => {
+                isDarkMode.value = !isDarkMode.value;
+                localStorage.setItem('race-master-theme-v2', JSON.stringify({ adminTheme: rlAdminThemeKey, mode: isDarkMode.value ? 'dark' : 'light' }));
+                applyRaceMasterTheme();
+            };
+            applyRaceMasterTheme();
 
             const buildPublicResultsUrl = () => {
                 if (publicResultsUrl.value) return publicResultsUrl.value;

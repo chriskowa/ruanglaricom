@@ -1,12 +1,10 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('content')
-    <header class="pt-24 pb-6 px-4 relative overflow-hidden">
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-neon/10 rounded-full blur-[120px] -z-10"></div>
+    <header class="pt-8 pb-6 px-4 relative overflow-hidden">
         <div class="max-w-7xl mx-auto text-center">
-            <span class="text-neon font-mono font-bold tracking-widest text-xs uppercase mb-2 block">Official Race Calendar</span>
-            <h1 class="text-4xl md:text-5xl font-black mb-3">FIND YOUR NEXT <span class="text-transparent bg-clip-text bg-gradient-to-r from-neon to-green-400">CHALLENGE</span></h1>
-            <p class="text-slate-400 max-w-xl mx-auto text-sm md:text-base">Jadwal event lari terlengkap di Indonesia. Temukan race impianmu.</p>
+            <h1 class="rl-heading text-3xl md:text-5xl text-rl-text mb-3">FIND YOUR NEXT <span class="text-rl-accent">RACE</span></h1>
+            <p class="text-rl-secondary max-w-xl mx-auto text-sm md:text-base">Jadwal event lari terlengkap di Indonesia. Temukan race impianmu.</p>
         </div>
     </header>
 
@@ -64,7 +62,7 @@
                             <p class="text-[10px] text-slate-500 uppercase">Mulai dari</p>
                             <p class="font-mono font-bold text-white">{{ $event->starting_price ? 'Rp '.number_format($event->starting_price,0,',','.') : '-' }}</p>
                         </div>
-                        <a href="{{ $event->public_url }}" class="bg-white text-dark hover:bg-neon transition px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider">Detail</a>
+                        <a href="{{ $event->public_url }}" class="rl-btn rl-btn-primary !min-h-[38px] !px-4 !py-1.5 !text-xs uppercase tracking-wider">Detail</a>
                     </div>
                 </div>
             </div>

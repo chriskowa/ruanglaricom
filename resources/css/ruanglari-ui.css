@@ -1,0 +1,127 @@
+/* ==========================================================================
+   RUANGLARI SHARED UI PRIMITIVES (Selaras Home + Challenge + Halaman Lain)
+   ========================================================================== */
+
+.rl-page {
+    background-color: var(--rl-bg);
+    color: var(--rl-text-secondary);
+    font-family: var(--rl-font-body);
+}
+
+.rl-heading {
+    font-family: var(--rl-font-heading);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.rl-card {
+    background-color: var(--rl-surface);
+    border: 1px solid var(--rl-border);
+    border-radius: 0.5rem;
+    box-shadow: var(--rl-shadow-card);
+}
+
+.rl-panel {
+    background-color: var(--rl-surface-2);
+    border: 1px solid var(--rl-border);
+    border-radius: 0.375rem;
+}
+
+.rl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.375rem;
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.rl-btn:focus-visible {
+    outline: 2px solid var(--rl-accent);
+    outline-offset: 2px;
+}
+
+.rl-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.rl-btn-primary {
+    background-color: var(--rl-accent);
+    color: var(--rl-accent-fg);
+    border: 1px solid var(--rl-accent);
+}
+
+.rl-btn-primary:hover:not(:disabled) {
+    background-color: var(--rl-accent-hover);
+    border-color: var(--rl-accent-hover);
+}
+
+.rl-btn-secondary {
+    background-color: var(--rl-surface-2);
+    color: var(--rl-text);
+    border: 1px solid var(--rl-border);
+}
+
+.rl-btn-secondary:hover:not(:disabled) {
+    background-color: var(--rl-surface-hover);
+    border-color: var(--rl-border-strong);
+}
+
+.rl-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.375rem;
+    background-color: var(--rl-surface-2);
+    border: 1px solid var(--rl-border);
+    color: var(--rl-text);
+    font-size: 0.875rem;
+    transition: border-color 150ms ease;
+}
+
+.rl-input::placeholder {
+    color: var(--rl-muted);
+}
+
+.rl-input:focus-visible {
+    outline: 2px solid var(--rl-accent);
+    outline-offset: -1px;
+    border-color: var(--rl-accent);
+}
+
+/* Rich text prose (TinyMCE / Deskripsi Challenge / Artikel) */
+.rl-prose {
+    color: var(--rl-text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+}
+.rl-prose h2,
+.rl-prose h3,
+.rl-prose h4 {
+    font-family: var(--rl-font-heading);
+    color: var(--rl-text);
+    font-weight: 700;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+.rl-prose h2 { font-size: 1.25rem; }
+.rl-prose h3 { font-size: 1.0625rem; }
+.rl-prose p { margin-bottom: 0.875rem; }
+.rl-prose ul { list-style: disc; padding-left: 1.35rem; margin-bottom: 0.875rem; }
+.rl-prose ol { list-style: decimal; padding-left: 1.35rem; margin-bottom: 0.875rem; }
+.rl-prose li { margin-bottom: 0.35rem; }
+.rl-prose a { color: var(--rl-accent); text-decoration: underline; }
+.rl-prose strong { color: var(--rl-text); }
+.rl-prose img { border-radius: 0.5rem; max-width: 100%; height: auto; margin: 1rem 0; }
+.rl-prose table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.875rem; }
+.rl-prose th,
+.rl-prose td { border: 1px solid var(--rl-border); padding: 0.5rem 0.75rem; text-align: left; }
+.rl-prose th { background: var(--rl-surface-2); color: var(--rl-text); }

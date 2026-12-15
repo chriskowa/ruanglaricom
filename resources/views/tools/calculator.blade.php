@@ -1,6 +1,6 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
-@section('title', 'Kalkulator Lari Terlengkap | Ruang Lari Tools')
+@section('title', 'Running Lab Calculator — RuangLari Tools')
 @section('meta_title', 'Kalkulator Lari Terlengkap: Pace, VO2 Max, Marathon, Magic Mile | Ruang Lari')
 @section('meta_description', 'Gunakan Kalkulator Ruang Lari untuk menghitung Pace, VO2 Max, Magic Mile, Prediksi Waktu Marathon, Splits, Kebutuhan Hidrasi, Fueling Karbohidrat, hingga Smart Mileage Builder.')
 @section('meta_keywords', 'kalkulator lari, kalkulator pace, kalkulator vo2 max, prediksi marathon, magic mile, kalkulator split lari, smart mileage builder, kalkulator hidrasi pelari, kalkulator fueling marathon, ruang lari tools')
@@ -11,72 +11,69 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
     #rl-calculator{
-        --bg:#07101c;--surface:#0b1522;--soft:#0f1b2a;--line:rgba(255,255,255,.12);
-        --line2:rgba(255,255,255,.22);--text:#f8fafc;--muted:#cbd5e1;--accent:#b8ff00;
-        --blue:#60a5fa;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
-        min-height:100vh;background:radial-gradient(circle at 88% 0%,rgba(184,255,0,.045),transparent 30rem),var(--bg);
+        --bg:var(--rl27-bg,var(--rl-bg));--surface:var(--rl27-card,var(--rl-surface));--soft:var(--rl27-card-2,var(--rl-surface-2));--line:var(--rl27-line,var(--rl-border));
+        --line2:var(--rl27-line-strong,var(--rl-border-strong));--text:var(--rl27-text,var(--rl-text));--muted:var(--rl27-secondary,var(--rl-text-secondary));--accent:var(--rl27-accent,var(--rl-accent));
+        --accent-text:var(--rl27-accent-text,var(--rl-accent));--accent-fg:var(--rl27-accent-fg,var(--rl-accent-fg));
+        --blue:#3b82f6;--green:#22c55e;--amber:#f59e0b;--red:#e11d48;
+        min-height:100vh;background:var(--bg);
         color:var(--text);font-variant-numeric:tabular-nums;
     }
     #rl-calculator *{box-sizing:border-box}
-    #rl-calculator .rlc-wrap{margin:auto;padding:2.25rem 1rem 5rem}
-    #rl-calculator .rlc-header{padding:1.8rem 0 2rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-    #rl-calculator .rlc-kicker{display:flex;align-items:center;gap:.7rem;color:var(--accent);font-size:10px;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
-    #rl-calculator .rlc-kicker:before{content:"";width:30px;height:2px;background:var(--accent)}
-    #rl-calculator .rlc-header h1{margin:.65rem 0 0;font-size:clamp(2.7rem,6vw,5.2rem);line-height:.88;letter-spacing:-.06em;font-weight:900;text-transform:uppercase;color:#fff}
-    #rl-calculator .rlc-header p{max-width:45rem;margin:.95rem 0 0;color:#cbd5e1;font-size:12px;line-height:1.65}
-    #rl-calculator .rlc-system{display:grid;grid-template-columns:1fr minmax(250px,330px);gap:1rem;align-items:center;margin:1rem 0;padding:.9rem 1rem;border:1px solid var(--line);background:rgba(11,21,34,.9)}
-    #rl-calculator .eyebrow{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#e2e8f0}
-    #rl-calculator .system-copy{margin-top:.28rem;font-size:11px;color:#94a3b8}
-    #rl-calculator .rlc-shell{border:1px solid var(--line);background:rgba(11,21,34,.9)}
-    #rl-calculator .tab-navigation{position:sticky;top:76px;z-index:20;display:flex;gap:1.45rem;overflow-x:auto;padding:0 1.2rem;border-bottom:1px solid var(--line);background:rgba(11,21,34,.98);backdrop-filter:blur(12px);scrollbar-width:none}
+    #rl-calculator .rlc-wrap{padding:2rem 0 4.5rem}
+    #rl-calculator .rlc-system{display:grid;grid-template-columns:1fr minmax(250px,340px);gap:1rem;align-items:center;margin:0 0 1.25rem;padding:1rem 1.25rem;border:1px solid var(--line);border-radius:0.5rem;background:var(--surface)}
+    #rl-calculator .eyebrow{font-family:var(--rl27-mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text)}
+    #rl-calculator .system-copy{margin-top:.28rem;font-size:12.5px;color:var(--muted)}
+    #rl-calculator .rlc-shell{border:1px solid var(--line);border-radius:0.5rem;background:var(--surface);overflow:hidden;box-shadow:var(--rl-shadow-card)}
+    #rl-calculator .tab-navigation{position:sticky;top:64px;z-index:20;display:flex;gap:1.5rem;overflow-x:auto;padding:0 1.4rem;border-bottom:1px solid var(--line);background:var(--rl27-ink);scrollbar-width:none}
     #rl-calculator .tab-navigation::-webkit-scrollbar{display:none}
-    #rl-calculator .tab-btn{position:relative;flex:0 0 auto;min-height:56px;padding:0;border:0;background:none;color:#94a3b8;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:color .15s ease}
-    #rl-calculator .tab-btn:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent}
-    #rl-calculator .tab-btn:hover{color:#ffffff}
-    #rl-calculator .tab-btn.active{color:#ffffff}
-    #rl-calculator .tab-btn.active:after{background:var(--accent)}
-    #rl-calculator .tab-content{display:none;max-width:860px;margin:auto;padding:2rem 1.25rem 2.5rem;scroll-margin-top:145px}
+    #rl-calculator .tab-btn{position:relative;flex:0 0 auto;min-height:52px;padding:0;border:0;background:none;color:#9ba79e;font-family:var(--rl27-mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:color .15s ease}
+    #rl-calculator .tab-btn:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;background:transparent}
+    #rl-calculator .tab-btn:hover{color:#fbfcf7}
+    #rl-calculator .tab-btn.active{color:var(--rl27-hero-accent)}
+    #rl-calculator .tab-btn.active:after{background:var(--rl27-hero-accent)}
+    #rl-calculator .tab-content{display:none;max-width:900px;margin:auto;padding:2rem 1.5rem 2.75rem;scroll-margin-top:145px}
     #rl-calculator .tab-content.active{display:block}
-    #rl-calculator .info-note{margin:0 0 1.8rem;padding:.85rem 1rem;border-left:3px solid var(--accent);background:rgba(255,255,255,.03);color:#f1f5f9;font-size:12px;line-height:1.6}
+    #rl-calculator .info-note{margin:0 0 1.8rem;padding:.95rem 1.15rem;border-left:3px solid var(--accent-text);background:var(--soft);color:var(--muted);font-size:13px;line-height:1.65;border-radius:0 0.375rem 0.375rem 0}
     #rl-calculator .form-row{display:grid;grid-template-columns:1fr;gap:1rem}
     #rl-calculator .form-group{margin-bottom:1.15rem}
-    #rl-calculator label{display:block;margin-bottom:.45rem;color:#f1f5f9;font-size:11px;font-weight:700;letter-spacing:.02em}
+    #rl-calculator label{display:block;margin-bottom:.45rem;color:var(--text);font-size:12px;font-weight:700;letter-spacing:.01em}
     #rl-calculator input:not([type=checkbox]):not([type=range]),#rl-calculator select{
-        width:100%;height:46px;padding:0 .85rem;border:1px solid rgba(255,255,255,.18);border-radius:3px;background:rgba(2,6,13,.7);color:#ffffff;font-size:12px;font-weight:700;outline:none;transition:border-color .15s ease,box-shadow .15s ease;
+        width:100%;height:46px;padding:0 .9rem;border:1px solid var(--line2);border-radius:0.375rem;background:var(--soft);color:var(--text);font-size:13.5px;font-weight:600;outline:none;transition:border-color .15s ease,box-shadow .15s ease;
     }
-    #rl-calculator input:focus,#rl-calculator select:focus{border-color:rgba(184,255,0,.7);box-shadow:0 0 0 3px rgba(184,255,0,.08)}
-    #rl-calculator input::placeholder{color:#94a3b8}
-    #rl-calculator input:disabled{opacity:.55;color:#94a3b8}
-    #rl-calculator input[type=checkbox],#rl-calculator input[type=range]{accent-color:var(--accent)}
-    #rl-calculator .time-inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
-    #rl-calculator .time-inputs input{text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-    #rl-calculator .rlc-action{min-width:210px;height:44px;padding:0 1.15rem;border:1px solid var(--accent);border-radius:3px;background:var(--accent);color:#07101c;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
-    #rl-calculator .rlc-action:hover{background:#d2ff65}
-    #rl-calculator .results{display:none;margin-top:1.7rem;padding-top:1rem;border-top:1px solid var(--line);scroll-margin-top:145px}
+    #rl-calculator input:focus,#rl-calculator select:focus{border-color:var(--accent-text);box-shadow:0 0 0 2px var(--rl-accent-soft)}
+    #rl-calculator input::placeholder{color:var(--rl-muted)}
+    #rl-calculator input:disabled{opacity:.55;color:var(--rl-muted)}
+    #rl-calculator input[type=checkbox],#rl-calculator input[type=range]{accent-color:var(--accent-text)}
+    #rl-calculator .time-inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+    #rl-calculator .time-inputs input{text-align:center;font-family:var(--rl27-mono)}
+    #rl-calculator .rlc-action{min-width:220px;height:48px;padding:0 1.4rem;border:1px solid var(--accent);border-radius:0.375rem;background:var(--accent);color:var(--accent-fg);font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:background-color .15s ease,transform .18s ease}
+    #rl-calculator .rlc-action:hover{background:var(--rl27-accent-hover,var(--rl-accent-hover));border-color:var(--rl27-accent-hover,var(--rl-accent-hover));transform:translateY(-1px)}
+    #rl-calculator .results{display:none;margin-top:1.85rem;padding-top:1.1rem;border-top:1px solid var(--line);scroll-margin-top:145px}
     #rl-calculator .results.show{display:block}
     #rl-calculator .result-grid{display:grid}
-    #rl-calculator .result-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.4rem;align-items:center;padding:.9rem 0;border-bottom:1px solid var(--line)}
-    #rl-calculator .result-label{color:#cbd5e1;font-size:11px;font-weight:700}
-    #rl-calculator .result-value{color:#ffffff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:900;text-align:right}
-    #rl-calculator .error{display:none;margin-top:1rem;padding:.8rem 1rem;border:1px solid rgba(251,113,133,.3);border-left:3px solid var(--red);background:rgba(251,113,133,.08);color:#fecdd3;font-size:11px;font-weight:600}
-    #rl-calculator .rlc-export-btn{display:none;min-height:40px;margin-top:1rem;padding:0 .9rem;border:1px solid var(--line2);border-radius:3px;background:none;color:#e2e8f0;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
-    #rl-calculator .rlc-export-btn:hover{border-color:rgba(255,255,255,.4);color:#ffffff;background:rgba(255,255,255,.04)}
-    #rl-calculator .subpanel{margin-bottom:1.5rem;padding:1.15rem;border:1px solid var(--line);background:rgba(255,255,255,.02)}
-    #rl-calculator .subpanel-head{display:flex;justify-content:space-between;gap:1rem;padding-bottom:.7rem;margin-bottom:.8rem;border-bottom:1px solid var(--line)}
-    #rl-calculator .subpanel-title{color:#93c5fd;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-    #rl-calculator .subpanel-copy{font-size:11px;line-height:1.55;color:#cbd5e1}
-    #rl-calculator .secondary-action{width:100%;min-height:40px;margin-top:.65rem;border:1px solid rgba(96,165,250,.35);border-radius:3px;background:rgba(96,165,250,.06);color:#93c5fd;font-size:11px;font-weight:800;cursor:pointer}
-    #rl-calculator .secondary-action:hover{background:rgba(96,165,250,.12);color:#bfdbfe}
+    #rl-calculator .result-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.4rem;align-items:center;padding:.95rem 0;border-bottom:1px solid var(--line)}
+    #rl-calculator .result-label{color:var(--muted);font-size:12.5px;font-weight:600}
+    #rl-calculator .result-value{color:var(--text);font-family:var(--rl27-mono);font-size:15px;font-weight:800;text-align:right}
+    #rl-calculator .error{display:none;margin-top:1rem;padding:.8rem 1rem;border:1px solid rgba(225,29,72,.35);border-left:3px solid var(--red);background:rgba(225,29,72,.1);color:var(--red);font-size:12px;font-weight:600;border-radius:0.375rem}
+    #rl-calculator .rlc-export-btn{display:none;min-height:42px;margin-top:1rem;padding:0 1.1rem;border:1px solid var(--line2);border-radius:0.375rem;background:var(--soft);color:var(--text);font-family:var(--rl27-mono);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+    #rl-calculator .rlc-export-btn:hover{border-color:var(--accent-text);background:var(--rl-surface-hover)}
+    #rl-calculator .subpanel{margin-bottom:1.5rem;padding:1.2rem;border:1px solid var(--line);border-radius:0.5rem;background:var(--soft)}
+    #rl-calculator .subpanel-head{display:flex;justify-content:space-between;gap:1rem;padding-bottom:.75rem;margin-bottom:.85rem;border-bottom:1px solid var(--line)}
+    #rl-calculator .subpanel-title{color:var(--accent-text);font-family:var(--rl27-mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    #rl-calculator .subpanel-copy{font-size:12.5px;line-height:1.55;color:var(--muted)}
+    #rl-calculator .secondary-action{width:100%;min-height:42px;margin-top:.65rem;border:1px solid var(--line2);border-radius:0.375rem;background:var(--surface);color:var(--text);font-size:12px;font-weight:700;cursor:pointer}
+    #rl-calculator .secondary-action:hover{border-color:var(--accent-text);color:var(--accent-text)}
     #rl-calculator .risk-row{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center}
-    #rl-calculator .risk-badge{padding:.25rem .5rem;background:#10b981;color:#fff;font-size:9px;font-weight:900;border-radius:2px}
-    #rl-calculator .checkbox-line{display:flex;align-items:center;gap:.55rem;cursor:pointer;color:#f1f5f9;font-size:11px;font-weight:700}
+    #rl-calculator .risk-badge{padding:.25rem .6rem;background:var(--accent);color:var(--accent-fg);font-family:var(--rl27-mono);font-size:10px;font-weight:700;border-radius:0.25rem}
+    #rl-calculator .checkbox-line{display:flex;align-items:center;gap:.55rem;cursor:pointer;color:var(--text);font-size:12px;font-weight:600}
     #rl-calculator .checkbox-line input{width:auto}
     #smartMileageResults canvas{max-height:300px;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
     @media(min-width:768px){#rl-calculator .form-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:767px){
-        #rl-calculator .rlc-wrap{padding:1.25rem .85rem 3rem}
+        #rl-calculator .rlc-wrap{padding:1.25rem 0 3rem}
         #rl-calculator .rlc-system{grid-template-columns:1fr}
         #rl-calculator .tab-navigation{top:0}
+        #rl-calculator .tab-content{padding:1.5rem 1rem 2rem}
         #rl-calculator .rlc-action{width:100%}
         #rl-calculator .result-value{font-size:13px}
     }
@@ -86,13 +83,12 @@
 @section('content')
 @if(request()->has('embed'))
 <style>
-    #ph-sidebar,#pacerhub-nav,#chatbox-toggle,header,footer{display:none!important}
+    #ph-sidebar,#pacerhub-nav,#chatbox-toggle,header,footer,.rl27-tool-masthead,.rl27-tool-quickbar{display:none!important}
     #main-content-wrapper{padding-left:0!important;padding-top:0!important;margin:0!important}
     html, body{padding-top:0!important;background:transparent!important;overflow-y:visible!important;overflow-x:hidden!important}
     main{padding-top:0!important;margin:0!important}
     #rl-calculator{padding-top:0!important;min-height:auto!important;background:transparent!important}
     #rl-calculator .rlc-wrap{padding-top:0.5rem!important;padding-bottom:1rem!important}
-    #rl-calculator .rlc-header{display:none!important}
 </style>
 <script>
 (function(){
@@ -115,13 +111,31 @@
 </script>
 @endif
 
-<div id="rl-calculator" class="w-full pt-10">
-<div class="rlc-wrap max-w-7xl mx-auto">
-    <header class="rlc-header">
-        <div class="rlc-kicker">RuangLari / Performance Lab</div>
-        <h1>Running Lab.</h1>
-        <p>Pace, race prediction, training intensity, hydration, fueling, heart rate, dan mileage planning untuk keputusan latihan yang lebih terukur.</p>
-    </header>
+<div id="rl-calculator" class="rl27-page w-full pt-0">
+    <section class="rl27-tool-masthead">
+        <div class="rl27-container">
+            <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('tools.index') }}">Running Tools</a>
+                <span>/</span>
+                <strong>Running Lab Calculator</strong>
+            </nav>
+            <div class="rl27-tool-masthead-grid">
+                <div>
+                    <h1>Running <span class="accent">Lab.</span></h1>
+                    <p>14 kalkulator performa terintegrasi: pace, prediksi race Riegel, Magic Mile, VO2 Max, heart rate zones, hidrasi, fueling karbohidrat, hingga Smart Mileage Builder.</p>
+                </div>
+                <div class="rl27-mono text-[11px] text-slate-300">
+                    Metric &amp; Imperial · Export PNG
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @include('tools.partials.tool-quickbar', ['active' => 'calculator'])
+
+<div class="rlc-wrap rl27-container">
 
     <section class="rlc-system">
         <div>
@@ -352,7 +366,7 @@
             <div class="form-group"><label>Target Goal</label><select id="smGoal"><option>5K</option><option>10K</option><option>Half Marathon</option><option>Marathon</option><option>Ultra Marathon</option></select></div>
             <div class="subpanel">
                 <div class="risk-row"><label class="mb-0">Progression Aggressiveness</label><span id="smAggressivenessLabel" class="risk-badge">Standard Progressive</span></div>
-                <div class="mt-3 flex items-center gap-4"><input id="smSlider" class="flex-1" type="range" min="1" max="15" value="10" oninput="updateSmartMileageSlider()"><span id="smSliderVal" class="font-mono font-black text-[#B8FF00]">10%</span></div>
+                <div class="mt-3 flex items-center gap-4"><input id="smSlider" class="flex-1" type="range" min="1" max="15" value="10" oninput="updateSmartMileageSlider()"><span id="smSliderVal" class="font-mono font-bold text-rl-accent">10%</span></div>
                 <p class="subpanel-copy mt-3">&lt;8% conservative · 8–12% standard · &gt;13% aggressive.</p>
             </div>
             <div class="form-group"><label class="checkbox-line"><input id="smInjury" type="checkbox" onchange="updateSmartMileageSlider()"><span>Recovery / rehab mode</span></label><p class="subpanel-copy ml-6 mt-1">Membatasi progres ke 7% dan meningkatkan frekuensi cutback.</p></div>

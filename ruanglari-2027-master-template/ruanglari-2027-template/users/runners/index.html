@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="RuangLari Social — berbagi aktivitas, temukan running buddy, dan tumbuh bersama komunitas lari Indonesia.">
+  <title>RuangLari Social — Run. Share. Connect.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/social.css">
+  <script src="assets/js/social.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-4 9 4 14 0v11c-5 4-9-4-14 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h2a4 4 0 0 0 4-4v-4a4 4 0 0 1 4-4"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.8 2.8Z"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="m12 16 7-7-7-7M19 9H8a5 5 0 0 0-5 5v6"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13 2-3 9h7l-6 11 2-9H6z"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+  <div class="demo-ribbon"><span class="live-dot"></span><span>RUANGLARI SOCIAL / COMMUNITY PREVIEW</span><span class="ribbon-note">Konten & statistik contoh untuk demonstrasi UI</span><a href="../../index.html">Kembali ke RuangLari <b>↗</b></a></div>
+
+  <header class="social-header" id="socialHeader">
+    <div class="header-inner">
+      <a class="brand" href="../../index.html" aria-label="RuangLari beranda"><span class="brand-mark"><i></i><i></i></span><span>ruang<span>lari</span></span><small>SOCIAL</small></a>
+      <nav class="top-nav" aria-label="Navigasi utama">
+        <a class="top-link active" href="#feed" data-view-target="feed" aria-current="page">Feed</a>
+        <a class="top-link" href="#discover" data-view-target="discover">Discover</a>
+        <a class="top-link" href="#groups" data-view-target="groups">Groups</a>
+        <a class="top-link" href="../../buat-program-lari/index.html">Training Lab</a>
+        <a class="top-link" href="../../races/index.html">Race calendar</a>
+      </nav>
+      <div class="header-tools">
+        <label class="global-search"><svg><use href="#i-search"/></svg><input id="globalSearch" type="search" placeholder="Cari runner, kota, komunitas..." aria-label="Cari runner, kota, atau komunitas"><kbd>⌘ K</kbd></label>
+        <button class="icon-button notification-button" type="button" id="notificationButton" aria-label="Notifikasi"><svg><use href="#i-bell"/></svg><i></i></button>
+        <button class="account-button" type="button" data-profile="you" aria-label="Buka profil demo"><span class="avatar avatar-you">RL</span><span class="account-chevron">⌄</span></button>
+      </div>
+      <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka navigasi" aria-expanded="false">☰</button>
+    </div>
+  </header>
+
+  <main id="mainContent" class="social-page">
+    <section class="community-intro">
+      <div class="intro-copy">
+        <div class="eyebrow"><span></span> RUN CONNECT / COMMUNITY NETWORK</div>
+        <h1>Your miles.<br><em>Your people.</em></h1>
+        <p>Bagikan cerita di balik setiap kilometer. Temukan teman latihan, rayakan progres, dan tumbuh bersama komunitas lari Indonesia.</p>
+      </div>
+      <div class="intro-aside">
+        <div class="intro-stat"><span>BUILT AROUND</span><strong>Every runner.</strong></div>
+        <div class="intro-mark" aria-hidden="true"><span>RL</span><i></i><b>RUN<br>CONNECT</b></div>
+      </div>
+    </section>
+
+    <div class="social-layout">
+      <aside class="left-rail" aria-label="Navigasi komunitas">
+        <div class="rail-profile">
+          <div class="profile-cover"></div>
+          <div class="rail-profile-body"><span class="avatar avatar-you avatar-large">RL</span><strong>Runner Baru</strong><small>@yourrunningstory</small><div class="profile-counts"><span><b id="profileFollowingCount">2</b> following</span><span><b>0</b> followers</span></div><button class="text-link" type="button" data-profile="you">Lihat profil <span>↗</span></button></div>
+        </div>
+        <div class="rail-nav-block">
+          <span class="rail-label">YOUR SPACE</span>
+          <button class="rail-link active" type="button" data-view-target="feed"><svg><use href="#i-home"/></svg> Home feed <span class="rail-arrow">↗</span></button>
+          <button class="rail-link" type="button" data-view-target="discover"><svg><use href="#i-compass"/></svg> Explore runners</button>
+          <button class="rail-link" type="button" data-view-target="leaderboard"><svg><use href="#i-trophy"/></svg> Leaderboard</button>
+        </div>
+        <div class="rail-nav-block rail-communities">
+          <span class="rail-label">COMMUNITY</span>
+          <button class="rail-link" type="button" data-view-target="groups"><svg><use href="#i-users"/></svg> Running groups <span class="rail-count">03</span></button>
+          <button class="rail-link" type="button" data-view-target="challenges"><svg><use href="#i-flag"/></svg> Challenges <span class="rail-count">02</span></button>
+        </div>
+        <div class="rail-footer"><a href="../../index.html">RuangLari home</a><a href="../../journal/index.html">Journal</a><span>© 2027 RUANGLARI</span></div>
+      </aside>
+
+      <section class="main-column" aria-label="Konten komunitas">
+        <div class="view-heading"><div><span class="view-kicker">THE COMMUNITY SPACE</span><h2 id="viewTitle">The running feed<span>.</span></h2></div><span class="view-status"><i></i> OPEN COMMUNITY</span></div>
+
+        <section class="view-panel active" id="feedView" aria-label="Feed aktivitas">
+          <div class="feed-toolbar"><div class="feed-tabs" role="group" aria-label="Filter feed"><button class="feed-tab active" type="button" data-feed-filter="for-you" aria-pressed="true">For you</button><button class="feed-tab" type="button" data-feed-filter="following" aria-pressed="false">Following <span class="tab-count" id="followingCount">2</span></button><button class="feed-tab" type="button" data-feed-filter="latest" aria-pressed="false">Latest</button></div><button class="filter-button" id="feedFilterButton" type="button"><span>⌘</span> Filter</button></div>
+
+          <div class="stories-section"><div class="stories-head"><span class="rail-label">MOMENTS FROM THE COMMUNITY</span><button class="text-link" type="button" data-view-target="discover">Explore all <span>↗</span></button></div><div class="stories-row" id="storiesRow">
+            <button class="story story-own" type="button" data-story="you"><span class="story-ring own-ring"><span class="avatar avatar-you">RL</span><i>+</i></span><span>Your story</span></button>
+            <button class="story" type="button" data-story="alya"><span class="story-ring"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=faces" alt="" loading="lazy"></span><span>Alya P.</span></button>
+            <button class="story" type="button" data-story="raka"><span class="story-ring"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=faces" alt="" loading="lazy"></span><span>Raka M.</span></button>
+            <button class="story" type="button" data-story="naya"><span class="story-ring"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=120&h=120&fit=crop&crop=faces" alt="" loading="lazy"></span><span>Naya R.</span></button>
+            <button class="story" type="button" data-story="dimas"><span class="story-ring"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&h=120&fit=crop&crop=faces" alt="" loading="lazy"></span><span>Dimas A.</span></button>
+            <button class="story" type="button" data-story="sunday"><span class="story-ring"><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&h=120&fit=crop&crop=faces" alt="" loading="lazy"></span><span>Sunday Miles</span></button>
+          </div></div>
+
+          <form class="composer" id="postForm">
+            <div class="composer-top"><span class="avatar avatar-you">RL</span><label class="sr-only" for="postText">Apa cerita larimu hari ini?</label><textarea id="postText" rows="2" maxlength="500" placeholder="Ada cerita dari kilometer hari ini?"></textarea></div>
+            <div class="composer-preview" id="composerPreview" hidden><img id="composerImage" alt="Pratinjau foto yang akan dibagikan"><button type="button" id="removeComposerImage" aria-label="Hapus foto">×</button></div>
+            <div class="composer-bottom"><div class="composer-tools"><label class="composer-tool" for="postImage"><svg><use href="#i-image"/></svg><span>Foto</span></label><input id="postImage" type="file" accept="image/*" hidden><button class="composer-tool" type="button" id="logRunButton"><svg><use href="#i-route"/></svg><span>Catat lari</span></button><span class="composer-audience"><i></i> Public post</span></div><button class="button button-lime button-post" type="submit" id="publishPost" disabled>Share post <span>↗</span></button></div>
+          </form>
+
+          <div class="feed-filter-panel" id="feedFilterPanel" hidden><span class="rail-label">SHOW ME</span><div class="filter-chips"><button class="filter-chip active" type="button" data-post-type="all">All posts</button><button class="filter-chip" type="button" data-post-type="run">Run activities</button><button class="filter-chip" type="button" data-post-type="story">Stories & updates</button></div></div>
+
+          <div class="feed-list" id="feedList" aria-live="polite">
+            <article class="post-card" data-post-id="post-1" data-post-type="run" data-author="alya" data-time="3">
+              <div class="post-head"><button class="post-author" type="button" data-profile="alya"><img class="avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Foto profil Alya Putri"><span><strong>Alya Putri <small class="runner-tag">RUNNER</small></strong><small>Bandung, Jawa Barat <i>·</i> 45 menit lalu</small></span></button><button class="more-button" type="button" aria-label="Opsi posting"><svg><use href="#i-more"/></svg></button></div>
+              <p class="post-caption">Pagi yang dingin, playlist yang pas, dan kaki yang akhirnya terasa ringan lagi. Pelan-pelan membangun konsistensi. <span class="hashtag">#MorningMiles</span> <span class="hashtag">#RunYourRhythm</span></p>
+              <div class="post-media media-runner"><img src="https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=1200&q=85" alt="Pelari berlari di jalan saat cahaya pagi" loading="lazy"><span class="media-stamp">MORNING MILES <i>·</i> 05:48 AM</span><span class="media-index">01 / 01</span></div>
+              <div class="activity-block"><div class="activity-title"><span><i class="activity-dot"></i> MORNING RUN</span><span>RECENT SESSION <b>·</b> BANDUNG</span></div><div class="activity-stats"><div><strong>6.24<span>km</span></strong><small>DISTANCE</small></div><div><strong>6:18<span>/km</span></strong><small>AVG PACE</small></div><div><strong>39:20</strong><small>DURATION</small></div><div><strong>42<span>m</span></strong><small>ELEVATION</small></div></div><div class="activity-route"><svg viewBox="0 0 520 70" role="img" aria-label="Ilustrasi rute lari"><path class="route-grid" d="M0 18H520M0 38H520M0 58H520"/><path class="route-path" d="M8 50 C38 50 38 18 80 23 S125 56 158 44 196 12 228 24 255 60 294 48 330 14 366 25 407 52 435 34 477 17 512 20"/><circle cx="8" cy="50" r="4" class="route-pin"/><circle cx="512" cy="20" r="4" class="route-pin end-pin"/></svg><span>ROUTE PREVIEW <b>·</b> CITY LOOP</span></div></div>
+              <div class="post-reactions"><div class="reaction-avatars"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=50&h=50&fit=crop&crop=faces" alt=""><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=50&h=50&fit=crop&crop=faces" alt=""><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=50&h=50&fit=crop&crop=faces" alt=""></div><span><b class="like-count">128</b> likes</span><span class="reaction-comments"><b class="comment-count">18</b> comments</span></div>
+              <div class="post-actions"><button class="post-action like-action" type="button" aria-pressed="false"><svg><use href="#i-heart"/></svg><span>Like</span></button><button class="post-action comment-action" type="button"><svg><use href="#i-message"/></svg><span>Comment</span></button><button class="post-action share-action" type="button"><svg><use href="#i-share"/></svg><span>Share</span></button><button class="post-action save-action" type="button" aria-pressed="false" aria-label="Simpan posting"><svg><use href="#i-bookmark"/></svg></button></div>
+              <div class="comment-area" hidden><div class="sample-comment"><span class="comment-avatar">RM</span><p><b>Raka Mahendra</b> Pace-nya stabil banget, Alya. Keep it up!</p></div><form class="comment-form"><label class="sr-only">Tulis komentar</label><input type="text" maxlength="180" aria-label="Tulis komentar" placeholder="Tulis komentar..." required><button type="submit">Kirim</button></form></div>
+            </article>
+
+            <article class="post-card" data-post-id="post-2" data-post-type="run" data-author="raka" data-time="2">
+              <div class="post-head"><button class="post-author" type="button" data-profile="raka"><img class="avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces" alt="Foto profil Raka Mahendra"><span><strong>Raka Mahendra <small class="runner-tag">RUNNER</small></strong><small>Jakarta Selatan <i>·</i> 2 jam lalu</small></span></button><button class="more-button" type="button" aria-label="Opsi posting"><svg><use href="#i-more"/></svg></button></div>
+              <p class="post-caption">Tempo session checked. Nggak semua hari harus cepat, tapi setiap sesi punya tujuannya sendiri. Ada yang latihan tempo juga minggu ini?</p>
+              <div class="activity-block activity-only"><div class="activity-title"><span><i class="activity-dot orange-dot"></i> TEMPO RUN</span><span>RECENT SESSION <b>·</b> JAKARTA</span></div><div class="activity-stats"><div><strong>8.10<span>km</span></strong><small>DISTANCE</small></div><div><strong>5:32<span>/km</span></strong><small>AVG PACE</small></div><div><strong>44:49</strong><small>DURATION</small></div><div><strong>18<span>m</span></strong><small>ELEVATION</small></div></div><div class="pace-bars" aria-label="Ilustrasi pace per kilometer"><span style="--h:40%"></span><span style="--h:55%"></span><span style="--h:67%"></span><span style="--h:77%"></span><span style="--h:70%"></span><span style="--h:85%"></span><span style="--h:91%"></span><span style="--h:82%"></span><span style="--h:72%"></span><span style="--h:64%"></span></div><div class="pace-labels"><span>KM 01</span><span>KM 05</span><span>KM 08</span></div></div>
+              <div class="post-reactions"><div class="reaction-avatars"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50&h=50&fit=crop&crop=faces" alt=""><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=50&h=50&fit=crop&crop=faces" alt=""></div><span><b class="like-count">64</b> likes</span><span class="reaction-comments"><b class="comment-count">9</b> comments</span></div>
+              <div class="post-actions"><button class="post-action like-action" type="button" aria-pressed="false"><svg><use href="#i-heart"/></svg><span>Like</span></button><button class="post-action comment-action" type="button"><svg><use href="#i-message"/></svg><span>Comment</span></button><button class="post-action share-action" type="button"><svg><use href="#i-share"/></svg><span>Share</span></button><button class="post-action save-action" type="button" aria-pressed="false" aria-label="Simpan posting"><svg><use href="#i-bookmark"/></svg></button></div>
+              <div class="comment-area" hidden><div class="sample-comment"><span class="comment-avatar">NP</span><p><b>Naya Putri</b> Tempo day! Recovery jangan lupa, Rak.</p></div><form class="comment-form"><label class="sr-only">Tulis komentar</label><input type="text" maxlength="180" aria-label="Tulis komentar" placeholder="Tulis komentar..." required><button type="submit">Kirim</button></form></div>
+            </article>
+
+            <article class="post-card" data-post-id="post-3" data-post-type="story" data-author="naya" data-time="1">
+              <div class="post-head"><button class="post-author" type="button" data-profile="naya"><img class="avatar" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=100&h=100&fit=crop&crop=faces" alt="Foto profil Naya Putri"><span><strong>Naya Putri <small class="runner-tag">RUNNER</small></strong><small>Surabaya, Jawa Timur <i>·</i> 4 jam lalu</small></span></button><button class="more-button" type="button" aria-label="Opsi posting"><svg><use href="#i-more"/></svg></button></div>
+              <p class="post-caption">Satu hal yang aku pelajari: lari terasa jauh lebih menyenangkan saat punya teman untuk saling menyemangati. Minggu depan mau coba long run bareng di Surabaya. Siapa ikut? <span class="hashtag">#RunTogether</span></p>
+              <div class="post-media meetup-media"><img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1200&q=85" alt="Sekelompok pelari berlari bersama di jalan" loading="lazy"><div class="meetup-overlay"><span>COMMUNITY RUN</span><strong>Better miles,<br>better together.</strong><small>SUNDAY / SURABAYA</small></div></div>
+              <div class="post-reactions"><div class="reaction-avatars"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=50&h=50&fit=crop&crop=faces" alt=""><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=50&h=50&fit=crop&crop=faces" alt=""></div><span><b class="like-count">42</b> likes</span><span class="reaction-comments"><b class="comment-count">12</b> comments</span></div>
+              <div class="post-actions"><button class="post-action like-action" type="button" aria-pressed="false"><svg><use href="#i-heart"/></svg><span>Like</span></button><button class="post-action comment-action" type="button"><svg><use href="#i-message"/></svg><span>Comment</span></button><button class="post-action share-action" type="button"><svg><use href="#i-share"/></svg><span>Share</span></button><button class="post-action save-action" type="button" aria-pressed="false" aria-label="Simpan posting"><svg><use href="#i-bookmark"/></svg></button></div>
+              <div class="comment-area" hidden><form class="comment-form"><label class="sr-only">Tulis komentar</label><input type="text" maxlength="180" aria-label="Tulis komentar" placeholder="Tulis komentar..." required><button type="submit">Kirim</button></form></div>
+            </article>
+          </div>
+          <button class="load-more" id="loadMore" type="button">You're all caught up <span>—</span></button>
+        </section>
+
+        <section class="view-panel" id="discoverView" hidden aria-label="Temukan runner">
+          <div class="discover-intro"><div><span class="rail-label">FIND YOUR RUNNING PEOPLE</span><h3>Good runs start<br>with good company.</h3><p>Temukan pelari dengan kota, target, dan ritme latihan yang sejalan.</p></div><div class="discover-orbit" aria-hidden="true"><span>RUN</span><i></i><b>CONNECT</b></div></div>
+          <div class="discover-search"><label class="search-field"><svg><use href="#i-search"/></svg><input id="runnerSearch" type="search" placeholder="Cari nama atau username..."></label><label class="select-field"><span class="sr-only">Filter kota</span><select id="cityFilter"><option value="all">Semua kota</option><option>Bandung</option><option>Jakarta</option><option>Surabaya</option><option>Yogyakarta</option><option>Malang</option></select></label><label class="select-field"><span class="sr-only">Filter target</span><select id="goalFilter"><option value="all">Semua target</option><option>5K</option><option>10K</option><option>Half Marathon</option><option>Marathon</option></select></label><label class="select-field"><span class="sr-only">Filter gender</span><select id="genderFilter"><option value="all">Semua gender</option><option value="women">Women</option><option value="men">Men</option></select></label><button class="reset-filter" id="resetRunnerFilters" type="button">Reset</button></div>
+          <div class="discover-results-head"><div><span class="rail-label">COMMUNITY DIRECTORY</span><h3>Runners to know <span id="runnerResultCount">06</span></h3></div><span class="demo-note">SAMPLE PROFILES</span></div>
+          <div class="runner-grid" id="runnerGrid">
+            <article class="runner-card" data-runner="alya" data-name="alya putri" data-city="Bandung" data-goal="10K" data-gender="women"><div class="runner-card-cover cover-lime"><span>RL / 01</span><b>10K<br>BUILDER</b></div><img class="runner-card-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=140&h=140&fit=crop&crop=faces" alt="Alya Putri" loading="lazy"><div class="runner-card-body"><div class="runner-name-row"><h4>Alya Putri</h4><span class="online-dot" title="Active recently"></span></div><p>Bandung, Jawa Barat <span>·</span> Beginner</p><div class="runner-interest"><span>10K</span><span>Easy pace</span><span>Morning run</span></div><div class="runner-card-stats"><span><b>24.8</b> km / week</span><span><b>6:18</b> avg pace</span></div><div class="runner-card-actions"><button class="button button-dark follow-button" type="button" data-follow="alya">Follow <span>+</span></button><button class="profile-button" type="button" data-profile="alya" aria-label="Lihat profil Alya Putri">↗</button></div></div></article>
+            <article class="runner-card" data-runner="raka" data-name="raka mahendra" data-city="Jakarta" data-goal="Half Marathon" data-gender="men"><div class="runner-card-cover cover-forest"><span>RL / 02</span><b>HALF<br>MARATHON</b></div><img class="runner-card-avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=140&h=140&fit=crop&crop=faces" alt="Raka Mahendra" loading="lazy"><div class="runner-card-body"><div class="runner-name-row"><h4>Raka Mahendra</h4><span class="online-dot"></span></div><p>Jakarta Selatan <span>·</span> Intermediate</p><div class="runner-interest"><span>Half Marathon</span><span>Tempo</span><span>Road</span></div><div class="runner-card-stats"><span><b>42.5</b> km / week</span><span><b>5:32</b> avg pace</span></div><div class="runner-card-actions"><button class="button button-dark follow-button" type="button" data-follow="raka">Follow <span>+</span></button><button class="profile-button" type="button" data-profile="raka" aria-label="Lihat profil Raka Mahendra">↗</button></div></div></article>
+            <article class="runner-card" data-runner="naya" data-name="naya putri" data-city="Surabaya" data-goal="5K" data-gender="women"><div class="runner-card-cover cover-orange"><span>RL / 03</span><b>RUN<br>TOGETHER</b></div><img class="runner-card-avatar" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=140&h=140&fit=crop&crop=faces" alt="Naya Putri" loading="lazy"><div class="runner-card-body"><div class="runner-name-row"><h4>Naya Putri</h4><span class="online-dot"></span></div><p>Surabaya, Jawa Timur <span>·</span> Beginner</p><div class="runner-interest"><span>5K</span><span>Community</span><span>Weekend</span></div><div class="runner-card-stats"><span><b>18.2</b> km / week</span><span><b>7:02</b> avg pace</span></div><div class="runner-card-actions"><button class="button button-dark follow-button" type="button" data-follow="naya">Follow <span>+</span></button><button class="profile-button" type="button" data-profile="naya" aria-label="Lihat profil Naya Putri">↗</button></div></div></article>
+            <article class="runner-card" data-runner="dimas" data-name="dimas arya" data-city="Yogyakarta" data-goal="Marathon" data-gender="men"><div class="runner-card-cover cover-paper"><span>RL / 04</span><b>LONG<br>RUN CLUB</b></div><img class="runner-card-avatar" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=140&h=140&fit=crop&crop=faces" alt="Dimas Arya" loading="lazy"><div class="runner-card-body"><div class="runner-name-row"><h4>Dimas Arya</h4></div><p>Yogyakarta <span>·</span> Advanced</p><div class="runner-interest"><span>Marathon</span><span>Long run</span><span>Trail</span></div><div class="runner-card-stats"><span><b>58.0</b> km / week</span><span><b>5:48</b> avg pace</span></div><div class="runner-card-actions"><button class="button button-dark follow-button" type="button" data-follow="dimas">Follow <span>+</span></button><button class="profile-button" type="button" data-profile="dimas" aria-label="Lihat profil Dimas Arya">↗</button></div></div></article>
+            <article class="runner-card" data-runner="salsa" data-name="salsa amanda" data-city="Malang" data-goal="10K" data-gender="women"><div class="runner-card-cover cover-blue"><span>RL / 05</span><b>FIND<br>YOUR PACE</b></div><img class="runner-card-avatar" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=140&h=140&fit=crop&crop=faces" alt="Salsa Amanda" loading="lazy"><div class="runner-card-body"><div class="runner-name-row"><h4>Salsa Amanda</h4></div><p>Malang, Jawa Timur <span>·</span> Intermediate</p><div class="runner-interest"><span>10K</span><span>Recovery</span><span>Women run</span></div><div class="runner-card-stats"><span><b>31.4</b> km / week</span><span><b>6:02</b> avg pace</span></div><div class="runner-card-actions"><button class="button button-dark follow-button" type="button" data-follow="salsa">Follow <span>+</span></button><button class="profile-button" type="button" data-profile="salsa" aria-label="Lihat profil Salsa Amanda">↗</button></div></div></article>
+            <article class="runner-card" data-runner="fajar" data-name="fajar ramadhan" data-city="Jakarta" data-goal="Half Marathon" data-gender="men"><div class="runner-card-cover cover-dark"><span>RL / 06</span><b>PACE<br>CONTROL</b></div><img class="runner-card-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=140&h=140&fit=crop&crop=faces" alt="Fajar Ramadhan" loading="lazy"><div class="runner-card-body"><div class="runner-name-row"><h4>Fajar Ramadhan</h4></div><p>Jakarta Pusat <span>·</span> Intermediate</p><div class="runner-interest"><span>Half Marathon</span><span>Track</span><span>Speed</span></div><div class="runner-card-stats"><span><b>36.6</b> km / week</span><span><b>5:46</b> avg pace</span></div><div class="runner-card-actions"><button class="button button-dark follow-button" type="button" data-follow="fajar">Follow <span>+</span></button><button class="profile-button" type="button" data-profile="fajar" aria-label="Lihat profil Fajar Ramadhan">↗</button></div></div></article>
+          </div>
+          <div class="empty-state" id="runnerEmpty" hidden><span>NO RUNNERS FOUND</span><h3>Belum ada yang cocok.</h3><p>Coba ubah kata kunci atau filter kota dan target.</p><button class="button button-dark" type="button" id="emptyReset">Reset filters</button></div>
+        </section>
+
+        <section class="view-panel" id="leaderboardView" hidden aria-label="Leaderboard komunitas">
+          <div class="leaderboard-hero"><div><span class="rail-label">WEEKLY COMMUNITY PULSE / DEMO</span><h3>Consistency<br>looks good on you.</h3><p>Apresiasi untuk pelari yang menjaga ritme minggu ini. Peringkat berikut hanya data ilustrasi.</p></div><div class="leaderboard-total"><span>COMMUNITY MILEAGE</span><strong>2,480<span>km</span></strong><small>DEMO WEEK / 50 RUNNERS</small></div></div>
+          <div class="leaderboard-toolbar"><div class="feed-tabs"><button class="feed-tab active" type="button" data-leader-period="week">This week</button><button class="feed-tab" type="button" data-leader-period="month">This month</button></div><span class="demo-note">ILLUSTRATIVE RANKING</span></div>
+          <div class="leaderboard-list" id="leaderboardList"></div>
+        </section>
+
+        <section class="view-panel" id="groupsView" hidden aria-label="Running groups">
+          <div class="section-hero groups-hero"><span class="rail-label">FIND YOUR CREW</span><h3>Better together.<br><em>Every pace belongs.</em></h3><p>Temukan ruang latihan yang membuatmu nyaman untuk mulai, bertahan, dan berkembang.</p></div>
+          <div class="community-grid">
+            <article class="community-card group-card group-one"><span class="community-card-index">GROUP / 001</span><div class="group-symbol">SM</div><span class="community-card-type">OPEN COMMUNITY · BANDUNG</span><h4>Sunday Miles Club</h4><p>Easy miles, coffee stops, and a little more community every weekend.</p><div class="community-card-meta"><span>Beginner friendly</span><span>Weekend</span></div><button class="button button-lime join-button" type="button" data-join="Sunday Miles Club">Join group <span>↗</span></button></article>
+            <article class="community-card group-card group-two"><span class="community-card-index">GROUP / 002</span><div class="group-symbol">JC</div><span class="community-card-type">OPEN COMMUNITY · JAKARTA</span><h4>Jakarta City Striders</h4><p>Structured weekday sessions for runners who enjoy finding their rhythm.</p><div class="community-card-meta"><span>All levels</span><span>Weekday</span></div><button class="button button-lime join-button" type="button" data-join="Jakarta City Striders">Join group <span>↗</span></button></article>
+            <article class="community-card group-card group-three"><span class="community-card-index">GROUP / 003</span><div class="group-symbol">WR</div><span class="community-card-type">WOMEN COMMUNITY · SURABAYA</span><h4>Women Run Surabaya</h4><p>A supportive space for women runners to meet, move, and grow together.</p><div class="community-card-meta"><span>Women only</span><span>Weekend</span></div><button class="button button-lime join-button" type="button" data-join="Women Run Surabaya">Join group <span>↗</span></button></article>
+          </div>
+          <p class="section-disclaimer">Nama komunitas dan detail kegiatan merupakan contoh tampilan, bukan jadwal komunitas terverifikasi.</p>
+        </section>
+
+        <section class="view-panel" id="challengesView" hidden aria-label="Running challenges">
+          <div class="section-hero challenge-hero"><span class="rail-label">SMALL STEPS. SHARED MOMENTUM.</span><h3>Make a little<br><em>progress together.</em></h3><p>Ikuti tantangan komunitas untuk membangun kebiasaan, bukan sekadar mengejar angka.</p></div>
+          <div class="challenge-list">
+            <article class="challenge-card"><div class="challenge-art art-01"><span>01</span><strong>MOVE<br>MORE.</strong><small>7 DAYS / EASY START</small></div><div class="challenge-copy"><span class="community-card-type">COMMUNITY CHALLENGE · DEMO</span><h4>7-Day Run Streak</h4><p>Bangun rutinitas dengan bergerak setiap hari. Jalan cepat dan recovery jog tetap dihitung sebagai bagian dari kebiasaan aktif.</p><div class="challenge-meta"><span><b>7</b> days</span><span><b>Any</b> distance</span><span><b>All</b> levels</span></div><button class="button button-dark challenge-join" type="button" data-challenge="7-Day Run Streak">Join challenge <span>↗</span></button></div></article>
+            <article class="challenge-card"><div class="challenge-art art-02"><span>02</span><strong>100 KM<br>COLLECTIVE.</strong><small>MONTHLY / COMMUNITY</small></div><div class="challenge-copy"><span class="community-card-type">COMMUNITY CHALLENGE · DEMO</span><h4>100 KM Together</h4><p>Kumpulkan jarak secara kolektif bersama komunitas. Setiap kilometer berkontribusi pada target bersama.</p><div class="challenge-meta"><span><b>100</b> km target</span><span><b>30</b> days</span><span><b>Team</b> effort</span></div><button class="button button-dark challenge-join" type="button" data-challenge="100 KM Together">Join challenge <span>↗</span></button></div></article>
+          </div>
+          <p class="section-disclaimer">Tantangan ini adalah konsep demonstrasi. Belum ada sistem pencatatan, validasi, atau hadiah terhubung.</p>
+        </section>
+      </section>
+
+      <aside class="right-rail" aria-label="Aktivitas komunitas">
+        <section class="side-widget weekly-widget"><div class="widget-head"><span class="rail-label">TOP PERFORMANCE</span><button type="button" class="widget-more" data-view-target="leaderboard">↗</button></div><h3>Runners of<br>the week<span>.</span></h3><p class="widget-copy">Mileage leaders dari komunitas. Angka berikut merupakan data contoh.</p><div class="top-runner-list">
+          <button class="top-runner" type="button" data-profile="dimas"><span class="rank-number">01</span><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=80&h=80&fit=crop&crop=faces" alt=""><span class="top-runner-name"><b>Dimas Arya</b><small>Yogyakarta</small></span><strong>58.0 <small>km</small></strong></button>
+          <button class="top-runner" type="button" data-profile="raka"><span class="rank-number">02</span><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&h=80&fit=crop&crop=faces" alt=""><span class="top-runner-name"><b>Raka Mahendra</b><small>Jakarta</small></span><strong>42.5 <small>km</small></strong></button>
+          <button class="top-runner" type="button" data-profile="fajar"><span class="rank-number">03</span><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=faces" alt=""><span class="top-runner-name"><b>Fajar Ramadhan</b><small>Jakarta</small></span><strong>36.6 <small>km</small></strong></button>
+        </div><button class="widget-link" type="button" data-view-target="leaderboard">See full leaderboard <span>↗</span></button></section>
+
+        <section class="side-widget meetup-widget"><div class="widget-head"><span class="rail-label">COMMUNITY MEETUP</span><span class="meetup-pulse"></span></div><div class="meetup-date"><span>DEMO</span><strong>21</strong><small>DEC</small></div><div class="meetup-copy"><span class="community-card-type">COMMUNITY RUN / DEMO</span><h3>Sunday easy miles.</h3><p>Bandung · Dago area<br>Easy pace · 5K</p><button class="meetup-cta" type="button" id="meetupButton">I'm interested <span>↗</span></button></div></section>
+
+        <section class="side-widget suggested-widget"><div class="widget-head"><span class="rail-label">PEOPLE TO FOLLOW</span><button class="widget-more" type="button" data-view-target="discover">↗</button></div><div class="suggested-list">
+          <div class="suggested-person"><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=80&h=80&fit=crop&crop=faces" alt=""><span><b>Salsa Amanda</b><small>Malang · 10K</small></span><button type="button" class="mini-follow" data-follow="salsa" aria-label="Follow Salsa Amanda">+</button></div>
+          <div class="suggested-person"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop&crop=faces" alt=""><span><b>Fajar Ramadhan</b><small>Jakarta · HM</small></span><button type="button" class="mini-follow" data-follow="fajar" aria-label="Follow Fajar Ramadhan">+</button></div>
+          <div class="suggested-person"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=80&h=80&fit=crop&crop=faces" alt=""><span><b>Naya Putri</b><small>Surabaya · 5K</small></span><button type="button" class="mini-follow" data-follow="naya" aria-label="Follow Naya Putri">+</button></div>
+        </div><button class="widget-link" type="button" data-view-target="discover">Discover more runners <span>↗</span></button></section>
+
+        <div class="right-rail-footer"><a href="../../index.html">About RuangLari</a><a href="../../journal/index.html">Running Journal</a><a href="../../races/index.html">Race calendar</a><span>© 2027 RuangLari Indonesia</span></div>
+      </aside>
+    </div>
+  </main>
+
+  <nav class="mobile-bottom-nav" aria-label="Navigasi komunitas mobile"><button class="active" type="button" data-view-target="feed"><svg><use href="#i-home"/></svg><span>Feed</span></button><button type="button" data-view-target="discover"><svg><use href="#i-compass"/></svg><span>Explore</span></button><button type="button" class="mobile-add" id="mobileLogRun" aria-label="Catat lari"><svg><use href="#i-plus"/></svg></button><button type="button" data-view-target="groups"><svg><use href="#i-users"/></svg><span>Groups</span></button><button type="button" data-view-target="leaderboard"><svg><use href="#i-trophy"/></svg><span>Rank</span></button></nav>
+
+  <dialog class="app-dialog" id="runDialog" aria-labelledby="runDialogTitle"><form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Tutup dialog"><svg><use href="#i-close"/></svg></button></form><div class="dialog-eyebrow">SHARE YOUR MILES / 01</div><h2 id="runDialogTitle">Log a run<span>.</span></h2><p class="dialog-intro">Catat sesi latihanmu dan bagikan ke komunitas.</p><form id="runForm" class="run-form"><label>Jarak tempuh <span>KM</span><input name="distance" type="number" min="0.1" max="300" step="0.1" placeholder="Contoh: 5.2" required></label><div class="form-row"><label>Average pace <span>MIN / KM</span><input name="pace" type="text" inputmode="numeric" placeholder="6:30" pattern="[0-9]{1,2}:[0-5][0-9]" required></label><label>Durasi <span>HH:MM:SS</span><input name="duration" type="text" placeholder="00:32:00"></label></div><label>Lokasi lari<input name="location" type="text" placeholder="Contoh: GBK, Jakarta"></label><label>Cerita singkat<textarea name="note" rows="3" maxlength="240" placeholder="Bagaimana sesi larimu hari ini?"></textarea></label><button class="button button-lime dialog-submit" type="submit">Share activity <span>↗</span></button><small class="form-note">Aktivitas hanya ditambahkan ke preview halaman ini, belum tersimpan ke akun.</small></form></dialog>
+
+  <dialog class="app-dialog profile-dialog" id="profileDialog" aria-labelledby="profileDialogName"><form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Tutup profil"><svg><use href="#i-close"/></svg></button></form><div class="profile-dialog-cover"></div><div class="profile-dialog-body"><img id="profileDialogAvatar" src="" alt="" class="profile-dialog-avatar"><span class="rail-label" id="profileDialogCity">RUNNER PROFILE / COMMUNITY</span><h2 id="profileDialogName">Runner name<span>.</span></h2><p id="profileDialogBio"></p><div class="profile-dialog-stats"><div><b id="profileDialogMileage">0</b><small>KM / WEEK</small></div><div><b id="profileDialogPace">—</b><small>AVG PACE</small></div><div><b id="profileDialogGoal">5K</b><small>GOAL</small></div></div><button class="button button-lime" id="profileDialogFollow" type="button">Follow <span>+</span></button><small class="form-note">Profil contoh untuk demonstrasi antarmuka.</small></div></dialog>
+
+  <dialog class="story-dialog" id="storyDialog" aria-label="Community story"><form method="dialog"><button class="story-close" aria-label="Tutup story">×</button></form><div class="story-progress"><i></i></div><div class="story-dialog-head"><span class="avatar" id="storyAvatar">AP</span><span><b id="storyName">Alya Putri</b><small>Community moment · Demo</small></span></div><img id="storyDialogImage" src="" alt="Community running story"><div class="story-dialog-caption" id="storyDialogCaption"></div></dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

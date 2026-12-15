@@ -157,6 +157,31 @@ Route::middleware('auth')->group(function () {
     Route::post('/challenge/submit', [ChallengeController::class, 'store'])->name('challenge.store');
 });
 
+// Public & Runner Challenge Module (/challenges)
+Route::prefix('challenges')->name('challenges.')->group(function () {
+    Route::get('/', [App\Http\Controllers\PublicChallengeController::class, 'index'])->name('index');
+    Route::get('/{slug}', [App\Http\Controllers\PublicChallengeController::class, 'show'])->name('show');
+    Route::get('/{slug}/participants', [App\Http\Controllers\PublicChallengeController::class, 'participants'])->name('participants');
+
+    Route::middleware('auth')->group(function () {
+        Route::post('/{slug}/join', [App\Http\Controllers\PublicChallengeController::class, 'join'])
+            ->middleware('throttle:10,1')
+            ->name('join');
+        Route::post('/{slug}/qris-deposit', [App\Http\Controllers\PublicChallengeController::class, 'createQrisDeposit'])
+            ->middleware('throttle:10,1')
+            ->name('qris-deposit');
+        Route::get('/{slug}/qris-status/{topup}', [App\Http\Controllers\PublicChallengeController::class, 'checkQrisDepositStatus'])
+            ->middleware('throttle:40,1')
+            ->name('qris-status');
+        Route::post('/{slug}/sync-progress', [App\Http\Controllers\PublicChallengeController::class, 'syncMyProgress'])
+            ->middleware('throttle:6,1')
+            ->name('sync-progress');
+        Route::post('/{slug}/clues', [App\Http\Controllers\PublicChallengeController::class, 'submitClue'])
+            ->middleware('throttle:10,1')
+            ->name('clues.store');
+    });
+});
+
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/challenge/approval', [App\Http\Controllers\AdminChallengeController::class, 'index'])->name('challenge.index');
     Route::post('/challenge/approve/{id}', [App\Http\Controllers\AdminChallengeController::class, 'approve'])->name('challenge.approve');
@@ -1233,6 +1258,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/seo-settings', [App\Http\Controllers\Admin\SeoSettingsController::class, 'index'])->name('seo.settings');
         Route::post('/seo-settings', [App\Http\Controllers\Admin\SeoSettingsController::class, 'update'])->name('seo.settings.update');
 
+        // Theme & Appearance Settings (Global Public & Dashboard Presets)
+        Route::get('/theme-settings', [App\Http\Controllers\Admin\ThemeSettingsController::class, 'index'])->name('theme.settings');
+        Route::post('/theme-settings', [App\Http\Controllers\Admin\ThemeSettingsController::class, 'update'])->name('theme.settings.update');
+        Route::post('/theme-settings/reset', [App\Http\Controllers\Admin\ThemeSettingsController::class, 'reset'])->name('theme.settings.reset');
+
         Route::get('reports/event-finance', [App\Http\Controllers\Admin\EventFinanceReportController::class, 'index'])->name('reports.event-finance.index');
         Route::get('reports/event-finance/{event}', [App\Http\Controllers\Admin\EventFinanceReportController::class, 'show'])->name('reports.event-finance.show');
         Route::get('reports/event-finance/{event}/export-excel', [App\Http\Controllers\Admin\EventFinanceReportController::class, 'exportExcel'])->name('reports.event-finance.export-excel');
@@ -1244,6 +1274,26 @@ Route::middleware('auth')->group(function () {
         Route::get('email-reports/export', [App\Http\Controllers\Admin\EmailReportController::class, 'export'])->name('email-reports.export');
         Route::get('email-reports/print', [App\Http\Controllers\Admin\EmailReportController::class, 'print'])->name('email-reports.print');
         Route::get('email-monitoring', [App\Http\Controllers\Admin\EmailMonitoringController::class, 'index'])->name('email-monitoring.index');
+
+        // Challenges Module Management (Admin CRUD, Sponsors, Participants, Clues, Refunds, CSV)
+        Route::prefix('challenges')->name('challenges.')->group(function () {
+            Route::get('/', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'index'])->name('index');
+            Route::get('/create', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'create'])->name('create');
+            Route::post('/upload-image', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'uploadImage'])->name('upload-image');
+            Route::post('/', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'store'])->name('store');
+            Route::get('/{challenge}/edit', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'edit'])->name('edit');
+            Route::put('/{challenge}', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'update'])->name('update');
+            Route::delete('/{challenge}', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'destroy'])->name('destroy');
+
+            Route::post('/{challenge}/sponsors', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'storeSponsor'])->name('sponsors.store');
+            Route::delete('/{challenge}/sponsors/{sponsor}', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'destroySponsor'])->name('sponsors.destroy');
+
+            Route::get('/{challenge}/participants', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'participants'])->name('participants');
+            Route::post('/{challenge}/participants/{participant}/verify-refund', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'verifyAndRefund'])->name('participants.verify-refund');
+            Route::post('/{challenge}/participants/{participant}/disqualify', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'disqualify'])->name('participants.disqualify');
+            Route::post('/{challenge}/clues/{submission}/review', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'reviewClue'])->name('clues.review');
+            Route::get('/{challenge}/export-csv', [App\Http\Controllers\Admin\ChallengeManagementController::class, 'exportCsv'])->name('export-csv');
+        });
     });
 
     // Runner routes
@@ -1416,11 +1466,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('auth')->get('/orders', function () {
         return redirect()->route('marketplace.orders.index');
     })->name('orders.index');
-
-    // Public Seller Store (placed after specific marketplace routes to prevent route collision)
-    Route::get('/marketplace/seller/{username}', [App\Http\Controllers\Marketplace\MarketplaceController::class, 'sellerStore'])
-        ->where('username', '^(?!products$)[a-zA-Z0-9_\-\.]+$')
-        ->name('marketplace.seller.store');
 
     // Coach routes
     Route::middleware('role:coach')->prefix('coach')->name('coach.')->group(function () {
@@ -1604,6 +1649,11 @@ Route::post('events/{event}/participants/static-export/publish', [App\Http\Contr
     Route::post('/wallet/topup', [App\Http\Controllers\WalletController::class, 'topup'])->name('wallet.topup');
     Route::post('/wallet/withdraw', [App\Http\Controllers\WalletController::class, 'withdraw'])->name('wallet.withdraw');
 });
+
+// Public Seller Store (placed outside auth group & after /marketplace/seller/products/* to prevent route collision)
+Route::get('/marketplace/seller/{username}', [App\Http\Controllers\Marketplace\MarketplaceController::class, 'sellerStore'])
+    ->where('username', '^(?!products$)[a-zA-Z0-9_\-\.]+$')
+    ->name('marketplace.seller.store');
 
 Route::get('/dashboard', function () {
     if (! Illuminate\Support\Facades\Auth::check()) {

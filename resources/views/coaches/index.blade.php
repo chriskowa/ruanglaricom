@@ -1,70 +1,10 @@
-@extends('layouts.pacerhub', ['lightMode' => true])
+@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true, 'supportsLightTheme' => true])
 
-@section('title', 'Coach Lari Indonesia - Temukan Pelatih Lari Profesional & Terverifikasi | Ruang Lari')
-@section('meta_title', 'Coach Lari Indonesia - Temukan Pelatih Lari Profesional & Terverifikasi')
-@section('meta_description', 'Temukan coach lari profesional di Indonesia untuk pemula hingga marathon. Cari pelatih lari di Jakarta, Surabaya, Bandung, Bali, dan sesi online terstruktur.')
-@section('meta_keywords', 'coach lari, coach lari Indonesia, coach lari Jakarta, coach lari Surabaya, coach lari Bandung, coach lari online, coach marathon, pelatih lari profesional')
+@section('title', 'Coach Lari Indonesia — Pelatih Lari Profesional & Terverifikasi | RuangLari')
+@section('meta_title', 'Coach Lari Indonesia — Temukan Pelatih Lari Profesional & Terverifikasi')
+@section('meta_description', 'Temukan coach lari profesional di Indonesia untuk pemula hingga marathon. Cari pelatih lari di Jakarta, Surabaya, Bandung, Malang, Bali, dan sesi online terstruktur.')
+@section('meta_keywords', 'coach lari, coach lari Indonesia, coach lari Jakarta, coach lari Surabaya, coach lari Bandung, coach lari Malang, coach lari online, coach marathon, pelatih lari profesional')
 @section('canonical_url', route('coaches.index'))
-
-@push('styles')
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
-
-<script>
-    (function() {
-        var savedTheme = localStorage.getItem('ruanglari_theme');
-        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    })();
-</script>
-
-<style>
-    .font-heading {
-        font-family: 'Inter Tight', 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-    }
-    .font-body {
-        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    .focus-ring:focus {
-        outline: none;
-        box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a;
-    }
-    html.dark .focus-ring:focus {
-        box-shadow: 0 0 0 2px #020617, 0 0 0 4px #ea580c;
-    }
-    html.dark body {
-        background-color: #020617 !important;
-        color: #f8fafc !important;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-        height: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-        background: #f1f5f9;
-        border-radius: 4px;
-    }
-    html.dark .custom-scrollbar::-webkit-scrollbar-track {
-        background: #0f172a;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 4px;
-    }
-    html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #334155;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-    }
-</style>
-@endpush
 
 @push('structured_data')
 <script type="application/ld+json">
@@ -146,160 +86,68 @@
 @endpush
 
 @section('content')
-<div id="coaches-page-wrapper" class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-body min-h-screen pt-0 pb-20 transition-colors duration-200">
+<div id="coaches-page-wrapper" class="rl27-page min-h-screen pt-0">
 
-    <!-- ================================================
-         SECTION 1: HERO AREA (MAX-W-7XL)
-         Editorial sports hero with authentic photography & theme toggle
-         ================================================ -->
-    <section class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+    {{-- SECTION 1: EDITORIAL 2027 DEEP INK HERO --}}
+    <section class="rl27-tool-masthead rl-keep-dark" style="padding: 48px 0 44px;">
+        <div class="rl27-container">
+            <nav class="rl27-tool-crumb" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}">Beranda</a>
+                <span>/</span>
+                <strong>Coach Lari</strong>
+            </nav>
+
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                <!-- Text Column -->
                 <div class="lg:col-span-7">
-                    <h1 class="font-heading text-3xl sm:text-4xl lg:text-5xl text-slate-900 dark:text-white leading-tight">
-                        Temukan Coach Lari yang Sesuai dengan Target Anda
-                    </h1>
-                    
-                    <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-4 sm:mt-5 leading-relaxed max-w-2xl">
-                        Mulai latihan dengan pendamping yang tepat untuk meningkatkan teknik, endurance, pace, dan persiapan lomba.
+                    <h1>Temukan Coach Lari Sesuai <span class="accent">Target Anda.</span></h1>
+                    <p class="mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">
+                        Berlatih dengan pendamping yang tepat untuk membangun teknik lari efisien, meningkatkan daya tahan aerobik, menajamkan pace, dan menyiapkan hari perlombaan tanpa cedera.
                     </p>
 
-                    <!-- CTAs -->
-                    <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
-                        <a href="#coaches-directory" 
+                    <div class="mt-7 flex flex-wrap items-center gap-3">
+                        <a href="#coaches-directory"
                            onclick="event.preventDefault(); scrollToCoachesDirectory();"
-                           class="inline-flex items-center justify-center px-6 py-3 rounded-md bg-slate-900 hover:bg-slate-800 text-white dark:bg-orange-600 dark:hover:bg-orange-500 text-sm font-bold tracking-wide transition-colors">
-                            Cari Coach Lari
+                           class="rl27-btn rl27-btn-hero">
+                            <span>Cari Coach Lari</span>
+                            <span class="rl27-arrow" aria-hidden="true">-&gt;</span>
                         </a>
-                        <a href="{{ route('register') }}?role=coach" 
-                           class="inline-flex items-center justify-center px-6 py-3 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold tracking-wide transition-colors">
-                            Menjadi Coach
+                        <a href="{{ route('coach.register') }}"
+                           class="rl27-btn rl27-btn-hero-outline">
+                            <span>Daftar Sebagai Coach</span>
                         </a>
-                        <button type="button" 
+                        <button type="button"
                                 onclick="toggleMatcherWidget()"
-                                class="inline-flex items-center justify-center px-4 py-3 rounded-md bg-orange-100 hover:bg-orange-200 dark:bg-orange-200 dark:hover:bg-orange-300 border border-orange-300 dark:border-orange-300 text-slate-950 dark:text-slate-950 text-xs font-bold tracking-wide transition-colors">
-                            Pencocokan Cepat
+                                class="rl27-btn rl27-btn-hero-outline">
+                            <span>Pencocokan Cepat</span>
                         </button>
                     </div>
 
-                    <!-- Trust Indicators -->
-                    <div class="mt-10 pt-8 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-6 sm:gap-10 text-xs text-slate-500 dark:text-slate-400">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                            </svg>
-                            <span>Pelatih Terverifikasi</span>
+                    <div class="mt-8 pt-6 border-t border-white/15 grid grid-cols-3 gap-4 max-w-lg">
+                        <div>
+                            <div class="rl27-mono text-[10px] text-slate-400">Coach Aktif</div>
+                            <div class="mt-1 text-xl sm:text-2xl font-bold text-white font-mono tabular-nums">{{ method_exists($coaches, 'total') ? $coaches->total() : $coaches->count() }}</div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            <span>Sesi Offline & Online</span>
+                        <div>
+                            <div class="rl27-mono text-[10px] text-slate-400">Format Sesi</div>
+                            <div class="mt-1 text-sm sm:text-base font-bold text-white">Offline &amp; Online</div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span>Program Sesuai Target</span>
+                        <div>
+                            <div class="rl27-mono text-[10px] text-slate-400">Fokus</div>
+                            <div class="mt-1 text-sm sm:text-base font-bold" style="color: var(--rl27-hero-accent);">5K - 42.2K</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Hero Image Column -->
                 <div class="lg:col-span-5">
-                    <div class="relative rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm bg-slate-100 dark:bg-slate-800 aspect-[4/3] lg:aspect-[5/4]">
-                        <img src="https://ruanglari.com/storage/blog/media/aab0cf89-e95d-4f42-8031-59ecc5cc6889.webp" 
-                             alt="Coach lari mendampingi atlet di lintasan lari" 
+                    <div class="relative rounded-lg overflow-hidden border border-white/15 aspect-[4/3] lg:aspect-[5/4]" style="background: var(--rl27-ink-2);">
+                        <img src="https://ruanglari.com/storage/blog/media/aab0cf89-e95d-4f42-8031-59ecc5cc6889.webp"
+                             alt="Coach lari mendampingi atlet di lintasan lari"
                              class="w-full h-full object-cover"
                              onerror="this.onerror=null;this.src='{{ asset('images/hero/runner-hero.jpg') }}';">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none"></div>
-                        <div class="absolute bottom-3 left-4 right-4 text-white text-xs font-medium">
-                            Pendampingan terukur untuk pelari pemula hingga maratonis
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ================================================
-                 INTERACTIVE COACH MATCHER WIDGET (EXPANDABLE)
-                 ================================================ -->
-            <div id="matcherWidget" class="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800 hidden transition-all duration-300">
-                <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 sm:p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900 dark:text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                                Pencocokan Cepat Coach Lari
-                            </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                Klik preferensi Anda di bawah untuk menyaring pelatih yang paling relevan secara instan.
-                            </p>
-                        </div>
-                        <button type="button" 
-                                onclick="toggleMatcherWidget()" 
-                                class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white underline">
-                            Tutup
-                        </button>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                        <!-- Step 1: Target Lari -->
-                        <div class="bg-white dark:bg-slate-950 p-3.5 rounded-md border border-slate-200 dark:border-slate-800">
-                            <span class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] mb-2">
-                                1. Target Lari
-                            </span>
-                            <div class="flex flex-wrap gap-1.5" id="matcherGoalChips">
-                                <button type="button" onclick="selectMatcher('goal', 'mulai_lari', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Mulai Berlari</button>
-                                <button type="button" onclick="selectMatcher('goal', '5k', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">5K & 10K</button>
-                                <button type="button" onclick="selectMatcher('goal', '21k', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Half Marathon</button>
-                                <button type="button" onclick="selectMatcher('goal', '42k', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Marathon</button>
-                                <button type="button" onclick="selectMatcher('goal', 'performance', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Tingkatkan Pace</button>
-                            </div>
-                        </div>
-
-                        <!-- Step 2: Format Pendampingan -->
-                        <div class="bg-white dark:bg-slate-950 p-3.5 rounded-md border border-slate-200 dark:border-slate-800">
-                            <span class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] mb-2">
-                                2. Format Latihan
-                            </span>
-                            <div class="flex flex-wrap gap-1.5" id="matcherMethodChips">
-                                <button type="button" onclick="selectMatcher('method', 'offline', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Tatap Muka (Offline)</button>
-                                <button type="button" onclick="selectMatcher('method', 'online', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Online Coaching</button>
-                                <button type="button" onclick="selectMatcher('method', '', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Fleksibel (Semua)</button>
-                            </div>
-                        </div>
-
-                        <!-- Step 3: Kota Anda -->
-                        <div class="bg-white dark:bg-slate-950 p-3.5 rounded-md border border-slate-200 dark:border-slate-800">
-                            <span class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] mb-2">
-                                3. Kota / Wilayah
-                            </span>
-                            <div class="flex flex-wrap gap-1.5" id="matcherCityChips">
-                                <button type="button" onclick="selectMatcher('city', 'Jakarta', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Jakarta</button>
-                                <button type="button" onclick="selectMatcher('city', 'Surabaya', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Surabaya</button>
-                                <button type="button" onclick="selectMatcher('city', 'Bandung', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Bandung</button>
-                                <button type="button" onclick="selectMatcher('city', 'Bali', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Bali</button>
-                                <button type="button" onclick="selectMatcher('city', '', this)" class="matcher-btn px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Semua Kota</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3">
-                        <span id="matcherSummaryText" class="text-xs text-slate-600 dark:text-slate-400 font-medium">
-                            Pilih kriteria untuk melihat daftar coach yang cocok
-                        </span>
-                        <div class="flex items-center gap-2">
-                            <button type="button" 
-                                    onclick="resetMatcher()" 
-                                    class="px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                                Reset
-                            </button>
-                            <button type="button" 
-                                    onclick="applyMatcherAndScroll()" 
-                                    class="px-4 py-1.5 rounded-md bg-slate-900 text-white dark:bg-orange-600 dark:hover:bg-orange-500 text-xs font-bold hover:bg-slate-800 transition-colors">
-                                Tampilkan Coach yang Cocok
-                            </button>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none"></div>
+                        <div class="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-2 text-xs text-white">
+                            <span class="font-medium">Pendampingan terukur pemula hingga maratonis</span>
+                            <span class="rl27-tool-tag-ink">Verified</span>
                         </div>
                     </div>
                 </div>
@@ -307,86 +155,123 @@
         </div>
     </section>
 
-    <!-- ================================================
-         SECTION 2: SMART SEARCH AREA (MAX-W-7XL)
-         Marketplace-style search component
-         ================================================ -->
-    <section id="search-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 sm:p-6 shadow-sm transition-colors duration-200">
-            <form id="filterForm" onsubmit="event.preventDefault(); applyFilters(null, true);" class="space-y-4">
-                
-                <!-- Quick Segmented Method Control -->
-                <div class="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Metode Coaching:</span>
-                    <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-950 rounded-md gap-1 text-xs" id="segmentedMethod">
-                        <button type="button" 
-                                onclick="setSegmentedMethod('', this)" 
-                                class="seg-btn px-3 py-1 rounded-md font-semibold transition-colors bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs">
-                            Semua
-                        </button>
-                        <button type="button" 
-                                onclick="setSegmentedMethod('offline', this)" 
-                                class="seg-btn px-3 py-1 rounded-md font-semibold transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                            Tatap Muka (Offline)
-                        </button>
-                        <button type="button" 
-                                onclick="setSegmentedMethod('online', this)" 
-                                class="seg-btn px-3 py-1 rounded-md font-semibold transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                            Online Coaching
-                        </button>
-                        <button type="button" 
-                                onclick="setSegmentedMethod('hybrid', this)" 
-                                class="seg-btn px-3 py-1 rounded-md font-semibold transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                            Hybrid
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Main Search Bar -->
-                <div>
-                    <label for="searchInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                        Anda ingin mencari coach di mana?
-                    </label>
-                    <div class="relative">
-                        <input type="text" 
-                                id="searchInput" 
-                                name="search"
-                                value="{{ request('search') }}" 
-                                placeholder="Cari kota atau nama coach (cth. Jakarta, Surabaya, Bandung, Bali, Online...)"
-                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:border-slate-900 dark:focus:border-orange-500 focus:outline-none transition-colors">
-                        <button type="submit" 
-                                class="absolute right-2 top-2 bottom-2 px-4 rounded-md bg-slate-900 hover:bg-slate-800 text-white dark:bg-orange-600 dark:hover:bg-orange-500 text-xs font-bold transition-colors">
-                            Cari
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Quick Goal Chips (1-Click Filter) -->
-                <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs custom-scrollbar">
-                    <span class="text-slate-400 dark:text-slate-500 shrink-0 font-medium">Target Cepat:</span>
-                    <button type="button" onclick="setQuickGoal('', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium active-goal">Semua</button>
-                    <button type="button" onclick="setQuickGoal('mulai_lari', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium">Mulai Lari</button>
-                    <button type="button" onclick="setQuickGoal('5k', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium">5K</button>
-                    <button type="button" onclick="setQuickGoal('10k', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium">10K</button>
-                    <button type="button" onclick="setQuickGoal('21k', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium">Half Marathon</button>
-                    <button type="button" onclick="setQuickGoal('42k', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium">Marathon</button>
-                    <button type="button" onclick="setQuickGoal('performance', this)" class="quick-goal-btn px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 font-medium">Latihan Pace</button>
-                </div>
-
-                <!-- Secondary Filter Selectors -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                    
-                    <!-- Location -->
+    {{-- EXPANDABLE MATCHER WIDGET --}}
+    <div id="matcherWidget" class="hidden border-b border-[var(--rl27-line)]" style="background: var(--rl27-bg-2);">
+        <div class="rl27-container py-6">
+            <div class="rl27-tool-card">
+                <div class="flex items-center justify-between mb-4 gap-4">
                     <div>
-                        <label for="cityFilter" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                            Lokasi
-                        </label>
-                        <select id="cityFilter" 
-                                name="city_id" 
-                                onchange="applyFilters(null, true)" 
-                                class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 dark:focus:border-orange-500 focus:outline-none">
+                        <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">Coach Matcher</span>
+                        <h3 class="text-base sm:text-lg font-bold mt-0.5" style="font-family: var(--rl27-display); color: var(--rl27-text);">
+                            Pencocokan Cepat Coach Lari
+                        </h3>
+                    </div>
+                    <button type="button" onclick="toggleMatcherWidget()" class="text-xs font-bold underline cursor-pointer bg-transparent border-0" style="color: var(--rl27-muted);">
+                        Tutup
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="rl27-tool-panel">
+                        <span class="block rl27-mono text-[10px] font-bold mb-2.5" style="color: var(--rl27-secondary);">01 / Target Lari</span>
+                        <div class="flex flex-wrap gap-1.5" id="matcherGoalChips">
+                            <button type="button" onclick="selectMatcher('goal', 'mulai_lari', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Mulai Berlari</button>
+                            <button type="button" onclick="selectMatcher('goal', '5k', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">5K &amp; 10K</button>
+                            <button type="button" onclick="selectMatcher('goal', '21k', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Half Marathon</button>
+                            <button type="button" onclick="selectMatcher('goal', '42k', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Marathon</button>
+                            <button type="button" onclick="selectMatcher('goal', 'performance', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Tingkatkan Pace</button>
+                        </div>
+                    </div>
+
+                    <div class="rl27-tool-panel">
+                        <span class="block rl27-mono text-[10px] font-bold mb-2.5" style="color: var(--rl27-secondary);">02 / Format Latihan</span>
+                        <div class="flex flex-wrap gap-1.5" id="matcherMethodChips">
+                            <button type="button" onclick="selectMatcher('method', 'offline', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Tatap Muka (Offline)</button>
+                            <button type="button" onclick="selectMatcher('method', 'online', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Online Coaching</button>
+                            <button type="button" onclick="selectMatcher('method', '', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Fleksibel (Semua)</button>
+                        </div>
+                    </div>
+
+                    <div class="rl27-tool-panel">
+                        <span class="block rl27-mono text-[10px] font-bold mb-2.5" style="color: var(--rl27-secondary);">03 / Kota / Wilayah</span>
+                        <div class="flex flex-wrap gap-1.5" id="matcherCityChips">
+                            <button type="button" onclick="selectMatcher('city', 'Malang', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Malang</button>
+                            <button type="button" onclick="selectMatcher('city', 'Jakarta', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Jakarta</button>
+                            <button type="button" onclick="selectMatcher('city', 'Surabaya', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Surabaya</button>
+                            <button type="button" onclick="selectMatcher('city', 'Bandung', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Bandung</button>
+                            <button type="button" onclick="selectMatcher('city', 'Bali', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Bali</button>
+                            <button type="button" onclick="selectMatcher('city', '', this)" class="matcher-btn rl27-tool-choice text-xs font-semibold" style="padding: 6px 10px;">Semua Kota</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3.5 border-t border-[var(--rl27-line)] flex items-center justify-between flex-wrap gap-3">
+                    <span id="matcherSummaryText" class="text-xs font-medium" style="color: var(--rl27-secondary);">
+                        Pilih kriteria untuk melihat daftar coach yang cocok
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="resetMatcher()" class="rl27-btn rl27-btn-outline" style="min-height: 36px; padding: 0 14px; font-size: 12px;">
+                            Reset
+                        </button>
+                        <button type="button" onclick="applyMatcherAndScroll()" class="rl27-btn rl27-btn-primary" style="min-height: 36px; padding: 0 16px; font-size: 12px;">
+                            Tampilkan Coach yang Cocok
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- SECTION 2: SMART SEARCH & FILTER PANEL --}}
+    <section id="search-section" class="rl27-container pt-8">
+        <div class="rl27-tool-card">
+            <form id="filterForm" onsubmit="event.preventDefault(); applyFilters(null, true);" class="space-y-4">
+
+                <div class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[var(--rl27-line)]">
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-secondary);">Metode Coaching</span>
+                    <div class="rl27-seg-group flex-wrap" id="segmentedMethod">
+                        <button type="button" onclick="setSegmentedMethod('', this)" class="seg-btn rl27-seg-btn {{ !request('method') ? 'is-active' : '' }}">Semua</button>
+                        <button type="button" onclick="setSegmentedMethod('offline', this)" class="seg-btn rl27-seg-btn {{ request('method') === 'offline' ? 'is-active' : '' }}">Tatap Muka (Offline)</button>
+                        <button type="button" onclick="setSegmentedMethod('online', this)" class="seg-btn rl27-seg-btn {{ request('method') === 'online' ? 'is-active' : '' }}">Online Coaching</button>
+                        <button type="button" onclick="setSegmentedMethod('hybrid', this)" class="seg-btn rl27-seg-btn {{ request('method') === 'hybrid' ? 'is-active' : '' }}">Hybrid</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="searchInput" class="block rl27-mono text-[11px] font-bold mb-2" style="color: var(--rl27-secondary);">
+                        Cari Nama Coach, Kota, atau Spesialisasi Program
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text"
+                               id="searchInput"
+                               name="search"
+                               value="{{ request('search') }}"
+                               placeholder="Contoh: Malang, Jakarta, Surabaya, Half Marathon, Sub-20..."
+                               class="rl27-tool-field flex-1"
+                               style="min-height: 46px;">
+                        <button type="submit" class="rl27-btn rl27-btn-primary shrink-0" style="min-height: 46px;">
+                            Cari Coach
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    <span class="rl27-mono text-[10px] shrink-0" style="color: var(--rl27-muted);">Target Cepat:</span>
+                    <button type="button" onclick="setQuickGoal('', this)" class="quick-goal-btn rl27-topic-chip {{ !request('distance') ? 'is-active' : '' }}" style="padding: 6px 12px;">Semua</button>
+                    <button type="button" onclick="setQuickGoal('mulai_lari', this)" class="quick-goal-btn rl27-topic-chip {{ request('distance') === 'mulai_lari' ? 'is-active' : '' }}" style="padding: 6px 12px;">Mulai Lari</button>
+                    <button type="button" onclick="setQuickGoal('5k', this)" class="quick-goal-btn rl27-topic-chip {{ request('distance') === '5k' ? 'is-active' : '' }}" style="padding: 6px 12px;">5K</button>
+                    <button type="button" onclick="setQuickGoal('10k', this)" class="quick-goal-btn rl27-topic-chip {{ request('distance') === '10k' ? 'is-active' : '' }}" style="padding: 6px 12px;">10K</button>
+                    <button type="button" onclick="setQuickGoal('21k', this)" class="quick-goal-btn rl27-topic-chip {{ request('distance') === '21k' ? 'is-active' : '' }}" style="padding: 6px 12px;">Half Marathon</button>
+                    <button type="button" onclick="setQuickGoal('42k', this)" class="quick-goal-btn rl27-topic-chip {{ request('distance') === '42k' ? 'is-active' : '' }}" style="padding: 6px 12px;">Marathon</button>
+                    <button type="button" onclick="setQuickGoal('performance', this)" class="quick-goal-btn rl27-topic-chip {{ request('distance') === 'performance' ? 'is-active' : '' }}" style="padding: 6px 12px;">Latihan Pace</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                    <div>
+                        <label for="cityFilter" class="block rl27-mono text-[10px] font-bold mb-1.5" style="color: var(--rl27-muted);">Lokasi</label>
+                        <select id="cityFilter" name="city_id" onchange="applyFilters(null, true)" class="rl27-tool-field cursor-pointer">
                             <option value="">Semua Kota</option>
-                            <optgroup label="Kota Populer & Aktif">
+                            <optgroup label="Kota Populer &amp; Aktif">
                                 <option value="Malang" {{ request('city_id') === 'Malang' ? 'selected' : '' }}>Malang (Jawa Timur)</option>
                                 <option value="Tasikmalaya" {{ request('city_id') === 'Tasikmalaya' ? 'selected' : '' }}>Tasikmalaya (Jawa Barat)</option>
                                 <option value="Jakarta" {{ request('city_id') === 'Jakarta' ? 'selected' : '' }}>Jakarta</option>
@@ -405,15 +290,9 @@
                         </select>
                     </div>
 
-                    <!-- Training Goal -->
                     <div>
-                        <label for="distanceFilter" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                            Target Latihan
-                        </label>
-                        <select id="distanceFilter" 
-                                name="distance" 
-                                onchange="syncGoalSelect(); applyFilters(null, true);" 
-                                class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 dark:focus:border-orange-500 focus:outline-none">
+                        <label for="distanceFilter" class="block rl27-mono text-[10px] font-bold mb-1.5" style="color: var(--rl27-muted);">Target Latihan</label>
+                        <select id="distanceFilter" name="distance" onchange="syncGoalSelect(); applyFilters(null, true);" class="rl27-tool-field cursor-pointer">
                             <option value="">Semua Target</option>
                             <option value="mulai_lari" {{ request('distance') === 'mulai_lari' ? 'selected' : '' }}>Mulai Lari</option>
                             <option value="5k" {{ request('distance') === '5k' ? 'selected' : '' }}>5K</option>
@@ -425,15 +304,9 @@
                         </select>
                     </div>
 
-                    <!-- Experience Level -->
                     <div>
-                        <label for="difficultyFilter" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                            Tingkat Pengalaman
-                        </label>
-                        <select id="difficultyFilter" 
-                                name="difficulty" 
-                                onchange="applyFilters(null, true)" 
-                                class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 dark:focus:border-orange-500 focus:outline-none">
+                        <label for="difficultyFilter" class="block rl27-mono text-[10px] font-bold mb-1.5" style="color: var(--rl27-muted);">Tingkat Pengalaman</label>
+                        <select id="difficultyFilter" name="difficulty" onchange="applyFilters(null, true)" class="rl27-tool-field cursor-pointer">
                             <option value="">Semua Level</option>
                             <option value="beginner" {{ request('difficulty') === 'beginner' ? 'selected' : '' }}>Beginner</option>
                             <option value="intermediate" {{ request('difficulty') === 'intermediate' ? 'selected' : '' }}>Intermediate</option>
@@ -441,15 +314,9 @@
                         </select>
                     </div>
 
-                    <!-- Training Method -->
                     <div>
-                        <label for="methodFilter" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                            Metode Latihan
-                        </label>
-                        <select id="methodFilter" 
-                                name="method" 
-                                onchange="syncMethodSelect(); applyFilters(null, true);" 
-                                class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 dark:focus:border-orange-500 focus:outline-none">
+                        <label for="methodFilter" class="block rl27-mono text-[10px] font-bold mb-1.5" style="color: var(--rl27-muted);">Metode Latihan</label>
+                        <select id="methodFilter" name="method" onchange="syncMethodSelect(); applyFilters(null, true);" class="rl27-tool-field cursor-pointer">
                             <option value="">Semua Metode</option>
                             <option value="offline" {{ request('method') === 'offline' ? 'selected' : '' }}>Offline (Tatap Muka)</option>
                             <option value="online" {{ request('method') === 'online' ? 'selected' : '' }}>Online Coaching</option>
@@ -458,16 +325,13 @@
                     </div>
                 </div>
 
-                <!-- Active Filter Tags & Reset -->
-                <div class="pt-3 flex items-center justify-between text-xs border-t border-slate-100 dark:border-slate-800 flex-wrap gap-2">
+                <div class="pt-3 flex items-center justify-between text-xs border-t border-[var(--rl27-line)] flex-wrap gap-2">
                     <div id="activePillsContainer" class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-slate-500 dark:text-slate-400">Filter Aktif:</span>
-                        <span class="text-slate-400 dark:text-slate-500 italic text-[11px]" id="noFilterText">Tidak ada filter khusus</span>
+                        <span style="color: var(--rl27-muted);">Filter Aktif:</span>
+                        <span class="text-[11px]" style="color: var(--rl27-muted);" id="noFilterText">Tidak ada filter khusus</span>
                     </div>
 
-                    <button type="button" 
-                            onclick="resetFilters()" 
-                            class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline transition-colors">
+                    <button type="button" onclick="resetFilters()" class="text-xs font-bold underline cursor-pointer bg-transparent border-0" style="color: var(--rl27-accent-text);">
                         Reset Filter
                     </button>
                 </div>
@@ -475,64 +339,33 @@
         </div>
     </section>
 
-    <!-- ================================================
-         SECTION 3: COACH CARD DIRECTORY (MAX-W-7XL)
-         Clean directory with saved switcher & quick theme toggle
-         ================================================ -->
-    <section id="coaches-directory" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 scroll-mt-24">
-        <div class="flex items-center justify-between flex-wrap gap-4 mb-6">
+    {{-- SECTION 3: COACH CARD DIRECTORY --}}
+    <section id="coaches-directory" class="rl27-container pt-10 pb-16 scroll-mt-24">
+        <div class="flex items-end justify-between flex-wrap gap-4 mb-6">
             <div>
-                <h2 class="font-heading text-xl sm:text-2xl text-slate-900 dark:text-white">
+                <span class="rl27-eyebrow">01 / Direktori Pelatih</span>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text); letter-spacing: -0.03em;">
                     Direktori Coach Lari
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Evaluasi kredibilitas, spesialisasi, dan ketersediaan sebelum memulai sesi.
+                <p class="text-xs sm:text-sm mt-1" style="color: var(--rl27-secondary);">
+                    Evaluasi kredibilitas, spesialisasi jarak, dan program aktif sebelum memulai sesi.
                 </p>
             </div>
-            
-            <div class="flex items-center gap-3 flex-wrap">
-                <!-- Theme Switcher (Directory Toolbar) -->
-                <button type="button" 
-                        onclick="toggleTheme()" 
-                        class="theme-toggle-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                        title="Ganti Mode Gelap / Terang">
-                    <span class="theme-icon-light hidden dark:inline">
-                        <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                    </span>
-                    <span class="theme-icon-dark inline dark:hidden">
-                        <svg class="w-4 h-4 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                        </svg>
-                    </span>
-                    <span class="theme-label-text hidden sm:inline">Tema</span>
-                </button>
 
-                <!-- Saved / All Coaches Switcher -->
-                <div class="inline-flex p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-xs">
-                    <button type="button" 
-                            id="viewAllCoachesBtn"
-                            onclick="setViewMode('all')" 
-                            class="px-3 py-1 rounded-md font-semibold bg-slate-900 text-white dark:bg-orange-600 dark:text-white transition-colors">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="rl27-seg-group">
+                    <button type="button" id="viewAllCoachesBtn" onclick="setViewMode('all')" class="rl27-seg-btn is-active">
                         Semua Coach
                     </button>
-                    <button type="button" 
-                            id="viewSavedCoachesBtn"
-                            onclick="setViewMode('saved')" 
-                            class="px-3 py-1 rounded-md font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1">
+                    <button type="button" id="viewSavedCoachesBtn" onclick="setViewMode('saved')" class="rl27-seg-btn inline-flex items-center gap-1.5">
                         <span>Tersimpan</span>
-                        <span id="savedCountBadge" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+                        <span id="savedCountBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--rl27-line)]" style="background: var(--rl27-card);">0</span>
                     </button>
                 </div>
 
-                <!-- Quick Sort -->
                 <div class="flex items-center gap-2">
-                    <label for="sortFilter" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Urutkan:</label>
-                    <select id="sortFilter" 
-                            name="sort" 
-                            onchange="applyFilters(null, true)" 
-                            class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:border-slate-900 dark:focus:border-orange-500 focus:outline-none">
+                    <label for="sortFilter" class="text-xs hidden sm:inline" style="color: var(--rl27-muted);">Urutkan:</label>
+                    <select id="sortFilter" name="sort" onchange="applyFilters(null, true)" class="rl27-tool-field cursor-pointer" style="min-height: 38px; width: auto;">
                         <option value="latest" {{ request('sort') === 'latest' ? 'selected' : '' }}>Terbaru</option>
                         <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>Program Terbanyak</option>
                         <option value="name" {{ request('sort') === 'name' ? 'selected' : '' }}>Nama Coach (A-Z)</option>
@@ -541,380 +374,249 @@
             </div>
         </div>
 
-        <!-- Dynamic List Container with Skeleton screen -->
-        <div id="coaches-list-container" class="relative min-h-[350px]">
+        <div id="coaches-list-container" class="relative min-h-[320px]">
             @include('coaches.partials.list')
         </div>
     </section>
 
-    <!-- ================================================
-         SECTION 4: FIND COACH BY GOAL (MAX-W-7XL)
-         "Tujuan Lari Anda" with Interactive Target Selection
-         ================================================ -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
-        <div class="text-center max-w-2xl mx-auto mb-10">
-            <h2 class="font-heading text-2xl sm:text-3xl text-slate-900 dark:text-white">
-                Tujuan Lari Anda
-            </h2>
-            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                Pilih fokus latihan yang paling relevan dengan sasaran berlari Anda saat ini untuk melihat pelatih spesialis.
-            </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" id="goalSectionCards">
-            <!-- 1. Mulai Berlari -->
-            <button type="button" 
-                    data-goal-val="mulai_lari"
-                    onclick="filterByGoalCard('mulai_lari', this)"
-                    class="goal-card text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 rounded-lg p-5 transition-all group focus-ring">
-                <div class="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 mb-4 group-hover:bg-slate-900 dark:group-hover:bg-orange-600 group-hover:text-white transition-colors">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
+    {{-- SECTION 4: FIND COACH BY GOAL --}}
+    <section class="rl27-section rl27-section--alt" style="padding: 64px 0;">
+        <div class="rl27-container">
+            <div class="rl27-section-head" style="margin-bottom: 32px;">
+                <div>
+                    <span class="rl27-eyebrow">02 / Fokus Latihan</span>
+                    <h2>Pilih coach berdasarkan sasaran lari Anda.</h2>
                 </div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Mulai Berlari
-                </h3>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
-                    Untuk membangun kebiasaan dan teknik dasar.
-                </p>
-                <span class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 group-hover:underline">
-                    Lihat pelatih pemula →
-                </span>
-            </button>
+                <p>Klik salah satu fokus di bawah untuk memfilter pelatih spesialis pada direktori secara instan.</p>
+            </div>
 
-            <!-- 2. Meningkatkan Pace -->
-            <button type="button" 
-                    data-goal-val="performance"
-                    onclick="filterByGoalCard('performance', this)"
-                    class="goal-card text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 rounded-lg p-5 transition-all group focus-ring">
-                <div class="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 mb-4 group-hover:bg-slate-900 dark:group-hover:bg-orange-600 group-hover:text-white transition-colors">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Meningkatkan Pace
-                </h3>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
-                    Program latihan untuk meningkatkan performa.
-                </p>
-                <span class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 group-hover:underline">
-                    Lihat pelatih performa →
-                </span>
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="goalSectionCards">
+                <button type="button" data-goal-val="mulai_lari" onclick="filterByGoalCard('mulai_lari', this)" class="goal-card rl27-surface-card rl27-surface-card--hover text-left p-5 cursor-pointer">
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">01 / Foundation</span>
+                    <h3 class="text-lg font-bold mt-2 mb-1.5" style="font-family: var(--rl27-display); color: var(--rl27-text);">Mulai Berlari</h3>
+                    <p class="text-xs leading-relaxed mb-4" style="color: var(--rl27-secondary);">Membangun kebiasaan lari rutin, postur dasar, dan adaptasi sendi yang aman bagi pemula.</p>
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">Filter Pelatih Pemula -&gt;</span>
+                </button>
 
-            <!-- 3. Persiapan Race -->
-            <button type="button" 
-                    data-goal-val="race"
-                    onclick="filterByGoalCard('race', this)"
-                    class="goal-card text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 rounded-lg p-5 transition-all group focus-ring">
-                <div class="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 mb-4 group-hover:bg-slate-900 dark:group-hover:bg-orange-600 group-hover:text-white transition-colors">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
-                    </svg>
-                </div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Persiapan Race
-                </h3>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
-                    Pendampingan menuju 5K, 10K, Half Marathon, dan Marathon.
-                </p>
-                <span class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 group-hover:underline">
-                    Lihat pelatih race →
-                </span>
-            </button>
+                <button type="button" data-goal-val="performance" onclick="filterByGoalCard('performance', this)" class="goal-card rl27-surface-card rl27-surface-card--hover text-left p-5 cursor-pointer">
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">02 / Speed &amp; VDOT</span>
+                    <h3 class="text-lg font-bold mt-2 mb-1.5" style="font-family: var(--rl27-display); color: var(--rl27-text);">Meningkatkan Pace</h3>
+                    <p class="text-xs leading-relaxed mb-4" style="color: var(--rl27-secondary);">Program interval, threshold, dan running economy untuk menembus Personal Best baru.</p>
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">Filter Pelatih Performa -&gt;</span>
+                </button>
 
-            <!-- 4. Kembali Berlari -->
-            <button type="button" 
-                    data-goal-val="mulai_lari"
-                    onclick="filterByGoalCard('mulai_lari', this)"
-                    class="goal-card text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 rounded-lg p-5 transition-all group focus-ring">
-                <div class="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 mb-4 group-hover:bg-slate-900 dark:group-hover:bg-orange-600 group-hover:text-white transition-colors">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                </div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Kembali Berlari
-                </h3>
-                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
-                    Program bertahap setelah cedera atau lama berhenti.
-                </p>
-                <span class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 group-hover:underline">
-                    Lihat program bertahap →
-                </span>
-            </button>
+                <button type="button" data-goal-val="race" onclick="filterByGoalCard('race', this)" class="goal-card rl27-surface-card rl27-surface-card--hover text-left p-5 cursor-pointer">
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">03 / Race Prep</span>
+                    <h3 class="text-lg font-bold mt-2 mb-1.5" style="font-family: var(--rl27-display); color: var(--rl27-text);">Persiapan Race</h3>
+                    <p class="text-xs leading-relaxed mb-4" style="color: var(--rl27-secondary);">Periodisasi penuh menuju 5K, 10K, Half Marathon, hingga Full Marathon lengkap dengan tapering.</p>
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">Filter Pelatih Race -&gt;</span>
+                </button>
+
+                <button type="button" data-goal-val="mulai_lari" onclick="filterByGoalCard('mulai_lari', this)" class="goal-card rl27-surface-card rl27-surface-card--hover text-left p-5 cursor-pointer">
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">04 / Return to Run</span>
+                    <h3 class="text-lg font-bold mt-2 mb-1.5" style="font-family: var(--rl27-display); color: var(--rl27-text);">Kembali Berlari</h3>
+                    <p class="text-xs leading-relaxed mb-4" style="color: var(--rl27-secondary);">Progresi volume bertahap pasca jeda panjang atau pemulihan agar kembali fit tanpa kambuh.</p>
+                    <span class="rl27-mono text-[11px] font-bold" style="color: var(--rl27-accent-text);">Lihat Program Bertahap -&gt;</span>
+                </button>
+            </div>
         </div>
     </section>
 
-    <!-- ================================================
-         SECTION 5: CITY SEO SECTION (MAX-W-7XL)
-         "Coach Lari di Berbagai Kota" with 1-click filter
-         ================================================ -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
-        <div class="mb-8">
-            <h2 class="font-heading text-2xl sm:text-3xl text-slate-900 dark:text-white">
-                Coach Lari di Berbagai Kota
-            </h2>
-            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-2xl leading-relaxed">
-                Temukan pelatih lari berlisensi di kota Anda untuk sesi tatap muka langsung maupun mentoring online yang disesuaikan dengan rute lokal.
-            </p>
-        </div>
+    {{-- SECTION 5: CITY SEO DIRECTORY --}}
+    <section class="rl27-section" style="padding: 64px 0;">
+        <div class="rl27-container">
+            <div class="mb-8">
+                <span class="rl27-eyebrow">03 / Wilayah &amp; Kota</span>
+                <h2 class="mt-3 text-2xl sm:text-3xl font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text); letter-spacing: -0.03em;">
+                    Coach Lari di Berbagai Kota
+                </h2>
+                <p class="text-sm mt-2 max-w-2xl leading-relaxed" style="color: var(--rl27-secondary);">
+                    Temukan pelatih lari di kota Anda untuk sesi tatap muka di lintasan lokal maupun mentoring online jarak jauh.
+                </p>
+            </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="citySectionCards">
-            @foreach($featuredCities as $fc)
-                <button type="button" 
-                        data-city-name="{{ $fc['name'] }}"
-                        onclick="filterByCityCard('{{ $fc['name'] }}', this)"
-                        class="city-card text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700 rounded-lg p-4 transition-all group focus-ring flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <h3 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                                Coach Lari {{ $fc['name'] }}
-                            </h3>
-                            <span class="text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300 text-xs">→</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="citySectionCards">
+                @foreach($featuredCities as $fc)
+                    <button type="button"
+                            data-city-name="{{ $fc['name'] }}"
+                            onclick="filterByCityCard('{{ $fc['name'] }}', this)"
+                            class="city-card rl27-surface-card rl27-surface-card--hover text-left p-4 flex flex-col justify-between cursor-pointer">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <h3 class="text-sm font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text);">
+                                    Coach Lari {{ $fc['name'] }}
+                                </h3>
+                                <span class="font-mono text-xs" style="color: var(--rl27-accent-text);">-&gt;</span>
+                            </div>
+                            <p class="text-xs leading-relaxed" style="color: var(--rl27-secondary);">
+                                {{ $fc['desc'] }}
+                            </p>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            {{ $fc['desc'] }}
-                        </p>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- SECTION 6: WHY CHOOSE A COACH (DEEP INK EDITORIAL BAND) --}}
+    <section class="rl27-section rl27-section--ink" style="padding: 68px 0;">
+        <div class="rl27-container">
+            <div class="rl27-section-head" style="margin-bottom: 36px;">
+                <div>
+                    <span class="rl27-eyebrow rl27-eyebrow--light">04 / Metodologi</span>
+                    <h2>Mengapa berlatih bersama coach?</h2>
+                </div>
+                <p>Berlari bukan sekadar menambah kilometer. Pendampingan pelatih memberi struktur beban latihan yang terukur dan objektif.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="p-6 rounded-lg border border-white/15" style="background: var(--rl27-ink-2);">
+                    <div class="rl27-mono text-xs font-bold mb-2" style="color: var(--rl27-hero-accent);">01</div>
+                    <h3 class="text-base font-bold text-white mb-2" style="font-family: var(--rl27-display);">Periodisasi Latihan Terstruktur</h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Setiap sesi punya fungsi spesifik: fondasi aerobik, tempo laktat, interval VO2max, hingga fase tapering menjelang start.</p>
+                </div>
+                <div class="p-6 rounded-lg border border-white/15" style="background: var(--rl27-ink-2);">
+                    <div class="rl27-mono text-xs font-bold mb-2" style="color: var(--rl27-hero-accent);">02</div>
+                    <h3 class="text-base font-bold text-white mb-2" style="font-family: var(--rl27-display);">Efisiensi Biomekanik &amp; Form</h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Koreksi postur, cadence langkah, dan pendaratan kaki untuk menghemat energi di paruh akhir lomba.</p>
+                </div>
+                <div class="p-6 rounded-lg border border-white/15" style="background: var(--rl27-ink-2);">
+                    <div class="rl27-mono text-xs font-bold mb-2" style="color: var(--rl27-hero-accent);">03</div>
+                    <h3 class="text-base font-bold text-white mb-2" style="font-family: var(--rl27-display);">Audit Telemetri Berkala</h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Evaluasi log pace, zona detak jantung, dan beban mingguan agar target realistis dengan respons tubuh.</p>
+                </div>
+                <div class="p-6 rounded-lg border border-white/15" style="background: var(--rl27-ink-2);">
+                    <div class="rl27-mono text-xs font-bold mb-2" style="color: var(--rl27-hero-accent);">04</div>
+                    <h3 class="text-base font-bold text-white mb-2" style="font-family: var(--rl27-display);">Manajemen Risiko Cedera</h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Kontrol kenaikan mileage mingguan dan penguatan otot penunjang untuk mencegah overtraining.</p>
+                </div>
+                <div class="p-6 rounded-lg border border-white/15 md:col-span-2" style="background: var(--rl27-ink-2);">
+                    <div class="rl27-mono text-xs font-bold mb-2" style="color: var(--rl27-hero-accent);">05</div>
+                    <h3 class="text-base font-bold text-white mb-2" style="font-family: var(--rl27-display);">Adaptif dengan Rutinitas Harian</h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Jadwal latihan disesuaikan dengan jam kerja, waktu istirahat, dan kebugaran awal Anda tanpa memaksakan volume atlet elit.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- SECTION 7: FAQ SEO --}}
+    <section class="rl27-section" style="padding: 64px 0 72px;">
+        <div class="rl27-container" style="max-width: 900px;">
+            <div class="mb-8">
+                <span class="rl27-eyebrow">05 / FAQ</span>
+                <h2 class="mt-3 text-2xl sm:text-3xl font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text); letter-spacing: -0.03em;">
+                    Pertanyaan Umum Seputar Coach Lari
+                </h2>
+            </div>
+
+            <div class="space-y-3" id="faq-accordion">
+                @php
+                    $faqs = [
+                        ['q' => 'Apa manfaat menggunakan coach lari?', 'a' => 'Coach lari membantu menyusun program latihan yang terukur dan dipersonalisasi sesuai target Anda, baik untuk pemula maupun persiapan race. Selain meningkatkan teknik dan efisiensi lari, pelatih memastikan progresi beban latihan aman untuk meminimalkan risiko cedera.'],
+                        ['q' => 'Apakah coach lari hanya untuk atlet?', 'a' => 'Tidak. Mayoritas pelari yang berlatih bersama coach adalah pelari rekreasi dan pemula yang ingin membangun kebiasaan lari yang sehat, memperbaiki form lari, atau menyelesaikan 5K dan 10K pertama mereka tanpa cedera.'],
+                        ['q' => 'Berapa biaya coach lari?', 'a' => 'Biaya bervariasi tergantung metode latihan, frekuensi pendampingan, dan kualifikasi pelatih. Di Ruang Lari, tersedia pilihan program mulai dari program terstruktur gratis hingga paket coaching privat offline dan online dengan biaya terjangkau per bulan.'],
+                        ['q' => 'Apakah tersedia coach lari online?', 'a' => 'Ya. Banyak coach di Ruang Lari menyediakan layanan online coaching yang mencakup jadwal latihan mingguan via aplikasi, pemantauan log Strava atau Garmin, serta evaluasi video teknik lari dan konsultasi berkala via chat atau video call.'],
+                        ['q' => 'Bagaimana memilih coach lari yang tepat?', 'a' => 'Pilih coach berdasarkan target lari spesifik Anda (misalnya fokus pemula, perbaikan pace, atau persiapan marathon), lokasi jika membutuhkan sesi offline tatap muka, gaya komunikasi yang cocok, serta rekam jejak pelari yang pernah didampingi.'],
+                    ];
+                @endphp
+                @foreach($faqs as $faq)
+                    <div class="rl27-surface-card overflow-hidden">
+                        <button type="button"
+                                class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 font-bold text-sm cursor-pointer bg-transparent border-0"
+                                style="color: var(--rl27-text);"
+                                onclick="toggleFaq(this)">
+                            <span>{{ $faq['q'] }}</span>
+                            <span class="faq-icon text-xs font-mono transition-transform" style="color: var(--rl27-muted);">v</span>
+                        </button>
+                        <div class="faq-content px-5 pb-4 text-xs sm:text-sm leading-relaxed border-t border-[var(--rl27-line)] hidden pt-3" style="color: var(--rl27-secondary);">
+                            {{ $faq['a'] }}
+                        </div>
                     </div>
-                </button>
-            @endforeach
-        </div>
-    </section>
-
-    <!-- ================================================
-         SECTION 6: WHY CHOOSE A COACH (MAX-W-7XL)
-         "Mengapa Berlatih dengan Coach Lari?"
-         ================================================ -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
-        <div class="text-center max-w-2xl mx-auto mb-10">
-            <h2 class="font-heading text-2xl sm:text-3xl text-slate-900 dark:text-white">
-                Mengapa Berlatih dengan Coach Lari?
-            </h2>
-            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                Berlari bukan sekadar menambah jarak tempuh. Pendampingan profesional memberikan struktur yang aman, efisien, dan terarah.
-            </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <!-- Point 1 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6">
-                <div class="text-orange-600 dark:text-orange-400 font-mono text-sm font-bold mb-2">01</div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Program Latihan Lebih Terstruktur
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Setiap sesi memiliki tujuan jelas: membangun fondasi aerobik, kecepatan interval, hingga tapering teratur sebelum hari perlombaan.
-                </p>
-            </div>
-
-            <!-- Point 2 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6">
-                <div class="text-orange-600 dark:text-orange-400 font-mono text-sm font-bold mb-2">02</div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Teknik Lari Lebih Efektif
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Evaluasi postur tubuh, cadence langkah, dan foot strike untuk menghemat tenaga serta meningkatkan efisiensi mekanik setiap kilometer.
-                </p>
-            </div>
-
-            <!-- Point 3 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6">
-                <div class="text-orange-600 dark:text-orange-400 font-mono text-sm font-bold mb-2">03</div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Evaluasi Perkembangan Berkala
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Pemantauan metrik latihan nyata seperti pace, heart rate zone, dan volume mingguan secara berkala untuk menjaga progres adaptasi tubuh.
-                </p>
-            </div>
-
-            <!-- Point 4 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6">
-                <div class="text-orange-600 dark:text-orange-400 font-mono text-sm font-bold mb-2">04</div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Membantu Mengurangi Risiko Cedera
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Mengontrol penambahan beban latihan secara aman serta membiasakan latihan kekuatan pelengkap untuk mencegah cedera berulang.
-                </p>
-            </div>
-
-            <!-- Point 5 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 md:col-span-2 lg:col-span-2">
-                <div class="text-orange-600 dark:text-orange-400 font-mono text-sm font-bold mb-2">05</div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                    Latihan Sesuai Kemampuan Individu
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Menu latihan disesuaikan dengan tingkat kebugaran awal, kesibukan jadwal kerja, dan target waktu pribadi Anda tanpa memaksakan porsi atlet profesional.
-                </p>
+                @endforeach
             </div>
         </div>
     </section>
 
-    <!-- ================================================
-         SECTION 7: FAQ SEO (MAX-W-5XL)
-         Concise & accessible accordion
-         ================================================ -->
-    <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
-        <div class="text-center mb-10">
-            <h2 class="font-heading text-2xl sm:text-3xl text-slate-900 dark:text-white">
-                Pertanyaan Umum Seputar Coach Lari
-            </h2>
-            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                Informasi seputar peran pelatih, metode pendampingan, dan cara memilih coach yang sesuai.
-            </p>
-        </div>
-
-        <div class="space-y-3" id="faq-accordion">
-            
-            <!-- Question 1 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <button type="button" 
-                        class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 font-bold text-slate-900 dark:text-white text-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors focus-ring"
-                        onclick="toggleFaq(this)">
-                    <span>Apa manfaat menggunakan coach lari?</span>
-                    <span class="faq-icon text-slate-400 text-xs font-mono transition-transform">▼</span>
-                </button>
-                <div class="faq-content px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 hidden pt-3">
-                    Coach lari membantu menyusun program latihan yang terukur dan dipersonalisasi sesuai target Anda, baik untuk pemula maupun persiapan race. Selain meningkatkan teknik dan efisiensi lari, pelatih memastikan progresi beban latihan aman untuk meminimalkan risiko cedera.
-                </div>
+    {{-- CLOSING CTA --}}
+    <section class="rl27-closing-cta">
+        <div class="rl27-container rl27-closing-inner">
+            <div>
+                <span class="rl27-mono text-[11px] font-bold">Pelatih Lari Profesional?</span>
+                <h2>Publikasikan program dan bimbing pelari di RuangLari.</h2>
             </div>
-
-            <!-- Question 2 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <button type="button" 
-                        class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 font-bold text-slate-900 dark:text-white text-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors focus-ring"
-                        onclick="toggleFaq(this)">
-                    <span>Apakah coach lari hanya untuk atlet?</span>
-                    <span class="faq-icon text-slate-400 text-xs font-mono transition-transform">▼</span>
-                </button>
-                <div class="faq-content px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 hidden pt-3">
-                    Tidak. Mayoritas pelari yang berlatih bersama coach adalah pelari rekreasi dan pemula yang ingin membangun kebiasaan lari yang sehat, memperbaiki form lari, atau menyelesaikan 5K dan 10K pertama mereka tanpa cedera.
-                </div>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('coach.register') }}" class="rl27-btn rl27-btn-ink">
+                    <span>Daftar Sebagai Coach</span>
+                    <span class="rl27-arrow" aria-hidden="true">-&gt;</span>
+                </a>
+                <a href="{{ route('programs.index') }}" class="rl27-btn rl27-btn-outline">
+                    <span>Lihat Katalog Program</span>
+                </a>
             </div>
-
-            <!-- Question 3 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <button type="button" 
-                        class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 font-bold text-slate-900 dark:text-white text-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors focus-ring"
-                        onclick="toggleFaq(this)">
-                    <span>Berapa biaya coach lari?</span>
-                    <span class="faq-icon text-slate-400 text-xs font-mono transition-transform">▼</span>
-                </button>
-                <div class="faq-content px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 hidden pt-3">
-                    Biaya bervariasi tergantung metode latihan, frekuensi pendampingan, dan kualifikasi pelatih. Di Ruang Lari, tersedia pilihan program mulai dari program terstruktur gratis hingga paket coaching privat offline dan online dengan biaya terjangkau per bulan.
-                </div>
-            </div>
-
-            <!-- Question 4 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <button type="button" 
-                        class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 font-bold text-slate-900 dark:text-white text-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors focus-ring"
-                        onclick="toggleFaq(this)">
-                    <span>Apakah tersedia coach lari online?</span>
-                    <span class="faq-icon text-slate-400 text-xs font-mono transition-transform">▼</span>
-                </button>
-                <div class="faq-content px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 hidden pt-3">
-                    Ya. Banyak coach di Ruang Lari menyediakan layanan online coaching yang mencakup jadwal latihan mingguan via aplikasi, pemantauan log Strava atau Garmin, serta evaluasi video teknik lari dan konsultasi berkala via chat atau video call.
-                </div>
-            </div>
-
-            <!-- Question 5 -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <button type="button" 
-                        class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 font-bold text-slate-900 dark:text-white text-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors focus-ring"
-                        onclick="toggleFaq(this)">
-                    <span>Bagaimana memilih coach lari yang tepat?</span>
-                    <span class="faq-icon text-slate-400 text-xs font-mono transition-transform">▼</span>
-                </button>
-                <div class="faq-content px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 hidden pt-3">
-                    Pilih coach berdasarkan target lari spesifik Anda (misalnya fokus pemula, perbaikan pace, atau persiapan marathon), lokasi jika membutuhkan sesi offline tatap muka, gaya komunikasi yang cocok, serta rekam jejak pelari yang pernah didampingi.
-                </div>
-            </div>
-
         </div>
     </section>
-
 </div>
 
-<!-- ================================================
-     INTERACTIVE QUICK PREVIEW MODAL ("PRATINJAU COACH")
-     Athletic modal popup in dark and light modes
-     ================================================ -->
+{{-- QUICK PREVIEW MODAL --}}
 <div id="coachPreviewModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modalCoachName" role="dialog" aria-modal="true">
-    <div class="fixed inset-0 bg-slate-950/70 transition-opacity" onclick="closeCoachPreview()"></div>
+    <div class="fixed inset-0 bg-black/75 transition-opacity" onclick="closeCoachPreview()"></div>
 
     <div class="min-h-screen px-4 text-center flex items-center justify-center py-6">
-        <div class="relative bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-6 text-left shadow-xl border border-slate-200 dark:border-slate-800 transform transition-all my-8">
-            <!-- Close Button -->
-            <button type="button" 
-                    onclick="closeCoachPreview()" 
-                    class="absolute top-4 right-4 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 p-1 rounded-md transition-colors"
+        <div class="relative rl27-tool-card max-w-lg w-full text-left my-8">
+            <button type="button"
+                    onclick="closeCoachPreview()"
+                    class="absolute top-4 right-4 p-1.5 rounded-md border border-[var(--rl27-line)] cursor-pointer"
+                    style="background: var(--rl27-card-2); color: var(--rl27-secondary);"
                     aria-label="Tutup Pratinjau">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
 
-            <!-- Modal Header -->
-            <div class="flex items-start gap-4 mb-4 pr-6">
-                <img id="modalCoachAvatar" 
-                     src="" 
-                     alt="" 
-                     class="w-16 h-16 rounded-full object-cover border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 shrink-0">
+            <div class="flex items-start gap-4 mb-4 pr-8">
+                <img id="modalCoachAvatar"
+                     src=""
+                     alt=""
+                     class="w-16 h-16 rounded-full object-cover border border-[var(--rl27-line-strong)] shrink-0"
+                     style="background: var(--rl27-card-2);">
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <h3 id="modalCoachName" class="text-lg font-bold text-slate-900 dark:text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;"></h3>
-                        <span id="modalCoachVerified" class="text-emerald-600 dark:text-emerald-400 hidden" title="Terverifikasi">
-                            <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                            </svg>
+                        <h3 id="modalCoachName" class="text-lg font-bold" style="font-family: var(--rl27-display); color: var(--rl27-text);"></h3>
+                        <span id="modalCoachVerified" class="hidden px-1.5 py-0.5 rounded text-[10px] font-mono font-bold" style="background: var(--rl27-accent); color: var(--rl27-accent-fg);" title="Terverifikasi">
+                            Verified
                         </span>
                     </div>
-                    <p class="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider mt-0.5">Running Coach</p>
-                    <p id="modalCoachCity" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+                    <p class="rl27-mono text-[10px] font-bold mt-0.5" style="color: var(--rl27-accent-text);">Running Coach</p>
+                    <p id="modalCoachCity" class="text-xs mt-1" style="color: var(--rl27-muted);"></p>
                 </div>
             </div>
 
-            <!-- Telemetry Stats -->
-            <div class="grid grid-cols-2 gap-2 py-3 px-4 bg-slate-50 dark:bg-slate-950 rounded-md border border-slate-100 dark:border-slate-800 text-xs mb-4">
+            <div class="grid grid-cols-2 gap-2 py-3 px-4 rl27-surface-sub text-xs mb-4">
                 <div>
-                    <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Pengalaman</span>
-                    <span id="modalCoachExp" class="font-mono font-bold text-slate-800 dark:text-slate-200"></span>
+                    <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Pengalaman</span>
+                    <span id="modalCoachExp" class="font-mono font-bold mt-0.5 block" style="color: var(--rl27-text);"></span>
                 </div>
                 <div>
-                    <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Ketersediaan</span>
-                    <span id="modalCoachAvailability" class="font-semibold text-slate-800 dark:text-slate-200"></span>
+                    <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Ketersediaan</span>
+                    <span id="modalCoachAvailability" class="font-bold mt-0.5 block" style="color: var(--rl27-text);"></span>
                 </div>
             </div>
 
-            <!-- Bio -->
             <div class="mb-4">
-                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-1.5">Tentang & Filosofi Coaching</h4>
-                <p id="modalCoachBio" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+                <h4 class="rl27-mono text-[10px] font-bold mb-1.5" style="color: var(--rl27-muted);">Tentang &amp; Filosofi Coaching</h4>
+                <p id="modalCoachBio" class="text-xs sm:text-sm leading-relaxed" style="color: var(--rl27-secondary);"></p>
             </div>
 
-            <!-- Programs List -->
             <div class="mb-6">
-                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-2">Program Latihan Tersedia</h4>
+                <h4 class="rl27-mono text-[10px] font-bold mb-2" style="color: var(--rl27-muted);">Program Latihan Tersedia</h4>
                 <div id="modalCoachPrograms" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-3">
-                <button type="button" 
-                        onclick="closeCoachPreview()" 
-                        class="flex-1 py-2.5 px-4 rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold tracking-wide transition-colors">
+            <div class="pt-4 border-t border-[var(--rl27-line)] flex items-center gap-3">
+                <button type="button" onclick="closeCoachPreview()" class="rl27-btn rl27-btn-outline flex-1" style="min-height: 42px;">
                     Tutup
                 </button>
-                <a id="modalCoachFullProfile" 
-                   href="#" 
-                   class="flex-1 py-2.5 px-4 rounded-md bg-slate-900 hover:bg-slate-800 text-white dark:bg-orange-600 dark:hover:bg-orange-500 text-xs font-bold text-center tracking-wide transition-colors">
+                <a id="modalCoachFullProfile" href="#" class="rl27-btn rl27-btn-primary flex-1" style="min-height: 42px;">
                     Lihat Profil Lengkap
                 </a>
             </div>
@@ -922,49 +624,30 @@
     </div>
 </div>
 
-<!-- ================================================
-     TOAST NOTIFICATION (FEEDBACK)
-     ================================================ -->
+{{-- TOAST NOTIFICATION --}}
 <div id="coachToast" class="fixed bottom-6 right-6 z-50 hidden transition-all duration-300 transform translate-y-2 opacity-0">
-    <div class="bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium py-3 px-4 rounded-md shadow-lg flex items-center gap-2 border border-slate-800 dark:border-slate-700">
-        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-        </svg>
+    <div class="rl27-surface-card text-xs font-semibold py-3 px-4 flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full" style="background: var(--rl27-accent-text);"></span>
         <span id="toastMessage">Coach tersimpan ke daftar Anda</span>
     </div>
 </div>
 
 @push('scripts')
 <script>
-    // State & Constants
     let searchDebounceTimer;
     const debounceInterval = 350;
-    let currentViewMode = 'all'; // 'all' or 'saved'
+    let currentViewMode = 'all';
     let matcherState = { goal: '', method: '', city: '' };
 
-    // Dark Mode Theme Switching Logic
-    function toggleTheme() {
-        const isDark = document.documentElement.classList.toggle('dark');
-        localStorage.setItem('ruanglari_theme', isDark ? 'dark' : 'light');
-        updateThemeToggleUI(isDark);
-        showToast(isDark ? 'Mode Gelap diaktifkan' : 'Mode Terang diaktifkan');
+    function escapeCoachHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
-    function updateThemeToggleUI(isDark) {
-        document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
-            const label = btn.querySelector('.theme-label-text');
-            if (label) {
-                label.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
-            }
-        });
-    }
-
-    function initTheme() {
-        const isDark = document.documentElement.classList.contains('dark');
-        updateThemeToggleUI(isDark);
-    }
-
-    // Local Storage Bookmark Management
     function getSavedCoaches() {
         try {
             return JSON.parse(localStorage.getItem('ruanglari_saved_coaches') || '[]');
@@ -996,17 +679,14 @@
 
     function toggleBookmark(id, btn) {
         const saved = getSavedCoaches();
+        const icon = btn.querySelector('.bookmark-icon');
         if (saved.includes(id)) {
             removeCoachId(id);
-            btn.classList.remove('text-orange-600', 'dark:text-orange-400');
-            btn.classList.add('text-slate-400', 'dark:text-slate-500');
-            const icon = btn.querySelector('.bookmark-icon');
+            btn.style.color = 'var(--rl27-muted)';
             if (icon) icon.setAttribute('fill', 'none');
         } else {
             saveCoachId(id);
-            btn.classList.remove('text-slate-400', 'dark:text-slate-500');
-            btn.classList.add('text-orange-600', 'dark:text-orange-400');
-            const icon = btn.querySelector('.bookmark-icon');
+            btn.style.color = 'var(--rl27-accent-text)';
             if (icon) icon.setAttribute('fill', 'currentColor');
         }
     }
@@ -1020,12 +700,10 @@
             const id = parseInt(btn.getAttribute('data-coach-id'), 10);
             const icon = btn.querySelector('.bookmark-icon');
             if (saved.includes(id)) {
-                btn.classList.remove('text-slate-400', 'dark:text-slate-500');
-                btn.classList.add('text-orange-600', 'dark:text-orange-400');
+                btn.style.color = 'var(--rl27-accent-text)';
                 if (icon) icon.setAttribute('fill', 'currentColor');
             } else {
-                btn.classList.remove('text-orange-600', 'dark:text-orange-400');
-                btn.classList.add('text-slate-400', 'dark:text-slate-500');
+                btn.style.color = 'var(--rl27-muted)';
                 if (icon) icon.setAttribute('fill', 'none');
             }
         });
@@ -1037,16 +715,12 @@
         const savedBtn = document.getElementById('viewSavedCoachesBtn');
 
         if (mode === 'all') {
-            allBtn.classList.add('bg-slate-900', 'text-white', 'dark:bg-orange-600');
-            allBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
-            savedBtn.classList.remove('bg-slate-900', 'text-white', 'dark:bg-orange-600');
-            savedBtn.classList.add('text-slate-600', 'dark:text-slate-400');
+            if (allBtn) allBtn.classList.add('is-active');
+            if (savedBtn) savedBtn.classList.remove('is-active');
             applyFilters();
         } else {
-            savedBtn.classList.add('bg-slate-900', 'text-white', 'dark:bg-orange-600');
-            savedBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
-            allBtn.classList.remove('bg-slate-900', 'text-white', 'dark:bg-orange-600');
-            allBtn.classList.add('text-slate-600', 'dark:text-slate-400');
+            if (savedBtn) savedBtn.classList.add('is-active');
+            if (allBtn) allBtn.classList.remove('is-active');
             filterSavedCards();
         }
     }
@@ -1077,16 +751,11 @@
             if (!emptyState) {
                 emptyState = document.createElement('div');
                 emptyState.id = 'savedEmptyState';
-                emptyState.className = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-10 text-center max-w-xl mx-auto shadow-xs';
+                emptyState.className = 'rl27-tool-card text-center max-w-xl mx-auto py-12';
                 emptyState.innerHTML = `
-                    <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 mx-auto flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                        </svg>
-                    </div>
-                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2" style="font-family: 'Inter Tight', 'Sora', sans-serif;">Belum Ada Coach yang Disimpan</h3>
-                    <p class="text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">Klik ikon penanda (bookmark) pada kartu coach untuk menyimpannya ke daftar evaluasi Anda.</p>
-                    <button type="button" onclick="setViewMode('all')" class="px-5 py-2.5 rounded-md bg-slate-900 dark:bg-orange-600 text-white text-xs font-bold">Jelajahi Semua Coach</button>
+                    <h3 class="text-lg font-bold mb-2" style="font-family: var(--rl27-display); color: var(--rl27-text);">Belum Ada Coach yang Disimpan</h3>
+                    <p class="text-sm mb-5 leading-relaxed" style="color: var(--rl27-secondary);">Klik ikon penanda (bookmark) pada kartu coach untuk menyimpannya ke daftar evaluasi Anda.</p>
+                    <button type="button" onclick="setViewMode('all')" class="rl27-btn rl27-btn-primary">Jelajahi Semua Coach</button>
                 `;
                 container.appendChild(emptyState);
             }
@@ -1097,7 +766,6 @@
         }
     }
 
-    // Interactive Coach Preview Modal
     function openCoachPreview(coachId) {
         const card = document.querySelector(`.coach-card[data-coach-id="${coachId}"]`);
         if (!card) return;
@@ -1117,18 +785,18 @@
         document.getElementById('modalCoachExp').textContent = exp;
         document.getElementById('modalCoachAvailability').textContent = avail;
         document.getElementById('modalCoachBio').textContent = bio;
-        document.getElementById('modalCoachAvatar').src = avatar;
-        document.getElementById('modalCoachAvatar').onerror = function() {
-            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=ffffff&bold=true&size=256`;
+        const avatarEl = document.getElementById('modalCoachAvatar');
+        avatarEl.src = avatar;
+        avatarEl.onerror = function() {
+            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=101713&color=d5ff58&bold=true&size=256`;
         };
 
         const verifiedEl = document.getElementById('modalCoachVerified');
-        if (verifiedEl) verifiedEl.style.display = verified ? 'inline-flex' : 'none';
+        if (verifiedEl) verifiedEl.classList.toggle('hidden', !verified);
 
         const profileBtn = document.getElementById('modalCoachFullProfile');
         if (profileBtn) profileBtn.href = profileUrl;
 
-        // Render Programs
         const programsContainer = document.getElementById('modalCoachPrograms');
         programsContainer.innerHTML = '';
         try {
@@ -1137,21 +805,21 @@
                 programs.forEach(p => {
                     const row = document.createElement('a');
                     row.href = p.url;
-                    row.className = 'flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded text-xs hover:border-slate-400 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-900 transition-colors';
+                    row.className = 'flex items-center justify-between p-2.5 rl27-surface-sub text-xs hover:border-[var(--rl27-accent-text)] transition-colors';
                     row.innerHTML = `
                         <div class="truncate pr-2">
-                            <span class="font-bold text-slate-800 dark:text-slate-200">${p.title}</span>
-                            <span class="text-slate-400 dark:text-slate-500 text-[10px] ml-1.5 font-mono">${p.distance}</span>
+                            <span class="font-bold" style="color: var(--rl27-text);">${escapeCoachHtml(p.title)}</span>
+                            <span class="text-[10px] ml-1.5 font-mono" style="color: var(--rl27-muted);">${escapeCoachHtml(p.distance)}</span>
                         </div>
-                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 shrink-0 font-mono">${p.price}</span>
+                        <span class="text-[11px] font-bold shrink-0 font-mono" style="color: var(--rl27-accent-text);">${escapeCoachHtml(p.price)}</span>
                     `;
                     programsContainer.appendChild(row);
                 });
             } else {
-                programsContainer.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500 italic">Belum ada program latihan yang dipublikasikan secara publik.</p>';
+                programsContainer.innerHTML = '<p class="text-xs" style="color: var(--rl27-muted);">Belum ada program latihan publik.</p>';
             }
         } catch (e) {
-            programsContainer.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500 italic">Informasi program sedang disiapkan.</p>';
+            programsContainer.innerHTML = '<p class="text-xs" style="color: var(--rl27-muted);">Informasi program sedang disiapkan.</p>';
         }
 
         const modal = document.getElementById('coachPreviewModal');
@@ -1169,7 +837,6 @@
         }
     }
 
-    // Toggle Card Programs Accordion
     function toggleCardPrograms(coachId) {
         const panel = document.getElementById(`card-programs-${coachId}`);
         const chevron = document.getElementById(`program-chevron-${coachId}`);
@@ -1184,7 +851,6 @@
         }
     }
 
-    // Interactive Coach Matcher Widget
     function toggleMatcherWidget() {
         const widget = document.getElementById('matcherWidget');
         if (!widget) return;
@@ -1197,13 +863,8 @@
     function selectMatcher(type, value, btn) {
         matcherState[type] = value;
         const parent = btn.parentElement;
-        parent.querySelectorAll('.matcher-btn').forEach(b => {
-            b.classList.remove('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-            b.classList.add('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
-        });
-        btn.classList.add('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-        btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
-
+        parent.querySelectorAll('.matcher-btn').forEach(b => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
         updateMatcherSummary();
     }
 
@@ -1213,15 +874,12 @@
         const goalLabel = matcherState.goal ? matcherState.goal.toUpperCase() : 'Semua Target';
         const methodLabel = matcherState.method ? matcherState.method.toUpperCase() : 'Semua Metode';
         const cityLabel = matcherState.city ? matcherState.city : 'Semua Kota';
-        textEl.textContent = `Kriteria terpilih: ${goalLabel} • ${methodLabel} • ${cityLabel}`;
+        textEl.textContent = `Kriteria terpilih: ${goalLabel} · ${methodLabel} · ${cityLabel}`;
     }
 
     function resetMatcher() {
         matcherState = { goal: '', method: '', city: '' };
-        document.querySelectorAll('.matcher-btn').forEach(b => {
-            b.classList.remove('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-            b.classList.add('border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-300');
-        });
+        document.querySelectorAll('.matcher-btn').forEach(b => b.classList.remove('is-selected'));
         updateMatcherSummary();
         resetFilters();
     }
@@ -1240,23 +898,17 @@
             const cityFilter = document.getElementById('cityFilter');
             if (cityFilter) cityFilter.value = matcherState.city;
         }
-
         applyFilters(null, true);
     }
 
-    // Segmented Method Controls
     function setSegmentedMethod(val, btn) {
         const methodFilter = document.getElementById('methodFilter');
         if (methodFilter) methodFilter.value = val;
 
         const parent = document.getElementById('segmentedMethod');
         if (parent) {
-            parent.querySelectorAll('.seg-btn').forEach(b => {
-                b.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs');
-                b.classList.add('text-slate-600', 'dark:text-slate-400');
-            });
-            btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs');
-            btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+            parent.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
         }
         applyFilters(null, true);
     }
@@ -1266,62 +918,38 @@
         const parent = document.getElementById('segmentedMethod');
         if (!parent) return;
 
-        parent.querySelectorAll('.seg-btn').forEach(b => {
-            b.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs');
-            b.classList.add('text-slate-600', 'dark:text-slate-400');
-        });
-
+        parent.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('is-active'));
         let targetIndex = 0;
         if (val === 'offline') targetIndex = 1;
         else if (val === 'online') targetIndex = 2;
         else if (val === 'hybrid') targetIndex = 3;
 
         const btns = parent.querySelectorAll('.seg-btn');
-        if (btns[targetIndex]) {
-            btns[targetIndex].classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs');
-            btns[targetIndex].classList.remove('text-slate-600', 'dark:text-slate-400');
-        }
+        if (btns[targetIndex]) btns[targetIndex].classList.add('is-active');
     }
 
-    // Quick Goal Chips
     function setQuickGoal(val, btn) {
         const distanceFilter = document.getElementById('distanceFilter');
         if (distanceFilter) distanceFilter.value = val;
 
-        document.querySelectorAll('.quick-goal-btn').forEach(b => {
-            b.classList.remove('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-            b.classList.add('bg-white', 'dark:bg-slate-950', 'text-slate-700', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700');
-        });
-        btn.classList.add('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-        btn.classList.remove('bg-white', 'dark:bg-slate-950', 'text-slate-700', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700');
-
+        document.querySelectorAll('.quick-goal-btn').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
         applyFilters(null, true);
     }
 
     function syncGoalSelect() {
         const val = document.getElementById('distanceFilter')?.value || '';
-        document.querySelectorAll('.quick-goal-btn').forEach(b => {
-            b.classList.remove('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-            b.classList.add('bg-white', 'dark:bg-slate-950', 'text-slate-700', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700');
-        });
+        document.querySelectorAll('.quick-goal-btn').forEach(b => b.classList.remove('is-active'));
         const matched = Array.from(document.querySelectorAll('.quick-goal-btn')).find(b => {
             const onclickAttr = b.getAttribute('onclick') || '';
             return onclickAttr.includes(`'${val}'`);
         });
-        if (matched) {
-            matched.classList.add('bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-orange-600', 'dark:border-orange-600');
-            matched.classList.remove('bg-white', 'dark:bg-slate-950', 'text-slate-700', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700');
-        }
+        if (matched) matched.classList.add('is-active');
     }
 
-    // Section 4: Goal Cards
     function filterByGoalCard(goal, cardEl) {
-        document.querySelectorAll('#goalSectionCards .goal-card').forEach(c => {
-            c.classList.remove('border-orange-500', 'ring-2', 'ring-orange-400', 'bg-orange-50/20', 'dark:bg-orange-950/20');
-        });
-        if (cardEl) {
-            cardEl.classList.add('border-orange-500', 'ring-2', 'ring-orange-400', 'bg-orange-50/20', 'dark:bg-orange-950/20');
-        }
+        document.querySelectorAll('#goalSectionCards .goal-card').forEach(c => c.style.borderColor = '');
+        if (cardEl) cardEl.style.borderColor = 'var(--rl27-accent-text)';
         const distanceFilter = document.getElementById('distanceFilter');
         if (distanceFilter) {
             distanceFilter.value = goal;
@@ -1330,18 +958,12 @@
         }
     }
 
-    // Section 5: City Cards
     function filterByCityCard(cityName, cardEl) {
-        document.querySelectorAll('#citySectionCards .city-card').forEach(c => {
-            c.classList.remove('border-orange-500', 'ring-2', 'ring-orange-400', 'bg-orange-50/20', 'dark:bg-orange-950/20');
-        });
-        if (cardEl) {
-            cardEl.classList.add('border-orange-500', 'ring-2', 'ring-orange-400', 'bg-orange-50/20', 'dark:bg-orange-950/20');
-        }
+        document.querySelectorAll('#citySectionCards .city-card').forEach(c => c.style.borderColor = '');
+        if (cardEl) cardEl.style.borderColor = 'var(--rl27-accent-text)';
         filterByCity(cityName);
     }
 
-    // Search Input Debounce
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
         searchInput.addEventListener('input', function () {
@@ -1358,27 +980,22 @@
         });
     }
 
-    // Shimmer Skeleton Generator (with Dark Theme support)
     function renderSkeletonLoader() {
         return `
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
                 ${[1, 2, 3].map(() => `
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 space-y-4">
+                    <div class="rl27-surface-card p-6 space-y-4">
                         <div class="flex items-center gap-3.5">
-                            <div class="w-14 h-14 rounded-full bg-slate-200 dark:bg-slate-800 shrink-0"></div>
+                            <div class="w-14 h-14 rounded-full shrink-0" style="background: var(--rl27-card-2);"></div>
                             <div class="space-y-2 flex-1">
-                                <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
-                                <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
+                                <div class="h-4 rounded w-3/4" style="background: var(--rl27-card-2);"></div>
+                                <div class="h-3 rounded w-1/2" style="background: var(--rl27-card-2);"></div>
                             </div>
                         </div>
-                        <div class="h-8 bg-slate-100 dark:bg-slate-950 rounded"></div>
+                        <div class="h-8 rounded" style="background: var(--rl27-card-2);"></div>
                         <div class="space-y-2">
-                            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-full"></div>
-                            <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-4/5"></div>
-                        </div>
-                        <div class="flex gap-2 pt-2">
-                            <div class="h-8 bg-slate-100 dark:bg-slate-800 rounded flex-1"></div>
-                            <div class="h-8 bg-slate-200 dark:bg-slate-700 rounded flex-1"></div>
+                            <div class="h-3 rounded w-full" style="background: var(--rl27-card-2);"></div>
+                            <div class="h-3 rounded w-4/5" style="background: var(--rl27-card-2);"></div>
                         </div>
                     </div>
                 `).join('')}
@@ -1386,7 +1003,6 @@
         `;
     }
 
-    // Dynamic Active Filter Pills Bar
     function updateActivePills() {
         const container = document.getElementById('activePillsContainer');
         const noFilterText = document.getElementById('noFilterText');
@@ -1415,10 +1031,10 @@
             if (noFilterText) noFilterText.style.display = 'none';
             activeItems.forEach(item => {
                 const pill = document.createElement('span');
-                pill.className = 'active-filter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-medium';
+                pill.className = 'active-filter-pill rl27-tool-row-tag inline-flex items-center gap-1.5';
                 pill.innerHTML = `
-                    <span>${item.label}</span>
-                    <button type="button" onclick="removeSingleFilter('${item.field}')" class="text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold ml-0.5">×</button>
+                    <span>${escapeCoachHtml(item.label)}</span>
+                    <button type="button" onclick="removeSingleFilter('${item.field}')" class="font-bold cursor-pointer bg-transparent border-0" style="color: var(--rl27-text);">x</button>
                 `;
                 container.appendChild(pill);
             });
@@ -1442,7 +1058,6 @@
         applyFilters(null, true);
     }
 
-    // AJAX Filter Fetching
     function applyFilters(pageUrl = null, shouldScroll = true) {
         const container = document.getElementById('coaches-list-container');
         if (!container) return;
@@ -1481,9 +1096,7 @@
         }
 
         fetch(fetchUrl, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(response => {
             if (!response.ok) throw new Error('Network error');
@@ -1498,7 +1111,7 @@
         })
         .catch(err => {
             console.error('Filter error:', err);
-            container.innerHTML = `<div class="p-8 text-center text-xs text-red-600 bg-red-50 dark:bg-red-950/40 rounded-lg border border-red-200 dark:border-red-900">Gagal memuat daftar coach. Silakan coba lagi.</div>`;
+            container.innerHTML = `<div class="rl27-tool-card text-center text-xs text-rose-500">Gagal memuat daftar coach. Silakan coba lagi.</div>`;
         });
     }
 
@@ -1509,16 +1122,12 @@
         if (document.getElementById('difficultyFilter')) document.getElementById('difficultyFilter').value = '';
         if (document.getElementById('methodFilter')) document.getElementById('methodFilter').value = '';
         if (document.getElementById('sortFilter')) document.getElementById('sortFilter').value = 'latest';
-        
+
         syncMethodSelect();
         syncGoalSelect();
 
-        document.querySelectorAll('#goalSectionCards .goal-card').forEach(c => {
-            c.classList.remove('border-orange-500', 'ring-2', 'ring-orange-400', 'bg-orange-50/20', 'dark:bg-orange-950/20');
-        });
-        document.querySelectorAll('#citySectionCards .city-card').forEach(c => {
-            c.classList.remove('border-orange-500', 'ring-2', 'ring-orange-400', 'bg-orange-50/20', 'dark:bg-orange-950/20');
-        });
+        document.querySelectorAll('#goalSectionCards .goal-card').forEach(c => c.style.borderColor = '');
+        document.querySelectorAll('#citySectionCards .city-card').forEach(c => c.style.borderColor = '');
 
         applyFilters(null, true);
     }
@@ -1535,8 +1144,8 @@
                 }
             }
             if (!found) {
-                const searchInput = document.getElementById('searchInput');
-                if (searchInput) searchInput.value = cityName;
+                const sInput = document.getElementById('searchInput');
+                if (sInput) sInput.value = cityName;
             }
             applyFilters(null, true);
         }
@@ -1545,36 +1154,15 @@
     function scrollToCoachesDirectory() {
         const el = document.getElementById('coaches-directory') || document.getElementById('coaches-list-container');
         if (el) {
-            const navbarHeight = 85;
+            const navbarHeight = 80;
             const elementPosition = el.getBoundingClientRect().top + window.pageYOffset;
-            const offsetPosition = elementPosition - navbarHeight;
-
             window.scrollTo({
-                top: Math.max(0, offsetPosition),
+                top: Math.max(0, elementPosition - navbarHeight),
                 behavior: 'smooth'
             });
         }
     }
 
-    function scrollToSection(id) {
-        if (id === 'coaches-directory' || id === 'coaches-list-container' || id === 'search-section') {
-            scrollToCoachesDirectory();
-            return;
-        }
-        const el = document.getElementById(id);
-        if (el) {
-            const navbarHeight = 85;
-            const elementPosition = el.getBoundingClientRect().top + window.pageYOffset;
-            const offsetPosition = elementPosition - navbarHeight;
-
-            window.scrollTo({
-                top: Math.max(0, offsetPosition),
-                behavior: 'smooth'
-            });
-        }
-    }
-
-    // FAQ Accordion Toggle
     function toggleFaq(button) {
         const content = button.nextElementSibling;
         const icon = button.querySelector('.faq-icon');
@@ -1589,7 +1177,6 @@
         }
     }
 
-    // Toast Feedback Notification
     function showToast(message) {
         const toast = document.getElementById('coachToast');
         const msgEl = document.getElementById('toastMessage');
@@ -1609,26 +1196,19 @@
         }, 2500);
     }
 
-    // Keyboard support: Close modal on ESC
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeCoachPreview();
-        }
+        if (e.key === 'Escape') closeCoachPreview();
     });
 
-    // Handle AJAX Pagination clicks
     document.addEventListener('click', function(e) {
         const link = e.target.closest('.pagination-container a');
         if (link) {
             e.preventDefault();
-            const url = link.getAttribute('href');
-            applyFilters(url, true);
+            applyFilters(link.getAttribute('href'), true);
         }
     });
 
-    // Initialize UI on load
     document.addEventListener('DOMContentLoaded', function() {
-        initTheme();
         updateSavedUI();
         updateActivePills();
     });

@@ -1,19 +1,19 @@
 @php
     $lightMode = $lightMode ?? false;
-    $inactiveClass = $lightMode ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' : 'text-slate-300 hover:text-white hover:bg-slate-900';
-    $activeClass = $lightMode ? 'text-slate-900 bg-slate-100 font-semibold' : 'text-white bg-slate-900 border border-slate-800 font-semibold';
-    $linkBaseClass = 'group flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-150';
+    $inactiveClass = 'text-rl-secondary hover:text-rl-text hover:bg-rl-surface-2';
+    $activeClass = 'text-rl-text bg-rl-surface-2 border border-rl-border font-semibold';
+    $linkBaseClass = 'group flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors duration-150';
 @endphp
 
-<aside id="ph-sidebar" class="{{ $lightMode ? 'bg-white border-slate-200 text-slate-800' : 'bg-slate-950 border-slate-900 text-slate-200' }} border-r flex flex-col h-screen">
+<aside id="ph-sidebar" class="bg-rl-sidebar border-rl-border text-rl-secondary border-r flex flex-col h-screen">
     
     <!-- Branding Header -->
-    <div class="h-20 flex items-center px-6 border-b {{ $lightMode ? 'border-slate-100' : 'border-slate-900' }} shrink-0">
+    <div class="h-20 flex items-center px-6 border-b border-rl-border shrink-0">
         <div class="flex items-center gap-2">
             <img src="{{ asset('images/logo saja ruang lari.png') }}" alt="RuangLari" class="h-8 w-auto">
             <a href="{{ auth()->check() ? route(auth()->user()->role . '.dashboard') : route('home') }}" 
-                class="text-lg font-black italic tracking-tighter flex items-center {{ $lightMode ? 'text-slate-900' : 'text-white' }}">
-                RUANG<span class="pl-0.5" style="{{ $lightMode ? 'color: #000000ff;' : 'color: #ccff00;' }}">LARI</span>
+                class="text-lg font-black italic tracking-tighter flex items-center text-rl-text">
+                RUANG<span class="pl-0.5" style="color: var(--rl-accent);">LARI</span>
             </a>
         </div>
     </div>
@@ -56,6 +56,12 @@
                                 <a href="{{ route('admin.events.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.events.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-calendar-check"></i></span>
                                     <span>Event Management</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.challenges.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.challenges.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-trophy"></i></span>
+                                    <span>Challenge Komunitas</span>
                                 </a>
                             </li>
 
@@ -258,6 +264,12 @@
                                 <a href="{{ route('admin.seo.settings') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.seo.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-search"></i></span>
                                     <span>SEO Settings</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.theme.settings') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.theme.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-palette"></i></span>
+                                    <span>Theme &amp; Tampilan</span>
                                 </a>
                             </li>
                             <li>
@@ -751,7 +763,7 @@
         </div>
     @else
         <div class="p-4 border-t {{ $lightMode ? 'border-slate-100' : 'border-slate-900' }} flex flex-col gap-2 shrink-0">
-            <a href="{{ route('login') }}" class="text-center text-xs font-bold py-2 rounded-lg bg-primary hover:bg-lime-400 text-dark transition">Login</a>
+            <a href="{{ route('login') }}" class="text-center text-xs font-bold py-2 rounded-md bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg transition">Login</a>
             <a href="{{ route('register') }}" class="text-center text-xs font-bold py-2 rounded-lg border {{ $lightMode ? 'border-slate-200 text-slate-700 hover:bg-slate-50' : 'border-slate-800 text-slate-350 hover:bg-slate-900' }} transition">Register</a>
         </div>
     @endauth

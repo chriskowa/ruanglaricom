@@ -11,16 +11,15 @@
 @section('canonical_url', url('/event-organizer'))
 
 @push('styles')
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <style>
     .eo-heading {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
         font-weight: 800;
         letter-spacing: -0.03em;
         line-height: 1.1;
     }
     .eo-heading-sm {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
         font-weight: 700;
         letter-spacing: -0.02em;
         line-height: 1.15;

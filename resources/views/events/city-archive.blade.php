@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Jadwal Lari di ' . $city->name . ' 2026 | Event 5K, 10K & Marathon')
 @section('meta_title', 'Jadwal Lari di ' . $city->name . ' 2026 | Event 5K, 10K & Marathon')

@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub', ['withSidebar' => true])
+@extends('layouts.pacerhub', ['withSidebar' => true, 'supportsLightTheme' => true, 'themeAdapt' => true])
 
 @section('title', 'Wallet')
 
@@ -55,7 +55,7 @@
                             <label class="block text-xs font-bold text-slate-300 uppercase mb-2">Nominal Top-up</label>
                             <div class="flex items-center gap-3">
                                 <span class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold">Rp</span>
-                                <input type="number" name="amount" id="topup-amount" min="10000" max="10000000" required
+                                <input type="number" name="amount" id="topup-amount" min="10000" max="10000000" value="{{ $prefillAmount ?? '' }}" required
                                        class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon outline-none transition"
                                        placeholder="Masukkan nominal (min Rp 10.000)">
                             </div>
@@ -230,9 +230,11 @@
                 return;
             }
 
+            const walletReturnTo = @json($returnTo ?? null);
+
             if (data.testing_mode) {
                 alert(data.message || 'Top-up berhasil! (Testing Mode)');
-                window.location.reload();
+                window.location.href = walletReturnTo || window.location.href;
                 return;
             }
 
@@ -245,7 +247,7 @@
 
             if (data.success && data.snap_token) {
                 snap.pay(data.snap_token, {
-                    onSuccess: function () { window.location.href = '{{ route("wallet.index") }}?success=1'; },
+                    onSuccess: function () { window.location.href = walletReturnTo || '{{ route("wallet.index") }}?success=1'; },
                     onPending: function () { window.location.href = '{{ route("wallet.index") }}?pending=1'; },
                     onError: function () {
                         alert('Top-up gagal. Silakan coba lagi.');
