@@ -56,7 +56,9 @@ class PageController extends Controller
         });
 
         // 2. Warta Pilihan (Top 5 curated cards: events + featured editorial)
-        $heroHighlights = Cache::remember('home.hero_highlights_v2', 300, function () {
+        // Shown as a feed directly under the hero. Keys are matched explicitly on
+        // read (never by array position), because offset cards draw from $padding.
+        $heroHighlights = Cache::remember('home.hero_highlights_v3', 300, function () {
             $highlights = collect();
 
             // Featured Events (up to 3 upcoming)
@@ -143,7 +145,8 @@ class PageController extends Controller
                 }
             }
 
-            // Fallbacks if total highlights is still < 5
+            // Fallbacks only fill slots when there is not enough real content yet.
+            // Cards generated from here are flagged so the view can label them.
             $fallbacks = [
                 [
                     'type'     => 'event',
@@ -204,12 +207,16 @@ class PageController extends Controller
 
             $fbIdx = 0;
             while ($highlights->count() < 5 && $fbIdx < count($fallbacks)) {
-                $highlights->push($fallbacks[$fbIdx]);
+                $highlights->push(array_merge($fallbacks[$fbIdx], ['is_placeholder' => true]));
                 $fbIdx++;
             }
 
-            return $highlights;
+            return $highlights->take(5)->values();
         });
+
+        // 2b. Two most recent items go above the fold, the rest continue the rail.
+        $wartaLead = $heroHighlights->take(2)->values();
+        $wartaRest = $heroHighlights->slice(2)->values();
 
         // 3. Upcoming Events for Race Calendar section (SSR - Zero CLS, Instant FCP)
         $upcomingEvents = Cache::remember('home.upcoming_events_ssr_v11', 300, function () {
@@ -354,6 +361,8 @@ class PageController extends Controller
         return view('home.index', [
             'homepageContent'           => $homepageContent,
             'heroHighlights'            => $heroHighlights,
+            'wartaLead'                 => $wartaLead,
+            'wartaRest'                 => $wartaRest,
             'upcomingEvents'            => $upcomingEvents,
             'latestArticles'            => $latestArticles,
             'factualStats'              => $factualStats,

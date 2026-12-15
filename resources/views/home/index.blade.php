@@ -68,12 +68,13 @@
        Scoped to .rl27-hero--slider so the shared hero styles stay untouched.
        ===================================================================== */
     .rl27-hero--slider {
-        display: block;
-        padding: 40px 0 132px;
+        display: flex;
+        min-height: 620px;
+        padding: 56px 0 116px;
     }
     .rl27-hero--slider .rl27-hero-inner {
         grid-template-columns: minmax(0, 1.45fr) minmax(250px, .5fr);
-        align-items: center;
+        align-items: end;
         gap: 44px;
     }
 
@@ -178,7 +179,7 @@
         margin: 16px 0 18px;
         font-family: var(--rl27-display);
         font-weight: 700;
-        font-size: clamp(34px, 5vw, 68px);
+        font-size: clamp(44px, 6.6vw, 88px);
         line-height: .95;
         letter-spacing: -.05em;
         color: #ffffff;
@@ -243,8 +244,8 @@
 
     .rl27-hero-controls { display: flex; gap: 6px; }
     .rl27-hero-ctrl {
-        width: 34px;
-        height: 34px;
+        width: 48px;
+        height: 48px;
         display: grid;
         place-items: center;
         border: 1px solid rgba(251, 252, 247, .22);
@@ -304,12 +305,458 @@
     }
 
     @media (max-width: 640px) {
-        .rl27-hero--slider { padding: 26px 0 118px; }
+        .rl27-hero--slider { min-height: 0; padding: 32px 0 118px; }
         .rl27-hero--slider .rl27-hero-slide h2 { font-size: clamp(30px, 9vw, 42px); }
         .rl27-hero-actions { gap: 8px; }
         .rl27-hero--slider .rl27-hero-actions .rl27-btn { width: 100%; }
         .rl27-hero-tabs { overflow-x: auto; scrollbar-width: none; }
         .rl27-hero-tabs::-webkit-scrollbar { display: none; }
+    }
+
+    /* ---------------------------------------------------- WARTA PILIHAN */
+    .rl27-warta {
+        padding: 34px 0 26px;
+        background: var(--rl27-bg);
+        border-bottom: 1px solid var(--rl27-line);
+    }
+    .rl27-warta-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    .rl27-warta-head h2 {
+        margin: 10px 0 0;
+        font-family: var(--rl27-display);
+        font-size: clamp(22px, 2.6vw, 30px);
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -.04em;
+        color: var(--rl27-text);
+    }
+    .rl27-warta-links {
+        display: flex;
+        gap: 18px;
+    }
+    .rl27-warta-links a {
+        font-family: var(--rl27-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--rl27-accent-text);
+        text-decoration: none;
+        border-bottom: 1px solid transparent;
+        padding-bottom: 2px;
+        transition: border-color .15s ease;
+    }
+    .rl27-warta-links a:hover { border-color: currentColor; }
+
+    .rl27-warta-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, 1fr);
+        gap: 14px;
+        align-items: stretch;
+    }
+    .rl27-warta-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--rl27-card);
+        border: 1px solid var(--rl27-line);
+        border-radius: 0.5rem;
+        transition: border-color .18s ease;
+    }
+    .rl27-warta-card:hover { border-color: var(--rl27-accent-text); }
+    .rl27-warta-thumb {
+        display: block;
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        background: var(--rl27-card-2);
+    }
+    .rl27-warta-card.is-lead .rl27-warta-thumb { aspect-ratio: 16 / 8; }
+    .rl27-warta-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform .4s var(--rl27-ease);
+    }
+    .rl27-warta-card:hover .rl27-warta-thumb img { transform: scale(1.03); }
+    .rl27-warta-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .rl27-warta-tag {
+        font-family: var(--rl27-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--rl27-accent-text);
+    }
+    .rl27-warta-card h3,
+    .rl27-warta-list a {
+        margin: 0;
+        font-family: var(--rl27-display);
+        font-weight: 700;
+        letter-spacing: -.025em;
+        line-height: 1.22;
+        color: var(--rl27-text);
+        text-decoration: none;
+    }
+    .rl27-warta-card h3 { font-size: 17px; }
+    .rl27-warta-card.is-lead h3 { font-size: clamp(19px, 2vw, 23px); }
+    .rl27-warta-card h3 a:hover,
+    .rl27-warta-list a:hover { color: var(--rl27-accent-text); }
+    .rl27-warta-meta {
+        margin: 0;
+        font-size: 11px;
+        color: var(--rl27-muted);
+    }
+    .rl27-warta-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 0;
+        background: var(--rl27-card);
+        border: 1px solid var(--rl27-line);
+        border-radius: 0.5rem;
+    }
+    .rl27-warta-list li {
+        display: grid;
+        gap: 5px;
+        padding: 13px 15px;
+        border-bottom: 1px solid var(--rl27-line);
+    }
+    .rl27-warta-list li:last-child { border-bottom: 0; }
+    .rl27-warta-list a { font-size: 14px; }
+    .rl27-warta-empty {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 18px 20px;
+        background: var(--rl27-card);
+        border: 1px dashed var(--rl27-line-strong);
+        border-radius: 0.5rem;
+    }
+    .rl27-warta-empty p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--rl27-secondary);
+    }
+    .rl27-warta-empty a {
+        font-family: var(--rl27-mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--rl27-accent-text);
+        text-decoration: none;
+        border-bottom: 1px solid currentColor;
+    }
+
+    /* -------------------------------------- ORGANIZER: TICKETING & RACE */
+    .rl27-org {
+        margin-top: 16px;
+        padding: 24px;
+        border: 1px solid var(--rl27-line);
+        border-radius: 0.5rem;
+        background: var(--rl27-card-2);
+    }
+    .rl27-org-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+    .rl27-org-head h3 {
+        margin: 0;
+        font-family: var(--rl27-display);
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+        color: var(--rl27-text);
+    }
+    .rl27-org-head p {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: var(--rl27-secondary);
+        max-width: 420px;
+    }
+    .rl27-org-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+    .rl27-org-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--rl27-card);
+        border: 1px solid var(--rl27-line);
+        border-radius: 0.5rem;
+        color: var(--rl27-accent-text);
+        transition: border-color .18s ease;
+    }
+    .rl27-org-card:hover { border-color: var(--rl27-accent-text); }
+
+    .rl27-org-visual {
+        background: var(--rl27-ink);
+        color: var(--rl27-accent);
+        aspect-ratio: 16 / 6;
+        min-height: 150px;
+        overflow: hidden;
+    }
+    .rl27-org-visual svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    .rl27-org-body {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 16px;
+        color: var(--rl27-text);
+    }
+    .rl27-org-body h4 {
+        margin: 0;
+        font-family: var(--rl27-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+        color: var(--rl27-text);
+    }
+    .rl27-org-body p {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.65;
+        color: var(--rl27-secondary);
+    }
+    .rl27-org-list {
+        display: grid;
+        gap: 4px;
+        margin: 2px 0 0;
+        padding: 0;
+        list-style: none;
+        font-family: var(--rl27-mono);
+        font-size: 10px;
+        letter-spacing: .03em;
+        color: var(--rl27-muted);
+    }
+    .rl27-org-list li::before {
+        content: "";
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        margin-right: 6px;
+        vertical-align: middle;
+        background: var(--rl27-accent-text);
+    }
+    .rl27-org-cta { margin-top: auto; }
+    .rl27-service-tile {
+        background: var(--rl27-card);
+        color: var(--rl27-text);
+        min-height: 290px;
+    }
+    .rl27-service-tile--ticketing {
+        --rl27-text: #101713;
+        --rl27-secondary: #46574a;
+        --rl27-accent-text: #294d3b;
+        --rl27-line: #c7cbbd;
+        background: #e7e8df;
+    }
+    .rl27-service-tile--timing {
+        --rl27-text: #fbfcf7;
+        --rl27-secondary: #e0e8df;
+        --rl27-accent-text: #d5ff58;
+        --rl27-line: #557361;
+        background: #294d3b;
+    }
+    .rl27-service-tile .rl27-btn-outline {
+        color: var(--rl27-text);
+        border-color: var(--rl27-line);
+    }
+    .rl27-service-tile .rl27-btn-outline:hover {
+        background: var(--rl27-text);
+        color: var(--rl27-card);
+    }
+    .rl27-service-tile--ticketing { --rl27-card: #e7e8df; }
+    .rl27-service-tile--timing { --rl27-card: #294d3b; }
+    .rl27-home-ribbon {
+        position: relative;
+        background: #18221c;
+        color: #f1f0e9;
+        padding-right: 64px;
+    }
+    .rl27-home-ribbon .rl27-ticker-track {
+        width: max-content;
+        gap: 0;
+        animation-duration: 80s;
+    }
+    .rl27-home-ribbon .rl27-ticker-item {
+        justify-content: space-around;
+        min-width: 100vw;
+        padding-right: 28px;
+    }
+    .rl27-home-ribbon .rl27-ticker-item i { color: #d5ff58; font-style: normal; }
+    .rl27-home-ribbon:hover .rl27-ticker-track,
+    .rl27-home-ribbon:focus-within .rl27-ticker-track,
+    .rl27-home-ribbon.is-paused .rl27-ticker-track { animation-play-state: paused; }
+    .rl27-ribbon-pause {
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 64px;
+        min-height: 44px;
+        background: #18221c;
+        color: #f1f0e9;
+        border: 0;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .rl27-ribbon-pause:hover { text-decoration: underline; }
+    .rl27-ribbon-pause:focus-visible { outline: 2px solid #d5ff58; outline-offset: -4px; }
+    @media (max-width: 640px), (prefers-reduced-motion: reduce) {
+        .rl27-home-ribbon { padding-right: 0; }
+        .rl27-home-ribbon .rl27-ticker-track { animation: none; width: 100%; }
+        .rl27-home-ribbon .rl27-ticker-item { min-width: 0; width: 100%; gap: 8px; padding: 0 12px; font-size: 9px; letter-spacing: .02em; }
+        .rl27-home-ribbon .rl27-ticker-item[aria-hidden],
+        .rl27-home-ribbon .rl27-ribbon-pause { display: none; }
+    }
+    .rl27-service-tile .rl27-org-body {
+        display: contents;
+    }
+    .rl27-service-tile .rl27-org-body h3 {
+        max-width: 19ch;
+        margin-right: 72px;
+    }
+    .rl27-service-tile .rl27-org-body p {
+        font-size: 13px;
+        max-width: 42ch;
+    }
+    .rl27-service-tile .rl27-org-visual {
+        position: absolute;
+        right: 12px;
+        top: 16px;
+        width: 94px;
+        height: 64px;
+        min-height: 0;
+        background: transparent;
+        color: var(--rl27-accent-text);
+    }
+    .rl27-service-tile .rl27-org-list { display: none; }
+    .rl27-service-tile .rl27-org-cta {
+        align-self: flex-start;
+        margin-top: 24px;
+        width: auto;
+        max-width: 100%;
+    }
+    .rl27-service-tile svg * { animation: none; }
+    .rl27-service-tile .org-ticket-pulse,
+    .rl27-service-tile .org-pay-check { stroke-dashoffset: 0; }
+    .rl27-service-tile:hover .org-pay-check {
+        animation: org-pay-confirm .7s ease both;
+    }
+    .rl27-service-tile:hover .org-runner-a {
+        animation: org-run-top .7s ease both;
+    }
+    .rl27-hero--slider::before {
+        background: linear-gradient(90deg, rgba(10,17,13,.94), rgba(10,17,13,.72) 48%, rgba(10,17,13,.24)),
+                    linear-gradient(0deg, rgba(10,17,13,.9), transparent 40%);
+    }
+    .rl27-hero-tab { min-height: 48px; }
+    @media (min-width: 1081px) {
+        #ecosystem .rl27-ecosystem-grid { grid-template-rows: auto; }
+        .rl27-service-tile:last-child { grid-column: span 2; }
+        .rl27-service-tile:last-child .rl27-org-visual {
+            width: 180px;
+            height: 110px;
+            top: 30px;
+            right: 26px;
+        }
+        .rl27-service-tile:last-child .rl27-org-body p { max-width: 55%; }
+    }
+
+    /* Motion tells one story per card: a confirmed payment, and runners reaching the line. */
+    .org-ticket-pulse {
+        stroke-dasharray: 380;
+        stroke-dashoffset: 380;
+        animation: org-ticket-trace 6s var(--rl27-ease) infinite;
+    }
+    .org-qr { transform-origin: 12px 12px; animation: org-qr-scan 3.4s ease-in-out infinite; }
+    .org-pay-check {
+        stroke-dasharray: 18;
+        stroke-dashoffset: 18;
+        animation: org-pay-confirm 6s ease-in-out infinite;
+    }
+    .org-runner-a, .org-runner-b { animation-duration: 5s; animation-timing-function: cubic-bezier(.45, .05, .3, 1); animation-iteration-count: infinite; }
+    .org-runner-a { animation-name: org-run-top; }
+    .org-runner-b { animation-name: org-run-bottom; }
+
+    @keyframes org-ticket-trace {
+        0%, 12% { stroke-dashoffset: 380; }
+        55%, 72% { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: -380; }
+    }
+    @keyframes org-qr-scan {
+        0%, 40%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.14); opacity: .7; }
+    }
+    @keyframes org-pay-confirm {
+        0%, 52% { stroke-dashoffset: 18; }
+        68%, 100% { stroke-dashoffset: 0; }
+    }
+    @keyframes org-run-top {
+        0% { transform: translateX(0); }
+        75%, 100% { transform: translateX(214px); }
+    }
+    @keyframes org-run-bottom {
+        0%, 8% { transform: translateX(0); }
+        84%, 100% { transform: translateX(214px); }
+    }
+
+    @media (max-width: 1080px) {
+        .rl27-org-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+        .rl27-org { padding: 18px; }
+        .rl27-org-head { flex-direction: column; gap: 6px; }
+        .rl27-org-visual { aspect-ratio: 16 / 8; }
+        .rl27-org-cta { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .rl27-service-tile:hover svg * { animation: none; }
+        .org-ticket-pulse,
+        .org-qr,
+        .org-pay-check,
+        .org-runner-a,
+        .org-runner-b { animation: none; }
+        .org-ticket-pulse { stroke-dashoffset: 0; }
+        .org-pay-check { stroke-dashoffset: 0; }
+    }
+
+    @media (max-width: 1080px) {
+        .rl27-warta-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+        .rl27-warta-list { grid-column: 1 / -1; }
+    }
+    @media (max-width: 640px) {
+        .rl27-warta { padding: 26px 0 20px; }
+        .rl27-warta-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .rl27-warta-card.is-lead .rl27-warta-thumb { aspect-ratio: 16 / 9; }
+        .rl27-warta-card h3,
+        .rl27-warta-card.is-lead h3 { font-size: 16px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -439,31 +886,105 @@
     </section>
 
     {{-- =========================================================
+        01 / WARTA PILIHAN (event & editorial terbaru)
+    ========================================================== --}}
+    @if($wartaLead->isNotEmpty())
+        @php
+            $wartaLeadItem = $wartaLead->first();
+            $wartaSecond = $wartaLead->get(1);
+        @endphp
+        <section class="rl27-warta" aria-labelledby="warta-title">
+            <div class="rl27-container">
+                <div class="rl27-warta-head">
+                    <div>
+                        <span class="rl27-eyebrow">Baru di RuangLari</span>
+                        <h2 id="warta-title">Event dan berita lari terbaru.</h2>
+                    </div>
+                    <div class="rl27-warta-links">
+                        <a href="{{ route('events.index') }}">Semua event</a>
+                        <a href="{{ route('blog.index') }}">Semua berita</a>
+                    </div>
+                </div>
+
+                <div class="rl27-warta-grid">
+                    <article class="rl27-warta-card is-lead">
+                        <a class="rl27-warta-thumb" href="{{ $wartaLeadItem['url'] }}" aria-label="{{ $wartaLeadItem['title'] }}">
+                            <img src="{{ $wartaLeadItem['image'] }}" alt="" width="960" height="540" loading="eager" decoding="async"
+                                 onerror="this.onerror=null;this.src='{{ $heroLcpUrl }}';">
+                        </a>
+                        <div class="rl27-warta-body">
+                            <span class="rl27-warta-tag">{{ $wartaLeadItem['tag'] }}</span>
+                            <h3><a href="{{ $wartaLeadItem['url'] }}">{{ $wartaLeadItem['title'] }}</a></h3>
+                            <p class="rl27-warta-meta">{{ $wartaLeadItem['meta'] }} &middot; {{ $wartaLeadItem['date'] }}</p>
+                        </div>
+                    </article>
+
+                    @if($wartaSecond)
+                        <article class="rl27-warta-card">
+                            <a class="rl27-warta-thumb" href="{{ $wartaSecond['url'] }}" aria-label="{{ $wartaSecond['title'] }}">
+                                <img src="{{ $wartaSecond['image'] }}" alt="" width="640" height="420" loading="eager" decoding="async"
+                                     onerror="this.onerror=null;this.src='{{ $heroLcpUrl }}';">
+                            </a>
+                            <div class="rl27-warta-body">
+                                <span class="rl27-warta-tag">{{ $wartaSecond['tag'] }}</span>
+                                <h3><a href="{{ $wartaSecond['url'] }}">{{ $wartaSecond['title'] }}</a></h3>
+                                <p class="rl27-warta-meta">{{ $wartaSecond['meta'] }} &middot; {{ $wartaSecond['date'] }}</p>
+                            </div>
+                        </article>
+                    @endif
+
+                    @if($wartaRest->isNotEmpty())
+                        <ul class="rl27-warta-list">
+                            @foreach($wartaRest as $item)
+                                <li>
+                                    <span class="rl27-warta-tag">{{ $item['tag'] }}</span>
+                                    <a href="{{ $item['url'] }}">{{ $item['title'] }}</a>
+                                    <span class="rl27-warta-meta">{{ $item['meta'] }} &middot; {{ $item['date'] }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+        </section>
+    @else
+        <section class="rl27-warta" aria-labelledby="warta-empty-title">
+            <div class="rl27-container">
+                <div class="rl27-warta-head">
+                    <div>
+                        <span class="rl27-eyebrow">Baru di RuangLari</span>
+                        <h2 id="warta-empty-title">Event dan berita lari terbaru.</h2>
+                    </div>
+                </div>
+                <div class="rl27-warta-empty">
+                    <p>Belum ada event atau berita yang bisa ditampilkan saat ini.</p>
+                    <a href="{{ route('events.index') }}">Buka kalender lomba</a>
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- =========================================================
         MARQUEE VALUE TICKER
     ========================================================== --}}
-    <div class="rl27-ticker" aria-label="Nilai RuangLari">
+    <div class="rl27-ticker rl27-home-ribbon" aria-label="Nilai RuangLari">
         <div class="rl27-ticker-track">
             @for($tk = 0; $tk < 2; $tk++)
                 <div class="rl27-ticker-item" @if($tk === 1) aria-hidden="true" @endif>
                     <span>Run together</span>
-                    <span>&bull;</span>
+                    <i aria-hidden="true">&bull;</i>
                     <span>Train smarter</span>
-                    <span>&bull;</span>
+                    <i aria-hidden="true">&bull;</i>
                     <span>Race better</span>
-                    <span>&bull;</span>
-                    <span>Strava verified challenges</span>
-                    <span>&bull;</span>
-                    <span>Find your people</span>
-                    <span>&bull;</span>
-                    <span>Go beyond</span>
-                    <span>&bull;</span>
                 </div>
             @endfor
         </div>
+        <button type="button" class="rl27-ribbon-pause" aria-label="Jeda gerakan sabuk" aria-pressed="false"
+                onclick="const paused = this.parentElement.classList.toggle('is-paused'); this.setAttribute('aria-pressed', String(paused)); this.setAttribute('aria-label', paused ? 'Lanjutkan gerakan sabuk' : 'Jeda gerakan sabuk'); this.textContent = paused ? 'Putar' : 'Jeda';">Jeda</button>
     </div>
 
     {{-- =========================================================
-        01 / THE ECOSYSTEM
+        02 / The ecosystem
     ========================================================== --}}
     <section class="rl27-section" id="ecosystem">
         <div class="rl27-container">
@@ -586,25 +1107,102 @@
                         Buka Marketplace <b>&nearr;</b>
                     </a>
                 </article>
-            </div>
+                    <article class="rl27-tile rl27-service-tile rl27-service-tile--ticketing">
+                        <div class="rl27-org-visual" aria-hidden="true">
+                            <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" focusable="false">
+                                <defs>
+                                    <pattern id="org-ticket-noise" width="6" height="6" patternUnits="userSpaceOnUse">
+                                        <path d="M0 6 L6 0" stroke="currentColor" stroke-width=".5" opacity=".25"/>
+                                    </pattern>
+                                </defs>
+                                <rect width="320" height="170" fill="currentColor" opacity=".04"/>
+                                <g class="org-ticket" transform="translate(34 30)">
+                                    <rect width="176" height="110" rx="8" fill="currentColor" opacity=".1"/>
+                                    <rect class="org-ticket-pulse" width="176" height="110" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                                    <line x1="128" y1="8" x2="128" y2="102" stroke="currentColor" stroke-dasharray="4 5" stroke-width="1.2" opacity=".55"/>
+                                    <rect x="16" y="18" width="64" height="9" rx="2" fill="currentColor" opacity=".75"/>
+                                    <rect x="16" y="34" width="42" height="6" rx="2" fill="currentColor" opacity=".4"/>
+                                    <rect x="16" y="60" width="88" height="6" rx="2" fill="currentColor" opacity=".28"/>
+                                    <rect x="16" y="72" width="70" height="6" rx="2" fill="currentColor" opacity=".28"/>
+                                    <g class="org-qr" transform="translate(138 22)">
+                                        <rect width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                                        <rect x="4" y="4" width="6" height="6" fill="currentColor"/>
+                                        <rect x="14" y="4" width="6" height="6" fill="currentColor"/>
+                                        <rect x="4" y="14" width="6" height="6" fill="currentColor"/>
+                                        <rect x="14" y="14" width="3" height="3" fill="currentColor"/>
+                                        <rect x="19" y="19" width="1.5" height="1.5" fill="currentColor"/>
+                                    </g>
+                                    <text x="138" y="62" font-family="monospace" font-size="7" fill="currentColor" opacity=".7">E-TIKET</text>
+                                    <text x="16" y="98" font-family="monospace" font-size="7" fill="currentColor" opacity=".55">RACE PACK READY</text>
+                                </g>
+                                <g class="org-pay" transform="translate(196 96)">
+                                    <rect width="112" height="42" rx="8" fill="currentColor" opacity=".14"/>
+                                    <rect width="112" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
+                                    <circle cx="22" cy="21" r="11" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8"/>
+                                    <path class="org-pay-check" d="M17 21.5 L20.5 25 L28 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <rect x="42" y="12" width="54" height="6" rx="2" fill="currentColor" opacity=".6"/>
+                                    <rect x="42" y="24" width="34" height="6" rx="2" fill="currentColor" opacity=".35"/>
+                                </g>
+                            </svg>
+                        </div>
 
-            <div class="grid gap-4 mt-6 sm:grid-cols-2" aria-label="Perangkat penyelenggara lomba" role="group">
-                <article class="rl27-surface-card flex flex-col items-start p-6">
-                    <h3 class="text-xl font-bold">Ticketing</h3>
-                    <p class="mt-2 mb-4 text-sm text-rl-secondary">Buat halaman pendaftaran lomba, terima pembayaran, dan kirim e-tiket QR kepada peserta.</p>
-                    <a class="rl27-btn rl27-btn-outline mt-auto cursor-pointer" href="{{ route('eo.landing') }}#fitur-utama">Lihat fitur ticketing</a>
-                </article>
-                <article class="rl27-surface-card flex flex-col items-start p-6">
-                    <h3 class="text-xl font-bold">Race Management</h3>
-                    <p class="mt-2 mb-4 text-sm text-rl-secondary">Kelola sesi lomba, catat waktu finis, dan publikasikan hasil dengan Race Master Pro.</p>
-                    <a class="rl27-btn rl27-btn-outline mt-auto cursor-pointer" href="{{ route('tools.race-master') }}">Buka Race Master Pro</a>
-                </article>
+                        <div class="rl27-org-body">
+                            <div class="rl27-tile-kicker">06 / Ticketing</div>
+                            <h3>Pendaftaran dan e-tiket QR.</h3>
+                            <p>Terbitkan halaman pendaftaran lomba dengan pembayaran otomatis, lalu kirim e-tiket QR dan nomor BIB ke peserta.</p>
+                            <ul class="rl27-org-list">
+                                <li>Pembayaran QRIS dan virtual account</li>
+                                <li>E-tiket QR untuk race pack collection</li>
+                            </ul>
+                            <a class="rl27-btn rl27-btn-outline rl27-org-cta" href="{{ route('eo.landing') }}">
+                                Lihat layanan ticketing
+                            </a>
+                        </div>
+                    </article>
+
+                    <article class="rl27-tile rl27-service-tile rl27-service-tile--timing">
+                        <div class="rl27-org-visual" aria-hidden="true">
+                            <svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" focusable="false">
+                                <rect width="320" height="170" fill="currentColor" opacity=".04"/>
+                                <g transform="translate(34 40)" opacity=".4">
+                                    <line x1="0" y1="0" x2="252" y2="0" stroke="currentColor" stroke-width="1" stroke-dasharray="3 6"/>
+                                    <line x1="0" y1="60" x2="252" y2="60" stroke="currentColor" stroke-width="1" stroke-dasharray="3 6"/>
+                                </g>
+                                <g class="org-split" transform="translate(34 40)">
+                                    <line x1="0" y1="0" x2="252" y2="0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <circle class="org-runner-a" cx="0" cy="0" r="5" fill="currentColor"/>
+                                    <circle class="org-runner-b" cx="0" cy="60" r="5" fill="currentColor" opacity=".55"/>
+                                </g>
+                                <g transform="translate(34 118)">
+                                    <rect width="252" height="30" rx="6" fill="currentColor" opacity=".1"/>
+                                    <text x="12" y="19" font-family="monospace" font-size="9" fill="currentColor" opacity=".75">CATAT WAKTU FINIS</text>
+                                    <rect x="196" y="10" width="44" height="10" rx="2" fill="currentColor" opacity=".55"/>
+                                </g>
+                                <g transform="translate(34 28)">
+                                    <text x="0" y="0" font-family="monospace" font-size="7" fill="currentColor" opacity=".5">RACE MASTER PRO</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="rl27-org-body">
+                            <div class="rl27-tile-kicker">07 / Race management</div>
+                            <h3>Waktu finis dan hasil lomba.</h3>
+                            <p>Kelola sesi lomba, catat waktu finis, dan publikasikan klasemen dengan Race Master Pro.</p>
+                            <ul class="rl27-org-list">
+                                <li>Sesi dan kategori lomba terpusat</li>
+                                <li>Halaman hasil yang bisa dibagikan</li>
+                            </ul>
+                            <a class="rl27-btn rl27-btn-outline rl27-org-cta" href="{{ route('tools.race-master') }}">
+                                Buka Race Master Pro
+                            </a>
+                        </div>
+                    </article>
             </div>
         </div>
     </section>
 
     {{-- =========================================================
-        02 / TRAINING LAB + INTERACTIVE VDOT QUICK CALCULATOR
+        04 / TRAINING LAB + INTERACTIVE VDOT QUICK CALCULATOR
     ========================================================== --}}
     <section class="rl27-section rl27-section--ink" id="vdot-section">
         <div class="rl27-container rl27-split-2col">
