@@ -102,18 +102,54 @@
 
         .gpx-svg-grid {
             position: relative;
-            background-color: #080d18;
-            background-image: 
-                radial-gradient(circle at center, rgba(15, 23, 42, 0.6) 0%, #050811 100%),
-                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M 32 0 L 0 0 0 32' fill='none' stroke='rgba(148, 163, 184, 0.04)' stroke-width='1'/%3E%3C/svg%3E");
-            background-size: 100% 100%, 32px 32px;
-            background-position: center center, center center;
-            border-color: #1e293b !important;
+            background-color: #131b24;
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
             transition: border-color 0.2s ease;
         }
-
-        .group:hover .gpx-svg-grid {
-            border-color: #334155 !important;
+        .gpx-svg-grid--road {
+            background-color: #141c24;
+            background-image:
+                linear-gradient(to right, rgba(213, 255, 88, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(213, 255, 88, 0.07) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .gpx-svg-grid--trail {
+            background-color: #131d17;
+            background-image:
+                radial-gradient(ellipse at 72% 28%, rgba(255, 117, 78, 0.14) 0%, transparent 58%),
+                repeating-radial-gradient(circle at 24% 78%, transparent 0, transparent 18px, rgba(255, 255, 255, 0.04) 19px, transparent 20px);
+        }
+        .gpx-svg-grid--track {
+            background-color: #101b27;
+            background-image:
+                radial-gradient(ellipse at center, rgba(56, 189, 248, 0.12) 0%, transparent 65%),
+                linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+        }
+        [data-rl-mode="light"] .gpx-svg-grid--road {
+            background-color: #e6eae2;
+            background-image:
+                linear-gradient(to right, rgba(41, 77, 59, 0.09) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(41, 77, 59, 0.09) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        [data-rl-mode="light"] .gpx-svg-grid--trail {
+            background-color: #e8e3d9;
+            background-image:
+                radial-gradient(ellipse at 72% 28%, rgba(255, 117, 78, 0.16) 0%, transparent 58%),
+                repeating-radial-gradient(circle at 24% 78%, transparent 0, transparent 18px, rgba(41, 77, 59, 0.08) 19px, transparent 20px);
+        }
+        [data-rl-mode="light"] .gpx-svg-grid--track {
+            background-color: #dfe8f2;
+            background-image:
+                radial-gradient(ellipse at center, rgba(14, 165, 233, 0.14) 0%, transparent 65%),
+                linear-gradient(to right, rgba(15, 23, 42, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
         }
 
 
@@ -1119,8 +1155,30 @@
             });
 
             function renderAllRouteSvgs() {
+                const isLight = document.documentElement.getAttribute('data-rl-mode') === 'light';
+                const themePalette = {
+                    road: {
+                        stroke: isLight ? '#294d3b' : '#d5ff58',
+                        glow: isLight ? 'rgba(41, 77, 59, 0.14)' : 'rgba(213, 255, 88, 0.16)',
+                        guide: isLight ? 'rgba(41, 77, 59, 0.12)' : 'rgba(255, 255, 255, 0.05)',
+                    },
+                    trail: {
+                        stroke: isLight ? '#d94e28' : '#ff754e',
+                        glow: isLight ? 'rgba(217, 78, 40, 0.14)' : 'rgba(255, 117, 78, 0.18)',
+                        guide: isLight ? 'rgba(120, 82, 52, 0.14)' : 'rgba(255, 117, 78, 0.08)',
+                    },
+                    track: {
+                        stroke: isLight ? '#0369a1' : '#38bdf8',
+                        glow: isLight ? 'rgba(3, 105, 161, 0.14)' : 'rgba(56, 189, 248, 0.18)',
+                        guide: isLight ? 'rgba(3, 105, 161, 0.14)' : 'rgba(56, 189, 248, 0.09)',
+                    },
+                };
+
                 const routeSvgs = document.querySelectorAll('.gpx-route-svg');
                 routeSvgs.forEach(function(svg) {
+                    const rType = (svg.getAttribute('data-route-type') || 'road').toLowerCase();
+                    const pal = themePalette[rType] || themePalette.road;
+
                     let rawCoords = [];
                     try {
                         rawCoords = JSON.parse(svg.getAttribute('data-coords') || '[]');
@@ -1136,13 +1194,23 @@
                         });
                     }
 
+                    let bgMotif = '';
+                    if (rType === 'trail') {
+                        bgMotif = `<path d="M-10,145 Q90,95 180,130 T330,85" fill="none" stroke="${pal.guide}" stroke-width="1" stroke-dasharray="4 4"/>`
+                            + `<path d="M-10,115 Q110,60 210,95 T330,50" fill="none" stroke="${pal.guide}" stroke-width="1"/>`;
+                    } else if (rType === 'track') {
+                        bgMotif = `<rect x="44" y="34" width="232" height="112" rx="56" fill="none" stroke="${pal.guide}" stroke-width="1.2"/>`
+                            + `<rect x="54" y="44" width="212" height="92" rx="46" fill="none" stroke="${pal.guide}" stroke-width="1" stroke-dasharray="4 3"/>`;
+                    } else {
+                        bgMotif = `<circle cx="160" cy="90" r="62" fill="none" stroke="${pal.guide}" stroke-dasharray="3 3"/>`;
+                    }
+
                     if (validCoords.length < 2) {
                         svg.innerHTML = `
-                            <!-- Subtle Scope for Empty Route -->
-                            <circle cx="160" cy="90" r="44" fill="none" stroke="rgba(255, 255, 255, 0.025)" stroke-dasharray="4 4" />
-                            <path d="M 152 74 C 152 67 168 67 168 74 C 168 82 160 91 160 91 C 160 91 152 82 152 74 Z" fill="none" stroke="#B8FF00" stroke-width="1.8" />
-                            <circle cx="160" cy="73" r="2.5" fill="#B8FF00" />
-                            <text x="160" y="112" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" font-weight="600" letter-spacing="0.08em" text-anchor="middle">RUTE TERVERIFIKASI</text>
+                            ${bgMotif}
+                            <path d="M 152 74 C 152 67 168 67 168 74 C 168 82 160 91 160 91 C 160 91 152 82 152 74 Z" fill="none" stroke="${pal.stroke}" stroke-width="2" />
+                            <circle cx="160" cy="73" r="2.5" fill="${pal.stroke}" />
+                            <text x="160" y="114" fill="${isLight ? '#475569' : '#94a3b8'}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" font-weight="700" letter-spacing="0.08em" text-anchor="middle">RUTE TERVERIFIKASI</text>
                         `;
                         return;
                     }
@@ -1186,14 +1254,11 @@
                     const endY = (height - (offsetY + ((endPt[0] - minLat) * scale))).toFixed(1);
 
                     svg.innerHTML = `
-                        <!-- Subtle Background Rings -->
-                        <circle cx="160" cy="90" r="64" fill="none" stroke="rgba(255, 255, 255, 0.015)" stroke-dasharray="3 3" />
-                        <!-- Route Polyline Glow & Main Line -->
-                        <polyline points="${pointsStr}" fill="none" stroke="rgba(184, 255, 0, 0.10)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-                        <polyline points="${pointsStr}" fill="none" stroke="#B8FF00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                        <!-- Start (Green) & Finish (Red) Indicators -->
-                        <circle cx="${startX}" cy="${startY}" r="3.5" fill="#10b981" stroke="#070d18" stroke-width="1.5" />
-                        <circle cx="${endX}" cy="${endY}" r="3.5" fill="#f43f5e" stroke="#070d18" stroke-width="1.5" />
+                        ${bgMotif}
+                        <polyline points="${pointsStr}" fill="none" stroke="${pal.glow}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+                        <polyline points="${pointsStr}" fill="none" stroke="${pal.stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="${startX}" cy="${startY}" r="4" fill="#22c55e" stroke="${isLight ? '#ffffff' : '#0f172a'}" stroke-width="1.5" />
+                        <circle cx="${endX}" cy="${endY}" r="4" fill="#f43f5e" stroke="${isLight ? '#ffffff' : '#0f172a'}" stroke-width="1.5" />
                     `;
                 });
             }

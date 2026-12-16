@@ -2,19 +2,26 @@
 @if($items->count() > 0)
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         @foreach($items as $item)
+            @php
+                $rType = in_array($item->route_type, ['road', 'trail', 'track'], true) ? $item->route_type : 'road';
+                $typeBadgeClass = match ($rType) {
+                    'trail' => 'bg-orange-950 border-orange-800 text-orange-300',
+                    'track' => 'bg-sky-950 border-sky-800 text-sky-300',
+                    default => 'bg-slate-950 border-slate-800 text-lime-300',
+                };
+            @endphp
             <article class="rl27-surface-card rl27-surface-card--hover group p-4 flex flex-col justify-between">
                 <div>
-                    <!-- SVG Route Thumbnail -->
-                    <a href="{{ route('gpx.show', $item->slug ?: $item->id) }}" class="block relative mb-3.5 rounded-md overflow-hidden border border-rl-border aspect-[16/9] gpx-svg-grid">
+                    <!-- SVG Route Thumbnail (Styled per Route Type: Road / Trail / Track) -->
+                    <a href="{{ route('gpx.show', $item->slug ?: $item->id) }}" class="block relative mb-3.5 rounded-md overflow-hidden border border-rl-border aspect-[16/9] gpx-svg-grid gpx-svg-grid--{{ $rType }}">
                         <svg id="gpx-svg-{{ $item->id }}"
                              class="gpx-route-svg w-full h-full p-3 transition-transform duration-300 group-hover:scale-[1.02]"
                              viewBox="0 0 320 180"
+                             data-route-type="{{ $rType }}"
                              data-coords="{{ json_encode($item->coordinates_json ?? []) }}">
-                            <circle cx="160" cy="90" r="60" fill="none" stroke="rgba(255,255,255,0.03)" stroke-dasharray="3 3"/>
-                            <circle cx="160" cy="90" r="30" fill="none" stroke="rgba(255,255,255,0.02)"/>
                         </svg>
 
-                        <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-bold text-lime-300 uppercase font-mono">
+                        <span class="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded border text-[10px] font-bold uppercase font-mono {{ $typeBadgeClass }}">
                             {{ $item->route_type_label }}
                         </span>
 
