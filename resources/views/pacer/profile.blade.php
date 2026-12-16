@@ -114,6 +114,10 @@
 @section('canonical_url', $canonicalUrl)
 @section('og_image', $avatarUrl)
 
+@push('styles')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+@endpush
+
 @push('structured_data')
 <script type="application/ld+json">
 {
@@ -678,90 +682,147 @@
     </div>
 
     {{-- Adaptive Booking Modal --}}
-    <div id="hire-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="hire-modal-title">
+    @php
+        $defaultMapLat = ($pacer->user?->city?->latitude !== null) ? (float) $pacer->user->city->latitude : -6.2088;
+        $defaultMapLng = ($pacer->user?->city?->longitude !== null) ? (float) $pacer->user->city->longitude : 106.8456;
+    @endphp
+    <div id="hire-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="hire-modal-title">
         <div id="hire-modal-overlay" class="absolute inset-0 bg-black/80"></div>
-        <div class="relative z-10 w-full max-w-lg max-h-[90vh] flex flex-col">
+        <div class="relative z-10 w-full max-w-2xl max-h-[92vh] flex flex-col">
             <div class="rl27-pacer-modal-panel shadow-sm flex flex-col overflow-hidden max-h-full">
-                <div class="p-5 sm:p-6 border-b border-rl-border flex items-start justify-between gap-4 shrink-0">
+                <div class="px-5 py-4 sm:px-6 sm:py-5 border-b border-rl-border flex items-start justify-between gap-4 shrink-0">
                     <div>
-                        <div class="rl27-mono text-[10px] text-rl-muted">BOOKING PACER</div>
+                        <div class="rl27-mono text-[10px] text-rl-muted">BOOKING PACER RESMI</div>
                         <div id="hire-modal-title" class="text-xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">{{ $pacerName }}</div>
-                        <p class="text-xs text-rl-secondary mt-1">Pilih tarif, lengkapi detail race, lalu lanjutkan pembayaran aman melalui Midtrans.</p>
+                        <p class="text-xs text-rl-secondary mt-1">Lengkapi detail lomba dan pilih titik kumpul di peta OpenStreetMap sebelum lanjut ke Midtrans.</p>
                     </div>
-                    <button id="btnCloseHireModal" type="button" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text flex items-center justify-center cursor-pointer">&times;</button>
+                    <button id="btnCloseHireModal" type="button" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text flex items-center justify-center cursor-pointer shrink-0">&times;</button>
                 </div>
 
                 <form id="hireBookingForm" method="POST" action="{{ route('pacer.bookings.store', $pacer->seo_slug) }}" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
                     @csrf
-                    @if($activeRates->isNotEmpty())
-                        <div>
-                            <label for="hireRateSelect" class="block text-xs font-bold text-rl-text mb-1.5">Pilih Paket / Tarif</label>
-                            <select id="hireRateSelect" name="pacer_rate_id" required class="rl27-tool-field">
-                                @foreach($activeRates as $rate)
-                                    <option value="{{ $rate->id }}" @selected((string) old('pacer_rate_id') === (string) $rate->id)>
-                                        {{ $rate->label }} — Rp {{ number_format((int) round((float) $rate->price), 0, ',', '.') }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div id="hireAddonsWrapper" class="hidden">
-                            <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
-                            <div id="hireAddonsContainer" class="space-y-2"></div>
-                        </div>
-                    @endif
+                    <input type="hidden" id="hireMeetLat" name="meeting_lat" value="{{ old('meeting_lat') }}">
+                    <input type="hidden" id="hireMeetLng" name="meeting_lng" value="{{ old('meeting_lng') }}">
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="hireRaceName" class="block text-xs font-bold text-rl-text mb-1.5">Nama Race / Sesi <span class="text-rose-500">*</span></label>
-                            <input id="hireRaceName" name="event_name" type="text" required value="{{ old('event_name') }}" class="rl27-tool-field" placeholder="Contoh: Borobudur Marathon">
+                    {{-- Section 01: Paket & Detail Lomba --}}
+                    <div class="rl27-booking-section space-y-3.5">
+                        <div class="rl27-booking-section-head">
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">01 / PAKET &amp; DETAIL LOMBA</span>
+                            <span class="rl27-mono text-[10px] text-rl-muted">WAJIB DIISI</span>
                         </div>
-                        <div>
-                            <label for="hireRaceDate" class="block text-xs font-bold text-rl-text mb-1.5">Tanggal Race <span class="text-rose-500">*</span></label>
-                            <input id="hireRaceDate" name="race_date" type="date" required min="{{ now()->toDateString() }}" value="{{ old('race_date') }}" class="rl27-tool-field">
+
+                        @if($activeRates->isNotEmpty())
+                            <div>
+                                <label for="hireRateSelect" class="block text-xs font-bold text-rl-text mb-1.5">Pilih Paket / Tarif</label>
+                                <select id="hireRateSelect" name="pacer_rate_id" required class="rl27-tool-field">
+                                    @foreach($activeRates as $rate)
+                                        <option value="{{ $rate->id }}" @selected((string) old('pacer_rate_id') === (string) $rate->id)>
+                                            {{ $rate->label }} — Rp {{ number_format((int) round((float) $rate->price), 0, ',', '.') }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div id="hireAddonsWrapper" class="hidden">
+                                <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
+                                <div id="hireAddonsContainer" class="space-y-2"></div>
+                            </div>
+                        @endif
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="hireRaceName" class="block text-xs font-bold text-rl-text mb-1.5">Nama Race / Sesi <span class="text-rose-500">*</span></label>
+                                <input id="hireRaceName" name="event_name" type="text" required value="{{ old('event_name') }}" class="rl27-tool-field !min-h-[40px]" placeholder="Contoh: Borobudur Marathon">
+                            </div>
+                            <div>
+                                <label for="hireRaceDate" class="block text-xs font-bold text-rl-text mb-1.5">Tanggal Race <span class="text-rose-500">*</span></label>
+                                <input id="hireRaceDate" name="race_date" type="date" required min="{{ now()->toDateString() }}" value="{{ old('race_date') }}" class="rl27-tool-field !min-h-[40px]">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="hireDistance" class="block text-xs font-bold text-rl-text mb-1.5">Jarak</label>
+                                <input id="hireDistance" name="distance" type="text" value="{{ old('distance', $pacer->category) }}" class="rl27-tool-field !min-h-[40px]" placeholder="Contoh: 10K / HM / FM">
+                            </div>
+                            <div>
+                                <label for="hireTargetPace" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace <span class="text-rose-500">*</span></label>
+                                <input id="hireTargetPace" name="target_pace" type="text" required value="{{ old('target_pace', $pacer->pace) }}" class="rl27-tool-field !min-h-[40px] font-mono" placeholder="Contoh: 6:00/km">
+                            </div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {{-- Section 02: Titik Kumpul (OpenStreetMap Picker) --}}
+                    <div class="rl27-booking-section space-y-3">
+                        <div class="rl27-booking-section-head">
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">02 / TITIK KUMPUL (OPENSTREETMAP)</span>
+                            <button type="button" id="btnMeetUseGps" class="text-xs font-bold underline cursor-pointer bg-transparent border-0" style="color: var(--rl27-accent-text);">
+                                Gunakan GPS Saya
+                            </button>
+                        </div>
+
                         <div>
-                            <label for="hireDistance" class="block text-xs font-bold text-rl-text mb-1.5">Jarak</label>
-                            <input id="hireDistance" name="distance" type="text" value="{{ old('distance', $pacer->category) }}" class="rl27-tool-field" placeholder="Contoh: 10K / HM / FM">
+                            <label for="hireMeetPoint" class="block text-xs font-bold text-rl-text mb-1.5">Nama / Lokasi Titik Kumpul <span class="text-rose-500">*</span></label>
+                            <input id="hireMeetPoint" name="meeting_point" type="text" required maxlength="120" value="{{ old('meeting_point') }}" class="rl27-tool-field !min-h-[40px]" placeholder="Klik peta atau ketik lokasi (mis. Gate Utama GBK)">
                         </div>
+
+                        <div class="relative">
+                            <label for="hireMeetSearch" class="sr-only">Cari lokasi di OpenStreetMap</label>
+                            <div class="flex gap-2">
+                                <input id="hireMeetSearch" type="search" autocomplete="off" class="rl27-tool-field !min-h-[38px] !text-xs flex-1" placeholder="Cari tempat / venue di peta (mis. Alun-Alun Malang, GBK)...">
+                                <button type="button" id="btnMeetSearch" class="rl27-btn rl27-btn-outline !min-h-[38px] !px-3.5 !text-xs shrink-0">
+                                    Cari Peta
+                                </button>
+                            </div>
+                            <div id="hireMeetSearchResults" class="rl27-booking-search-results hidden"></div>
+                        </div>
+
+                        <div class="rl27-booking-map-wrap">
+                            <div id="hireMeetMap" class="rl27-booking-map"></div>
+                            <div class="rl27-booking-map-toolbar" role="group" aria-label="Tema peta OpenStreetMap">
+                                <button type="button" data-map-theme="street" class="rl27-booking-map-style-btn is-active">OSM</button>
+                                <button type="button" data-map-theme="dark" class="rl27-booking-map-style-btn">Dark</button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-rl-muted">
+                            <span>Klik pada peta atau geser pin untuk menandai titik kumpul.</span>
+                            <span id="hireMeetCoordsLabel" class="font-mono tabular-nums text-rl-secondary"></span>
+                        </div>
+                    </div>
+
+                    {{-- Section 03: Catatan & Ringkasan Pembayaran --}}
+                    <div class="rl27-booking-section space-y-3.5">
+                        <div class="rl27-booking-section-head">
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">03 / CATATAN &amp; RINGKASAN</span>
+                            <span class="rl27-mono text-[10px] text-rl-muted">ESCROW RUANGLARI</span>
+                        </div>
+
                         <div>
-                            <label for="hireTargetPace" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace <span class="text-rose-500">*</span></label>
-                            <input id="hireTargetPace" name="target_pace" type="text" required value="{{ old('target_pace', $pacer->pace) }}" class="rl27-tool-field font-mono" placeholder="Contoh: 6:00/km">
+                            <label for="hireNotes" class="block text-xs font-bold text-rl-text mb-1.5">Catatan Strategi Lari</label>
+                            <textarea id="hireNotes" name="notes" rows="2" class="rl27-tool-field !py-2.5 !min-h-[68px]" placeholder="Contoh: butuh strategi negative split dan pengaturan hidrasi (jangan cantumkan nomor HP)">{{ old('notes') }}</textarea>
                         </div>
-                    </div>
 
-                    <div>
-                        <label for="hireMeetPoint" class="block text-xs font-bold text-rl-text mb-1.5">Titik Kumpul <span class="text-rose-500">*</span></label>
-                        <input id="hireMeetPoint" name="meeting_point" type="text" required value="{{ old('meeting_point') }}" class="rl27-tool-field" placeholder="Contoh: Gate start line / area pacer">
-                    </div>
-
-                    <div>
-                        <label for="hireNotes" class="block text-xs font-bold text-rl-text mb-1.5">Catatan Strategi Lari</label>
-                        <textarea id="hireNotes" name="notes" rows="2" class="rl27-tool-field !py-2.5 !min-h-[72px]" placeholder="Contoh: butuh strategi negative split dan pengaturan hidrasi (jangan cantumkan nomor HP)">{{ old('notes') }}</textarea>
-                    </div>
-
-                    <div class="rounded-lg bg-rl-surface-2 border border-rl-border p-4 space-y-2">
-                        <div class="flex items-center justify-between text-xs text-rl-secondary">
-                            <span id="hireSummaryRateLabel">Tarif Pacer</span>
-                            <span id="hireSummaryRatePrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
+                        <div class="rounded-md bg-rl-surface border border-rl-border p-3.5 space-y-2">
+                            <div class="flex items-center justify-between text-xs text-rl-secondary">
+                                <span id="hireSummaryRateLabel">Tarif Pacer</span>
+                                <span id="hireSummaryRatePrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
+                            </div>
+                            <div id="hireSummaryAddonsRow" class="hidden flex items-center justify-between text-xs text-rl-secondary">
+                                <span>Add-on dipilih</span>
+                                <span id="hireSummaryAddonsPrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp 0</span>
+                            </div>
+                            <div class="pt-2 border-t border-rl-border flex items-center justify-between">
+                                <span class="text-xs font-bold text-rl-text">Total Pembayaran</span>
+                                <span id="hireSummaryTotal" class="text-lg font-mono tabular-nums font-bold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
+                            </div>
+                            <p class="text-xs text-rl-muted pt-0.5">
+                                Dana ditahan aman di escrow RuangLari hingga sesi selesai. Tidak ada biaya tambahan di luar total ini.
+                            </p>
                         </div>
-                        <div id="hireSummaryAddonsRow" class="hidden flex items-center justify-between text-xs text-rl-secondary">
-                            <span>Add-on dipilih</span>
-                            <span id="hireSummaryAddonsPrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp 0</span>
-                        </div>
-                        <div class="pt-2 border-t border-rl-border flex items-center justify-between">
-                            <span class="text-xs font-bold text-rl-text">Total Pembayaran</span>
-                            <span id="hireSummaryTotal" class="text-lg font-mono tabular-nums font-bold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
-                        </div>
-                        <p class="text-xs text-rl-muted pt-1">
-                            Dana ditahan aman di escrow RuangLari hingga sesi selesai. Tidak ada biaya tambahan di luar total ini.
-                        </p>
                     </div>
                 </form>
 
-                <div class="p-5 sm:p-6 border-t border-rl-border space-y-2 shrink-0">
+                <div class="px-5 py-4 sm:px-6 border-t border-rl-border space-y-2 shrink-0">
                     @auth
                         <button id="btnProceedPayment" type="button" {{ $isPacerActive ? '' : 'disabled' }} class="rl27-btn rl27-btn-primary w-full">
                             Lanjutkan Pembayaran <span class="rl27-arrow">&rarr;</span>
@@ -792,6 +853,8 @@
 
 @push('scripts')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+@include('partials.map-config')
 <script>
 document.addEventListener('DOMContentLoaded', function(){
     var btnShare = document.getElementById('btnShareProfile');
@@ -932,6 +995,152 @@ document.addEventListener('DOMContentLoaded', function(){
         renderRateAddons();
         hireModal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
+        setTimeout(initMeetingMap, 60);
+    }
+
+    // --- OpenStreetMap Meeting Point Picker (matching /buat-rute-lari) ---
+    var meetMap = null;
+    var meetMarker = null;
+    var meetTileLayer = null;
+    var defaultMeetLat = @json($defaultMapLat);
+    var defaultMeetLng = @json($defaultMapLng);
+    var currentMapTheme = document.documentElement.getAttribute('data-rl-mode') === 'dark' ? 'dark' : 'street';
+    var meetPointInput = document.getElementById('hireMeetPoint');
+    var meetLatInput = document.getElementById('hireMeetLat');
+    var meetLngInput = document.getElementById('hireMeetLng');
+    var meetCoordsLabel = document.getElementById('hireMeetCoordsLabel');
+    var meetSearchInput = document.getElementById('hireMeetSearch');
+    var btnMeetSearch = document.getElementById('btnMeetSearch');
+    var btnMeetUseGps = document.getElementById('btnMeetUseGps');
+    var meetSearchResults = document.getElementById('hireMeetSearchResults');
+
+    function setMapTheme(theme){
+        currentMapTheme = theme === 'dark' ? 'dark' : 'street';
+        document.querySelectorAll('[data-map-theme]').forEach(function(btn){
+            btn.classList.toggle('is-active', btn.getAttribute('data-map-theme') === currentMapTheme);
+        });
+        if (!meetMap) return;
+        if (meetTileLayer) meetMap.removeLayer(meetTileLayer);
+        if (typeof window.rlCreateTileLayer === 'function') {
+            meetTileLayer = window.rlCreateTileLayer(currentMapTheme);
+        } else {
+            meetTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+        }
+        meetTileLayer.addTo(meetMap);
+    }
+
+    function updateMeetingPointCoords(lat, lng, labelText, reverseLookup){
+        var fLat = Number(lat).toFixed(6);
+        var fLng = Number(lng).toFixed(6);
+        if (meetLatInput) meetLatInput.value = fLat;
+        if (meetLngInput) meetLngInput.value = fLng;
+        if (meetCoordsLabel) meetCoordsLabel.textContent = fLat + ', ' + fLng;
+        if (labelText && meetPointInput) {
+            meetPointInput.value = String(labelText).slice(0, 120);
+        } else if (reverseLookup && meetPointInput) {
+            fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + encodeURIComponent(fLat) + '&lon=' + encodeURIComponent(fLng) + '&zoom=17&addressdetails=1')
+                .then(function(r){ return r.ok ? r.json() : null; })
+                .then(function(data){
+                    if (data && data.display_name) {
+                        var shortName = data.display_name.split(',').slice(0, 3).join(',').trim();
+                        meetPointInput.value = shortName.slice(0, 120);
+                    }
+                })
+                .catch(function(){});
+        }
+    }
+
+    function placeMeetingMarker(lat, lng, labelText, reverseLookup){
+        if (!meetMap || typeof L === 'undefined') return;
+        if (!meetMarker) {
+            meetMarker = L.marker([lat, lng], { draggable: true }).addTo(meetMap);
+            meetMarker.on('dragend', function(ev){
+                var pos = ev.target.getLatLng();
+                updateMeetingPointCoords(pos.lat, pos.lng, null, true);
+            });
+        } else {
+            meetMarker.setLatLng([lat, lng]);
+        }
+        meetMap.setView([lat, lng], Math.max(meetMap.getZoom() || 13, 15));
+        updateMeetingPointCoords(lat, lng, labelText, reverseLookup);
+    }
+
+    function initMeetingMap(){
+        var mapEl = document.getElementById('hireMeetMap');
+        if (!mapEl || typeof L === 'undefined') return;
+        if (meetMap) {
+            meetMap.invalidateSize();
+            return;
+        }
+        var initLat = meetLatInput && meetLatInput.value ? Number(meetLatInput.value) : defaultMeetLat;
+        var initLng = meetLngInput && meetLngInput.value ? Number(meetLngInput.value) : defaultMeetLng;
+        meetMap = L.map(mapEl, { zoomControl: true, attributionControl: false }).setView([initLat, initLng], 14);
+        setMapTheme(currentMapTheme);
+        if (meetLatInput && meetLatInput.value && meetLngInput && meetLngInput.value) {
+            placeMeetingMarker(initLat, initLng, null, false);
+        }
+        meetMap.on('click', function(e){
+            placeMeetingMarker(e.latlng.lat, e.latlng.lng, null, true);
+        });
+    }
+
+    document.querySelectorAll('[data-map-theme]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            setMapTheme(btn.getAttribute('data-map-theme'));
+        });
+    });
+
+    function runMeetSearch(){
+        if (!meetSearchInput || !meetSearchResults) return;
+        var q = meetSearchInput.value.trim();
+        if (q.length < 3) return;
+        meetSearchResults.innerHTML = '<div class="px-3 py-2 text-xs text-rl-muted">Mencari lokasi...</div>';
+        meetSearchResults.classList.remove('hidden');
+        fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=id&limit=5&q=' + encodeURIComponent(q))
+            .then(function(r){ return r.ok ? r.json() : []; })
+            .then(function(items){
+                if (!Array.isArray(items) || !items.length) {
+                    meetSearchResults.innerHTML = '<div class="px-3 py-2 text-xs text-rl-muted">Lokasi tidak ditemukan. Coba kata kunci lain atau klik langsung di peta.</div>';
+                    return;
+                }
+                meetSearchResults.innerHTML = items.map(function(item){
+                    var shortLabel = String(item.display_name || '').split(',').slice(0, 3).join(',').trim();
+                    return '<button type="button" data-lat="' + Number(item.lat) + '" data-lng="' + Number(item.lon) + '" data-label="' + escapeHtml(shortLabel) + '" class="rl27-city-ac-item"><span class="truncate">' + escapeHtml(item.display_name) + '</span></button>';
+                }).join('');
+                meetSearchResults.querySelectorAll('button[data-lat]').forEach(function(btn){
+                    btn.addEventListener('click', function(){
+                        var lat = Number(btn.getAttribute('data-lat'));
+                        var lng = Number(btn.getAttribute('data-lng'));
+                        var label = btn.getAttribute('data-label') || '';
+                        placeMeetingMarker(lat, lng, label, false);
+                        meetSearchResults.classList.add('hidden');
+                    });
+                });
+            })
+            .catch(function(){
+                meetSearchResults.innerHTML = '<div class="px-3 py-2 text-xs text-rose-400">Gagal memuat pencarian peta.</div>';
+            });
+    }
+
+    if (btnMeetSearch) btnMeetSearch.addEventListener('click', runMeetSearch);
+    if (meetSearchInput) {
+        meetSearchInput.addEventListener('keydown', function(e){
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runMeetSearch();
+            } else if (e.key === 'Escape' && meetSearchResults) {
+                meetSearchResults.classList.add('hidden');
+            }
+        });
+    }
+    if (btnMeetUseGps) {
+        btnMeetUseGps.addEventListener('click', function(){
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition(function(pos){
+                initMeetingMap();
+                placeMeetingMarker(pos.coords.latitude, pos.coords.longitude, null, true);
+            });
+        });
     }
 
     function closeHireModal(){

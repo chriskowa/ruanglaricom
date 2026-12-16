@@ -164,10 +164,12 @@ class PacerBookingService
                 'platform_fee_amount' => $pricing['platform_fee'],
                 'pacer_amount' => $pricing['pacer_amount'],
                 'status' => PacerBookingStatus::PENDING->value,
-                'metadata' => [
+                'metadata' => array_filter([
                     'rate_label' => $rate?->label ?? 'Layanan Pacing Standar',
                     'pricing_type' => $rate?->pricing_type ?? 'race_package',
-                ],
+                    'meeting_lat' => isset($payload['meeting_lat']) && is_numeric($payload['meeting_lat']) ? round((float) $payload['meeting_lat'], 7) : null,
+                    'meeting_lng' => isset($payload['meeting_lng']) && is_numeric($payload['meeting_lng']) ? round((float) $payload['meeting_lng'], 7) : null,
+                ], fn ($v) => $v !== null),
             ]);
 
             foreach ($pricing['addons'] as $addon) {

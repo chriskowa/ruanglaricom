@@ -44,6 +44,8 @@ class PacerBookingController extends Controller
             'distance' => ['nullable', 'string', 'max:30'],
             'target_pace' => ['required', 'string', 'max:30'],
             'meeting_point' => ['required', 'string', 'max:120'],
+            'meeting_lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'meeting_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [
             'event_name.required' => 'Nama lomba atau sesi latihan wajib diisi.',

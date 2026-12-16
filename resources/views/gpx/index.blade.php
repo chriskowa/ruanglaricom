@@ -195,27 +195,27 @@
 @endpush
 
 @section('content')
-<div class="min-h-screen pt-10 pb-20 px-4 md:px-8 bg-slate-950 text-slate-200 font-sans">
-    <div class="max-w-7xl mx-auto space-y-6">
-        
+<div class="rl27-page min-h-screen pt-0 pb-20 px-4 md:px-8">
+    <div class="max-w-7xl mx-auto pt-6 space-y-6">
+
         <!-- Hero Header -->
-        <div class="bg-slate-900 border border-slate-800 p-6 md:p-8 rounded-lg">
+        <div class="rl27-surface-card p-6 md:p-8">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div class="space-y-2 max-w-2xl">
-                    <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight">
+                    <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-rl-text tracking-tight" style="font-family: var(--rl27-display);">
                         Database Rute GPX Lari Indonesia
                     </h1>
-                    <p class="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
+                    <p class="text-rl-secondary text-xs sm:text-sm leading-relaxed max-w-xl">
                         Temukan dan unduh rute lari terverifikasi di berbagai kota di Indonesia. File GPX siap disinkronkan ke jam Garmin, Coros, Suunto, dan aplikasi Strava.
                     </p>
                 </div>
-                
+
                 <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
-                    <a href="{{ route('tools.buat-rute-lari') }}" class="w-full sm:w-auto px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white text-xs font-medium transition text-center">
+                    <a href="{{ route('tools.buat-rute-lari') }}" class="rl27-btn rl27-btn-outline w-full sm:w-auto !min-h-[42px] !text-xs">
                         + Buat Rute Baru
                     </a>
-                    
-                    <button id="btn-open-submit-gpx-modal" type="button" class="btn-trigger-gpx-modal w-full sm:w-auto px-4 py-2 rounded-md bg-neon text-dark hover:bg-white text-xs font-semibold transition text-center">
+
+                    <button id="btn-open-submit-gpx-modal" type="button" class="btn-trigger-gpx-modal rl27-btn rl27-btn-primary w-full sm:w-auto !min-h-[42px] !text-xs">
                         Submit Rute (+10 poin)
                     </button>
                 </div>
@@ -294,15 +294,15 @@
                         Semua
                     </button>
                     <button type="button" onclick="setMapAndFormRouteType('road')" class="btn-map-type-pill px-2 py-1 rounded text-xs font-medium transition border {{ request('route_type') == 'road' ? 'bg-slate-800 text-white border-slate-700' : 'text-slate-400 hover:text-white border-transparent' }} flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-[#ccff00]"></span>
+                        <span class="w-2 h-2 rounded-full bg-lime-400"></span>
                         <span>Road</span>
                     </button>
                     <button type="button" onclick="setMapAndFormRouteType('trail')" class="btn-map-type-pill px-2 py-1 rounded text-xs font-medium transition border {{ request('route_type') == 'trail' ? 'bg-slate-800 text-white border-slate-700' : 'text-slate-400 hover:text-white border-transparent' }} flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                         <span>Trail</span>
                     </button>
                     <button type="button" onclick="setMapAndFormRouteType('track')" class="btn-map-type-pill px-2 py-1 rounded text-xs font-medium transition border {{ request('route_type') == 'track' ? 'bg-slate-800 text-white border-slate-700' : 'text-slate-400 hover:text-white border-transparent' }} flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-[#38bdf8]"></span>
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
                         <span>Track</span>
                     </button>
                 </div>
@@ -735,7 +735,7 @@
             let currentMapStyle = 'streets';
 
             function getMapTileLayer(style) {
-                if (style === 'streets') {
+                if (style === 'streets' || style === 'osm') {
                     return window.rlCreateTileLayer('street');
                 }
                 return window.rlCreateTileLayer(style);
@@ -891,8 +891,11 @@
                     minZoom: 2
                 }).setView(defaultCenter, defaultZoom);
 
-                currentTileLayer = getMapTileLayer('streets');
+                currentTileLayer = getMapTileLayer(document.documentElement.getAttribute('data-rl-mode') === 'dark' ? 'dark' : 'streets');
                 currentTileLayer.addTo(explorerMap);
+                if (document.documentElement.getAttribute('data-rl-mode') === 'dark') {
+                    switchExplorerMapStyle('dark');
+                }
 
                 explorerClusterGroup = L.markerClusterGroup({
                     showCoverageOnHover: false,
