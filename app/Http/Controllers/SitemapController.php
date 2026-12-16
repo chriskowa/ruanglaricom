@@ -20,7 +20,8 @@ class SitemapController extends Controller
             ['loc' => route('marketplace.index'), 'priority' => '0.8', 'changefreq' => 'daily'],
             ['loc' => route('blog.index'), 'priority' => '0.8', 'changefreq' => 'daily'],
             ['loc' => route('calculator'), 'priority' => '0.7', 'changefreq' => 'monthly'],
-            ['loc' => route('pacer.index'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+            ['loc' => route('pacer.index'), 'priority' => '0.9', 'changefreq' => 'daily'],
+            ['loc' => route('run-connect.index'), 'priority' => '0.8', 'changefreq' => 'daily'],
             ['loc' => route('coaches.index'), 'priority' => '0.7', 'changefreq' => 'weekly'],
             ['loc' => route('challenge.index'), 'priority' => '0.7', 'changefreq' => 'daily'],
             ['loc' => route('vcard.index'), 'priority' => '0.6', 'changefreq' => 'weekly'],
@@ -115,17 +116,32 @@ class SitemapController extends Controller
             }
         });
 
-        // 5. Pacers (Verified)
-        \App\Models\Pacer::where('verified', true)->chunk(100, function ($pacers) use (&$urls) {
-            foreach ($pacers as $pacer) {
-                $urls[] = [
-                    'loc' => route('pacer.show', $pacer->seo_slug),
-                    'lastmod' => $pacer->updated_at->toIso8601String(),
-                    'priority' => '0.6',
-                    'changefreq' => 'monthly',
-                ];
-            }
-        });
+        // 5. Pacer City SEO Pages & Profiles
+        \App\Models\City::whereHas('users.pacer')
+            ->whereNotNull('seourl')
+            ->chunk(100, function ($pacerCities) use (&$urls) {
+                foreach ($pacerCities as $city) {
+                    $urls[] = [
+                        'loc' => route('pacer.city', $city->seourl),
+                        'lastmod' => ($city->updated_at ?? now())->toIso8601String(),
+                        'priority' => '0.8',
+                        'changefreq' => 'weekly',
+                    ];
+                }
+            });
+
+        \App\Models\Pacer::whereNotNull('seo_slug')
+            ->whereHas('user', fn ($q) => $q->where('is_pacer', true))
+            ->chunk(100, function ($pacers) use (&$urls) {
+                foreach ($pacers as $pacer) {
+                    $urls[] = [
+                        'loc' => route('pacer.show', $pacer->seo_slug),
+                        'lastmod' => ($pacer->updated_at ?? now())->toIso8601String(),
+                        'priority' => ($pacer->verified || $pacer->status === 'active') ? '0.7' : '0.5',
+                        'changefreq' => 'weekly',
+                    ];
+                }
+            });
 
         // 6. Master GPX Database Routes (Published)
         \App\Models\MasterGpx::where('is_published', true)->chunk(100, function ($gpxes) use (&$urls) {

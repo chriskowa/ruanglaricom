@@ -5,9 +5,50 @@
 ])
 
 @php
-    $seoTitle = 'Direktori Pacer Lari Indonesia | Cari & Booking Pacer 10K, HM, Marathon | Ruang Lari';
-    $seoDesc = 'Temukan pacer lari berpengalaman dan terverifikasi di Indonesia untuk target waktu 10K, Half Marathon (21K), hingga Full Marathon (42K). Cek target pace, personal best, kota asal, dan booking aman via escrow di Ruang Lari.';
-    $seoCanonical = route('pacer.index');
+    $archiveCity = $archiveCity ?? null;
+    $rateRows = $pacerRates ?? collect();
+    $gpxRoutes = $gpxRoutes ?? collect();
+    $gpxCityLabel = $gpxCityLabel ?? null;
+    $detectedCity = $detectedCity ?? null;
+    $locationActive = (bool) ($locationActive ?? false);
+    $activeSort = $activeSort ?? request('sort', 'nearest');
+
+    $selectedDistance = strtolower((string) request('distance_code', 'all'));
+    $selectedCity = $archiveCity ? (string) $archiveCity->id : (string) request('city_id', '');
+    $selectedCityObj = $archiveCity ?: ($selectedCity !== '' ? $cities->firstWhere('id', (int) $selectedCity) : null);
+    $selectedCityName = $selectedCityObj ? $selectedCityObj->name : '';
+    $selectedMaxPrice = (string) request('max_price', '');
+    $selectedMinRating = (string) request('min_rating', '');
+    $selectedDrink = request()->boolean('drink_support');
+
+    $hasNonCityFilters = request()->filled('search')
+        || request()->filled('pace')
+        || $selectedMaxPrice !== ''
+        || $selectedMinRating !== ''
+        || $selectedDrink
+        || request()->filled('pb_5k')
+        || request()->filled('pb_10k')
+        || request()->filled('pb_hm')
+        || request()->filled('pb_fm')
+        || ($selectedDistance !== '' && $selectedDistance !== 'all');
+
+    if ($archiveCity) {
+        $cityDisplay = $archiveCity->name;
+        $seoTitle = "Cari Pacer & Teman Lari di {$cityDisplay} | Partner Lari Indonesia | RuangLari";
+        $seoDesc = "Cari teman lari, partner lari, dan pacer berpengalaman di {$cityDisplay} untuk latihan bareng maupun lomba 5K, 10K, Half Marathon, hingga Full Marathon. Booking aman via escrow RuangLari.";
+        $seoKeywords = "teman lari {$cityDisplay}, cari teman lari {$cityDisplay}, partner lari {$cityDisplay}, pacer {$cityDisplay}, cari pacer, pacer indonesia, teman lari, partner lari";
+        $seoCanonical = $archiveCity->seourl ? route('pacer.city', $archiveCity->seourl) : route('pacer.index', ['city_id' => $archiveCity->id]);
+        $seoRobots = ($pacers->isEmpty() || $hasNonCityFilters) ? 'noindex, follow' : 'index, follow';
+    } else {
+        $seoTitle = 'Cari Pacer Indonesia & Partner Lari | Temukan Teman Lari Terdekat | RuangLari';
+        $seoDesc = 'Cari pacer Indonesia, partner lari, dan teman lari berpengalaman di kotamu untuk target 5K, 10K, Half Marathon, hingga Full Marathon. Cek target pace, personal best, dan booking aman via escrow RuangLari.';
+        $seoKeywords = 'cari teman lari, teman lari, cari pacer, pacer indonesia, partner lari, jasa pacer lari, pacer lari indonesia, teman lari terdekat';
+        $seoCanonical = ($selectedCityObj && $selectedCityObj->seourl && ! $hasNonCityFilters)
+            ? route('pacer.city', $selectedCityObj->seourl)
+            : route('pacer.index');
+        $seoRobots = ($hasNonCityFilters || request()->filled('user_lat')) ? 'noindex, follow' : 'index, follow';
+    }
+
     $verifiedCount = $pacers->filter(fn ($p) => $p->verified || $p->status === 'active')->count();
     $cityCount = $cities->count();
 
@@ -27,29 +68,15 @@
             : asset('images/default-male.svg');
     };
 
-    $rateRows = $pacerRates ?? collect();
-    $gpxRoutes = $gpxRoutes ?? collect();
-    $gpxCityLabel = $gpxCityLabel ?? null;
-    $detectedCity = $detectedCity ?? null;
-    $locationActive = (bool) ($locationActive ?? false);
-    $activeSort = $activeSort ?? request('sort', 'nearest');
-
     $featuredPacer = $pacers->first(fn ($p) => $p->verified || $p->status === 'active') ?: $pacers->first();
     $featuredMinPrice = ($featuredPacer && !empty($rateRows[$featuredPacer->id] ?? []))
         ? min(array_column($rateRows[$featuredPacer->id], 'price'))
         : null;
 
-    $selectedDistance = strtolower((string) request('distance_code', 'all'));
-    $selectedCity = (string) request('city_id', '');
-    $selectedCityObj = $selectedCity !== '' ? $cities->firstWhere('id', (int) $selectedCity) : null;
-    $selectedCityName = $selectedCityObj ? $selectedCityObj->name : '';
-    $selectedMaxPrice = (string) request('max_price', '');
-    $selectedMinRating = (string) request('min_rating', '');
-    $selectedDrink = request()->boolean('drink_support');
-
     $citiesJson = $cities->map(fn ($c) => [
         'id' => (string) $c->id,
         'name' => $c->name,
+        'seourl' => $c->seourl,
         'count' => (int) ($c->pacers_count ?? 0),
     ])->values()->all();
 
@@ -61,61 +88,98 @@
                 '@type' => 'Person',
                 'name' => $pacer->user?->name ?? $pacer->nickname ?? 'Pacer Ruang Lari',
                 'url' => route('pacer.show', $pacer->seo_slug),
-                'jobTitle' => 'Running Pacer (' . ($pacer->category ?: 'Road Run') . ')',
+                'jobTitle' => 'Running Pacer & Partner Lari (' . ($pacer->category ?: 'Road Run') . ')',
             ],
         ];
     })->all();
+
+    $breadcrumbItems = [
+        [
+            '@type' => 'ListItem',
+            'position' => 1,
+            'name' => 'Beranda',
+            'item' => url('/'),
+        ],
+        [
+            '@type' => 'ListItem',
+            'position' => 2,
+            'name' => 'Cari Pacer & Partner Lari',
+            'item' => route('pacer.index'),
+        ],
+    ];
+    if ($archiveCity) {
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => 3,
+            'name' => 'Pacer & Teman Lari ' . $archiveCity->name,
+            'item' => $seoCanonical,
+        ];
+    }
 @endphp
 
 @section('title', $seoTitle)
 @section('meta_title', $seoTitle)
 @section('meta_description', $seoDesc)
-@section('meta_keywords', 'pacer lari indonesia, jasa pacer marathon, cari pacer half marathon, pacer 10k, booking pacer lari, komunitas pacer ruang lari')
+@section('meta_keywords', $seoKeywords)
+@section('meta_robots', $seoRobots)
 @section('canonical_url', $seoCanonical)
 
 @push('structured_data')
 <script type="application/ld+json">
 {
   "@@context": "https://schema.org",
-  "@@type": "CollectionPage",
-  "name": @json($seoTitle),
-  "description": @json($seoDesc),
-  "url": @json($seoCanonical),
-  "mainEntity": {
-    "@@type": "ItemList",
-    "numberOfItems": {{ $pacers->count() }},
-    "itemListElement": @json($itemListElements)
-  }
-}
-</script>
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@@type": "FAQPage",
-  "mainEntity": [
+  "@@graph": [
     {
-      "@@type": "Question",
-      "name": "Apa tugas pacer dalam event lari?",
-      "acceptedAnswer": {
-        "@@type": "Answer",
-        "text": "Pacer membantu pelari menjaga ritme kecepatan (pace) yang stabil sepanjang lomba agar finis sesuai target waktu pada kategori 5K, 10K, Half Marathon, maupun Full Marathon."
+      "@@type": "BreadcrumbList",
+      "itemListElement": @json($breadcrumbItems)
+    },
+    {
+      "@@type": "CollectionPage",
+      "name": @json($seoTitle),
+      "description": @json($seoDesc),
+      "url": @json($seoCanonical),
+      "mainEntity": {
+        "@@type": "ItemList",
+        "numberOfItems": {{ $pacers->count() }},
+        "itemListElement": @json($itemListElements)
       }
     },
     {
-      "@@type": "Question",
-      "name": "Bagaimana sistem pembayaran dan perlindungan escrow booking pacer?",
-      "acceptedAnswer": {
-        "@@type": "Answer",
-        "text": "Pembayaran dilakukan aman via Midtrans dan ditahan oleh RuangLari hingga sesi selesai. Jika pacer menolak atau tidak merespons dalam 24 jam, dana kembali 100% ke dompet pelari."
-      }
-    },
-    {
-      "@@type": "Question",
-      "name": "Bagaimana cara mendaftar menjadi pacer resmi di Ruang Lari?",
-      "acceptedAnswer": {
-        "@@type": "Answer",
-        "text": "Pelari berpengalaman dapat mendaftar melalui halaman Jadi Pacer dengan melengkapi profil, target pace, bukti Personal Best resmi, dan menyetujui komitmen layanan RuangLari."
-      }
+      "@@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@@type": "Question",
+          "name": "Apa beda cari teman lari di komunitas dengan booking pacer atau partner lari resmi?",
+          "acceptedAnswer": {
+            "@@type": "Answer",
+            "text": "Jika mencari teman lari santai gratis di komunitas, Anda bisa menggunakan fitur Run Connect (/cari-teman-lari). Jika membutuhkan partner lari berjadwal yang berkomitmen menjaga target pace tertentu saat latihan atau lomba, Anda bisa booking pacer Indonesia resmi di direktori ini dengan jaminan escrow."
+          }
+        },
+        {
+          "@@type": "Question",
+          "name": "Bagaimana cara cari pacer atau teman lari terdekat di kota saya?",
+          "acceptedAnswer": {
+            "@@type": "Answer",
+            "text": "Gunakan pencarian kota atau aktifkan lokasi perangkat untuk menemukan pacer dan partner lari di kota seperti Malang, Surabaya, Jakarta, Bekasi, Semarang, Tangerang Selatan, Bali, dan kota lainnya di Indonesia."
+          }
+        },
+        {
+          "@@type": "Question",
+          "name": "Bagaimana sistem pembayaran dan perlindungan escrow booking pacer?",
+          "acceptedAnswer": {
+            "@@type": "Answer",
+            "text": "Pembayaran diproses aman via Midtrans dan ditahan oleh RuangLari hingga sesi selesai. Jika pacer menolak atau tidak merespons dalam 24 jam, dana kembali 100% ke dompet pelari."
+          }
+        },
+        {
+          "@@type": "Question",
+          "name": "Bagaimana cara mendaftar menjadi pacer resmi di Ruang Lari?",
+          "acceptedAnswer": {
+            "@@type": "Answer",
+            "text": "Pelari berpengalaman dapat mendaftar melalui halaman Jadi Pacer dengan melengkapi profil, target pace, bukti Personal Best resmi, dan menyetujui komitmen layanan RuangLari."
+          }
+        }
+      ]
     }
   ]
 }
@@ -139,13 +203,26 @@
                 <nav aria-label="Breadcrumb" class="mb-5 flex flex-wrap items-center gap-2 text-[11px] rl27-mono text-slate-300">
                     <a href="{{ url('/') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Beranda</a>
                     <span>/</span>
-                    <span class="text-white">Direktori Pacer</span>
+                    @if($archiveCity)
+                        <a href="{{ route('pacer.index') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Cari Pacer Indonesia</a>
+                        <span>/</span>
+                        <span class="text-white">{{ $archiveCity->name }}</span>
+                    @else
+                        <span class="text-white">Cari Pacer &amp; Partner Lari</span>
+                    @endif
                 </nav>
 
-                <h1>Pace terjaga.<br><em>Finis tepat waktu.</em></h1>
-                <p class="rl27-hero-desc">
-                    Sewa pacer lari terverifikasi terdekat dari lokasimu untuk 5K, 10K, Half Marathon, hingga Full Marathon. Transaksi dilindungi escrow dua arah RuangLari.
-                </p>
+                @if($archiveCity)
+                    <h1>Cari Pacer &amp; Teman Lari<br><em>di {{ $archiveCity->name }}.</em></h1>
+                    <p class="rl27-hero-desc">
+                        Temukan pacer dan partner lari di {{ $archiveCity->name }} untuk sesi latihan bareng maupun target lomba 5K, 10K, Half Marathon, hingga Full Marathon. Pembayaran ditahan aman via escrow RuangLari.
+                    </p>
+                @else
+                    <h1>Cari Pacer &amp; Partner Lari.<br><em>Teman lari tepat waktu.</em></h1>
+                    <p class="rl27-hero-desc">
+                        Sedang cari teman lari atau partner lari yang menjaga ritme pace? Temukan pacer Indonesia berpengalaman di kotamu untuk 5K, 10K, Half Marathon, hingga Full Marathon.
+                    </p>
+                @endif
 
                 <div class="rl27-hero-actions">
                     <a href="#daftar-pacer" class="rl27-btn rl27-btn-hero">
@@ -203,20 +280,28 @@
 
         <div class="rl27-hero-bottom">
             <div class="rl27-container rl27-hero-bottom-inner">
-                <span class="rl27-mono text-[11px] text-slate-400">Sortir lokasi otomatis &middot; Escrow 24 jam &middot; Support Drink</span>
+                <span class="rl27-mono text-[11px] text-slate-300">Filter berdasarkan kota, pace &amp; kategori jarak</span>
                 <div class="rl27-hero-stats">
                     <div class="rl27-hero-stat">
                         <strong>{{ number_format($pacers->count()) }}</strong>
                         <span>Total Pacer</span>
                     </div>
-                    <div class="rl27-hero-stat">
-                        <strong>{{ number_format($verifiedCount) }}</strong>
-                        <span>Terverifikasi</span>
-                    </div>
+                    @if($verifiedCount > 0)
+                        <div class="rl27-hero-stat">
+                            <strong>{{ number_format($verifiedCount) }}</strong>
+                            <span>Terverifikasi</span>
+                        </div>
+                    @endif
                     <div class="rl27-hero-stat">
                         <strong>{{ number_format($cityCount) }}</strong>
                         <span>Kota</span>
                     </div>
+                    @if($verifiedCount === 0)
+                        <div class="rl27-hero-stat">
+                            <strong>5K–42K</strong>
+                            <span>Kategori Jarak</span>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -634,15 +719,53 @@
                 </div>
             </div>
 
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-rl-border">
+                <div class="rl27-surface-card p-5 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">KOMUNITAS &amp; TEMAN LARI</div>
+                        <h2 class="text-xl font-bold text-rl-text mt-1.5" style="font-family: var(--rl27-display);">
+                            Cari teman lari gratis di kotamu?
+                        </h2>
+                        <p class="text-xs text-rl-secondary leading-relaxed mt-2">
+                            Untuk agenda lari santai atau long run bareng komunitas lokal tanpa tarif jasa, temukan ajakan lari terbuka melalui Run Connect RuangLari.
+                        </p>
+                    </div>
+                    <div>
+                        <a href="{{ route('run-connect.index') }}" class="rl27-btn rl27-btn-outline !min-h-[40px] !text-xs">
+                            Buka Cari Teman Lari (Run Connect) &rarr;
+                        </a>
+                    </div>
+                </div>
+
+                <div class="rl27-surface-card p-5 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">PARTNER LARI &amp; PACER TERJADWAL</div>
+                        <h2 class="text-xl font-bold text-rl-text mt-1.5" style="font-family: var(--rl27-display);">
+                            Butuh partner lari dengan target pace pasti?
+                        </h2>
+                        <p class="text-xs text-rl-secondary leading-relaxed mt-2">
+                            Booking pacer Indonesia berpengalaman yang berkomitmen hadir di titik kumpul, menjaga split pace 5K hingga 42K, dan dilindungi escrow RuangLari.
+                        </p>
+                    </div>
+                    <div>
+                        <a href="#daftar-pacer" class="rl27-btn rl27-btn-primary !min-h-[40px] !text-xs">
+                            Pilih Pacer Sekarang &uarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+
             @if($cities->isNotEmpty())
                 <div class="pt-4 border-t border-rl-border">
-                    <div class="rl27-eyebrow">Area Layanan</div>
-                    <h2 class="mt-2 text-2xl font-bold text-rl-text mb-4" style="font-family: var(--rl27-display);">Cari Pacer Berdasarkan Kota</h2>
+                    <div class="rl27-eyebrow">Area Layanan Pacer Indonesia</div>
+                    <h2 class="mt-2 text-2xl font-bold text-rl-text mb-1.5" style="font-family: var(--rl27-display);">Cari Pacer &amp; Teman Lari Berdasarkan Kota</h2>
+                    <p class="text-xs text-rl-secondary mb-4">Pilih kota domisili untuk menemukan partner lari, daftar pacer terdekat, dan rekomendasi rute lari GPX.</p>
                     <div class="flex flex-wrap gap-2">
                         @foreach($cities as $city)
-                            <a href="{{ route('pacer.index', ['city_id' => $city->id]) }}"
-                               class="inline-flex items-center h-9 px-3.5 rounded-md bg-rl-surface hover:border-rl-accent border border-rl-border text-xs font-semibold text-rl-text transition-colors">
-                                Pacer {{ $city->name }}
+                            <a href="{{ $city->seourl ? route('pacer.city', $city->seourl) : route('pacer.index', ['city_id' => $city->id]) }}"
+                               class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-rl-surface hover:border-rl-accent border border-rl-border text-xs font-semibold text-rl-text transition-colors {{ ($archiveCity && $archiveCity->id === $city->id) ? '!border-rl-accent' : '' }}">
+                                <span>Pacer &amp; Teman Lari {{ $city->name }}</span>
+                                <span class="rl27-mono text-[10px] text-rl-muted">({{ (int) ($city->pacers_count ?? 0) }})</span>
                             </a>
                         @endforeach
                     </div>
@@ -652,20 +775,29 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-4 border-t border-rl-border">
                 <div class="lg:col-span-5 space-y-3">
                     <div class="rl27-eyebrow">Pertanyaan Umum</div>
-                    <h2 class="text-3xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Hal penting sebelum menyewa pacer.</h2>
+                    <h2 class="text-3xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Panduan cari teman lari &amp; sewa pacer.</h2>
                     <p class="text-sm text-rl-secondary leading-relaxed">
-                        Semua tarif sudah final tanpa biaya tersembunyi untuk pelari. Seluruh transaksi dilindungi escrow RuangLari untuk menjamin keamanan kedua pihak.
+                        Semua tarif sudah final tanpa biaya tersembunyi untuk pelari. Seluruh transaksi booking partner lari dilindungi escrow RuangLari untuk menjamin keamanan kedua pihak.
                     </p>
                 </div>
 
                 <div class="lg:col-span-7 border-t border-rl-border divide-y divide-rl-border">
                     <details class="py-4 group">
                         <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
-                            <span>Apa tugas pacer saat lomba lari?</span>
+                            <span>Apa beda cari teman lari di komunitas dengan booking pacer atau partner lari resmi?</span>
                             <span class="text-rl-accent text-lg">+</span>
                         </summary>
                         <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
-                            Pacer menjaga ritme kecepatan lari agar stabil sesuai strategi split dan target waktu finis, sekaligus membantu pengambilan air minum di water station bagi pacer berlabel Support Drink.
+                            Jika mencari teman lari santai gratis di komunitas, Anda bisa membuka fitur <a href="{{ route('run-connect.index') }}" class="underline font-semibold" style="color: var(--rl27-accent-text);">Cari Teman Lari (Run Connect)</a>. Jika membutuhkan partner lari berjadwal yang berkomitmen menjaga target pace saat latihan atau race day, Anda dapat booking pacer resmi di halaman ini dengan perlindungan escrow.
+                        </p>
+                    </details>
+                    <details class="py-4 group">
+                        <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
+                            <span>Bagaimana cara cari pacer atau teman lari terdekat di kota saya?</span>
+                            <span class="text-rl-accent text-lg">+</span>
+                        </summary>
+                        <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
+                            Pilih kota domisili di kolom pencarian atau klik halaman kota pada bagian Area Layanan di atas (seperti Malang, Surabaya, Jakarta, Bekasi, Semarang, Tangerang Selatan, atau Bali) untuk melihat pacer sekaligus rute lari GPX di kota tersebut.
                         </p>
                     </details>
                     <details class="py-4 group">
@@ -683,7 +815,7 @@
                             <span class="text-rl-accent text-lg">+</span>
                         </summary>
                         <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
-                            Admin RuangLari membantu mencocokkan ketersediaan pacer dan memastikan seluruh pembayaran tercatat resmi di sistem escrow. Kontak koordinasi langsung terbuka setelah booking diterima pacer.
+                            Admin RuangLari membantu mencocokkan ketersediaan pacer dan memastikan seluruh pembayaran tercatat resmi di sistem escrow. Kontak koordinasi langsung terbuka di Booking Saya setelah pesanan diterima pacer.
                         </p>
                     </details>
                 </div>
@@ -838,6 +970,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const endpoint = @json(route('pacer.index'));
+    const isCityArchive = @json((bool) $archiveCity);
     const gpxBaseUrl = @json(route('gpx.index'));
     const storageBase = @json(asset('storage'));
     const defaultMale = @json(asset('images/default-male.svg'));
@@ -1334,8 +1467,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Auto-detect on initial load (use cached coords if < 15 min old, else quietly request)
-    if (!state.user_lat && !state.user_lng) {
+    // Auto-detect on initial load only on main /pacers (not city landing pages so canonical stays intact)
+    if (!isCityArchive && !state.user_lat && !state.user_lng) {
         let usedCache = false;
         try {
             const raw = sessionStorage.getItem(GEO_CACHE_KEY);

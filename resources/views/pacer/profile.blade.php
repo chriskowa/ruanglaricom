@@ -56,16 +56,23 @@
         . ($pacerCity ? ' - ' . $pacerCity : '') . '. Link profil: ' . $canonicalUrl;
     $adminWaUrl = 'https://wa.me/' . $adminWhatsapp . '?text=' . urlencode($adminWaMessage);
 
-    $seoTitle = $pacerName . ' - Pacer ' . $pacer->category . ' (' . $pacer->pace . ')' . ($pacerCity ? ' di ' . $pacerCity : '') . ' | RuangLari';
-    $seoDescription = 'Sewa ' . $pacerName . ($pacer->verified ? ' (Verified Pacer)' : '') . ' untuk kategori ' . $pacer->category . ' dengan target pace ' . $pacer->pace
-        . ($pacerCity ? ' berbasis di ' . $pacerCity : '') . '. Pengalaman ' . ($pacer->total_races ?? 0) . ' race resmi.'
-        . ($sanitizedBio ? ' ' . \Illuminate\Support\Str::limit(strip_tags($sanitizedBio), 95) : '');
+    $pacerCitySeoUrl = ($pacer->user && $pacer->user->city && $pacer->user->city->seourl)
+        ? route('pacer.city', $pacer->user->city->seourl)
+        : ($pacerCity ? route('pacer.index', ['city' => $pacerCity]) : route('pacer.index'));
+
+    $seoTitle = $pacerName . ' — Pacer & Partner Lari ' . $pacer->category . ' (' . $pacer->pace . ')' . ($pacerCity ? ' di ' . $pacerCity : '') . ' | RuangLari';
+    $seoDescription = 'Cari teman lari atau sewa partner lari ' . $pacerName . ($pacer->verified ? ' (Verified Pacer)' : '') . ' untuk kategori ' . $pacer->category . ' dengan target pace ' . $pacer->pace
+        . ($pacerCity ? ' di ' . $pacerCity : ' di Indonesia') . '. Pengalaman ' . ($pacer->total_races ?? 0) . ' race resmi, booking aman via escrow RuangLari.'
+        . ($sanitizedBio ? ' ' . \Illuminate\Support\Str::limit(strip_tags($sanitizedBio), 80) : '');
     $seoKeywords = implode(', ', array_filter([
-        'sewa pacer',
-        'jasa pacer lari',
+        'cari pacer',
+        'pacer indonesia',
+        'partner lari',
+        'cari teman lari',
         'pacer ' . $pacer->category,
         $pacer->user ? $pacer->user->name : null,
         $pacer->nickname ?: null,
+        $pacerCity ? 'teman lari ' . $pacerCity : null,
         $pacerCity ? 'pacer ' . $pacerCity : null,
         'RuangLari',
     ]));
@@ -135,15 +142,30 @@
         {
           "@@type": "ListItem",
           "position": 2,
-          "name": "Direktori Pacer",
+          "name": "Cari Pacer & Partner Lari",
           "item": "{{ route('pacer.index') }}"
         },
+        @if($pacerCity)
+        {
+          "@@type": "ListItem",
+          "position": 3,
+          "name": @json('Pacer ' . $pacerCity),
+          "item": @json($pacerCitySeoUrl)
+        },
+        {
+          "@@type": "ListItem",
+          "position": 4,
+          "name": @json($pacerName),
+          "item": @json($canonicalUrl)
+        }
+        @else
         {
           "@@type": "ListItem",
           "position": 3,
           "name": @json($pacerName),
           "item": @json($canonicalUrl)
         }
+        @endif
       ]
     },
     {
@@ -220,7 +242,7 @@
                 <a href="{{ route('pacer.index') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Direktori Pacer</a>
                 @if($pacerCity)
                     <span>/</span>
-                    <a href="{{ route('pacer.index', ['city' => $pacerCity]) }}" class="hover:underline text-slate-200">{{ $pacerCity }}</a>
+                    <a href="{{ $pacerCitySeoUrl }}" class="hover:underline text-slate-200">Pacer {{ $pacerCity }}</a>
                 @endif
                 <span>/</span>
                 <span class="text-white truncate max-w-[200px] sm:max-w-xs">{{ $pacerName }}</span>
@@ -650,6 +672,18 @@
                         <a href="{{ $adminWaUrl }}" target="_blank" rel="noopener noreferrer" class="rl27-wa-btn flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-bold transition-colors">
                             <span>Chat Admin RuangLari</span>
                             <span class="rl27-mono text-[10px]">WA &nearr;</span>
+                        </a>
+                    </div>
+
+                    <div class="pt-4 border-t border-rl-border space-y-2 text-xs">
+                        <div class="rl27-mono text-[10px] text-rl-muted">JELAJAHI LAINNYA</div>
+                        <a href="{{ $pacerCitySeoUrl }}" class="flex items-center justify-between py-1.5 font-semibold text-rl-text hover:underline" style="color: var(--rl27-accent-text);">
+                            <span>Cari Pacer &amp; Teman Lari {{ $pacerCity ?: 'Indonesia' }}</span>
+                            <span>&rarr;</span>
+                        </a>
+                        <a href="{{ route('run-connect.index') }}" class="flex items-center justify-between py-1.5 font-semibold text-rl-secondary hover:text-rl-text">
+                            <span>Cari Teman Lari Komunitas (Run Connect)</span>
+                            <span>&rarr;</span>
                         </a>
                     </div>
 

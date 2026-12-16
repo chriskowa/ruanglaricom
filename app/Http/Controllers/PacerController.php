@@ -15,7 +15,21 @@ use Illuminate\Support\Collection;
 
 class PacerController extends Controller
 {
-    public function index(Request $request)
+    public function cityArchive(Request $request, string $citySlug)
+    {
+        $city = City::where('seourl', $citySlug)->first();
+        if (! $city) {
+            $needle = trim(str_replace('-', ' ', $citySlug));
+            $city = City::where('name', 'like', $needle)->first();
+        }
+        abort_unless($city, 404);
+
+        $request->merge(['city_id' => (string) $city->id]);
+
+        return $this->index($request, $city);
+    }
+
+    public function index(Request $request, ?City $archiveCity = null)
     {
         $query = Pacer::with(['user.city', 'activeRates'])
             ->withCount('reviews')
@@ -206,7 +220,7 @@ class PacerController extends Controller
                 $q->where('is_pacer', true)->whereHas('pacer');
             }])
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name', 'seourl', 'latitude', 'longitude']);
 
         // Nearby GPX routes for "Cari Rute" sidebar section (auto-detected by selected/detected city & coords)
         $gpxCityContext = $selectedCityModel ?: $detectedCity;
@@ -256,6 +270,7 @@ class PacerController extends Controller
             'detectedCity' => $detectedCity,
             'locationActive' => $refLat !== null && $refLng !== null,
             'activeSort' => $sort,
+            'archiveCity' => $archiveCity,
         ]);
     }
 

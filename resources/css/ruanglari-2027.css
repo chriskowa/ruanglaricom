@@ -1390,15 +1390,29 @@
    RACE CALENDAR & EVENT DETAIL 2027 (/jadwal-lari & /event-lari/{slug})
    ========================================================================== */
 .rl27-race-hero {
-    min-height: 540px;
+    min-height: 520px;
     position: relative;
     isolation: isolate;
     overflow: hidden;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: space-between;
     background: var(--rl27-ink);
     color: #fbfcf7;
-    padding: 56px 0 96px;
+    padding: 56px 0 0;
+}
+.rl27-race-hero > .rl27-race-hero-grid {
+    margin-top: auto;
+    margin-bottom: auto;
+    padding-bottom: 44px;
+}
+.rl27-race-hero .rl27-hero-bottom {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    margin-top: auto;
 }
 .rl27-race-hero::before {
     content: "";
@@ -2658,6 +2672,9 @@
     .rl27-split-2col { grid-template-columns: 1fr; gap: 32px; }
     .rl27-tile--training { grid-template-columns: 1fr; }
     .rl27-journal-intro { grid-template-columns: 1fr; gap: 20px; padding: 36px 0 24px; }
+    .rl27-race-hero { min-height: 0; padding: 36px 0 0; }
+    .rl27-race-hero > .rl27-race-hero-grid { padding-bottom: 28px; }
+    .rl27-hero-stats { gap: 16px 24px; }
     .rl27-featured-story { grid-template-columns: 1fr; min-height: 420px; }
     .rl27-featured-photo { inset: 0; }
     .rl27-featured-story::before { background: linear-gradient(0deg, #101713 0%, rgba(16, 23, 19, .86) 45%, rgba(16, 23, 19, .24) 100%); }

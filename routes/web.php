@@ -486,8 +486,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/pacer/earnings', [App\Http\Controllers\PacerEarningsController::class, 'index'])->name('pacer.earnings.index');
 });
 
-// Pacer listing and profile
+// Pacer listing, city SEO archive, and profile
 Route::get('/pacers', [App\Http\Controllers\PacerController::class, 'index'])->name('pacer.index');
+Route::get('/pacer-lari-{citySlug}', [App\Http\Controllers\PacerController::class, 'cityArchive'])->name('pacer.city');
 Route::get('/pacer/{slug}', [App\Http\Controllers\PacerController::class, 'show'])->name('pacer.show');
 Route::middleware(['auth', 'role:runner', 'throttle:10,60'])->post('/pacer/{slug}/book', [App\Http\Controllers\PacerBookingController::class, 'store'])->name('pacer.bookings.store');
 Route::middleware(['auth', 'role:runner'])->get('/pacer-bookings/{booking}/pay', [App\Http\Controllers\PacerBookingController::class, 'pay'])->name('pacer.bookings.pay');
