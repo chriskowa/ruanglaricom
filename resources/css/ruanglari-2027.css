@@ -2540,6 +2540,8 @@
     font-weight: 700;
     letter-spacing: .04em;
     font-variant-numeric: tabular-nums;
+    max-width: calc(100% - 24px);
+    white-space: nowrap;
 }
 .rl27-pacer-media-pace strong {
     color: var(--rl27-hero-accent);

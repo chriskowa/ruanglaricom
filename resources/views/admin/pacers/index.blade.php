@@ -91,7 +91,7 @@
                                     <span class="text-xs text-slate-400">({{ $pacer->nickname }})</span>
                                 @endif
                                 <span class="px-2 py-0.5 rounded text-xs font-mono border {{ $st->badgeClass() }}">{{ $st->label() }}</span>
-                                <span class="px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-200">{{ $pacer->category }} • {{ $pacer->pace }}</span>
+                                <span class="px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-200">{{ $pacer->category }} • Range {{ $pacer->pace_range }}</span>
                                 @if($pacer->supportsDrink())
                                     <span class="px-2 py-0.5 rounded text-xs bg-slate-950 border border-slate-700 text-lime-300">Support Drink Disetujui</span>
                                 @endif

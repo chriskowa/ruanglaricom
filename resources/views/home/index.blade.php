@@ -34,7 +34,7 @@
         ],
         [
             'label' => 'Pacers',
-            'title' => 'Lari bareng pacer resmi.',
+            'title' => 'Lari dibarengi Pacer.',
             'desc' => 'Cari dan booking pacer terverifikasi berdasarkan kota dan target pace untuk lomba maupun sesi latihan.',
             'primary' => ['label' => 'Cari Pacer', 'url' => route('pacer.index')],
             'secondary' => ['label' => 'Daftar Jadi Pacer', 'url' => route('pacer.register')],

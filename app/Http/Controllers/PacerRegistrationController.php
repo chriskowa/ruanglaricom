@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PacerRegistrationController extends Controller
 {
@@ -48,7 +49,9 @@ class PacerRegistrationController extends Controller
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'nickname' => ['nullable', 'string', 'max:100'],
             'category' => ['required', 'string', 'max:50'],
-            'pace' => ['required', 'string', 'max:20'],
+            'pace_min' => ['required_without:pace', 'nullable', 'string', 'max:12'],
+            'pace_max' => ['required_without:pace', 'nullable', 'string', 'max:12'],
+            'pace' => ['nullable', 'string', 'max:30'],
             'whatsapp' => ['nullable', 'string', 'max:20'],
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
             'bio' => ['nullable', 'string', 'max:2000'],
@@ -77,9 +80,41 @@ class PacerRegistrationController extends Controller
             'agree_drink_support.accepted' => 'Kamu wajib menyetujui ketentuan support drink untuk runner.',
             'agree_pace_commitment.accepted' => 'Kamu wajib menyetujui komitmen mengatur pace sesuai permintaan runner.',
             'agree_platform_only.accepted' => 'Kamu wajib menyetujui ketentuan transaksi hanya melalui RuangLari.',
+            'pace_min.required_without' => 'Pace tercepat yang sanggup wajib diisi.',
+            'pace_max.required_without' => 'Pace paling santai yang sanggup wajib diisi.',
             'initial_price.min' => 'Tarif awal minimal Rp '.number_format(PacerRate::MIN_PRICE, 0, ',', '.').'.',
             'initial_price.max' => 'Tarif awal maksimal Rp '.number_format(PacerRate::MAX_PRICE, 0, ',', '.').'.',
         ]);
+
+        if (! empty($data['pace_min']) || ! empty($data['pace_max'])) {
+            $minSec = Pacer::parsePaceToSeconds($data['pace_min'] ?? null);
+            $maxSec = Pacer::parsePaceToSeconds($data['pace_max'] ?? null);
+            if ($minSec === null || $maxSec === null) {
+                throw ValidationException::withMessages([
+                    'pace_min' => 'Format range pace harus mm:ss antara 2:00 sampai 15:00 (contoh: 4:30 dan 6:00).',
+                ]);
+            }
+            if ($minSec > $maxSec) {
+                [$minSec, $maxSec] = [$maxSec, $minSec];
+            }
+            $paceRange = [
+                'min' => Pacer::formatSecondsToPace($minSec),
+                'max' => Pacer::formatSecondsToPace($maxSec),
+                'min_sec' => $minSec,
+                'max_sec' => $maxSec,
+            ];
+        } else {
+            $paceRange = Pacer::parsePaceRange($data['pace'] ?? null);
+            if ($paceRange['min_sec'] === null || $paceRange['max_sec'] === null) {
+                throw ValidationException::withMessages([
+                    'pace_min' => 'Format range pace harus mm:ss (contoh: 4:30 - 6:00).',
+                ]);
+            }
+        }
+
+        $formattedPace = $paceRange['min'] === $paceRange['max']
+            ? $paceRange['min']
+            : $paceRange['min'].' - '.$paceRange['max'];
 
         // Format Phone Number to start with 62
         $phone = preg_replace('/[^0-9]/', '', $data['phone']);
@@ -141,7 +176,7 @@ class PacerRegistrationController extends Controller
 
         $now = now();
 
-        [$user, $pacer] = DB::transaction(function () use ($data, $whatsapp, $imageUrl, $slug, $now) {
+        [$user, $pacer] = DB::transaction(function () use ($data, $whatsapp, $imageUrl, $slug, $now, $paceRange, $formattedPace) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -169,7 +204,11 @@ class PacerRegistrationController extends Controller
                 'seo_slug' => $slug,
                 'nickname' => $data['nickname'] ?? null,
                 'category' => $data['category'],
-                'pace' => $data['pace'],
+                'pace' => $formattedPace,
+                'pace_min' => $paceRange['min'],
+                'pace_max' => $paceRange['max'],
+                'pace_min_sec' => $paceRange['min_sec'],
+                'pace_max_sec' => $paceRange['max_sec'],
                 'image_url' => $imageUrl,
                 'whatsapp' => $whatsapp,
                 'verified' => false,
@@ -231,8 +270,18 @@ class PacerRegistrationController extends Controller
         }
 
         if (! env('LOGIN_OTP_ENABLED', true)) {
-            return redirect()->route('pacer.register.status', ['email' => $user->email])
-                ->with('success', 'Pendaftaran pacer berhasil dikirim dan sedang menunggu verifikasi admin.');
+            $redirectUrl = route('pacer.register.status', ['email' => $user->email]);
+            $doneMsg = 'Pendaftaran pacer berhasil dikirim dan sedang menunggu verifikasi admin.';
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $doneMsg,
+                    'redirect_url' => $redirectUrl,
+                ]);
+            }
+
+            return redirect()->to($redirectUrl)->with('success', $doneMsg);
         }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -263,6 +312,16 @@ class PacerRegistrationController extends Controller
             }
         }
 
-        return redirect()->route('pacer.otp', ['user' => $user->id])->with('success', $successMsg);
+        $otpRedirectUrl = route('pacer.otp', ['user' => $user->id]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $successMsg,
+                'redirect_url' => $otpRedirectUrl,
+            ]);
+        }
+
+        return redirect()->to($otpRedirectUrl)->with('success', $successMsg);
     }
 }

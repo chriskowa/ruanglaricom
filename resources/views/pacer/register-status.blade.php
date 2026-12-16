@@ -1,83 +1,94 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', [
+    'skipHeavyAssets' => true,
+    'skipLoader' => true,
+    'supportsLightTheme' => true,
+])
 
 @section('title', 'Status Pendaftaran Pacer | RuangLari')
 
 @section('content')
-<div class="min-h-screen bg-slate-950 text-slate-200 pt-0 pb-16 px-4">
-    <div class="max-w-xl mx-auto pt-10 space-y-6">
-        <div class="border-b border-slate-800 pb-5">
-            <h1 class="text-2xl font-bold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; letter-spacing: -0.03em;">
-                Cek Status Pendaftaran Pacer
-            </h1>
-            <p class="text-sm text-slate-300 mt-1">
-                Masukkan email yang kamu gunakan saat mendaftar menjadi pacer RuangLari.
-            </p>
+<div class="rl27-page min-h-screen pt-0">
+    <header class="rl27-detail-hero rl-keep-dark">
+        <div class="rl27-container space-y-4">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-[11px] rl27-mono text-slate-300">
+                <a href="{{ url('/') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('pacer.index') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Cari Pacer</a>
+                <span>/</span>
+                <span class="text-white">Status Pendaftaran</span>
+            </nav>
+            <h1>Status Pendaftaran<br><em>Pacer Resmi.</em></h1>
+            <p class="rl27-hero-desc">Masukkan email yang kamu gunakan saat mendaftar menjadi pacer RuangLari.</p>
         </div>
+    </header>
 
-        @if(session('success'))
-            <div class="rounded-md bg-slate-900 border border-lime-500/40 px-4 py-3 text-sm text-lime-300">{{ session('success') }}</div>
-        @endif
+    <section class="rl27-section">
+        <div class="rl27-container max-w-2xl space-y-6">
+            @if(session('success'))
+                <div class="rounded-md bg-rl-surface border border-rl-accent px-4 py-3 text-sm text-rl-text">{{ session('success') }}</div>
+            @endif
 
-        <form method="GET" action="{{ route('pacer.register.status') }}" class="rounded-lg bg-slate-900 border border-slate-800 p-5 flex flex-col sm:flex-row gap-3">
-            <input name="email" type="email" value="{{ $email }}" required placeholder="Masukkan email pendaftaran..."
-                   class="flex-1 px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
-            <button type="submit" class="px-5 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
-                Cek Status
-            </button>
-        </form>
+            <form method="GET" action="{{ route('pacer.register.status') }}" class="rl27-surface-card p-5 flex flex-col sm:flex-row gap-3">
+                <input name="email" type="email" value="{{ $email }}" required placeholder="Masukkan email pendaftaran..."
+                       class="rl27-tool-field !min-h-[44px] flex-1">
+                <button type="submit" class="rl27-btn rl27-btn-primary !min-h-[44px] !px-5 !text-xs shrink-0">
+                    Cek Status <span class="rl27-arrow">&rarr;</span>
+                </button>
+            </form>
 
-        @if($searched)
-            @if($pacer)
-                @php $st = $pacer->statusEnum(); @endphp
-                <div class="rounded-lg bg-slate-900 border border-slate-800 p-6 space-y-4">
-                    <div class="flex items-start justify-between gap-4">
-                        <div>
-                            <div class="text-xs text-slate-400">Nama Pendaftar</div>
-                            <div class="text-lg font-bold text-white mt-0.5">{{ $pacer->user?->name }}</div>
+            @if($searched)
+                @if($pacer)
+                    @php $st = $pacer->statusEnum(); @endphp
+                    <div class="rl27-surface-card p-6 space-y-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <div class="text-xs text-rl-muted">Nama Pendaftar</div>
+                                <div class="text-lg font-bold text-rl-text mt-0.5" style="font-family: var(--rl27-display);">{{ $pacer->user?->name }}</div>
+                            </div>
+                            <span class="rl27-tag-status">
+                                {{ $st->label() }}
+                            </span>
                         </div>
-                        <span class="px-2.5 py-1 rounded text-xs font-mono font-semibold border {{ $st->badgeClass() }}">
-                            {{ $st->label() }}
-                        </span>
-                    </div>
 
-                    <div class="grid grid-cols-2 gap-3 text-xs font-mono">
-                        <div class="rounded bg-slate-950 border border-slate-800 p-3">
-                            <span class="text-slate-400 block">Kategori &amp; Pace</span>
-                            <strong class="text-white mt-0.5 block">{{ $pacer->category }} • {{ $pacer->pace }}</strong>
-                        </div>
-                        <div class="rounded bg-slate-950 border border-slate-800 p-3">
-                            <span class="text-slate-400 block">Tanggal Daftar</span>
-                            <strong class="text-white mt-0.5 block">{{ $pacer->created_at?->format('d M Y') }}</strong>
-                        </div>
-                    </div>
-
-                    @if($pacer->isActive())
-                        <div class="rounded-md bg-slate-950 border border-lime-800 p-4 text-xs text-lime-200 space-y-2">
-                            <p>Selamat! Akun pacer kamu sudah aktif dan tampil di katalog RuangLari. Masuk ke akun untuk mengatur tarif dan addon.</p>
-                            <div class="flex flex-wrap gap-2 pt-1">
-                                <a href="{{ route('pacer.rates.index') }}" class="px-3.5 py-2 rounded-md bg-lime-400 text-slate-950 font-bold">Atur Tarif Saya</a>
-                                <a href="{{ route('pacer.show', $pacer->seo_slug) }}" class="px-3.5 py-2 rounded-md bg-slate-800 text-white font-semibold">Lihat Profil Publik</a>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                            <div class="rounded-md bg-rl-surface-2 border border-rl-border p-3.5">
+                                <span class="text-rl-muted block">Kategori &amp; Range Pace</span>
+                                <strong class="text-rl-text mt-1 block">{{ $pacer->category }} &middot; {{ $pacer->pace_range }} /km</strong>
+                            </div>
+                            <div class="rounded-md bg-rl-surface-2 border border-rl-border p-3.5">
+                                <span class="text-rl-muted block">Tanggal Daftar</span>
+                                <strong class="text-rl-text mt-1 block">{{ $pacer->created_at?->format('d M Y') }}</strong>
                             </div>
                         </div>
-                    @elseif($pacer->rejection_note)
-                        <div class="rounded-md bg-slate-950 border border-rose-900 p-4 text-xs text-rose-200">
-                            <strong>Catatan Admin:</strong> {{ $pacer->rejection_note }}
-                        </div>
-                    @else
-                        <div class="rounded-md bg-slate-950 border border-slate-800 p-4 text-xs text-slate-300">
-                            Tim admin RuangLari sedang meninjau profil, catatan PB, dan portofolio lomba kamu. Notifikasi otomatis dikirim via email dan WhatsApp begitu status diperbarui.
-                        </div>
-                    @endif
-                </div>
-            @else
-                <div class="rounded-lg bg-slate-900 border border-slate-800 p-6 text-center text-sm text-slate-300 space-y-3">
-                    <p>Tidak ditemukan pendaftaran pacer untuk email <strong class="text-white">{{ $email }}</strong>.</p>
-                    <a href="{{ route('pacer.register') }}" class="inline-block px-4 py-2 rounded-md bg-lime-400 text-slate-950 font-bold text-xs">
-                        Daftar Jadi Pacer
-                    </a>
-                </div>
+
+                        @if($pacer->isActive())
+                            <div class="rounded-md bg-rl-surface-2 border border-rl-accent p-4 text-xs text-rl-text space-y-3">
+                                <p>Selamat! Akun pacer kamu sudah aktif dan tampil di katalog RuangLari. Masuk ke akun untuk mengatur tarif dan addon.</p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <a href="{{ route('pacer.rates.index') }}" class="rl27-btn rl27-btn-primary !min-h-[38px] !text-xs">Atur Tarif Saya</a>
+                                    <a href="{{ route('pacer.show', $pacer->seo_slug) }}" class="rl27-btn rl27-btn-outline !min-h-[38px] !text-xs">Lihat Profil Publik</a>
+                                </div>
+                            </div>
+                        @elseif($pacer->rejection_note)
+                            <div class="rounded-md bg-rose-500/15 border border-rose-500/40 p-4 text-xs text-rose-400">
+                                <strong>Catatan Admin:</strong> {{ $pacer->rejection_note }}
+                            </div>
+                        @else
+                            <div class="rounded-md bg-rl-surface-2 border border-rl-border p-4 text-xs text-rl-secondary">
+                                Tim admin RuangLari sedang meninjau profil, catatan PB, dan portofolio lomba kamu. Notifikasi otomatis dikirim via email dan WhatsApp begitu status diperbarui.
+                            </div>
+                        @endif
+                    </div>
+                @else
+                    <div class="rl27-surface-card p-6 text-center text-sm text-rl-secondary space-y-4">
+                        <p>Tidak ditemukan pendaftaran pacer untuk email <strong class="text-rl-text">{{ $email }}</strong>.</p>
+                        <a href="{{ route('pacer.register') }}" class="rl27-btn rl27-btn-primary !min-h-[40px] !text-xs">
+                            Daftar Jadi Pacer
+                        </a>
+                    </div>
+                @endif
             @endif
-        @endif
-    </div>
+        </div>
+    </section>
 </div>
 @endsection

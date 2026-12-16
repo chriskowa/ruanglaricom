@@ -60,8 +60,8 @@
         ? route('pacer.city', $pacer->user->city->seourl)
         : ($pacerCity ? route('pacer.index', ['city' => $pacerCity]) : route('pacer.index'));
 
-    $seoTitle = $pacerName . ' — Pacer & Partner Lari ' . $pacer->category . ' (' . $pacer->pace . ')' . ($pacerCity ? ' di ' . $pacerCity : '') . ' | RuangLari';
-    $seoDescription = 'Cari teman lari atau sewa partner lari ' . $pacerName . ($pacer->verified ? ' (Verified Pacer)' : '') . ' untuk kategori ' . $pacer->category . ' dengan target pace ' . $pacer->pace
+    $seoTitle = $pacerName . ' — Pacer & Partner Lari ' . $pacer->category . ' (Range ' . $pacer->pace_range . ')' . ($pacerCity ? ' di ' . $pacerCity : '') . ' | RuangLari';
+    $seoDescription = 'Cari teman lari atau sewa partner lari ' . $pacerName . ($pacer->verified ? ' (Verified Pacer)' : '') . ' untuk kategori ' . $pacer->category . ' dengan range pace sanggup ' . $pacer->pace_range
         . ($pacerCity ? ' di ' . $pacerCity : ' di Indonesia') . '. Pengalaman ' . ($pacer->total_races ?? 0) . ' race resmi, booking aman via escrow RuangLari.'
         . ($sanitizedBio ? ' ' . \Illuminate\Support\Str::limit(strip_tags($sanitizedBio), 80) : '');
     $seoKeywords = implode(', ', array_filter([
@@ -316,8 +316,8 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-slate-700/80 pt-5 max-w-4xl">
                 <div>
-                    <div class="rl27-mono text-[10px] text-slate-400">Target Pace</div>
-                    <div class="text-lg sm:text-xl font-mono tabular-nums font-bold mt-1" style="color: var(--rl27-hero-accent);">{{ $pacer->pace ?: '-' }}</div>
+                    <div class="rl27-mono text-[10px] text-slate-400">Range Pace Sanggup</div>
+                    <div class="text-lg sm:text-xl font-mono tabular-nums font-bold mt-1" style="color: var(--rl27-hero-accent);">{{ $pacer->pace_range }} <span class="text-xs font-normal text-slate-400">/km</span></div>
                 </div>
                 <div>
                     <div class="rl27-mono text-[10px] text-slate-400">Pengalaman Race</div>
@@ -617,8 +617,8 @@
 
                     <div class="divide-y divide-rl-border text-xs">
                         <div class="flex justify-between gap-3 py-2.5">
-                            <span class="text-rl-muted">Target Pace</span>
-                            <strong class="text-rl-text font-mono tabular-nums">{{ $pacer->pace ?: '-' }}</strong>
+                            <span class="text-rl-muted">Range Pace Sanggup</span>
+                            <strong class="text-rl-text font-mono tabular-nums">{{ $pacer->pace_range }} /km</strong>
                         </div>
                         <div class="flex justify-between gap-3 py-2.5">
                             <span class="text-rl-muted">Kategori</span>
@@ -779,8 +779,9 @@
                                 <input id="hireDistance" name="distance" type="text" value="{{ old('distance', $pacer->category) }}" class="rl27-tool-field !min-h-[40px]" placeholder="Contoh: 10K / HM / FM">
                             </div>
                             <div>
-                                <label for="hireTargetPace" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace <span class="text-rose-500">*</span></label>
-                                <input id="hireTargetPace" name="target_pace" type="text" required value="{{ old('target_pace', $pacer->pace) }}" class="rl27-tool-field !min-h-[40px] font-mono" placeholder="Contoh: 6:00/km">
+                                <label for="hireTargetPace" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace Anda <span class="text-rose-500">*</span></label>
+                                <input id="hireTargetPace" name="target_pace" type="text" required value="{{ old('target_pace', $pacer->pace_min ?: $pacer->pace) }}" class="rl27-tool-field !min-h-[40px] font-mono" placeholder="Contoh: 5:30/km">
+                                <span class="block text-[11px] text-rl-muted mt-1 font-mono">Range sanggup pacer: {{ $pacer->pace_range }} /km</span>
                             </div>
                         </div>
                     </div>

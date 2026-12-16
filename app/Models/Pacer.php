@@ -18,6 +18,10 @@ class Pacer extends Model
         'nickname',
         'category',
         'pace',
+        'pace_min',
+        'pace_max',
+        'pace_min_sec',
+        'pace_max_sec',
         'image_url',
         'whatsapp',
         'verified',
@@ -39,10 +43,14 @@ class Pacer extends Model
         'race_portfolio',
     ];
 
+    protected $appends = ['pace_range'];
+
     protected function casts(): array
     {
         return [
             'verified' => 'boolean',
+            'pace_min_sec' => 'integer',
+            'pace_max_sec' => 'integer',
             'drink_support_agreed_at' => 'datetime',
             'terms_agreed_at' => 'datetime',
             'reviewed_at' => 'datetime',
@@ -100,6 +108,87 @@ class Pacer extends Model
     public function supportsDrink(): bool
     {
         return $this->drink_support_agreed_at !== null;
+    }
+
+    public function getPaceRangeAttribute(): string
+    {
+        if (! empty($this->pace_min) && ! empty($this->pace_max)) {
+            return $this->pace_min === $this->pace_max
+                ? (string) $this->pace_min
+                : "{$this->pace_min} - {$this->pace_max}";
+        }
+
+        return (string) ($this->pace ?: '-');
+    }
+
+    public static function parsePaceToSeconds(?string $raw): ?int
+    {
+        $clean = trim((string) $raw);
+        if ($clean === '') {
+            return null;
+        }
+
+        $clean = str_ireplace('/km', '', $clean);
+        $clean = str_replace('.', ':', trim($clean));
+
+        if (! preg_match('/^(\d{1,2})\s*:\s*(\d{1,2})$/', $clean, $m)) {
+            return null;
+        }
+
+        $min = (int) $m[1];
+        $sec = (int) $m[2];
+
+        if ($sec >= 60 || $min < 2 || $min > 15) {
+            return null;
+        }
+
+        $total = ($min * 60) + $sec;
+
+        return ($total >= 120 && $total <= 900) ? $total : null;
+    }
+
+    public static function formatSecondsToPace(int $seconds): string
+    {
+        $minutes = intdiv(max(0, $seconds), 60);
+        $rem = max(0, $seconds) % 60;
+
+        return $minutes.':'.str_pad((string) $rem, 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Parse either single pace ("5:00", "08.00") or range ("4:30 - 6:00/km").
+     *
+     * @return array{min: ?string, max: ?string, min_sec: ?int, max_sec: ?int}
+     */
+    public static function parsePaceRange(?string $raw): array
+    {
+        $text = trim((string) $raw);
+        if ($text === '') {
+            return ['min' => null, 'max' => null, 'min_sec' => null, 'max_sec' => null];
+        }
+
+        $parts = preg_split('/\s*(?:-|–|—|s\/d|sd|to)\s*/i', $text);
+        $secs = [];
+        foreach ($parts as $part) {
+            $parsed = static::parsePaceToSeconds($part);
+            if ($parsed !== null) {
+                $secs[] = $parsed;
+            }
+        }
+
+        if (empty($secs)) {
+            return ['min' => null, 'max' => null, 'min_sec' => null, 'max_sec' => null];
+        }
+
+        $minSec = min($secs);
+        $maxSec = max($secs);
+
+        return [
+            'min' => static::formatSecondsToPace($minSec),
+            'max' => static::formatSecondsToPace($maxSec),
+            'min_sec' => $minSec,
+            'max_sec' => $maxSec,
+        ];
     }
 
     public function startingPrice(): ?int

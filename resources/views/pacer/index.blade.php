@@ -218,7 +218,7 @@
                         Temukan pacer dan partner lari di {{ $archiveCity->name }} untuk sesi latihan bareng maupun target lomba 5K, 10K, Half Marathon, hingga Full Marathon. Pembayaran ditahan aman via escrow RuangLari.
                     </p>
                 @else
-                    <h1>Cari Pacer &amp; Partner Lari.<br><em>Teman lari tepat waktu.</em></h1>
+                    <h1>Cari Pacer &amp; Partner Lari.<br><em>Sesuai Target.</em></h1>
                     <p class="rl27-hero-desc">
                         Sedang cari teman lari atau partner lari yang menjaga ritme pace? Temukan pacer Indonesia berpengalaman di kotamu untuk 5K, 10K, Half Marathon, hingga Full Marathon.
                     </p>
@@ -228,7 +228,7 @@
                     <a href="#daftar-pacer" class="rl27-btn rl27-btn-hero">
                         Jelajahi Pacer <span class="rl27-arrow">&darr;</span>
                     </a>
-                    <a href="{{ route('pacer.register') }}" class="rl27-btn rl27-btn-hero-outline">
+                    <a href="{{ route('pacer.register') }}" data-open-pacer-register class="rl27-btn rl27-btn-hero-outline">
                         + Jadi Pacer Resmi
                     </a>
                 </div>
@@ -250,9 +250,9 @@
                              class="w-16 h-16 rounded-full object-cover border-2 border-slate-700 shrink-0"
                              onerror="this.onerror=null; this.src='{{ asset('images/default-male.svg') }}';">
                         <div class="min-w-0">
-                            <div class="rl27-mono text-[10px] text-slate-400">TARGET PACE</div>
-                            <strong class="block text-3xl sm:text-4xl font-bold leading-none text-white mt-1 font-mono tabular-nums">
-                                {{ $featuredPacer->pace ?: '-' }}
+                            <div class="rl27-mono text-[10px] text-slate-400">RANGE PACE SANGGUP</div>
+                            <strong class="block text-2xl sm:text-3xl font-bold leading-tight text-white mt-1 font-mono tabular-nums">
+                                {{ $featuredPacer->pace_range }} <span class="text-xs font-normal text-slate-400">/km</span>
                             </strong>
                         </div>
                     </div>
@@ -470,11 +470,11 @@
                             </div>
 
                             <div>
-                                <label for="pacerPaceDesktop" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace</label>
+                                <label for="pacerPaceDesktop" class="block text-xs font-bold text-rl-text mb-1.5">Pace yang Dibutuhkan</label>
                                 <input id="pacerPaceDesktop"
                                        type="text"
                                        value="{{ request('pace') }}"
-                                       placeholder="Contoh: 5:30"
+                                       placeholder="Misal: 5:30 (cocokkan range)"
                                        class="rl27-tool-field !min-h-[40px] !text-xs font-mono">
                             </div>
 
@@ -582,8 +582,8 @@
                                             {{ $isVerifiedActive ? 'Verified' : 'Pacer' }}
                                         </span>
                                         <span class="rl27-pacer-media-pace">
-                                            <span>PACE</span>
-                                            <strong>{{ $pacer->pace ?: '-' }}</strong>
+                                            <span>RANGE</span>
+                                            <strong>{{ $pacer->pace_range }}</strong>
                                         </span>
                                     </a>
 
@@ -838,7 +838,7 @@
                 </p>
             </div>
             <div class="flex flex-wrap gap-3 shrink-0">
-                <a href="{{ route('pacer.register') }}" class="rl27-btn rl27-btn-hero">
+                <a href="{{ route('pacer.register') }}" data-open-pacer-register class="rl27-btn rl27-btn-hero">
                     Daftar Jadi Pacer <span class="rl27-arrow">&rarr;</span>
                 </a>
                 <a href="{{ route('gpx.index') }}" class="rl27-btn rl27-btn-hero-outline">
@@ -922,11 +922,11 @@
                 </div>
 
                 <div>
-                    <label for="pacerPaceMobile" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace</label>
+                    <label for="pacerPaceMobile" class="block text-xs font-bold text-rl-text mb-1.5">Pace yang Dibutuhkan</label>
                     <input id="pacerPaceMobile"
                            type="text"
                            value="{{ request('pace') }}"
-                           placeholder="Contoh: 5:30"
+                           placeholder="Misal: 5:30 (cocokkan range)"
                            class="rl27-tool-field !min-h-[40px] !text-xs font-mono">
                 </div>
 
@@ -960,6 +960,42 @@
                 <button type="button" id="btnApplyMobileFilter" class="rl27-btn rl27-btn-primary !min-h-[42px] !text-xs">
                     Terapkan Filter
                 </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal: Daftar Jadi Pacer Resmi (RuangLari 2027 Adaptive) --}}
+    <div id="pacerRegisterModal"
+         class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="pacerRegisterModalTitle">
+        <div id="pacerRegisterModalBackdrop" class="absolute inset-0 bg-black/80"></div>
+        <div class="relative z-10 w-full max-w-3xl max-h-[92vh] flex flex-col">
+            <div class="rl27-pacer-modal-panel shadow-sm flex flex-col overflow-hidden max-h-full">
+                <div class="px-5 py-4 sm:px-6 sm:py-5 border-b border-rl-border flex items-start justify-between gap-4 shrink-0">
+                    <div>
+                        <div class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">PENDAFTARAN PACER RESMI</div>
+                        <h2 id="pacerRegisterModalTitle" class="text-xl sm:text-2xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">
+                            Daftar Jadi Pacer &amp; Partner Lari RuangLari
+                        </h2>
+                        <p class="text-xs text-rl-secondary mt-1">
+                            Isi data diri, range pace yang sanggup dijaga, serta tarif awal (fee platform flat 10%).
+                        </p>
+                    </div>
+                    <button id="btnCloseRegisterModal" type="button" aria-label="Tutup modal pendaftaran"
+                            class="w-9 h-9 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text flex items-center justify-center cursor-pointer shrink-0">
+                        &times;
+                    </button>
+                </div>
+
+                <div class="p-5 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
+                    @include('pacer.partials.register-form', [
+                        'cities' => $registerCities ?? $cities,
+                        'formId' => 'pacerRegisterModalForm',
+                        'isModal' => true,
+                    ])
+                </div>
             </div>
         </div>
     </div>
@@ -1281,7 +1317,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? (Number(p.distance_km) <= 5 ? ' &middot; Sekitar kamu' : ` &middot; ${Math.round(Number(p.distance_km))} km`)
                 : '';
             const category = escapeHtml(p.category || 'Road Run');
-            const pace = escapeHtml(p.pace || '-');
+            const pace = escapeHtml(p.pace_range || p.pace || '-');
             const races = parseInt(p.total_races || 0, 10);
             const verified = !!(p.verified || p.status === 'active');
             const nickname = p.nickname ? `<div class="text-xs text-rl-secondary mt-0.5 truncate">"${escapeHtml(p.nickname)}"</div>` : '';
@@ -1306,7 +1342,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 ${verified ? 'Verified' : 'Pacer'}
                             </span>
                             <span class="rl27-pacer-media-pace">
-                                <span>PACE</span>
+                                <span>RANGE</span>
                                 <strong>${pace}</strong>
                             </span>
                         </a>
@@ -1582,6 +1618,38 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnCloseDrawer) btnCloseDrawer.addEventListener('click', () => setDrawer(false));
     if (drawerBackdrop) drawerBackdrop.addEventListener('click', () => setDrawer(false));
     if (btnApplyMobile) btnApplyMobile.addEventListener('click', () => setDrawer(false));
+
+    // --- Modal Daftar Jadi Pacer Resmi ---
+    const regModal = document.getElementById('pacerRegisterModal');
+    const regBackdrop = document.getElementById('pacerRegisterModalBackdrop');
+    const btnCloseRegModal = document.getElementById('btnCloseRegisterModal');
+
+    function setRegisterModal(open) {
+        if (!regModal) return;
+        regModal.classList.toggle('hidden', !open);
+        document.body.style.overflow = open ? 'hidden' : '';
+    }
+
+    document.querySelectorAll('[data-open-pacer-register]').forEach(function (trigger) {
+        trigger.addEventListener('click', function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+            e.preventDefault();
+            setRegisterModal(true);
+        });
+    });
+
+    if (btnCloseRegModal) btnCloseRegModal.addEventListener('click', () => setRegisterModal(false));
+    if (regBackdrop) regBackdrop.addEventListener('click', () => setRegisterModal(false));
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && regModal && !regModal.classList.contains('hidden')) {
+            setRegisterModal(false);
+        }
+    });
+
+    const urlParamsInit = new URLSearchParams(window.location.search);
+    if (urlParamsInit.get('register') === '1') {
+        setRegisterModal(true);
+    }
 
     syncInputs();
 });

@@ -74,9 +74,22 @@ class PacerController extends Controller
             });
         }
 
-        // Filter by Pace
+        // Filter by Pace (matches pacer whose capable range covers the requested pace)
         if ($request->filled('pace')) {
-            $query->where('pace', 'like', '%'.$request->pace.'%');
+            $paceQuery = trim((string) $request->pace);
+            $targetSec = Pacer::parsePaceToSeconds($paceQuery);
+            $query->where(function (Builder $pq) use ($paceQuery, $targetSec) {
+                if ($targetSec !== null) {
+                    $pq->where(function (Builder $rq) use ($targetSec) {
+                        $rq->whereNotNull('pace_min_sec')
+                            ->whereNotNull('pace_max_sec')
+                            ->where('pace_min_sec', '<=', $targetSec)
+                            ->where('pace_max_sec', '>=', $targetSec);
+                    })->orWhere('pace', 'like', '%'.$paceQuery.'%');
+                } else {
+                    $pq->where('pace', 'like', '%'.$paceQuery.'%');
+                }
+            });
         }
 
         // Filter by Distance Rate (5k, 10k, hm, fm) or Category
@@ -261,9 +274,12 @@ class PacerController extends Controller
             ]);
         }
 
+        $registerCities = City::with('province:id,name')->orderBy('name')->get(['id', 'name', 'province_id']);
+
         return view('pacer.index', [
             'pacers' => $pacers,
             'cities' => $cities,
+            'registerCities' => $registerCities,
             'pacerRates' => $pacerRates,
             'gpxRoutes' => $gpxPayload,
             'gpxCityLabel' => $gpxCityContext?->name,
