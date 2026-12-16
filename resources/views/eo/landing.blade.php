@@ -4,10 +4,10 @@
     $withSidebar = false;
 @endphp
 
-@section('title', 'Buat Registration Page & Sistem Registrasi Event Lari Gratis | RuangLari EO')
-@section('meta_title', 'Buat Registration Page & Sistem Registrasi Event Lari Gratis | RuangLari EO')
-@section('meta_description', 'Bingung buat registration page & sistem pendaftaran event lari? RuangLari menyediakan platform registrasi event lari gratis tanpa biaya awal. Form pendaftaran instan, E-Ticket QR, Notifikasi WA otomatis, & Dashboard EO.')
-@section('meta_keywords', 'buat registration page event lari, platform registrasi event lari gratis, buat website event lari, sistem ticketing event lari, buat form pendaftaran lari, registrasi event lari otomatis, ruang lari eo, manajemen peserta lari')
+@section('title', 'Buat Registration Page & Sistem Ticketing Event Lari | RuangLari EO')
+@section('meta_title', 'Buat Registration Page & Sistem Ticketing Event Lari | RuangLari EO')
+@section('meta_description', 'Buat registration page dan sistem registrasi event lari tanpa coding. Form pendaftaran multi-kategori, pembayaran otomatis, e-tiket QR, notifikasi WhatsApp, dan dashboard peserta. Tanpa biaya setup maupun langganan bulanan.')
+@section('meta_keywords', 'buat registration page event lari, platform registrasi event lari, buat website event lari, sistem ticketing event lari, buat form pendaftaran lari, registrasi event lari otomatis, ruang lari eo, manajemen peserta lari')
 @section('canonical_url', url('/event-organizer'))
 
 @push('styles')
@@ -51,6 +51,10 @@
                 RuangLari menyediakan platform registrasi event lari siap pakai dengan form pendaftaran multi-kategori, payment gateway otomatis, E-Ticket QR, notifikasi WhatsApp, dan dashboard peserta.
             </p>
 
+            <p class="text-xs text-slate-300 mb-6">
+                Tanpa biaya setup dan tanpa langganan bulanan. Biaya layanan hanya terpotong saat tiket berhasil terjual.
+            </p>
+
             <div class="flex flex-col sm:flex-row items-start gap-3">
                 <a href="{{ route('register', ['role' => 'eo']) }}"
                    class="px-6 py-3 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition duration-150">
@@ -66,7 +70,7 @@
             <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl">
                 <div>
                     <div class="text-xl font-bold text-lime-400 font-mono tabular-nums">Rp 0</div>
-                    <div class="text-xs text-slate-300 mt-0.5">Biaya setup awal</div>
+                    <div class="text-xs text-slate-300 mt-0.5">Biaya setup dan langganan bulanan</div>
                 </div>
                 <div>
                     <div class="text-xl font-bold text-white font-mono tabular-nums">&lt; 5 Min</div>
@@ -366,7 +370,7 @@
     '@graph' => [
         [
             '@type' => 'WebPage',
-            'name' => 'Buat Registration Page & Sistem Registrasi Event Lari Gratis',
+            'name' => 'Buat Registration Page & Sistem Ticketing Event Lari',
             'url' => url('/event-organizer'),
         ],
         [

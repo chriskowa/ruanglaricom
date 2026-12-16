@@ -41,7 +41,7 @@ class PageController extends Controller
                     ->where('template_id', $homepageTemplate->id)
                     ->first();
             });
-                
+
             if ($page) {
                 return view($homepageTemplate->view_path, [
                     'page'            => $page,

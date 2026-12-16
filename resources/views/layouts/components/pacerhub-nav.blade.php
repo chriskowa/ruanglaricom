@@ -82,7 +82,8 @@
                 </div>
             </div>
        
-            <div class="flex-1 hidden md:flex items-center justify-center gap-0.5 lg:gap-1 min-w-0">
+            <!-- Tablet (768-1023px) has no room for both this row and the account actions, so the drawer covers it. -->
+            <div class="flex-1 hidden lg:flex items-center justify-center gap-0.5 lg:gap-1 min-w-0">
                 @if($hasNavItems)
                     @foreach($headerMenu->items as $item)
                         @if($item->children && $item->children->count() > 0)
@@ -230,10 +231,29 @@
                                 <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                 Direktori Pacers
                             </a>
-                            <a href="{{ route('pacer.register') }}" class="flex items-center gap-3 px-3 py-2 text-sm font-semibold text-rl-accent hover:bg-rl-surface-2 rounded-md transition-colors">
-                                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
-                                Join Pacer
+                            <a href="{{ route('runner.pacer-bookings.my') }}" class="flex items-center gap-3 px-3 py-2 text-sm text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
+                                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                                Booking Pacer Saya
                             </a>
+                            @if(auth()->user()->is_pacer)
+                                <a href="{{ route('pacer.bookings.inbox') }}" class="flex items-center gap-3 px-3 py-2 text-sm text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+                                    Inbox Pacer
+                                </a>
+                                <a href="{{ route('pacer.rates.index') }}" class="flex items-center gap-3 px-3 py-2 text-sm text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
+                                    Tarif Saya
+                                </a>
+                                <a href="{{ route('pacer.earnings.index') }}" class="flex items-center gap-3 px-3 py-2 text-sm font-semibold text-rl-accent hover:bg-rl-surface-2 rounded-md transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    Penghasilan Pacer
+                                </a>
+                            @else
+                                <a href="{{ route('pacer.register') }}" class="flex items-center gap-3 px-3 py-2 text-sm font-semibold text-rl-accent hover:bg-rl-surface-2 rounded-md transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                                    Jadi Pacer
+                                </a>
+                            @endif
                             <div class="h-px bg-rl-border my-1"></div>
                             <form action="{{ route('logout') }}" method="POST">
                                 @csrf
@@ -255,7 +275,7 @@
                 @endguest
 
                 @if(!isset($isDashboard) || !$isDashboard)
-                <button id="mobile-menu-toggle" class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md bg-rl-surface border border-rl-border hover:bg-rl-surface-2 text-rl-text transition-colors cursor-pointer shrink-0" title="Menu" aria-label="Buka Menu">
+                <button id="mobile-menu-toggle" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md bg-rl-surface border border-rl-border hover:bg-rl-surface-2 text-rl-text transition-colors cursor-pointer shrink-0" title="Menu" aria-label="Buka Menu" aria-expanded="false" aria-controls="mobile-menu-panel">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 @endif
@@ -264,7 +284,7 @@
     </div>
 </nav>
 
-<div id="mobile-menu-panel" class="md:hidden hidden fixed top-16 left-0 right-0 z-40 bg-rl-nav border-b border-rl-border rounded-b-lg shadow-xl max-h-[80vh] overflow-y-auto">
+<div id="mobile-menu-panel" class="lg:hidden hidden fixed top-16 left-0 right-0 z-40 bg-rl-nav border-b border-rl-border rounded-b-lg shadow-xl max-h-[80vh] overflow-y-auto">
     <div class="p-3 grid grid-cols-1 gap-1">
         @if($hasNavItems)
             @foreach($headerMenu->items as $item)
@@ -325,6 +345,24 @@
                 Notifications
                 <span id="mobile-notif-count" class="ml-2 bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
             </a>
+            <a href="{{ route('runner.pacer-bookings.my') }}" class="block py-2 text-rl-secondary hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors">
+                Booking Pacer Saya
+            </a>
+            @if(auth()->user()->is_pacer)
+                <a href="{{ route('pacer.bookings.inbox') }}" class="block py-2 text-rl-secondary hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors">
+                    Inbox Pacer
+                </a>
+                <a href="{{ route('pacer.rates.index') }}" class="block py-2 text-rl-secondary hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors">
+                    Tarif Saya
+                </a>
+                <a href="{{ route('pacer.earnings.index') }}" class="block py-2 text-rl-accent hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors font-semibold">
+                    Penghasilan Pacer
+                </a>
+            @else
+                <a href="{{ route('pacer.register') }}" class="block py-2 text-rl-accent hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors font-semibold">
+                    Jadi Pacer
+                </a>
+            @endif
             
             <form action="{{ route('logout') }}" method="POST" class="mt-2">
                 @csrf
@@ -616,23 +654,37 @@ document.addEventListener('DOMContentLoaded', function() {
     const mobileMenuLinks = mobileMenu ? mobileMenu.querySelectorAll('a') : [];
 
     if (mobileBtn && mobileMenu) {
+        const setMobileMenu = (open) => {
+            mobileMenu.classList.toggle('hidden', !open);
+            mobileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+
         mobileBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            mobileMenu.classList.toggle('hidden');
+            setMobileMenu(mobileMenu.classList.contains('hidden'));
         });
-        
+
         // Close when clicking a link
         mobileMenuLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                mobileMenu.classList.add('hidden');
-            });
+            link.addEventListener('click', () => setMobileMenu(false));
         });
-        
+
         // Close on click outside
         document.addEventListener('click', (e) => {
              if (!mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !mobileBtn.contains(e.target)) {
-                mobileMenu.classList.add('hidden');
+                setMobileMenu(false);
             }
+        });
+
+        // Keyboard: Escape closes and returns focus; resizing past the drawer breakpoint closes it.
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !mobileMenu.classList.contains('hidden')) {
+                setMobileMenu(false);
+                mobileBtn.focus();
+            }
+        });
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+            if (e.matches) setMobileMenu(false);
         });
     }
 

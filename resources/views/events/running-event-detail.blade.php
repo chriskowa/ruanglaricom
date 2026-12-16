@@ -420,6 +420,15 @@
                         Buat Program Latihan Gratis &rarr;
                     </a>
                 </div>
+
+                <div class="rounded-lg bg-rl-surface border border-rl-border p-5 space-y-2">
+                    <div class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">PACER MARKETPLACE</div>
+                    <p class="text-sm font-bold text-rl-text" style="font-family: var(--rl27-display);">Ingin jaga pace dan raih target PB di event ini?</p>
+                    <p class="text-xs text-rl-secondary leading-relaxed">Sewa pacer terverifikasi dengan escrow aman dan dukungan water station.</p>
+                    <a href="{{ route('pacer.index', array_filter(['city_id' => $event->city_id])) }}" class="inline-block text-xs font-bold text-rl-accent hover:underline">
+                        Cari Pacer untuk Event Ini &rarr;
+                    </a>
+                </div>
             </aside>
         </div>
     </section>

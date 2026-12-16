@@ -1,350 +1,281 @@
 @extends('layouts.pacerhub')
 
-@section('content')
-    <div id="register-app" class="min-h-screen pt-28 pb-20 px-4 relative overflow-hidden">
-        <!-- Background Accents -->
-        <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-            <div class="absolute top-20 left-10 w-72 h-72 bg-neon/10 rounded-full blur-[100px]"></div>
-            <div class="absolute bottom-20 right-10 w-96 h-96 bg-blue-500/10 rounded-full blur-[100px]"></div>
-        </div>
+@section('title', 'Daftar Jadi Pacer Resmi | RuangLari')
 
-        <div class="max-w-4xl mx-auto relative z-10">
-            <div class="text-center mb-12" data-aos="fade-down">
-                <h1 class="text-4xl md:text-5xl font-black text-white mb-4 uppercase italic tracking-tighter">
-                    JOIN THE <span class="text-transparent bg-clip-text bg-gradient-to-r from-neon to-green-400 pr-2">PACER TEAM</span>
+@section('content')
+<div class="min-h-screen bg-slate-950 text-slate-200 pt-0 pb-16 px-4">
+    <div class="max-w-4xl mx-auto pt-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-6">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif; letter-spacing: -0.03em;">
+                    Daftar Jadi Pacer Resmi RuangLari
                 </h1>
-                <p class="text-slate-400 text-lg max-w-2xl mx-auto">
-                    Jadilah bagian dari komunitas elite, bantu pelari lain mencapai target mereka, dan inspirasi ribuan orang di setiap langkah.
+                <p class="text-sm text-slate-300 mt-1.5 max-w-2xl">
+                    Tetapkan tarif pacing dan addon sendiri, bantu pelari menembus target waktunya, dan terima pembayaran aman lewat escrow RuangLari (fee flat 10%).
                 </p>
             </div>
-
-            @if ($errors->any())
-                <div class="bg-red-500/10 border border-red-500/40 text-red-300 p-6 rounded-2xl mb-8 backdrop-blur-sm animate-pulse">
-                    <div class="flex items-start gap-3">
-                        <svg class="w-6 h-6 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <ul class="list-disc pl-5 space-y-1">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('pacer.register.store') }}" enctype="multipart/form-data" class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-3xl p-8 md:p-10 shadow-2xl relative overflow-hidden group">
-                @csrf
-                
-                <!-- Glow Effect on Hover -->
-                <div class="absolute -inset-0.5 bg-gradient-to-r from-neon to-blue-500 opacity-0 group-hover:opacity-10 transition duration-1000 rounded-3xl blur pointer-events-none"></div>
-
-                <div class="relative z-10 space-y-8">
-                    
-                    <!-- Section: Personal Info -->
-                    <div>
-                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-neon border border-slate-700">1</span>
-                            Personal Information
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Full Name</label>
-                                <input name="name" value="{{ old('name') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="John Doe" required />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Email Address</label>
-                                <input name="email" type="email" value="{{ old('email') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="john@example.com" required />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Phone Number</label>
-                                <div class="relative">
-                                    <span class="absolute left-4 top-3.5 text-slate-500 text-sm font-mono">+62</span>
-                                    <input name="phone" value="{{ old('phone') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 pl-12 pr-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="81234567890" required />
-                                </div>
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">WhatsApp <span class="text-[10px] normal-case opacity-50 ml-1">(Optional)</span></label>
-                                <div class="relative">
-                                    <span class="absolute left-4 top-3.5 text-slate-500 text-sm font-mono">+62</span>
-                                    <input name="whatsapp" value="{{ old('whatsapp') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 pl-12 pr-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="81234567890" />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="w-full h-px bg-slate-700/50"></div>
-
-                    <!-- Section: Account & Demographics -->
-                    <div>
-                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-neon border border-slate-700">2</span>
-                            Account & Demographics
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Password</label>
-                                <input name="password" type="password" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all" placeholder="Enter password" required />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Confirm Password</label>
-                                <input name="password_confirmation" type="password" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all" placeholder="Confirm password" required />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Gender</label>
-                                <div class="relative">
-                                    <select name="gender" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer">
-                                        <option value="" {{ old('gender') ? '' : 'selected' }}>Select Gender</option>
-                                        <option value="male" {{ old('gender') === 'male' ? 'selected' : '' }}>Male</option>
-                                        <option value="female" {{ old('gender') === 'female' ? 'selected' : '' }}>Female</option>
-                                        <option value="other" {{ old('gender') === 'other' ? 'selected' : '' }}>Other</option>
-                                    </select>
-                                    <svg class="w-4 h-4 text-slate-400 absolute right-4 top-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                                </div>
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">City</label>
-                                <div class="relative">
-                                    <select name="city_id" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none appearance-none cursor-pointer">
-                                        <option value="">Select City</option>
-                                        @foreach($cities as $city)
-                                            <option value="{{ $city->id }}" {{ old('city_id') == $city->id ? 'selected' : '' }}>
-                                                {{ $city->name }}, {{ $city->province->name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <svg class="w-4 h-4 text-slate-400 absolute right-4 top-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="w-full h-px bg-slate-700/50"></div>
-
-                    <!-- Section: Social Media -->
-                    <div>
-                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-neon border border-slate-700">3</span>
-                            Social Media
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Instagram URL</label>
-                                <input name="instagram_url" value="{{ old('instagram_url') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="https://instagram.com/username" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Facebook URL</label>
-                                <input name="facebook_url" value="{{ old('facebook_url') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="https://facebook.com/username" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">TikTok URL</label>
-                                <input name="tiktok_url" value="{{ old('tiktok_url') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="https://tiktok.com/@username" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Strava URL</label>
-                                <input name="strava_url" value="{{ old('strava_url') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="https://strava.com/athletes/12345" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="w-full h-px bg-slate-700/50"></div>
-
-                    <!-- Section: Running Profile -->
-                    <div>
-                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-neon border border-slate-700">4</span>
-                            Running Profile
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Target Category</label>
-                                <div class="relative">
-                                    <select name="category" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all appearance-none cursor-pointer">
-                                        <option value="10K" {{ old('category') == '10K' ? 'selected' : '' }}>10K - Ten Kilometers</option>
-                                        <option value="HM (21K)" {{ old('category') == 'HM (21K)' ? 'selected' : '' }}>HM - Half Marathon (21K)</option>
-                                        <option value="FM (42K)" {{ old('category') == 'FM (42K)' ? 'selected' : '' }}>FM - Full Marathon (42K)</option>
-                                    </select>
-                                    <svg class="w-4 h-4 text-slate-400 absolute right-4 top-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                                </div>
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Pace Strategy</label>
-                                <input name="pace" value="{{ old('pace') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="06:00" required />
-                                <p class="text-[10px] text-slate-500 mt-1">Format: MM:SS per km</p>
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Nickname <span class="text-[10px] normal-case opacity-50 ml-1">(Optional)</span></label>
-                                <input name="nickname" value="{{ old('nickname') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="Speedy" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Specialty Tags</label>
-                                <input name="tags" value="{{ old('tags') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600" placeholder="Consistent, Motivator, Fun" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Section: Personal Bests -->
-                    <div>
-                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-neon border border-slate-700">5</span>
-                            Personal Bests (PB)
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">5K PB</label>
-                                <input name="pb5k" value="{{ old('pb5k') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="00:25:00" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">10K PB</label>
-                                <input name="pb10k" value="{{ old('pb10k') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="00:55:00" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Half Marathon PB</label>
-                                <input name="pbhm" value="{{ old('pbhm') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="02:00:00" />
-                            </div>
-                            <div class="group/input">
-                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Full Marathon PB</label>
-                                <input name="pbfm" value="{{ old('pbfm') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="04:30:00" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="w-full h-px bg-slate-700/50"></div>
-
-                    <!-- Section: Race Portfolio -->
-                    <div>
-                        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-neon border border-slate-700">6</span>
-                            Race Portfolio
-                        </h3>
-                        
-                        <div class="group/input mb-6">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Total Official Races</label>
-                            <input name="total_races" type="number" min="0" value="{{ old('total_races') }}" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 font-mono" placeholder="10" />
-                        </div>
-
-                        <div class="group/input">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Daftar Race yang Pernah Diikuti</label>
-                            <textarea name="race_portfolio" rows="3" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 resize-none" placeholder="Contoh: Jakarta Marathon, Borobudur Marathon, Bali Marathon, 10K Kota Bandung">{{ old('race_portfolio') }}</textarea>
-                            <p class="text-[10px] text-slate-500 mt-1">Pisahkan dengan koma.</p>
-                        </div>
-                    </div>
-
-                    <!-- Section: Bio & Photo -->
-                    <div>
-                        <div class="group/input mb-6">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 group-focus-within/input:text-neon transition-colors">Short Bio / Motivation</label>
-                            <textarea name="bio" rows="4" class="w-full bg-slate-900/50 text-white rounded-xl border border-slate-700 px-4 py-3 focus:border-neon focus:ring-1 focus:ring-neon outline-none transition-all placeholder-slate-600 resize-none" placeholder="Tell us why you want to be a pacer...">{{ old('bio') }}</textarea>
-                        </div>
-
-                        <!-- Drag & Drop Upload -->
-                        <div class="group/input">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Profile Photo</label>
-                            
-                            <div 
-                                @dragover.prevent="isDragging = true"
-                                @dragleave.prevent="isDragging = false"
-                                @drop.prevent="handleDrop"
-                                :class="{'border-neon bg-neon/5': isDragging, 'border-slate-700 bg-slate-900/30': !isDragging}"
-                                class="relative w-full border-2 border-dashed rounded-2xl p-8 transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer hover:border-neon/50 hover:bg-slate-800"
-                            >
-                                <input type="file" name="image" ref="fileInput" @change="handleFileSelect" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                                
-                                <div v-if="!previewUrl" class="pointer-events-none">
-                                    <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400 group-hover:text-neon transition-colors">
-                                        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                    </div>
-                                    <p class="text-white font-bold mb-1">Click or drag image here</p>
-                                    <p class="text-xs text-slate-500">Max size 1MB. JPG, PNG supported.</p>
-                                </div>
-
-                                <div v-else class="relative z-20">
-                                    <div class="w-32 h-32 rounded-full border-4 border-slate-800 shadow-xl overflow-hidden mx-auto mb-4 relative group/preview">
-                                        <img :src="previewUrl" class="w-full h-full object-cover" />
-                                        <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover/preview:opacity-100 transition-opacity">
-                                            <p class="text-xs text-white font-bold">Change</p>
-                                        </div>
-                                    </div>
-                                    <p class="text-neon text-sm font-bold truncate max-w-[200px]">@{{ fileName }}</p>
-                                    <button type="button" @click.prevent="removeFile" class="text-xs text-red-400 hover:text-red-300 underline mt-2 relative z-30">Remove photo</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="mt-10 pt-6 border-t border-slate-700/50 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <p class="text-xs text-slate-500 text-center md:text-left">
-                        By registering, you agree to our <a href="#" class="text-neon hover:underline">Terms of Service</a> & <a href="#" class="text-neon hover:underline">Privacy Policy</a>.
-                    </p>
-                    <div class="flex gap-4 w-full md:w-auto">
-                        <a href="{{ route('pacer.index') }}" class="px-6 py-3 rounded-xl border border-slate-600 text-slate-300 hover:text-white hover:bg-white/5 font-bold transition w-full md:w-auto text-center">Cancel</a>
-                        <button type="submit" class="px-8 py-3 rounded-xl bg-neon text-dark font-black hover:bg-neon/90 hover:scale-105 transition transform shadow-[0_0_20px_rgba(204,255,0,0.3)] w-full md:w-auto">
-                            SUBMIT APPLICATION
-                        </button>
-                    </div>
-                </div>
-            </form>
+            <a href="{{ route('pacer.register.status') }}" class="px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-lime-300 transition shrink-0">
+                Cek Status Pendaftaran
+            </a>
         </div>
+
+        @if($errors->any())
+            <div class="rounded-md bg-slate-900 border border-rose-500/50 p-4 text-sm text-rose-300">
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('pacer.register.store') }}" enctype="multipart/form-data"
+              class="rounded-lg bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-8"
+              x-data="{ step: 1, pricingType: '{{ old('initial_pricing_type', 'distance') }}' }">
+            @csrf
+
+            {{-- 3-Step Indicator --}}
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 border-b border-slate-800 pb-6">
+                <button type="button" @click="step = 1"
+                        class="text-left p-3 rounded-md border transition cursor-pointer"
+                        :class="step === 1 ? 'bg-slate-950 border-lime-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'">
+                    <span class="block text-[11px] font-mono" :class="step === 1 ? 'text-lime-300' : ''">LANGKAH 1</span>
+                    <span class="block text-xs sm:text-sm font-semibold mt-0.5">Data Diri &amp; Akun</span>
+                </button>
+                <button type="button" @click="step = 2"
+                        class="text-left p-3 rounded-md border transition cursor-pointer"
+                        :class="step === 2 ? 'bg-slate-950 border-lime-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'">
+                    <span class="block text-[11px] font-mono" :class="step === 2 ? 'text-lime-300' : ''">LANGKAH 2</span>
+                    <span class="block text-xs sm:text-sm font-semibold mt-0.5">Pengalaman &amp; PB</span>
+                </button>
+                <button type="button" @click="step = 3"
+                        class="text-left p-3 rounded-md border transition cursor-pointer"
+                        :class="step === 3 ? 'bg-slate-950 border-lime-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'">
+                    <span class="block text-[11px] font-mono" :class="step === 3 ? 'text-lime-300' : ''">LANGKAH 3</span>
+                    <span class="block text-xs sm:text-sm font-semibold mt-0.5">Tarif &amp; Syarat Wajib</span>
+                </button>
+            </div>
+
+            {{-- STEP 1: DATA DIRI & AKUN --}}
+            <div x-show="step === 1" class="space-y-5">
+                <h2 class="text-lg font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
+                    1. Data Diri &amp; Kontak
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Lengkap</label>
+                        <input name="name" type="text" value="{{ old('name') }}" required placeholder="Nama sesuai identitas"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Panggilan (Opsional)</label>
+                        <input name="nickname" type="text" value="{{ old('nickname') }}" placeholder="Contoh: Coach Budi"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Email</label>
+                        <input name="email" type="email" value="{{ old('email') }}" required placeholder="nama@email.com"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Nomor HP / WhatsApp</label>
+                        <input name="phone" type="tel" value="{{ old('phone') }}" required placeholder="081234567890"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                        <input name="password" type="password" required minlength="6" placeholder="Minimal 6 karakter"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Konfirmasi Password</label>
+                        <input name="password_confirmation" type="password" required minlength="6" placeholder="Ulangi password"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Kota Domisili</label>
+                        <select name="city_id" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                            <option value="">Pilih Kota</option>
+                            @foreach($cities as $city)
+                                <option value="{{ $city->id }}" {{ old('city_id') == $city->id ? 'selected' : '' }}>
+                                    {{ $city->name }}{{ $city->province ? ', '.$city->province->name : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Jenis Kelamin</label>
+                        <select name="gender" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                            <option value="">Pilih</option>
+                            <option value="male" {{ old('gender') === 'male' ? 'selected' : '' }}>Laki-laki</option>
+                            <option value="female" {{ old('gender') === 'female' ? 'selected' : '' }}>Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Foto Profil (JPG/PNG/WebP, maks. 1MB)</label>
+                    <input name="image" type="file" accept="image/jpeg,image/png,image/webp"
+                           class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-xs text-slate-300">
+                </div>
+
+                <div class="flex justify-end pt-3 border-t border-slate-800">
+                    <button type="button" @click="step = 2" class="px-5 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
+                        Lanjut ke Pengalaman
+                    </button>
+                </div>
+            </div>
+
+            {{-- STEP 2: PENGALAMAN & PB --}}
+            <div x-show="step === 2" x-cloak class="space-y-5">
+                <h2 class="text-lg font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
+                    2. Pengalaman Lari, Personal Best &amp; Portofolio
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Kategori Utama</label>
+                        <select name="category" required class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">
+                            <option value="5K" {{ old('category') === '5K' ? 'selected' : '' }}>5K</option>
+                            <option value="10K" {{ old('category', '10K') === '10K' ? 'selected' : '' }}>10K</option>
+                            <option value="HM (21K)" {{ old('category') === 'HM (21K)' ? 'selected' : '' }}>HM (21K)</option>
+                            <option value="FM (42K)" {{ old('category') === 'FM (42K)' ? 'selected' : '' }}>FM (42K)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Rentang Pace Pacing</label>
+                        <input name="pace" type="text" value="{{ old('pace') }}" required placeholder="Contoh: 5:30 - 6:30/km"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Total Race Resmi</label>
+                        <input name="total_races" type="number" min="0" value="{{ old('total_races', 5) }}"
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">PB 5K</label>
+                        <input name="pb5k" value="{{ old('pb5k') }}" placeholder="00:22:30" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">PB 10K</label>
+                        <input name="pb10k" value="{{ old('pb10k') }}" placeholder="00:46:00" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">PB Half Marathon</label>
+                        <input name="pbhm" value="{{ old('pbhm') }}" placeholder="01:45:00" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">PB Full Marathon</label>
+                        <input name="pbfm" value="{{ old('pbfm') }}" placeholder="03:45:00" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">URL Profil Strava (Disarankan)</label>
+                        <input name="strava_url" type="url" value="{{ old('strava_url') }}" placeholder="https://strava.com/athletes/..."
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">URL Instagram</label>
+                        <input name="instagram_url" type="url" value="{{ old('instagram_url') }}" placeholder="https://instagram.com/..."
+                               class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-xs text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Portofolio Race (pisahkan dengan koma)</label>
+                    <input name="race_portfolio" type="text" value="{{ old('race_portfolio') }}" placeholder="Borobudur Marathon, Jakarta Marathon, Pocari Sweat Run"
+                           class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Bio Singkat &amp; Gaya Pacing</label>
+                    <textarea name="bio" rows="3" placeholder="Ceritakan pengalaman pacing, strategi negative split, dan cara kamu mendampingi runner."
+                              class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white">{{ old('bio') }}</textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+                    <button type="button" @click="step = 1" class="px-4 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold cursor-pointer">
+                        Kembali
+                    </button>
+                    <button type="button" @click="step = 3" class="px-5 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
+                        Lanjut ke Tarif &amp; Syarat
+                    </button>
+                </div>
+            </div>
+
+            {{-- STEP 3: TARIF AWAL & SYARAT WAJIB PACER --}}
+            <div x-show="step === 3" x-cloak class="space-y-6">
+                <div>
+                    <h2 class="text-lg font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
+                        3. Tarif Awal &amp; Persetujuan Kebijakan Pacer
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Kamu bisa memasang tarif awal sekarang (Rp 100.000 - Rp 10.000.000) dan menambah paket/addon dokumentasi di dashboard setelah akun aktif. Fee platform 10% dipotong dari sisi pacer.
+                    </p>
+                </div>
+
+                <div class="rounded-lg bg-slate-950 border border-slate-800 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Tarif Awal</label>
+                        <input name="initial_rate_label" type="text" value="{{ old('initial_rate_label', 'Pacing 10K') }}" maxlength="80"
+                               class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Mode Tarif</label>
+                        <select name="initial_pricing_type" x-model="pricingType" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-sm text-white">
+                            <option value="distance">Per Jarak</option>
+                            <option value="hourly">Per Jam (Latihan)</option>
+                            <option value="race_package">Per Paket Lomba</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Tarif (Rupiah)</label>
+                        <input name="initial_price" type="number" min="100000" max="10000000" step="10000" value="{{ old('initial_price', 300000) }}"
+                               class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-sm font-mono text-white">
+                    </div>
+                </div>
+
+                <div class="rounded-lg bg-slate-950 border border-slate-800 p-5 space-y-3.5 text-sm">
+                    <div class="text-xs font-mono font-bold uppercase tracking-wider text-lime-300">
+                        Syarat Wajib Pacer RuangLari
+                    </div>
+
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="agree_drink_support" value="1" {{ old('agree_drink_support') ? 'checked' : '' }} required class="mt-1 rounded bg-slate-900 border-slate-700 text-lime-400">
+                        <span class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            <strong class="text-white">Support drink:</strong> Saya bersedia menyediakan dan membawakan minuman (botol/gelas) untuk runner di titik yang disepakati sepanjang lomba atau latihan.
+                        </span>
+                    </label>
+
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="agree_pace_commitment" value="1" {{ old('agree_pace_commitment') ? 'checked' : '' }} required class="mt-1 rounded bg-slate-900 border-slate-700 text-lime-400">
+                        <span class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            <strong class="text-white">Pace sesuai permintaan &amp; respons 24 jam:</strong> Saya wajib mengatur pace mengikuti target runner (bukan pace pribadi), melaporkan pace real setelah selesai, dan merespons permintaan booking maksimal 24 jam.
+                        </span>
+                    </label>
+
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="agree_platform_only" value="1" {{ old('agree_platform_only') ? 'checked' : '' }} required class="mt-1 rounded bg-slate-900 border-slate-700 text-lime-400">
+                        <span class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                            <strong class="text-white">Transaksi di dalam RuangLari &amp; fee 10%:</strong> Saya tidak akan mengajak runner bertransaksi di luar platform RuangLari. Saya memahami fee platform 10% dan akun aktif setelah lolos verifikasi admin.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+                    <button type="button" @click="step = 2" class="w-full sm:w-auto px-4 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold cursor-pointer">
+                        Kembali
+                    </button>
+                    <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
+                        Kirim Pendaftaran Pacer
+                    </button>
+                </div>
+            </div>
+        </form>
     </div>
+</div>
 @endsection
-
-@push('scripts')
-<script>
-    const { createApp } = Vue;
-
-    createApp({
-        data() {
-            return {
-                isDragging: false,
-                previewUrl: null,
-                fileName: null
-            }
-        },
-        methods: {
-            handleFileSelect(event) {
-                const file = event.target.files[0];
-                this.processFile(file);
-            },
-            handleDrop(event) {
-                this.isDragging = false;
-                const file = event.dataTransfer.files[0];
-                if (file) {
-                    this.$refs.fileInput.files = event.dataTransfer.files; // Update input file manually
-                    this.processFile(file);
-                }
-            },
-            processFile(file) {
-                if (!file) return;
-                
-                // Validate size (1MB)
-                if (file.size > 1024 * 1024) {
-                    alert('File size too large. Max 1MB.');
-                    this.removeFile();
-                    return;
-                }
-
-                // Validate type
-                if (!file.type.startsWith('image/')) {
-                    alert('Please upload an image file.');
-                    this.removeFile();
-                    return;
-                }
-
-                this.fileName = file.name;
-                
-                // Create preview
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.previewUrl = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            },
-            removeFile() {
-                this.previewUrl = null;
-                this.fileName = null;
-                this.$refs.fileInput.value = ''; // Reset input
-            }
-        }
-    }).mount('#register-app');
-</script>
-@endpush

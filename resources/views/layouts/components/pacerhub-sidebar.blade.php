@@ -129,6 +129,30 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('admin.pacers.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.pacers.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-user-check"></i></span>
+                                    <span>Verifikasi Pacer</span>
+                                    @php
+                                        $pendingPacerCount = \App\Models\Pacer::where('status', \App\Enums\PacerStatus::PENDING_REVIEW->value)->count();
+                                    @endphp
+                                    @if($pendingPacerCount > 0)
+                                        <span class="ml-auto text-[10px] font-bold bg-lime-400 text-slate-950 rounded px-1.5 py-0.5 font-mono">{{ $pendingPacerCount }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.pacer-bookings.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.pacer-bookings.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-stopwatch"></i></span>
+                                    <span>Transaksi Pacer</span>
+                                    @php
+                                        $disputedPacerCount = \App\Models\PacerBooking::where('status', \App\Enums\PacerBookingStatus::DISPUTED->value)->count();
+                                    @endphp
+                                    @if($disputedPacerCount > 0)
+                                        <span class="ml-auto text-[10px] font-bold bg-rose-500 text-white rounded px-1.5 py-0.5 font-mono">{{ $disputedPacerCount }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('admin.programs.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.programs.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-list-check"></i></span>
                                     <span>Program Management</span>
@@ -458,6 +482,67 @@
                                             </span>
                                         </a>
                                     </li>
+                                </ul>
+                            </li>
+
+                            <!-- GRUP: PACER MARKETPLACE -->
+                            @php
+                                $isPacerMenuActive = request()->routeIs('runner.pacer-bookings.*', 'pacer.bookings.*', 'pacer.rates.*', 'pacer.earnings.*', 'pacer.register*');
+                            @endphp
+                            <li class="space-y-1 pt-1" x-data="{ open: {{ $isPacerMenuActive ? 'true' : 'false' }} }">
+                                <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
+                                    <span class="flex items-center gap-2.5">
+                                        <i class="fas fa-stopwatch text-xs text-white"></i>
+                                        <span>Pacer Marketplace</span>
+                                    </span>
+                                    <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                                </button>
+                                <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
+                                    <li>
+                                        <a href="{{ route('pacer.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.index') ? $activeClass : $inactiveClass }}">
+                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-users"></i></span>
+                                            <span class="text-white">Cari Pacer</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{{ route('runner.pacer-bookings.my') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.pacer-bookings.*') ? $activeClass : $inactiveClass }}">
+                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-receipt"></i></span>
+                                            <span class="text-white">Booking Pacer Saya</span>
+                                        </a>
+                                    </li>
+                                    @if(auth()->user()->is_pacer)
+                                        <li>
+                                            <a href="{{ route('pacer.bookings.inbox') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.bookings.inbox') ? $activeClass : $inactiveClass }}">
+                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-inbox"></i></span>
+                                                <span class="text-white">Inbox Pacer</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="{{ route('pacer.rates.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.rates.*') ? $activeClass : $inactiveClass }}">
+                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-tags"></i></span>
+                                                <span class="text-white">Tarif Saya</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="{{ route('pacer.earnings.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.earnings.*') ? $activeClass : $inactiveClass }}">
+                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-coins"></i></span>
+                                                <span class="text-white">Penghasilan Pacer</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="{{ route('pacer.register.status') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.register.status') ? $activeClass : $inactiveClass }}">
+                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-shield-alt"></i></span>
+                                                <span class="text-white">Status Verifikasi</span>
+                                            </a>
+                                        </li>
+                                    @else
+                                        <li>
+                                            <a href="{{ route('pacer.register') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.register') ? $activeClass : $inactiveClass }}">
+                                                <span class="w-5 text-center text-xs text-lime-400"><i class="fas fa-user-plus"></i></span>
+                                                <span class="text-lime-300 font-semibold">Jadi Pacer</span>
+                                            </a>
+                                        </li>
+                                    @endif
                                 </ul>
                             </li>
                         @elseif(auth()->user()->isEventOrganizer())

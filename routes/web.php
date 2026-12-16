@@ -475,17 +475,34 @@ Route::middleware('auth')->group(function () {
 });
 Route::post('/calendar/ai-analysis', [App\Http\Controllers\CalendarController::class, 'getAiAnalysis'])->name('calendar.ai.analysis');
 
+// Pacer Marketplace: rates, addons, earnings (must be registered BEFORE /pacer/{slug})
+Route::middleware('auth')->group(function () {
+    Route::get('/pacer/rates', [App\Http\Controllers\PacerRateController::class, 'index'])->name('pacer.rates.index');
+    Route::post('/pacer/rates', [App\Http\Controllers\PacerRateController::class, 'store'])->name('pacer.rates.store');
+    Route::put('/pacer/rates/{rate}', [App\Http\Controllers\PacerRateController::class, 'update'])->name('pacer.rates.update');
+    Route::delete('/pacer/rates/{rate}', [App\Http\Controllers\PacerRateController::class, 'destroy'])->name('pacer.rates.destroy');
+    Route::post('/pacer/rates/{rate}/addons', [App\Http\Controllers\PacerRateController::class, 'storeAddon'])->name('pacer.rates.addons.store');
+    Route::delete('/pacer/addons/{addon}', [App\Http\Controllers\PacerRateController::class, 'destroyAddon'])->name('pacer.rates.addons.destroy');
+    Route::get('/pacer/earnings', [App\Http\Controllers\PacerEarningsController::class, 'index'])->name('pacer.earnings.index');
+});
+
 // Pacer listing and profile
 Route::get('/pacers', [App\Http\Controllers\PacerController::class, 'index'])->name('pacer.index');
 Route::get('/pacer/{slug}', [App\Http\Controllers\PacerController::class, 'show'])->name('pacer.show');
-Route::middleware(['auth', 'role:runner'])->post('/pacer/{slug}/book', [App\Http\Controllers\PacerBookingController::class, 'store'])->name('pacer.bookings.store');
+Route::middleware(['auth', 'role:runner', 'throttle:10,60'])->post('/pacer/{slug}/book', [App\Http\Controllers\PacerBookingController::class, 'store'])->name('pacer.bookings.store');
 Route::middleware(['auth', 'role:runner'])->get('/pacer-bookings/{booking}/pay', [App\Http\Controllers\PacerBookingController::class, 'pay'])->name('pacer.bookings.pay');
 Route::middleware('auth')->post('/pacer-bookings/{booking}/confirm', [App\Http\Controllers\PacerBookingController::class, 'confirm'])->name('pacer.bookings.confirm');
+Route::middleware('auth')->post('/pacer-bookings/{booking}/decline', [App\Http\Controllers\PacerBookingController::class, 'decline'])->name('pacer.bookings.decline');
+Route::middleware('auth')->post('/pacer-bookings/{booking}/actual-pace', [App\Http\Controllers\PacerBookingController::class, 'submitActualPace'])->name('pacer.bookings.actual-pace');
 Route::middleware(['auth', 'role:runner'])->post('/pacer-bookings/{booking}/complete', [App\Http\Controllers\PacerBookingController::class, 'complete'])->name('pacer.bookings.complete');
+Route::middleware('auth')->post('/pacer-bookings/{booking}/cancel', [App\Http\Controllers\PacerBookingController::class, 'cancel'])->name('pacer.bookings.cancel');
+Route::middleware(['auth', 'role:runner'])->post('/pacer-bookings/{booking}/dispute', [App\Http\Controllers\PacerBookingController::class, 'dispute'])->name('pacer.bookings.dispute');
+Route::middleware(['auth', 'role:runner'])->post('/pacer-bookings/{booking}/review', [App\Http\Controllers\PacerBookingController::class, 'storeReview'])->name('pacer.bookings.review');
 Route::middleware(['auth', 'role:runner'])->get('/pacer-bookings/my', [App\Http\Controllers\PacerBookingDashboardController::class, 'my'])->name('runner.pacer-bookings.my');
 Route::middleware('auth')->get('/pacer-bookings/inbox', [App\Http\Controllers\PacerBookingDashboardController::class, 'inbox'])->name('pacer.bookings.inbox');
 Route::get('/pacer-register', [App\Http\Controllers\PacerRegistrationController::class, 'create'])->name('pacer.register');
 Route::post('/pacer-register', [App\Http\Controllers\PacerRegistrationController::class, 'store'])->name('pacer.register.store');
+Route::get('/pacer-register/status', [App\Http\Controllers\PacerRegistrationController::class, 'status'])->name('pacer.register.status');
 Route::get('/pacer-otp', function (Illuminate\Http\Request $request) {
     return view('pacer.otp');
 })->name('pacer.otp');
@@ -1236,6 +1253,14 @@ Route::middleware('auth')->group(function () {
         Route::post('photo-tagging/photos/{photo}/tags', [\App\Http\Controllers\Admin\PhotoTaggingPhotoController::class, 'tags'])->name('photo-tagging.photos.tags');
         Route::post('photo-tagging/photos/{photo}/publish', [\App\Http\Controllers\Admin\PhotoTaggingPhotoController::class, 'publish'])->name('photo-tagging.photos.publish');
         Route::delete('photo-tagging/photos/{photo}', [\App\Http\Controllers\Admin\PhotoTaggingPhotoController::class, 'destroy'])->name('photo-tagging.photos.destroy');
+
+        // Pacer Marketplace Administration (Verification, Fee Config, Escrow & Disputes)
+        Route::get('pacers', [App\Http\Controllers\Admin\PacerAdminController::class, 'index'])->name('pacers.index');
+        Route::post('pacers/fee', [App\Http\Controllers\Admin\PacerAdminController::class, 'updateFee'])->name('pacers.fee.update');
+        Route::post('pacers/{pacer}/approve', [App\Http\Controllers\Admin\PacerAdminController::class, 'approve'])->name('pacers.approve');
+        Route::post('pacers/{pacer}/reject', [App\Http\Controllers\Admin\PacerAdminController::class, 'reject'])->name('pacers.reject');
+        Route::get('pacer-bookings', [App\Http\Controllers\Admin\PacerBookingAdminController::class, 'index'])->name('pacer-bookings.index');
+        Route::post('pacer-bookings/{booking}/resolve', [App\Http\Controllers\Admin\PacerBookingAdminController::class, 'resolveDispute'])->name('pacer-bookings.resolve');
 
         // Transaction Management
         Route::get('transactions', [App\Http\Controllers\Admin\TransactionController::class, 'index'])->name('transactions.index');

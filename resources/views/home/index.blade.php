@@ -8,38 +8,15 @@
         ];
     $heroLcpUrl = $heroSlides[0] ?? 'https://ruanglari.com/storage/blog/media/92e97762-78b7-48e4-8b94-176b4e7fdf95.webp';
 
-    // Hero slider: 3 content slides. Images always come from the CMS (hero_slides);
-    // the slide copy is defined here because the CMS stores imagery only.
-    $heroSlideContent = [
-        [
-            'label' => 'Media',
-            'title' => 'Kabar dari dunia lari.',
-            'desc' => 'Ikuti berita lari Indonesia, liputan lomba, dan cerita komunitas dari berbagai kota.',
-            'primary' => ['label' => 'Baca Berita Lari', 'url' => route('blog.index')],
-            'secondary' => ['label' => 'Cari Komunitas', 'url' => route('community.index')],
-        ],
-        [
-            'label' => 'Latihan',
-            'title' => 'Latihan sesuai targetmu.',
-            'desc' => 'Buat program latihan lari sendiri berdasarkan catatan waktu, target jarak, dan jadwalmu.',
-            'primary' => ['label' => 'Buat Program Lari', 'url' => route('programs.realistic')],
-            'secondary' => ['label' => 'Hitung Pace', 'url' => route('calculator')],
-        ],
-        [
-            'label' => 'Registrasi',
-            'title' => 'Pendaftaran lomba lari.',
-            'desc' => 'Cari lomba untuk diikuti. Jika kamu penyelenggara, buat halaman pendaftaran dan kelola tiket peserta.',
-            'primary' => ['label' => 'Cari Jadwal & Daftar', 'url' => route('events.index')],
-            'secondary' => ['label' => 'Buat Event Lari', 'url' => route('eo.landing')],
-        ],
+    // Hero: fixed copy plus the first CMS photo. The editorial spotlights on the
+    // right are built from the same real feed as the Warta section.
+    $heroContent = [
+        'title' => 'Berita, tiket, dan program lari.',
+        'desc' => 'Baca berita lari Indonesia, cari jadwal dan tiket lomba, serta susun program latihan. Event organizer bisa membuat registration page dan menjual tiket lewat RuangLari.',
+        'primary' => ['label' => 'Cari tiket lomba', 'url' => route('events.index')],
+        'secondary' => ['label' => 'Baca berita lari', 'url' => route('blog.index')],
+        'organizer' => ['label' => 'Jual tiket event', 'url' => route('eo.landing')],
     ];
-
-    $heroSlideCount = count($heroSlideContent);
-    $heroSlideSources = array_values($heroSlides);
-    $heroSlideImages = [];
-    for ($si = 0; $si < $heroSlideCount; $si++) {
-        $heroSlideImages[] = $heroSlideSources[$si % max(count($heroSlideSources), 1)] ?? $heroLcpUrl;
-    }
 
     $athleteImages = ($homepageContent && ! empty($homepageContent->athlete_images))
         ? $homepageContent->athlete_images
@@ -55,9 +32,17 @@
     $homeArticles = is_array($latestArticles ?? null) ? array_slice($latestArticles, 0, 3) : [];
 @endphp
 
-@section('title', 'RuangLari | Media Lari Indonesia, Program Latihan & Ticketing Event')
-@section('meta_title', 'RuangLari | Media Lari Indonesia, Program Latihan & Ticketing Event')
-@section('meta_description', 'Baca berita lari Indonesia, cek jadwal lomba, dan buat program latihan lari sendiri. Untuk penyelenggara: kelola pendaftaran, tiket, dan hasil lomba.')
+@php
+    // Static hero: one trustworthy promise instead of a rotating slider, so the H1,
+    // the copy and the CTAs never compete with each other for the crawler or a reader.
+    $heroImage = $heroLcpUrl;
+    $heroSpotlights = $wartaLead->take(3);
+@endphp
+
+@section('title', 'RuangLari | Portal Berita & Tiket Lomba Lari Indonesia')
+@section('meta_title', 'RuangLari | Portal Berita & Tiket Lomba Lari Indonesia')
+@section('meta_description', 'Baca berita lari Indonesia, cari jadwal dan tiket lomba, serta susun program latihan. Untuk event organizer: platform ticketing event lari dengan registration page, pembayaran otomatis, dan e-tiket QR.')
+@section('meta_keywords', 'berita lari indonesia, tiket lomba lari, tiketing event lari, registration page event lari, jadwal lomba lari, platform ticketing event lari, program latihan lari, ruang lari')
 @section('canonical_url', url('/'))
 
 @push('styles')
@@ -69,7 +54,7 @@
        ===================================================================== */
     .rl27-hero--slider {
         display: flex;
-        min-height: 620px;
+        min-height: 0;
         padding: 56px 0 116px;
     }
     .rl27-hero--slider .rl27-hero-inner {
@@ -99,218 +84,149 @@
     }
     .rl27-hero-bg.is-active img { transform: scale(1); }
 
-    /* Permanent H1 + slide counter */
-    .rl27-hero--slider .rl27-hero-masthead {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 28px;
-    }
+    /* Headline. One H1, sized for reading, not for a rotating label. */
     .rl27-hero--slider .rl27-hero-h1 {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0;
-        padding: 0;
-        font-family: var(--rl27-mono);
-        font-size: 12px;
+        margin: 0 0 20px;
+        max-width: 16ch;
+        font-family: var(--rl27-display);
+        font-size: clamp(40px, 5.6vw, 76px);
         font-weight: 700;
-        line-height: 1.4;
-        letter-spacing: .19em;
+        line-height: .96;
+        letter-spacing: -.045em;
+        color: #ffffff;
+        text-wrap: balance;
+    }
+    .rl27-hero--slider .rl27-hero-desc {
+        max-width: 54ch;
+        color: #dbe3dd;
+        font-size: 15px;
+        line-height: 1.7;
+    }
+    .rl27-hero-organizer {
+        align-self: center;
+        font-family: var(--rl27-mono);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .1em;
         text-transform: uppercase;
         color: #dfe7e1;
+        text-decoration: none;
+        border-bottom: 1px solid rgba(223, 231, 225, .45);
+        padding: 8px 0;
+        transition: color .15s ease, border-color .15s ease;
     }
-    .rl27-hero--slider .rl27-hero-h1::before {
-        content: "";
-        flex: none;
-        width: 26px;
-        height: 2px;
-        background: var(--rl27-hero-accent);
+    .rl27-hero-organizer:hover {
+        color: var(--rl27-hero-accent);
+        border-color: var(--rl27-hero-accent);
     }
-    .rl27-hero-count {
-        flex: none;
-        font-family: var(--rl27-mono);
-        font-size: 10px;
-        letter-spacing: .12em;
-        color: #8b978e;
+    .rl27-hero-organizer:focus-visible {
+        outline: 2px solid var(--rl27-hero-accent);
+        outline-offset: 4px;
     }
-    .rl27-hero-count b { color: #ffffff; font-weight: 700; }
 
-    /* Text slides: stacked in one grid cell so the height never jumps */
-    .rl27-hero-slides { display: grid; }
-    .rl27-hero-slide {
-        grid-area: 1 / 1;
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(16px);
-        pointer-events: none;
-        transition: opacity .5s ease, transform .7s cubic-bezier(.2, .75, .2, 1), visibility 0s linear .6s;
-    }
-    .rl27-hero-slide.is-active {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-        pointer-events: auto;
-        transition-delay: .08s, .08s, 0s;
-    }
-    .rl27-hero-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        font-family: var(--rl27-mono);
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: .16em;
-        text-transform: uppercase;
-        color: #c5d0c8;
-    }
-    .rl27-hero-kicker span {
-        display: grid;
-        place-items: center;
-        width: 22px;
-        height: 22px;
-        border: 1px solid rgba(251, 252, 247, .32);
-        border-radius: 50%;
-        font-size: 9px;
-        color: #ffffff;
-    }
-    .rl27-hero--slider .rl27-hero-slide h2 {
-        margin: 16px 0 18px;
-        font-family: var(--rl27-display);
-        font-weight: 700;
-        font-size: clamp(44px, 6.6vw, 88px);
-        line-height: .95;
-        letter-spacing: -.05em;
-        color: #ffffff;
-        max-width: 15ch;
-    }
-    .rl27-hero--slider .rl27-hero-desc { margin: 0 0 26px; max-width: 520px; }
-
-    /* Navigator aside */
-    .rl27-hero--slider .rl27-hero-aside {
-        display: block;
-        justify-self: end;
-        width: min(100%, 300px);
+    /* Real, last-published items. Nothing here is invented at render time. */
+    .rl27-hero-spotlights {
+        margin: 14px 0 0;
         padding: 0;
-        border-top: 0;
-    }
-    .rl27-hero-tabs {
-        display: grid;
-        margin: 14px 0 18px;
+        list-style: none;
         border-top: 1px solid rgba(251, 252, 247, .18);
     }
-    .rl27-hero-tab {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        padding: 12px 0 12px 14px;
-        border: 0;
-        border-bottom: 1px solid rgba(251, 252, 247, .14);
-        background: none;
-        color: #9ba79e;
-        text-align: left;
-        cursor: pointer;
-        transition: color .2s ease, padding-left .25s ease;
+    .rl27-hero-spotlights li { border-bottom: 1px solid rgba(251, 252, 247, .14); }
+    .rl27-hero-spotlights a {
+        display: grid;
+        gap: 4px;
+        min-height: 48px;
+        padding: 12px 0;
+        text-decoration: none;
+        color: #ffffff;
     }
-    .rl27-hero-tab::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 50%;
-        width: 2px;
-        height: 0;
-        background: var(--rl27-hero-accent);
-        transform: translateY(-50%);
-        transition: height .25s ease;
+    .rl27-hero-spotlights a:hover b { color: var(--rl27-hero-accent); }
+    .rl27-hero-spotlights a:focus-visible {
+        outline: 2px solid var(--rl27-hero-accent);
+        outline-offset: 3px;
     }
-    .rl27-hero-tab span {
+    .rl27-hero-spot-tag {
         font-family: var(--rl27-mono);
-        font-size: 9.5px;
-        letter-spacing: .1em;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: #9ba79e;
     }
-    .rl27-hero-tab b {
+    .rl27-hero-spotlights b {
         font-family: var(--rl27-display);
         font-size: 14px;
         font-weight: 600;
+        line-height: 1.3;
         letter-spacing: -.01em;
+        transition: color .15s ease;
     }
-    .rl27-hero-tab:hover { color: #ffffff; }
-    .rl27-hero-tab.is-active { color: #ffffff; padding-left: 18px; }
-    .rl27-hero-tab.is-active::before { height: 22px; }
-    .rl27-hero-tab.is-active b { color: var(--rl27-hero-accent); }
+    .rl27-hero--slider .rl27-hero-desc { margin: 0 0 26px; }
 
-    .rl27-hero-controls { display: flex; gap: 6px; }
-    .rl27-hero-ctrl {
-        width: 48px;
-        height: 48px;
-        display: grid;
-        place-items: center;
-        border: 1px solid rgba(251, 252, 247, .22);
-        border-radius: 2px;
-        background: rgba(10, 17, 13, .38);
-        color: #dfe7e1;
+    /* Live counts, in normal flow under the hero. */
+    .rl27-hero-facts {
+        background: var(--rl27-card);
+        border-bottom: 1px solid var(--rl27-line);
+    }
+    .rl27-hero-facts-inner {
+        display: flex;
+        align-items: baseline;
+        gap: 40px;
+        flex-wrap: wrap;
+        padding: 16px 0;
+    }
+    .rl27-hero-fact {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+    .rl27-hero-fact strong {
+        font-family: var(--rl27-display);
+        font-weight: 700;
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+        color: var(--rl27-text);
+    }
+    .rl27-hero-fact span {
         font-family: var(--rl27-mono);
-        font-size: 12px;
-        line-height: 1;
-        cursor: pointer;
-        transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+        font-size: 10px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--rl27-secondary);
     }
-    .rl27-hero-ctrl:hover {
-        border-color: var(--rl27-hero-accent);
-        color: var(--rl27-hero-accent);
-    }
-    .rl27-hero-ctrl[aria-pressed="true"] {
-        background: var(--rl27-hero-accent);
-        border-color: var(--rl27-hero-accent);
-        color: var(--rl27-hero-accent-fg);
-    }
-    .rl27-hero-tab:focus-visible,
-    .rl27-hero-ctrl:focus-visible {
-        outline: 2px solid var(--rl27-hero-accent);
-        outline-offset: 3px;
+
+    /* Spotlight list: the newest published items, in reading order. */
+    .rl27-hero--slider .rl27-hero-aside {
+        display: block;
+        justify-self: end;
+        width: min(100%, 320px);
+        padding: 0;
+        border-top: 0;
     }
 
     @media (max-width: 1080px) {
         .rl27-hero--slider .rl27-hero-inner {
             grid-template-columns: minmax(0, 1fr);
-            gap: 26px;
+            gap: 28px;
         }
         .rl27-hero--slider .rl27-hero-aside {
-            display: block;
             justify-self: start;
             width: 100%;
-            max-width: 540px;
-        }
-        .rl27-hero-count { display: none; }
-        .rl27-hero-tabs {
-            display: flex;
-            gap: 4px;
-            margin: 18px 0 12px;
-            border-top: 0;
-        }
-        .rl27-hero-tab {
-            padding: 8px 10px;
-            border: 1px solid rgba(251, 252, 247, .18);
-            border-radius: 2px;
-        }
-        .rl27-hero-tab::before { display: none; }
-        .rl27-hero-tab.is-active {
-            padding-left: 10px;
-            border-color: var(--rl27-hero-accent);
-            background: rgba(213, 255, 88, .1);
+            max-width: 560px;
         }
     }
 
     @media (max-width: 640px) {
-        .rl27-hero--slider { min-height: 0; padding: 32px 0 118px; }
-        .rl27-hero--slider .rl27-hero-slide h2 { font-size: clamp(30px, 9vw, 42px); }
+        .rl27-hero--slider { padding: 32px 0 40px; }
+        .rl27-hero--slider .rl27-hero-inner { gap: 20px; }
+        .rl27-hero--slider .rl27-hero-h1 { font-size: clamp(32px, 9vw, 42px); }
         .rl27-hero-actions { gap: 8px; }
         .rl27-hero--slider .rl27-hero-actions .rl27-btn { width: 100%; }
-        .rl27-hero-tabs { overflow-x: auto; scrollbar-width: none; }
-        .rl27-hero-tabs::-webkit-scrollbar { display: none; }
+        .rl27-hero-organizer { width: 100%; text-align: center; }
+        .rl27-hero-facts-inner { gap: 14px 22px; padding: 14px 0; }
+        .rl27-hero-fact strong { font-size: 17px; }
+        .rl27-hero-spotlights a { display: block; }
+        .rl27-hero-spotlights a b { display: block; margin-top: 4px; }
     }
 
     /* ---------------------------------------------------- WARTA PILIHAN */
@@ -676,7 +592,6 @@
         background: linear-gradient(90deg, rgba(10,17,13,.94), rgba(10,17,13,.72) 48%, rgba(10,17,13,.24)),
                     linear-gradient(0deg, rgba(10,17,13,.9), transparent 40%);
     }
-    .rl27-hero-tab { min-height: 48px; }
     @media (min-width: 1081px) {
         #ecosystem .rl27-ecosystem-grid { grid-template-rows: auto; }
         .rl27-service-tile:last-child { grid-column: span 2; }
@@ -760,14 +675,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .rl27-hero-bg,
-        .rl27-hero--slider .rl27-hero-bg img,
-        .rl27-hero-slide,
-        .rl27-hero-tab,
-        .rl27-hero-ctrl {
+        .rl27-hero--slider .rl27-hero-bg img {
+            transform: none !important;
             transition: none !important;
         }
-        .rl27-hero-bg img { transform: none !important; }
     }
 </style>
 @endpush
@@ -777,113 +688,87 @@
     <div class="rl27-scroll-progress" id="rl27HomeProgress" aria-hidden="true"></div>
 
     {{-- =========================================================
-        HERO: MEDIA / TRAINING / REGISTRATION SLIDER
+        HERO: one promise, one photo, three real entry points
     ========================================================== --}}
-    <section class="rl27-hero rl27-hero--slider" id="home"
-             aria-roledescription="karusel"
-             aria-label="Sorotan RuangLari"
-             data-hero-carousel
-             data-hero-interval="7000">
+    <section class="rl27-hero rl27-hero--slider" id="home" aria-labelledby="hero-title">
         <div class="rl27-hero-photo" aria-hidden="true">
-            @foreach($heroSlideImages as $bgIndex => $bgImage)
-                <div class="rl27-hero-bg {{ $bgIndex === 0 ? 'is-active' : '' }}" data-hero-bg="{{ $bgIndex }}">
-                    <img src="{{ $bgImage }}"
-                         alt=""
-                         width="1600"
-                         height="900"
-                         decoding="async"
-                         onerror="this.onerror=null;this.src='{{ $heroLcpUrl }}';"
-                         @if($bgIndex === 0) fetchpriority="high" @else loading="lazy" @endif>
-                </div>
-            @endforeach
+            <div class="rl27-hero-bg is-active">
+                <img src="{{ $heroImage }}"
+                     alt=""
+                     width="1600"
+                     height="900"
+                     decoding="async"
+                     fetchpriority="high"
+                     onerror="this.onerror=null;this.src='{{ $heroLcpUrl }}';">
+            </div>
         </div>
 
         <div class="rl27-container rl27-hero-inner">
             <div class="rl27-hero-main">
-                {{-- Permanent H1 for SEO: never swapped by the slider --}}
                 <div class="rl27-hero-masthead">
-                    <h1 class="rl27-hero-h1">Media &amp; Platform Lari Indonesia</h1>
-                    <span class="rl27-hero-count" aria-hidden="true">
-                        <b data-hero-current>01</b> / {{ str_pad((string) $heroSlideCount, 2, '0', STR_PAD_LEFT) }}
-                    </span>
+                    <h1 class="rl27-hero-h1" id="hero-title">{{ $heroContent['title'] }}</h1>
                 </div>
 
-                <div class="rl27-hero-slides">
-                    @foreach($heroSlideContent as $slideIndex => $slide)
-                        <article class="rl27-hero-slide {{ $slideIndex === 0 ? 'is-active' : '' }}"
-                                 data-hero-slide="{{ $slideIndex }}"
-                                 role="group"
-                                 aria-roledescription="sorotan"
-                                 aria-label="{{ $slideIndex + 1 }} dari {{ $heroSlideCount }}: {{ $slide['label'] }}"
-                                 @if($slideIndex !== 0) aria-hidden="true" @endif>
-                            <span class="rl27-hero-kicker">
-                                <span>{{ str_pad((string) ($slideIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                                {{ $slide['label'] }}
-                            </span>
-                            <h2>{{ $slide['title'] }}</h2>
-                            <p class="rl27-hero-desc">{{ $slide['desc'] }}</p>
-                            <div class="rl27-hero-actions">
-                                <a class="rl27-btn rl27-btn-hero" href="{{ $slide['primary']['url'] }}">
-                                    {{ $slide['primary']['label'] }} <span class="rl27-arrow">&nearr;</span>
-                                </a>
-                                <a class="rl27-btn rl27-btn-hero-outline" href="{{ $slide['secondary']['url'] }}">
-                                    {{ $slide['secondary']['label'] }} <span class="rl27-arrow">&nearr;</span>
-                                </a>
-                            </div>
-                        </article>
-                    @endforeach
+                <p class="rl27-hero-desc">{{ $heroContent['desc'] }}</p>
+
+                <div class="rl27-hero-actions">
+                    <a class="rl27-btn rl27-btn-hero" href="{{ $heroContent['primary']['url'] }}">
+                        {{ $heroContent['primary']['label'] }} <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                    <a class="rl27-btn rl27-btn-hero-outline" href="{{ $heroContent['secondary']['url'] }}">
+                        {{ $heroContent['secondary']['label'] }} <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                    <a class="rl27-hero-organizer" href="{{ $heroContent['organizer']['url'] }}">
+                        {{ $heroContent['organizer']['label'] }}
+                    </a>
                 </div>
             </div>
 
-            <aside class="rl27-hero-aside rl27-hero-nav" aria-label="Navigasi hero">
-                <div class="rl27-hero-aside-label">Jelajahi</div>
-
-                <div class="rl27-hero-tabs" role="group" aria-label="Pilih sorotan">
-                    @foreach($heroSlideContent as $tabIndex => $slide)
-                        <button type="button"
-                                class="rl27-hero-tab {{ $tabIndex === 0 ? 'is-active' : '' }}"
-                                data-hero-to="{{ $tabIndex }}"
-                                aria-current="{{ $tabIndex === 0 ? 'true' : 'false' }}">
-                            <span>{{ str_pad((string) ($tabIndex + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                            <b>{{ $slide['label'] }}</b>
-                        </button>
-                    @endforeach
-                </div>
-
-                <div class="rl27-hero-controls">
-                    <button type="button" class="rl27-hero-ctrl" data-hero-prev aria-label="Sorotan sebelumnya">
-                        <span aria-hidden="true">&larr;</span>
-                    </button>
-                    <button type="button" class="rl27-hero-ctrl" data-hero-pause aria-label="Jeda pergantian otomatis" aria-pressed="false">
-                        <span aria-hidden="true" data-hero-pause-icon>&#10074;&#10074;</span>
-                    </button>
-                    <button type="button" class="rl27-hero-ctrl" data-hero-next aria-label="Sorotan berikutnya">
-                        <span aria-hidden="true">&rarr;</span>
-                    </button>
-                </div>
-            </aside>
+            @if($heroSpotlights->isNotEmpty())
+                <aside class="rl27-hero-aside" aria-labelledby="hero-spotlight-title">
+                    <div class="rl27-hero-aside-label" id="hero-spotlight-title">Terbaru</div>
+                    <ul class="rl27-hero-spotlights">
+                        @foreach($heroSpotlights as $spot)
+                            <li>
+                                <a href="{{ $spot['url'] }}">
+                                    <span class="rl27-hero-spot-tag">{{ $spot['tag'] }}</span>
+                                    <b>{{ $spot['title'] }}</b>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </aside>
+            @endif
         </div>
 
-        <div class="rl27-hero-bottom">
-            <div class="rl27-container rl27-hero-bottom-inner">
-                <span class="rl27-mono text-[11px] text-slate-400">Scroll untuk jelajahi ekosistem &darr;</span>
-                <div class="rl27-hero-stats">
-                    <div class="rl27-hero-stat">
-                        <strong>{{ number_format($eventsCount) }}+</strong>
-                        <span>Event Terdaftar</span>
+    </section>
+
+    {{-- Counts sit below the hero, not over it: on mobile the old overlay covered
+         the newest links. Values are live counts, so they are only shown when real. --}}
+    @if($eventsCount || $communitiesCount || $runnersCount)
+        <div class="rl27-hero-facts">
+            <div class="rl27-container rl27-hero-facts-inner">
+                @if($eventsCount)
+                    <div class="rl27-hero-fact">
+                        <strong>{{ number_format($eventsCount) }}</strong>
+                        <span>Event terdaftar</span>
                     </div>
-                    <div class="rl27-hero-stat">
+                @endif
+                @if($communitiesCount)
+                    <div class="rl27-hero-fact">
                         <strong>{{ number_format($communitiesCount) }}</strong>
                         <span>Komunitas</span>
                     </div>
-                    <div class="rl27-hero-stat">
-                        <strong>{{ number_format($runnersCount) }}+</strong>
-                        <span>Pelari Terhubung</span>
+                @endif
+                @if($runnersCount)
+                    <div class="rl27-hero-fact">
+                        <strong>{{ number_format($runnersCount) }}</strong>
+                        <span>Pelari terhubung</span>
                     </div>
-                </div>
+                @endif
             </div>
         </div>
-    </section>
+    @endif
 
     {{-- =========================================================
         01 / WARTA PILIHAN (event & editorial terbaru)
@@ -1051,7 +936,7 @@
                     <div>
                         <div class="rl27-tile-kicker">03 / Run connect &amp; challenge</div>
                         <h3>Good miles.<br>Better company.</h3>
-                        <p>Temukan teman lari di kotamu atau ikuti challenge terverifikasi Strava dengan deposit 100% refundable.</p>
+                        <p>Temukan teman lari di kotamu, sewa pacer untuk lomba atau latihan, atau ikuti challenge terverifikasi Strava dengan deposit 100% refundable.</p>
                         <div class="rl27-connect-avatars">
                             <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80" alt="Anggota komunitas pelari" width="34" height="34" loading="lazy" onerror="this.onerror=null; this.src='{{ asset('images/profile/17.jpg') }}';">
                             <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80" alt="Anggota komunitas pelari" width="34" height="34" loading="lazy" onerror="this.onerror=null; this.src='{{ asset('images/profile/10.jpg') }}';">
@@ -1065,6 +950,9 @@
                         </a>
                         <a class="rl27-tile-link" href="{{ route('challenges.index') }}">
                             Challenge <b>&nearr;</b>
+                        </a>
+                        <a class="rl27-tile-link" href="{{ route('pacer.index') }}">
+                            Cari Pacer <b>&nearr;</b>
                         </a>
                     </div>
                 </article>
@@ -1155,7 +1043,7 @@
                                 <li>E-tiket QR untuk race pack collection</li>
                             </ul>
                             <a class="rl27-btn rl27-btn-outline rl27-org-cta" href="{{ route('eo.landing') }}">
-                                Lihat layanan ticketing
+                                Buat registration page lomba
                             </a>
                         </div>
                     </article>
@@ -1438,10 +1326,14 @@
                     Run alone to think.<br>Run together to <span style="color: var(--rl27-accent-text);">last.</span>
                 </h2>
                 <p class="mt-4 text-sm text-rl-secondary leading-relaxed max-w-md">
-                    Konsistensi lebih mudah dijaga bersama komunitas. Cari teman lari di kotamu lewat Run Connect atau uji komitmenmu di RuangLari Challenge terverifikasi Strava.
+                    Konsistensi lebih mudah dijaga bersama. Cari teman lari di kotamu lewat Run Connect, sewa pacer untuk lomba maupun sesi latihan, atau uji komitmenmu di RuangLari Challenge terverifikasi Strava.
                 </p>
 
                 <div class="mt-6 border-t border-rl-border divide-y divide-rl-border">
+                    <a href="{{ route('pacer.index') }}" class="flex items-center justify-between py-3.5 text-sm font-semibold text-rl-text hover:text-rl-accent transition-colors">
+                        <span>Cari Pacer — Lomba &amp; Latihan</span>
+                        <span class="rl27-mono text-[11px] text-rl-muted">Tarif per Jarak / Jam &rarr;</span>
+                    </a>
                     <a href="{{ route('challenges.index') }}" class="flex items-center justify-between py-3.5 text-sm font-semibold text-rl-text hover:text-rl-accent transition-colors">
                         <span>RuangLari Running Challenges</span>
                         <span class="rl27-mono text-[11px] text-rl-muted">Strava + Refundable Deposit &rarr;</span>
@@ -1457,8 +1349,11 @@
                 </div>
 
                 <div class="mt-6 flex flex-wrap gap-3">
-                    <a href="{{ route('challenges.index') }}" class="rl27-btn rl27-btn-primary">
-                        Ikuti Challenge <span class="rl27-arrow">&nearr;</span>
+                    <a href="{{ route('pacer.index') }}" class="rl27-btn rl27-btn-primary">
+                        Cari Pacer <span class="rl27-arrow">&nearr;</span>
+                    </a>
+                    <a href="{{ route('challenges.index') }}" class="rl27-btn rl27-btn-outline">
+                        Ikuti Challenge
                     </a>
                     <a href="{{ route('run-connect.index') }}" class="rl27-btn rl27-btn-outline">
                         Buka Run Connect
@@ -1845,152 +1740,6 @@
     });
     document.getElementById('rl27-home-race-reset')?.addEventListener('click', () => applyHomeRaceFilter('all'));
 
-    // ---------------------------------------------------------------
-    // Hero slider: Media / Latihan / Registrasi
-    // Vanilla JS only — no slider library.
-    // ---------------------------------------------------------------
-    (function initHeroSlider() {
-        const root = document.querySelector('[data-hero-carousel]');
-        if (!root) return;
-
-        const slides = Array.from(root.querySelectorAll('[data-hero-slide]'));
-        const backgrounds = Array.from(root.querySelectorAll('[data-hero-bg]'));
-        const tabs = Array.from(root.querySelectorAll('[data-hero-to]'));
-        const prevBtn = root.querySelector('[data-hero-prev]');
-        const nextBtn = root.querySelector('[data-hero-next]');
-        const pauseBtn = root.querySelector('[data-hero-pause]');
-        const pauseIcon = root.querySelector('[data-hero-pause-icon]');
-        const counter = root.querySelector('[data-hero-current]');
-        const total = slides.length;
-
-        if (total < 2 || backgrounds.length === 0) return;
-
-        const interval = Math.max(3000, parseInt(root.dataset.heroInterval, 10) || 7000);
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-        let index = 0;
-        let timer = null;
-        let userPaused = false;
-        let hoverPaused = false;
-        let focusPaused = false;
-
-        const paint = (next) => {
-            index = ((next % total) + total) % total;
-
-            slides.forEach((slide, i) => {
-                const isActive = i === index;
-                slide.classList.toggle('is-active', isActive);
-                // Keep inactive slides out of the tab order and the a11y tree.
-                slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
-                if ('inert' in slide) slide.inert = !isActive;
-            });
-            backgrounds.forEach((bg, i) => bg.classList.toggle('is-active', i === index));
-            tabs.forEach((tab, i) => {
-                tab.classList.toggle('is-active', i === index);
-                tab.setAttribute('aria-current', i === index ? 'true' : 'false');
-            });
-
-            if (counter) counter.textContent = String(index + 1).padStart(2, '0');
-        };
-
-        const stop = () => {
-            if (timer) {
-                window.clearTimeout(timer);
-                timer = null;
-            }
-        };
-
-        const schedule = () => {
-            stop();
-            if (reduceMotion || userPaused || hoverPaused || focusPaused || document.hidden) return;
-
-            timer = window.setTimeout(() => {
-                paint(index + 1);
-                schedule();
-            }, interval);
-        };
-
-        const goTo = (next, restart = true) => {
-            paint(next);
-            if (restart) schedule();
-        };
-
-        tabs.forEach((tab) => {
-            tab.addEventListener('click', () => goTo(parseInt(tab.dataset.heroTo, 10) || 0));
-        });
-
-        prevBtn?.addEventListener('click', () => goTo(index - 1));
-        nextBtn?.addEventListener('click', () => goTo(index + 1));
-
-        pauseBtn?.addEventListener('click', () => {
-            userPaused = !userPaused;
-            pauseBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
-            pauseBtn.setAttribute('aria-label', userPaused ? 'Lanjutkan pergantian otomatis' : 'Jeda pergantian otomatis');
-            if (pauseIcon) pauseIcon.innerHTML = userPaused ? '&#9654;' : '&#10074;&#10074;';
-            if (userPaused) stop();
-            else schedule();
-        });
-
-        // Keyboard support when focus is inside the carousel.
-        root.addEventListener('keydown', (event) => {
-            if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-                goTo(index - 1);
-            } else if (event.key === 'ArrowRight') {
-                event.preventDefault();
-                goTo(index + 1);
-            }
-        });
-
-        // Pause while the pointer or keyboard focus is on the hero.
-        if (canHover) {
-            root.addEventListener('mouseenter', () => { hoverPaused = true; stop(); });
-            root.addEventListener('mouseleave', () => { hoverPaused = false; schedule(); });
-        }
-        root.addEventListener('focusin', () => { focusPaused = true; stop(); });
-        root.addEventListener('focusout', (event) => {
-            if (root.contains(event.relatedTarget)) return;
-            focusPaused = false;
-            schedule();
-        });
-
-        // Swipe (touch) — horizontal drags only, so vertical scrolling still works.
-        let startX = 0;
-        let startY = 0;
-        let tracking = false;
-
-        root.addEventListener('touchstart', (event) => {
-            if (event.touches.length !== 1) return;
-            startX = event.touches[0].clientX;
-            startY = event.touches[0].clientY;
-            tracking = true;
-        }, { passive: true });
-
-        root.addEventListener('touchend', (event) => {
-            if (!tracking) return;
-            tracking = false;
-
-            const touch = event.changedTouches[0];
-            const dx = touch.clientX - startX;
-            const dy = touch.clientY - startY;
-
-            if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-
-            goTo(index + (dx < 0 ? 1 : -1));
-        }, { passive: true });
-
-        root.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
-
-        // Never advance in a hidden tab; resume when it is visible again.
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) stop();
-            else schedule();
-        });
-
-        paint(0);
-        schedule();
-    })();
 })();
 </script>
 @endpush

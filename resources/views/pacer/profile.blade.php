@@ -1,9 +1,13 @@
-@extends('layouts.pacerhub', ['skipHeavyAssets' => true, 'skipLoader' => true])
+@extends('layouts.pacerhub', [
+    'skipHeavyAssets' => true,
+    'skipLoader' => true,
+    'supportsLightTheme' => true,
+])
 
 @php
     $pacerName = $pacer->nickname ? $pacer->user->name . ' (' . $pacer->nickname . ')' : $pacer->user->name;
     $pacerCity = $pacer->user->city ? $pacer->user->city->name : '';
-    $highlightPbLabel = 'PB';
+    $highlightPbLabel = 'Personal Best';
     $highlightPbValue = '-';
 
     if ($pacer->user) {
@@ -35,21 +39,27 @@
             ? $pacer->user->avatar
             : (str_starts_with($pacer->user->avatar, '/storage')
                 ? asset(ltrim($pacer->user->avatar, '/'))
-                : asset('storage/' . $pacer->user->avatar)))
+                : asset('storage/' . ltrim($pacer->user->avatar, '/'))))
         : ($pacer->user && $pacer->user->gender === 'female'
             ? asset('images/default-female.svg')
             : asset('images/default-male.svg'));
 
     $bannerUrl = $pacer->user && $pacer->user->banner
-        ? asset('storage/' . $pacer->user->banner)
-        : null;
+        ? asset('storage/' . ltrim($pacer->user->banner, '/'))
+        : asset('images/hero/jadwal-lari.webp');
 
     $canonicalUrl = route('pacer.show', $pacer->seo_slug);
+    $sanitizedBio = $sanitizedBio ?? \App\Models\Pacer::sanitizePublicText($pacer->bio);
+    $adminWhatsapp = $adminWhatsapp ?? \App\Models\Pacer::adminWhatsappNumber();
+    $adminWaMessage = 'Halo Admin RuangLari, saya ingin konsultasi & booking Pacer '
+        . $pacerName . ' (' . ($pacer->category ?: 'Road Run') . ', Pace ' . ($pacer->pace ?: '-') . ')'
+        . ($pacerCity ? ' - ' . $pacerCity : '') . '. Link profil: ' . $canonicalUrl;
+    $adminWaUrl = 'https://wa.me/' . $adminWhatsapp . '?text=' . urlencode($adminWaMessage);
 
     $seoTitle = $pacerName . ' - Pacer ' . $pacer->category . ' (' . $pacer->pace . ')' . ($pacerCity ? ' di ' . $pacerCity : '') . ' | RuangLari';
     $seoDescription = 'Sewa ' . $pacerName . ($pacer->verified ? ' (Verified Pacer)' : '') . ' untuk kategori ' . $pacer->category . ' dengan target pace ' . $pacer->pace
         . ($pacerCity ? ' berbasis di ' . $pacerCity : '') . '. Pengalaman ' . ($pacer->total_races ?? 0) . ' race resmi.'
-        . ($pacer->bio ? ' ' . \Illuminate\Support\Str::limit(strip_tags($pacer->bio), 95) : '');
+        . ($sanitizedBio ? ' ' . \Illuminate\Support\Str::limit(strip_tags($sanitizedBio), 95) : '');
     $seoKeywords = implode(', ', array_filter([
         'sewa pacer',
         'jasa pacer lari',
@@ -60,19 +70,41 @@
         'RuangLari',
     ]));
 
-    $sameAsLinks = [];
-    if ($contactUnlocked && $pacer->user) {
-        foreach ([$pacer->user->strava_url, $pacer->user->instagram_url, $pacer->user->facebook_url, $pacer->user->tiktok_url] as $socialLink) {
-            if ($socialLink) {
-                $sameAsLinks[] = $socialLink;
-            }
-        }
-    }
-
     $knowsAbout = array_values(array_filter(array_merge(
         [$pacer->category, 'Running Pacer', 'Race Strategy'],
         is_array($pacer->tags) ? $pacer->tags : []
     )));
+
+    $isPacerActive = $pacer->isActive();
+    $activeRates = $activeRates ?? collect();
+    $reviews = $reviews ?? collect();
+    $fallbackPrice = (int) ($fallbackPrice ?? 150000);
+    $startingPrice = $activeRates->isNotEmpty()
+        ? (int) round((float) $activeRates->min('price'))
+        : $fallbackPrice;
+    $maxPriceVal = $activeRates->isNotEmpty()
+        ? (int) round((float) $activeRates->max('price'))
+        : $fallbackPrice;
+    $reviewCount = $reviews->count();
+    $avgRating = $pacer->avg_rating ? (float) $pacer->avg_rating : null;
+
+    $ratesPayload = $activeRates->map(function ($rate) {
+        return [
+            'id' => $rate->id,
+            'label' => $rate->label,
+            'pricing_type' => $rate->pricing_type,
+            'distance_code' => $rate->distance_code,
+            'duration_minutes' => $rate->duration_minutes,
+            'price' => (int) round((float) $rate->price),
+            'notes' => \App\Models\Pacer::sanitizePublicText($rate->notes),
+            'addons' => $rate->activeAddons->map(fn ($a) => [
+                'id' => $a->id,
+                'name' => $a->name,
+                'price' => (int) round((float) $a->price),
+                'description' => \App\Models\Pacer::sanitizePublicText($a->description),
+            ])->values()->all(),
+        ];
+    })->values()->all();
 @endphp
 
 @section('title', $seoTitle)
@@ -81,16 +113,6 @@
 @section('meta_keywords', $seoKeywords)
 @section('canonical_url', $canonicalUrl)
 @section('og_image', $avatarUrl)
-
-@push('styles')
-<style>
-    .pacer-heading {
-        font-family: 'Inter Tight', 'Sora', sans-serif;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-    }
-</style>
-@endpush
 
 @push('structured_data')
 <script type="application/ld+json">
@@ -136,9 +158,6 @@
         "name": @json($pacerCity)
       },
       @endif
-      @if(count($sameAsLinks) > 0)
-      "sameAs": @json($sameAsLinks),
-      @endif
       "knowsAbout": @json($knowsAbout)
     },
     {
@@ -154,6 +173,25 @@
       "areaServed": {
         "@@type": "City",
         "name": @json($pacerCity)
+      }@endif,
+      "offers": {
+        "@@type": "{{ $activeRates->count() > 1 ? 'AggregateOffer' : 'Offer' }}",
+        "priceCurrency": "IDR",
+        @if($activeRates->count() > 1)
+        "lowPrice": "{{ $startingPrice }}",
+        "highPrice": "{{ $maxPriceVal }}",
+        "offerCount": "{{ $activeRates->count() }}",
+        @else
+        "price": "{{ $startingPrice }}",
+        @endif
+        "availability": "{{ $isPacerActive ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}"
+      }@if($avgRating && $reviewCount > 0),
+      "aggregateRating": {
+        "@@type": "AggregateRating",
+        "ratingValue": "{{ number_format($avgRating, 1, '.', '') }}",
+        "reviewCount": "{{ $reviewCount }}",
+        "bestRating": "5",
+        "worstRating": "1"
       }@endif
     }
   ]
@@ -162,421 +200,703 @@
 @endpush
 
 @section('content')
-<div class="bg-slate-950 text-slate-200 pt-0 pb-24 md:pb-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-400">
-            <ol class="flex flex-wrap items-center gap-1.5">
-                <li><a href="{{ url('/') }}" class="hover:text-white transition">Beranda</a></li>
-                <li aria-hidden="true">/</li>
-                <li><a href="{{ route('pacer.index') }}" class="hover:text-white transition">Direktori Pacer</a></li>
+<div class="rl27-page min-h-screen pt-0 pb-24 md:pb-0">
+    {{-- =========================================================
+        1. DARK EDITORIAL PACER PROFILE HERO
+    ========================================================== --}}
+    <header class="rl27-detail-hero rl-keep-dark">
+        <div class="rl27-hero-photo" aria-hidden="true">
+            <img src="{{ $bannerUrl }}" alt="Banner {{ $pacerName }}" fetchpriority="high" width="1600" height="900" onerror="this.onerror=null; this.style.display='none';">
+        </div>
+
+        <div class="rl27-container space-y-7">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-[11px] rl27-mono text-slate-300">
+                <a href="{{ url('/') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Beranda</a>
+                <span>/</span>
+                <a href="{{ route('pacer.index') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Direktori Pacer</a>
                 @if($pacerCity)
-                    <li aria-hidden="true">/</li>
-                    <li><a href="{{ route('pacer.index', ['city' => $pacerCity]) }}" class="hover:text-white transition">{{ $pacerCity }}</a></li>
+                    <span>/</span>
+                    <a href="{{ route('pacer.index', ['city' => $pacerCity]) }}" class="hover:underline text-slate-200">{{ $pacerCity }}</a>
                 @endif
-                <li aria-hidden="true">/</li>
-                <li class="text-slate-200 font-medium truncate max-w-[200px] sm:max-w-xs">{{ $pacerName }}</li>
-            </ol>
-        </nav>
+                <span>/</span>
+                <span class="text-white truncate max-w-[200px] sm:max-w-xs">{{ $pacerName }}</span>
+            </nav>
 
-        <section class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
-            @if($bannerUrl)
-                <div class="h-36 sm:h-48 w-full bg-slate-800 overflow-hidden border-b border-slate-800">
-                    <img src="{{ $bannerUrl }}" alt="Banner {{ $pacerName }}" class="w-full h-full object-cover" loading="eager" decoding="async">
-                </div>
-            @else
-                <div class="h-20 sm:h-24 w-full bg-slate-800 border-b border-slate-800"></div>
-            @endif
-
-            <div class="p-5 sm:p-6">
-                <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-                        <button
-                            type="button"
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
+                    <button type="button"
                             id="btnPacerAvatarLightbox"
                             data-avatar-lightbox-src="{{ $avatarUrl }}"
                             aria-label="Perbesar foto profil {{ $pacerName }}"
-                            class="group w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-lg overflow-hidden border-2 border-slate-800 hover:border-slate-600 bg-slate-950 flex-shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400 transition {{ $bannerUrl ? '-mt-14 sm:-mt-16' : '-mt-12' }}"
-                        >
-                            <img src="{{ $avatarUrl }}" alt="{{ $pacerName }}" class="w-full h-full object-cover group-hover:opacity-90 transition" loading="eager" decoding="async">
-                        </button>
+                            class="group w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden border-2 border-slate-700 hover:border-lime-400 bg-slate-900 shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400 transition">
+                        <img src="{{ $avatarUrl }}" alt="{{ $pacerName }}" class="w-full h-full object-cover group-hover:opacity-90 transition" loading="eager" decoding="async" onerror="this.onerror=null; this.src='{{ asset('images/default-male.svg') }}';">
+                    </button>
 
-                        <div class="min-w-0">
-                            <h1 class="pacer-heading text-2xl sm:text-3xl text-white leading-tight break-words">
-                                {{ $pacerName }}
-                            </h1>
+                    <div class="min-w-0">
+                        <h1 class="font-bold text-white break-words" style="font-family: var(--rl27-display); font-size: clamp(28px, 4.4vw, 56px); line-height: .96; letter-spacing: -.04em;">
+                            {{ $pacerName }}
+                        </h1>
 
-                            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                <span class="px-2.5 py-1 rounded bg-slate-800 text-lime-300 font-semibold">
-                                    {{ $pacer->category }}
+                        <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] rl27-mono">
+                            @if($isPacerActive)
+                                <span class="px-2.5 py-1 rounded font-bold" style="background: var(--rl27-hero-accent); color: var(--rl27-hero-accent-fg);">
+                                    Terverifikasi
                                 </span>
-                                @if($pacer->verified)
-                                    <span class="px-2.5 py-1 rounded bg-emerald-950 text-emerald-300 font-semibold">
-                                        Terverifikasi
-                                    </span>
-                                @endif
-                                @if($pacerCity)
-                                    <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-200">
-                                        {{ $pacerCity }}
-                                    </span>
-                                @endif
-                                <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-mono tabular-nums">
-                                    Pace {{ $pacer->pace }}
+                            @else
+                                <span class="px-2.5 py-1 rounded bg-amber-950 text-amber-200 border border-amber-800 font-bold">
+                                    Menunggu Verifikasi
                                 </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button id="btnHirePacerTop" type="button" class="px-4 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
-                            Sewa Pacer
-                        </button>
-                        <button id="btnChatWhatsAppTop" type="button" class="px-4 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm transition cursor-pointer">
-                            Chat WhatsApp
-                        </button>
-                        <button id="btnShareProfile" type="button" class="px-3.5 py-2.5 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-medium text-sm transition cursor-pointer">
-                            Bagikan
-                        </button>
-                        <button id="btnSaveContact" type="button" class="px-3.5 py-2.5 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-medium text-sm transition cursor-pointer">
-                            Simpan Kontak
-                        </button>
-                    </div>
-                </div>
-
-                <div class="mt-6 pt-5 border-t border-slate-800 grid grid-cols-3 gap-3 sm:gap-4">
-                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                        <div class="text-xs text-slate-400">Target Pace</div>
-                        <div class="text-base sm:text-lg font-mono tabular-nums font-bold text-lime-300 mt-1">{{ $pacer->pace }}</div>
-                    </div>
-                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                        <div class="text-xs text-slate-400">Total Race</div>
-                        <div class="text-base sm:text-lg font-mono tabular-nums font-bold text-white mt-1">{{ $pacer->total_races ?? 0 }}</div>
-                    </div>
-                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                        <div class="text-xs text-slate-400">{{ $highlightPbLabel }}</div>
-                        <div class="text-base sm:text-lg font-mono tabular-nums font-bold text-white mt-1">{{ $highlightPbValue }}</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-6">
-                @if($pacer->bio || ($pacer->tags && is_array($pacer->tags) && count($pacer->tags) > 0))
-                <section x-data="{ open: true }" class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <div class="flex items-center justify-between gap-4">
-                        <h2 class="pacer-heading text-lg text-white">Tentang Pacer</h2>
-                        <button type="button" x-on:click="open = !open" class="text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded bg-slate-800 cursor-pointer" x-text="open ? 'Tutup' : 'Buka'"></button>
-                    </div>
-                    <div x-show="open" class="mt-4 space-y-4">
-                        @if($pacer->bio)
-                            <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">{{ $pacer->bio }}</p>
-                        @endif
-                        @if($pacer->tags && is_array($pacer->tags) && count($pacer->tags) > 0)
-                            <div class="flex flex-wrap gap-2">
-                                @foreach($pacer->tags as $tag)
-                                    <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-200 text-xs font-medium">{{ $tag }}</span>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                </section>
-                @endif
-
-                @if($pacer->user && ($pacer->user->pb_5k || $pacer->user->pb_10k || $pacer->user->pb_hm || $pacer->user->pb_fm))
-                <section x-data="{ open: true }" class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <div class="flex items-center justify-between gap-4">
-                        <h2 class="pacer-heading text-lg text-white">Personal Best</h2>
-                        <button type="button" x-on:click="open = !open" class="text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded bg-slate-800 cursor-pointer" x-text="open ? 'Tutup' : 'Buka'"></button>
-                    </div>
-                    <div x-show="open" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                            <div class="text-xs text-slate-400">5K</div>
-                            <p class="mt-1 text-lg font-mono tabular-nums font-bold {{ $pacer->category === '5K' ? 'text-lime-300' : 'text-white' }}">{{ $pacer->user->pb_5k ?? '-' }}</p>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                            <div class="text-xs text-slate-400">10K</div>
-                            <p class="mt-1 text-lg font-mono tabular-nums font-bold {{ $pacer->category === '10K' ? 'text-lime-300' : 'text-white' }}">{{ $pacer->user->pb_10k ?? '-' }}</p>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                            <div class="text-xs text-slate-400">Half Marathon</div>
-                            <p class="mt-1 text-lg font-mono tabular-nums font-bold {{ $pacer->category === 'HM (21K)' ? 'text-lime-300' : 'text-white' }}">{{ $pacer->user->pb_hm ?? '-' }}</p>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                            <div class="text-xs text-slate-400">Full Marathon</div>
-                            <p class="mt-1 text-lg font-mono tabular-nums font-bold {{ $pacer->category === 'FM (42K)' ? 'text-lime-300' : 'text-white' }}">{{ $pacer->user->pb_fm ?? '-' }}</p>
-                        </div>
-                    </div>
-                </section>
-                @endif
-
-                @if($pacer->user && $pacer->user->profile_images && count($pacer->user->profile_images) > 0)
-                <section x-data="{ open: true }" class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <div class="flex items-center justify-between gap-4">
-                        <h2 class="pacer-heading text-lg text-white">Galeri</h2>
-                        <button type="button" x-on:click="open = !open" class="text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded bg-slate-800 cursor-pointer" x-text="open ? 'Tutup' : 'Buka'"></button>
-                    </div>
-                    <div x-show="open" class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        @foreach($pacer->user->profile_images as $image)
-                            @php
-                                $imgSrc = str_starts_with($image, 'http')
-                                    ? $image
-                                    : (str_starts_with($image, '/storage') ? asset(ltrim($image, '/')) : asset('storage/' . $image));
-                            @endphp
-                            <button type="button" data-gallery-src="{{ $imgSrc }}" class="group block aspect-square bg-slate-950 border border-slate-800 rounded-lg overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400">
-                                <img src="{{ $imgSrc }}" alt="Galeri {{ $pacerName }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:opacity-90 transition">
-                            </button>
-                        @endforeach
-                    </div>
-                </section>
-                @endif
-            </div>
-
-            <aside class="lg:col-span-1 space-y-6">
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <h2 class="pacer-heading text-lg text-white">Siap untuk Race Day?</h2>
-                    <p class="text-sm text-slate-300 mt-1.5 leading-relaxed">
-                        Isi kebutuhan race dan target pace kamu, selesaikan pembayaran di platform, lalu akses kontak pacer akan langsung terbuka.
-                    </p>
-                    <div class="mt-4 space-y-2.5">
-                        <button id="btnHirePacerSide" type="button" class="w-full py-2.5 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">
-                            Sewa Pacer
-                        </button>
-                        <button id="btnChatWhatsAppSide" type="button" class="w-full py-2.5 px-4 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm transition cursor-pointer">
-                            Chat WhatsApp
-                        </button>
-                    </div>
-                    <p class="mt-3 text-xs text-slate-400">
-                        Sertakan nama race, tanggal, dan target pace agar konfirmasi lebih cepat.
-                    </p>
-                </div>
-
-                @if($pacer->race_portfolio && is_array($pacer->race_portfolio) && count($pacer->race_portfolio) > 0)
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <h3 class="pacer-heading text-base text-white mb-3">Portofolio Race</h3>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($pacer->race_portfolio as $race)
-                            <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-200 text-xs font-medium">
-                                {{ $race }}
+                            @endif
+                            <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-white">
+                                {{ $pacer->category ?: 'Road Run' }}
                             </span>
-                        @endforeach
+                            @if($pacer->drink_support_agreed_at)
+                                <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">
+                                    Support Drink
+                                </span>
+                            @endif
+                            @if($avgRating && $reviewCount > 0)
+                                <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 font-bold" style="color: var(--rl27-hero-accent);">
+                                    Rating {{ number_format($avgRating, 1) }}/5 ({{ $reviewCount }})
+                                </span>
+                            @endif
+                            @if($pacerCity)
+                                <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">
+                                    {{ $pacerCity }}
+                                </span>
+                            @endif
+                        </div>
                     </div>
                 </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    @if($isPacerActive)
+                        <button id="btnHirePacerTop" type="button" class="rl27-btn rl27-btn-hero !min-h-[44px]">
+                            Sewa Pacer <span class="rl27-arrow">&rarr;</span>
+                        </button>
+                    @else
+                        <button type="button" disabled class="rl27-btn rl27-btn-hero-outline !min-h-[44px] opacity-60 cursor-not-allowed">
+                            Belum Menerima Booking
+                        </button>
+                    @endif
+                    <a href="{{ $adminWaUrl }}" target="_blank" rel="noopener noreferrer" class="rl27-btn rl27-btn-hero-outline !min-h-[44px]">
+                        Chat Admin (WA)
+                    </a>
+                    <button id="btnShareProfile" type="button" class="rl27-btn rl27-btn-hero-outline !min-h-[44px] !px-4">
+                        Bagikan
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-slate-700/80 pt-5 max-w-4xl">
+                <div>
+                    <div class="rl27-mono text-[10px] text-slate-400">Target Pace</div>
+                    <div class="text-lg sm:text-xl font-mono tabular-nums font-bold mt-1" style="color: var(--rl27-hero-accent);">{{ $pacer->pace ?: '-' }}</div>
+                </div>
+                <div>
+                    <div class="rl27-mono text-[10px] text-slate-400">Pengalaman Race</div>
+                    <div class="text-lg sm:text-xl font-mono tabular-nums font-bold text-white mt-1">{{ $pacer->total_races ?? 0 }} Race</div>
+                </div>
+                <div>
+                    <div class="rl27-mono text-[10px] text-slate-400">{{ $highlightPbLabel }}</div>
+                    <div class="text-lg sm:text-xl font-mono tabular-nums font-bold text-white mt-1">{{ $highlightPbValue }}</div>
+                </div>
+                <div>
+                    <div class="rl27-mono text-[10px] text-slate-400">Tarif Mulai</div>
+                    <div class="text-lg sm:text-xl font-mono tabular-nums font-bold text-white mt-1">Rp {{ number_format($startingPrice, 0, ',', '.') }}</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    {{-- =========================================================
+        2. MAIN 2-COLUMN EDITORIAL DETAIL + STICKY BOOKING ASIDE
+    ========================================================== --}}
+    <section class="rl27-section">
+        <div class="rl27-container rl27-detail-layout">
+            {{-- Left Column --}}
+            <div class="min-w-0 space-y-10">
+                @if(session('error'))
+                    <div class="rounded-md bg-rose-950 border border-rose-800 px-4 py-3 text-sm text-rose-100">
+                        {{ session('error') }}
+                    </div>
+                @endif
+                @if(session('success'))
+                    <div class="rounded-md bg-rl-surface border border-rl-accent px-4 py-3 text-sm font-semibold text-rl-text">
+                        {{ session('success') }}
+                    </div>
+                @endif
+                @if($errors->any())
+                    <div class="rounded-md bg-rose-950 border border-rose-800 px-4 py-3 text-sm text-rose-100">
+                        <ul class="list-disc pl-5 space-y-1">
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @endif
 
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <h3 class="pacer-heading text-base text-white mb-3">Kontak &amp; Sosial Media</h3>
+                {{-- Key Facts Strip --}}
+                <div class="rl27-facts-strip">
+                    <div>
+                        <div class="rl27-mono text-[10px] text-rl-muted">Domisili &amp; Area</div>
+                        <strong class="block text-base font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">{{ $pacerCity ?: 'Indonesia' }}</strong>
+                        <span class="block text-xs text-rl-secondary mt-0.5">Kategori {{ $pacer->category ?: 'Road Run' }}</span>
+                    </div>
+                    <div>
+                        <div class="rl27-mono text-[10px] text-rl-muted">Komitmen Hidrasi</div>
+                        <strong class="block text-base font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">
+                            {{ $pacer->drink_support_agreed_at ? 'Siap Support Drink' : 'Sesuai Kesepakatan' }}
+                        </strong>
+                        <span class="block text-xs text-rl-secondary mt-0.5">
+                            {{ $pacer->drink_support_agreed_at ? 'Bantu ambil air/gel di water station' : 'Koordinasikan langsung usai booking' }}
+                        </span>
+                    </div>
+                    <div>
+                        <div class="rl27-mono text-[10px] text-rl-muted">Perlindungan Escrow</div>
+                        <strong class="block text-base font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">Transaksi Resmi RuangLari</strong>
+                        <span class="block text-xs text-rl-secondary mt-0.5">Refund 100% jika ditolak / lewat 24 jam</span>
+                    </div>
+                </div>
 
-                    @if($contactUnlocked)
-                        <div class="space-y-2.5">
-                            @if($pacer->user && $pacer->user->strava_url)
-                            <a href="{{ $pacer->user->strava_url }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-md text-slate-200 hover:text-white transition text-sm">
-                                <span class="font-semibold">Strava</span>
-                                <span class="text-xs text-slate-400">Buka</span>
-                            </a>
-                            @endif
-                            @if($pacer->user && $pacer->user->instagram_url)
-                            <a href="{{ $pacer->user->instagram_url }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-md text-slate-200 hover:text-white transition text-sm">
-                                <span class="font-semibold">Instagram</span>
-                                <span class="text-xs text-slate-400">Buka</span>
-                            </a>
-                            @endif
-                            @if($pacer->user && $pacer->user->facebook_url)
-                            <a href="{{ $pacer->user->facebook_url }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-md text-slate-200 hover:text-white transition text-sm">
-                                <span class="font-semibold">Facebook</span>
-                                <span class="text-xs text-slate-400">Buka</span>
-                            </a>
-                            @endif
-                            @if($pacer->user && $pacer->user->tiktok_url)
-                            <a href="{{ $pacer->user->tiktok_url }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-md text-slate-200 hover:text-white transition text-sm">
-                                <span class="font-semibold">TikTok</span>
-                                <span class="text-xs text-slate-400">Buka</span>
-                            </a>
-                            @endif
-                            @if($pacer->whatsapp)
-                            <a href="https://wa.me/{{ preg_replace('/\D/', '', $pacer->whatsapp) }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-md text-emerald-300 hover:text-emerald-200 transition text-sm">
-                                <span class="font-semibold">WhatsApp</span>
-                                <span class="text-xs text-emerald-400">Chat</span>
-                            </a>
-                            @endif
+                {{-- Tarif & Paket Layanan --}}
+                <section id="tarif-pacer" class="space-y-4">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <div class="rl27-eyebrow">Paket &amp; Tarif Resmi</div>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">Pilih Tarif Pacing</h2>
+                        </div>
+                        <span class="rl27-mono text-[11px] text-rl-muted">Harga final &middot; Tanpa fee tambahan</span>
+                    </div>
+
+                    @if($activeRates->isNotEmpty())
+                        <div class="space-y-3.5">
+                            @foreach($activeRates as $rate)
+                                @php
+                                    $modeBadge = match ($rate->pricing_type) {
+                                        'distance' => 'Per Jarak' . ($rate->distance_code ? ' · ' . strtoupper($rate->distance_code) : ''),
+                                        'hourly' => 'Per Sesi · ' . ($rate->duration_minutes ?: 60) . ' mnt',
+                                        default => 'Paket Event',
+                                    };
+                                    $safeRateNotes = \App\Models\Pacer::sanitizePublicText($rate->notes);
+                                @endphp
+                                <div class="rl27-pacer-rate-card">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <h3 class="text-lg font-bold text-rl-text" style="font-family: var(--rl27-display);">{{ $rate->label }}</h3>
+                                                <span class="rl27-tag-status">{{ $modeBadge }}</span>
+                                            </div>
+                                            @if($safeRateNotes !== '')
+                                                <p class="text-xs text-rl-secondary mt-2 leading-relaxed">{{ $safeRateNotes }}</p>
+                                            @endif
+                                        </div>
+
+                                        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2.5 shrink-0">
+                                            <div class="text-xl font-mono tabular-nums font-bold text-rl-text">
+                                                Rp {{ number_format((int) round((float) $rate->price), 0, ',', '.') }}
+                                            </div>
+                                            @if($isPacerActive)
+                                                <button type="button" data-select-rate-id="{{ $rate->id }}" class="rl27-btn rl27-btn-primary !min-h-[38px] !px-4 !text-xs">
+                                                    Pilih Tarif <span class="rl27-arrow">&rarr;</span>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    @if($rate->activeAddons->isNotEmpty())
+                                        <div class="mt-4 pt-3.5 border-t border-rl-border">
+                                            <div class="rl27-mono text-[10px] text-rl-muted mb-2">Add-on Opsional Tersedia</div>
+                                            <div class="flex flex-wrap gap-2">
+                                                @foreach($rate->activeAddons as $addon)
+                                                    <span class="px-2.5 py-1 rounded bg-rl-surface-2 border border-rl-border text-rl-text text-xs font-mono tabular-nums">
+                                                        + {{ $addon->name }} (Rp {{ number_format((int) round((float) $addon->price), 0, ',', '.') }})
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endforeach
                         </div>
                     @else
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
-                            <p class="text-xs text-slate-300 leading-relaxed">
-                                Tautan WhatsApp dan media sosial pacer terlindungi. Selesaikan booking untuk membuka kontak langsung.
-                            </p>
-                            <div class="mt-3">
-                                @auth
-                                    <button id="btnUnlockContacts" type="button" class="w-full py-2 px-3 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 font-semibold text-xs transition cursor-pointer">
-                                        Booking untuk Buka Kontak
+                        <div class="rl27-pacer-rate-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="rl27-tag-status mb-2">Tarif Standar</div>
+                                <h3 class="text-lg font-bold text-rl-text" style="font-family: var(--rl27-display);">Pacing {{ $pacer->category ?: 'Road Run' }}</h3>
+                                <p class="text-xs text-rl-secondary mt-1">Pendampingan pace untuk race day atau sesi latihan sesuai target pace yang disepakati.</p>
+                            </div>
+                            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                                <div class="text-xl font-mono tabular-nums font-bold text-rl-text">
+                                    Rp {{ number_format($fallbackPrice, 0, ',', '.') }}
+                                </div>
+                                @if($isPacerActive)
+                                    <button type="button" id="btnSelectFallbackRate" class="rl27-btn rl27-btn-primary !min-h-[38px] !px-4 !text-xs">
+                                        Booking Sekarang <span class="rl27-arrow">&rarr;</span>
                                     </button>
-                                @endauth
-                                @guest
-                                    <a href="{{ route('login') }}" class="block text-center w-full py-2 px-3 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 font-semibold text-xs transition">
-                                        Login untuk Booking
-                                    </a>
-                                @endguest
+                                @endif
                             </div>
                         </div>
                     @endif
+                </section>
 
-                    <div class="mt-5 pt-5 border-t border-slate-800">
-                        <h4 class="text-xs font-semibold text-slate-300 mb-3">QR Profil Pacer</h4>
+                {{-- Tentang Pacer --}}
+                @if($sanitizedBio !== '' || ($pacer->tags && is_array($pacer->tags) && count($pacer->tags) > 0))
+                    <section class="space-y-4">
+                        <div class="rl27-eyebrow">Profil &amp; Gaya Pacing</div>
+                        <h2 class="text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Tentang Pacer</h2>
+                        @if($sanitizedBio !== '')
+                            <p class="text-sm text-rl-secondary leading-relaxed whitespace-pre-line">{{ $sanitizedBio }}</p>
+                        @endif
+                        @if($pacer->tags && is_array($pacer->tags) && count($pacer->tags) > 0)
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                @foreach($pacer->tags as $tag)
+                                    <span class="px-3 py-1 rounded bg-rl-surface-2 border border-rl-border text-rl-text text-xs font-medium">{{ $tag }}</span>
+                                @endforeach
+                            </div>
+                        @endif
+                    </section>
+                @endif
+
+                {{-- Personal Best Telemetry --}}
+                @if($pacer->user && ($pacer->user->pb_5k || $pacer->user->pb_10k || $pacer->user->pb_hm || $pacer->user->pb_fm))
+                    <section class="space-y-4">
+                        <div class="rl27-eyebrow">Rekam Jejak Kecepatan</div>
+                        <h2 class="text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Personal Best</h2>
+                        <div class="rl27-pacer-pb-grid">
+                            <div class="rl27-pacer-pb-cell {{ $pacer->category === '5K' ? 'is-highlight' : '' }}">
+                                <div class="rl27-mono text-[10px] text-rl-muted">5K</div>
+                                <div class="mt-1.5 text-lg sm:text-xl font-mono tabular-nums font-bold text-rl-text">{{ $pacer->user->pb_5k ?? '-' }}</div>
+                            </div>
+                            <div class="rl27-pacer-pb-cell {{ $pacer->category === '10K' ? 'is-highlight' : '' }}">
+                                <div class="rl27-mono text-[10px] text-rl-muted">10K</div>
+                                <div class="mt-1.5 text-lg sm:text-xl font-mono tabular-nums font-bold text-rl-text">{{ $pacer->user->pb_10k ?? '-' }}</div>
+                            </div>
+                            <div class="rl27-pacer-pb-cell {{ $pacer->category === 'HM (21K)' ? 'is-highlight' : '' }}">
+                                <div class="rl27-mono text-[10px] text-rl-muted">Half Marathon</div>
+                                <div class="mt-1.5 text-lg sm:text-xl font-mono tabular-nums font-bold text-rl-text">{{ $pacer->user->pb_hm ?? '-' }}</div>
+                            </div>
+                            <div class="rl27-pacer-pb-cell {{ $pacer->category === 'FM (42K)' ? 'is-highlight' : '' }}">
+                                <div class="rl27-mono text-[10px] text-rl-muted">Full Marathon</div>
+                                <div class="mt-1.5 text-lg sm:text-xl font-mono tabular-nums font-bold text-rl-text">{{ $pacer->user->pb_fm ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </section>
+                @endif
+
+                {{-- Portofolio Race --}}
+                @if($pacer->race_portfolio && is_array($pacer->race_portfolio) && count($pacer->race_portfolio) > 0)
+                    <section class="space-y-4">
+                        <div class="rl27-eyebrow">Pengalaman Lintasan</div>
+                        <h2 class="text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Portofolio Race</h2>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach($pacer->race_portfolio as $race)
+                                <span class="px-3 py-1.5 rounded-md bg-rl-surface border border-rl-border text-rl-text text-xs font-semibold">
+                                    {{ $race }}
+                                </span>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                {{-- Galeri --}}
+                @if($pacer->user && $pacer->user->profile_images && count($pacer->user->profile_images) > 0)
+                    <section class="space-y-4">
+                        <div class="rl27-eyebrow">Dokumentasi</div>
+                        <h2 class="text-2xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Galeri Lomba</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            @foreach($pacer->user->profile_images as $image)
+                                @php
+                                    $imgSrc = str_starts_with($image, 'http')
+                                        ? $image
+                                        : (str_starts_with($image, '/storage') ? asset(ltrim($image, '/')) : asset('storage/' . ltrim($image, '/')));
+                                @endphp
+                                <button type="button" data-gallery-src="{{ $imgSrc }}" class="group block aspect-square bg-rl-surface-2 border border-rl-border hover:border-rl-accent rounded-lg overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400">
+                                    <img src="{{ $imgSrc }}" alt="Galeri {{ $pacerName }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                </button>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                {{-- Ulasan Pelari Terverifikasi --}}
+                <section id="ulasan-pacer" class="space-y-4 pt-2 border-t border-rl-border">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <div class="rl27-eyebrow">Reputasi Terverifikasi</div>
+                            <h2 class="text-2xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">Ulasan Pelari</h2>
+                        </div>
+                        @if($avgRating && $reviewCount > 0)
+                            <div class="text-sm font-mono tabular-nums font-bold text-rl-text">
+                                {{ number_format($avgRating, 1) }} / 5.0
+                                <span class="text-xs font-normal text-rl-muted">({{ $reviewCount }} ulasan)</span>
+                            </div>
+                        @endif
+                    </div>
+
+                    @if($reviews->isNotEmpty())
+                        <div class="space-y-3">
+                            @foreach($reviews as $rev)
+                                @php $safeComment = \App\Models\Pacer::sanitizePublicText($rev->comment); @endphp
+                                <article class="rl27-surface-card p-5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <strong class="text-sm font-bold text-rl-text" style="font-family: var(--rl27-display);">
+                                            {{ $rev->runner?->name ?? 'Pelari RuangLari' }}
+                                        </strong>
+                                        <span class="rl27-mono text-[10px] text-rl-muted">
+                                            {{ $rev->created_at?->format('d M Y') }}
+                                        </span>
+                                    </div>
+                                    <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums">
+                                        <span class="rl27-tag-status rl27-tag-status--accent">Rating {{ $rev->rating }}/5</span>
+                                        @if($rev->pace_accuracy_rating)
+                                            <span class="rl27-tag-status">Akurasi Pace {{ $rev->pace_accuracy_rating }}/5</span>
+                                        @endif
+                                        @if($rev->drink_support_rating)
+                                            <span class="rl27-tag-status">Support Drink {{ $rev->drink_support_rating }}/5</span>
+                                        @endif
+                                    </div>
+                                    @if($safeComment !== '')
+                                        <p class="mt-3 text-sm text-rl-secondary leading-relaxed">{{ $safeComment }}</p>
+                                    @endif
+                                </article>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="rl27-surface-card p-6">
+                            <p class="text-sm text-rl-secondary leading-relaxed">
+                                Belum ada ulasan terverifikasi. Ulasan hanya dapat ditulis oleh pelari yang telah menyelesaikan sesi booking melalui RuangLari.
+                            </p>
+                        </div>
+                    @endif
+                </section>
+            </div>
+
+            {{-- Right Floating Sticky Sidebar --}}
+            <aside class="rl27-sticky-aside space-y-5">
+                <div class="rl27-surface-card p-6 space-y-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="rl27-mono text-[10px] text-rl-muted">BOOKING PACER</span>
+                        <span class="rl27-tag-status {{ $isPacerActive ? 'rl27-tag-status--accent' : '' }}">
+                            {{ $isPacerActive ? 'Aktif' : 'Belum Aktif' }}
+                        </span>
+                    </div>
+
+                    <div class="py-2.5 border-y border-rl-border">
+                        <div class="rl27-mono text-[10px] text-rl-muted">TARIF MULAI DARI</div>
+                        <div class="text-2xl font-bold text-rl-text mt-1 font-mono tabular-nums" style="font-family: var(--rl27-display);">
+                            Rp {{ number_format($startingPrice, 0, ',', '.') }}
+                        </div>
+                    </div>
+
+                    <div class="divide-y divide-rl-border text-xs">
+                        <div class="flex justify-between gap-3 py-2.5">
+                            <span class="text-rl-muted">Target Pace</span>
+                            <strong class="text-rl-text font-mono tabular-nums">{{ $pacer->pace ?: '-' }}</strong>
+                        </div>
+                        <div class="flex justify-between gap-3 py-2.5">
+                            <span class="text-rl-muted">Kategori</span>
+                            <strong class="text-rl-text">{{ $pacer->category ?: 'Road Run' }}</strong>
+                        </div>
+                        <div class="flex justify-between gap-3 py-2.5">
+                            <span class="text-rl-muted">Konfirmasi Pacer</span>
+                            <strong class="text-rl-text">Maks. 24 Jam</strong>
+                        </div>
+                        <div class="flex justify-between gap-3 py-2.5">
+                            <span class="text-rl-muted">Escrow</span>
+                            <strong class="text-rl-text">Refund 100% (&gt;48j)</strong>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        @if($isPacerActive)
+                            <button id="btnHirePacerSide" type="button" class="rl27-btn rl27-btn-primary w-full">
+                                Sewa Pacer Sekarang <span class="rl27-arrow">&rarr;</span>
+                            </button>
+                        @else
+                            <button type="button" disabled class="rl27-btn rl27-btn-outline w-full opacity-60 cursor-not-allowed">
+                                Pacer Belum Aktif
+                            </button>
+                        @endif
+                        <a href="{{ $adminWaUrl }}" target="_blank" rel="noopener noreferrer" class="rl27-btn rl27-btn-outline w-full !min-h-[42px] !text-xs">
+                            Tanya Admin RuangLari (WA) &nearr;
+                        </a>
+                    </div>
+
+                    <p class="text-xs text-rl-muted leading-relaxed">
+                        Pembayaran diproses aman via Midtrans. Dana ditahan di escrow sampai lomba selesai.
+                    </p>
+                </div>
+
+                {{-- Konsultasi & Jaminan Escrow (Anti-Off-Platform Protection) --}}
+                <div class="rl27-surface-card p-6 space-y-4">
+                    <div class="rl27-mono text-[10px] text-rl-muted">PERLINDUNGAN TRANSAKSI</div>
+
+                    <div class="rounded-md bg-rl-surface-2 border border-rl-border p-4 space-y-3">
+                        <p class="text-xs text-rl-secondary leading-relaxed">
+                            Demi keamanan dana dan jaminan kehadiran pacer, kontak pribadi pacer tidak ditampilkan di profil publik. Konsultasi awal dibantu langsung oleh <strong class="text-rl-text">Admin RuangLari</strong>, dan akses koordinasi langsung terbuka di menu <strong class="text-rl-text">Booking Saya</strong> setelah pesanan diterima pacer.
+                        </p>
+
+                        @if(!empty($activeAcceptedBooking))
+                            <a href="{{ route('runner.pacer-bookings.my') }}" class="rl27-btn rl27-btn-primary w-full !min-h-[38px] !text-xs">
+                                Buka Koordinasi di Booking Saya &rarr;
+                            </a>
+                        @endif
+
+                        <a href="{{ $adminWaUrl }}" target="_blank" rel="noopener noreferrer" class="rl27-wa-btn flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-bold transition-colors">
+                            <span>Chat Admin RuangLari</span>
+                            <span class="rl27-mono text-[10px]">WA &nearr;</span>
+                        </a>
+                    </div>
+
+                    <div class="pt-4 border-t border-rl-border">
+                        <div class="rl27-mono text-[10px] text-rl-muted mb-3">QR PROFIL PACER</div>
                         <div class="flex items-center justify-center">
-                            <div class="p-2.5 rounded-lg border border-slate-800 bg-white">
+                            <div class="p-2.5 rounded-lg border border-rl-border bg-white">
                                 <div id="pacer-profile-qr-inner"></div>
                             </div>
                         </div>
-                        <p class="text-xs text-slate-400 text-center mt-2">Pindai untuk membuka profil ini</p>
+                        <p class="text-xs text-rl-muted text-center mt-2">Pindai untuk membagikan profil resmi ini</p>
                     </div>
                 </div>
             </aside>
         </div>
-    </div>
-</div>
+    </section>
 
-<div class="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-slate-900 border-t border-slate-800">
-    <div class="mx-auto max-w-4xl px-4 py-3">
-        <div class="grid grid-cols-3 gap-2">
-            <button id="btnHirePacerSticky" type="button" class="py-2.5 rounded-md bg-lime-400 text-slate-950 font-bold text-sm cursor-pointer">Sewa</button>
-            <button id="btnChatWhatsAppSticky" type="button" class="py-2.5 rounded-md bg-slate-800 border border-slate-700 text-white font-semibold text-sm cursor-pointer">Chat WA</button>
-            <button id="btnSaveContactSticky" type="button" class="py-2.5 rounded-md bg-slate-800 border border-slate-700 text-white font-semibold text-sm cursor-pointer">Simpan</button>
-        </div>
-    </div>
-</div>
-
-<div id="hire-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="hire-modal-title">
-    <div id="hire-modal-overlay" class="absolute inset-0 bg-slate-950/90"></div>
-    <div class="relative z-10 w-full max-w-lg max-h-[90vh] flex flex-col">
-        <div class="bg-slate-900 border border-slate-800 rounded-lg shadow-sm flex flex-col overflow-hidden max-h-full">
-            <div class="p-5 sm:p-6 border-b border-slate-800 flex items-start justify-between gap-4 flex-shrink-0">
-                <div>
-                    <div class="text-xs text-slate-400 font-semibold">Sewa Pacer</div>
-                    <div id="hire-modal-title" class="pacer-heading text-white text-xl mt-1">{{ $pacerName }}</div>
-                    <p class="text-xs text-slate-300 mt-1">Isi detail race, lanjutkan pembayaran di platform. Kontak pacer terbuka setelah status paid.</p>
-                </div>
-                <button id="btnCloseHireModal" type="button" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white flex items-center justify-center cursor-pointer">✕</button>
-            </div>
-            <form id="hireBookingForm" method="POST" action="{{ route('pacer.bookings.store', $pacer->seo_slug) }}" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
-                @csrf
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="hireRaceName" class="text-xs text-slate-300 font-medium">Nama Race</label>
-                        <input id="hireRaceName" name="event_name" type="text" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-white text-sm focus:outline-none focus:border-lime-400" placeholder="Contoh: Borobudur Marathon">
-                    </div>
-                    <div>
-                        <label for="hireRaceDate" class="text-xs text-slate-300 font-medium">Tanggal Race</label>
-                        <input id="hireRaceDate" name="race_date" type="date" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-white text-sm focus:outline-none focus:border-lime-400">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="hireDistance" class="text-xs text-slate-300 font-medium">Jarak</label>
-                        <input id="hireDistance" name="distance" type="text" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-white text-sm focus:outline-none focus:border-lime-400" placeholder="Contoh: 10K / HM / FM">
-                    </div>
-                    <div>
-                        <label for="hireTargetPace" class="text-xs text-slate-300 font-medium">Target Pace</label>
-                        <input id="hireTargetPace" name="target_pace" type="text" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-lime-400" placeholder="Contoh: 6:00/km">
-                    </div>
-                </div>
-                <div>
-                    <label for="hireMeetPoint" class="text-xs text-slate-300 font-medium">Titik Kumpul</label>
-                    <input id="hireMeetPoint" name="meeting_point" type="text" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-white text-sm focus:outline-none focus:border-lime-400" placeholder="Contoh: Gate start line / area pacer">
-                </div>
-                <div>
-                    <label for="hireNotes" class="text-xs text-slate-300 font-medium">Catatan</label>
-                    <textarea id="hireNotes" name="notes" rows="3" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-white text-sm focus:outline-none focus:border-lime-400" placeholder="Contoh: butuh strategi negative split dan pengaturan hidrasi"></textarea>
-                </div>
-                <div class="rounded-lg bg-slate-950 border border-slate-800 p-4">
-                    <div class="text-xs text-slate-400 font-semibold">Pratinjau Pesan</div>
-                    <pre id="hirePreview" class="mt-2 whitespace-pre-wrap text-xs sm:text-sm text-slate-200 font-mono"></pre>
-                </div>
-            </form>
-            <div class="p-5 sm:p-6 border-t border-slate-800 space-y-2 flex-shrink-0">
-                <button id="btnProceedPayment" type="button" class="w-full py-3 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition cursor-pointer">Lanjutkan Pembayaran</button>
-                <div class="text-xs text-slate-400 text-center">Pembayaran aman melalui Midtrans. Kontak pacer terbuka setelah lunas.</div>
+    {{-- Mobile Fixed Bottom Bar --}}
+    <div class="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-rl-surface border-t border-rl-border">
+        <div class="mx-auto max-w-4xl px-4 py-3">
+            <div class="grid grid-cols-2 gap-2.5">
+                @if($isPacerActive)
+                    <button id="btnHirePacerSticky" type="button" class="rl27-btn rl27-btn-primary !min-h-[42px] !px-3 !text-xs">Sewa Pacer</button>
+                @else
+                    <button type="button" disabled class="rl27-btn rl27-btn-outline !min-h-[42px] !px-3 !text-xs opacity-60">Belum Aktif</button>
+                @endif
+                <a href="{{ $adminWaUrl }}" target="_blank" rel="noopener noreferrer" class="rl27-btn rl27-btn-outline !min-h-[42px] !px-3 !text-xs">Chat Admin WA</a>
             </div>
         </div>
     </div>
-</div>
 
-<div id="gallery-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
-    <div id="gallery-modal-overlay" class="absolute inset-0 bg-slate-950/95"></div>
-    <div id="gallery-modal-stage" class="relative z-10 h-full w-full flex items-center justify-center p-4">
-        <button id="btnCloseGallery" type="button" aria-label="Tutup pratinjau" class="absolute top-4 right-4 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white flex items-center justify-center cursor-pointer transition">✕</button>
-        <button id="btnPrevGallery" type="button" aria-label="Foto sebelumnya" class="absolute left-3 md:left-8 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white flex items-center justify-center cursor-pointer transition">‹</button>
-        <button id="btnNextGallery" type="button" aria-label="Foto berikutnya" class="absolute right-3 md:right-8 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white flex items-center justify-center cursor-pointer transition">›</button>
-        <img id="gallery-image" src="" alt="Foto profil pacer" class="max-h-[85vh] max-w-[92vw] rounded-lg border border-slate-800 bg-slate-900 object-contain">
+    {{-- Adaptive Booking Modal --}}
+    <div id="hire-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="hire-modal-title">
+        <div id="hire-modal-overlay" class="absolute inset-0 bg-black/80"></div>
+        <div class="relative z-10 w-full max-w-lg max-h-[90vh] flex flex-col">
+            <div class="rl27-pacer-modal-panel shadow-sm flex flex-col overflow-hidden max-h-full">
+                <div class="p-5 sm:p-6 border-b border-rl-border flex items-start justify-between gap-4 shrink-0">
+                    <div>
+                        <div class="rl27-mono text-[10px] text-rl-muted">BOOKING PACER</div>
+                        <div id="hire-modal-title" class="text-xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">{{ $pacerName }}</div>
+                        <p class="text-xs text-rl-secondary mt-1">Pilih tarif, lengkapi detail race, lalu lanjutkan pembayaran aman melalui Midtrans.</p>
+                    </div>
+                    <button id="btnCloseHireModal" type="button" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text flex items-center justify-center cursor-pointer">&times;</button>
+                </div>
+
+                <form id="hireBookingForm" method="POST" action="{{ route('pacer.bookings.store', $pacer->seo_slug) }}" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                    @csrf
+                    @if($activeRates->isNotEmpty())
+                        <div>
+                            <label for="hireRateSelect" class="block text-xs font-bold text-rl-text mb-1.5">Pilih Paket / Tarif</label>
+                            <select id="hireRateSelect" name="pacer_rate_id" required class="rl27-tool-field">
+                                @foreach($activeRates as $rate)
+                                    <option value="{{ $rate->id }}" @selected((string) old('pacer_rate_id') === (string) $rate->id)>
+                                        {{ $rate->label }} — Rp {{ number_format((int) round((float) $rate->price), 0, ',', '.') }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div id="hireAddonsWrapper" class="hidden">
+                            <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
+                            <div id="hireAddonsContainer" class="space-y-2"></div>
+                        </div>
+                    @endif
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="hireRaceName" class="block text-xs font-bold text-rl-text mb-1.5">Nama Race / Sesi <span class="text-rose-500">*</span></label>
+                            <input id="hireRaceName" name="event_name" type="text" required value="{{ old('event_name') }}" class="rl27-tool-field" placeholder="Contoh: Borobudur Marathon">
+                        </div>
+                        <div>
+                            <label for="hireRaceDate" class="block text-xs font-bold text-rl-text mb-1.5">Tanggal Race <span class="text-rose-500">*</span></label>
+                            <input id="hireRaceDate" name="race_date" type="date" required min="{{ now()->toDateString() }}" value="{{ old('race_date') }}" class="rl27-tool-field">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="hireDistance" class="block text-xs font-bold text-rl-text mb-1.5">Jarak</label>
+                            <input id="hireDistance" name="distance" type="text" value="{{ old('distance', $pacer->category) }}" class="rl27-tool-field" placeholder="Contoh: 10K / HM / FM">
+                        </div>
+                        <div>
+                            <label for="hireTargetPace" class="block text-xs font-bold text-rl-text mb-1.5">Target Pace <span class="text-rose-500">*</span></label>
+                            <input id="hireTargetPace" name="target_pace" type="text" required value="{{ old('target_pace', $pacer->pace) }}" class="rl27-tool-field font-mono" placeholder="Contoh: 6:00/km">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="hireMeetPoint" class="block text-xs font-bold text-rl-text mb-1.5">Titik Kumpul <span class="text-rose-500">*</span></label>
+                        <input id="hireMeetPoint" name="meeting_point" type="text" required value="{{ old('meeting_point') }}" class="rl27-tool-field" placeholder="Contoh: Gate start line / area pacer">
+                    </div>
+
+                    <div>
+                        <label for="hireNotes" class="block text-xs font-bold text-rl-text mb-1.5">Catatan Strategi Lari</label>
+                        <textarea id="hireNotes" name="notes" rows="2" class="rl27-tool-field !py-2.5 !min-h-[72px]" placeholder="Contoh: butuh strategi negative split dan pengaturan hidrasi (jangan cantumkan nomor HP)">{{ old('notes') }}</textarea>
+                    </div>
+
+                    <div class="rounded-lg bg-rl-surface-2 border border-rl-border p-4 space-y-2">
+                        <div class="flex items-center justify-between text-xs text-rl-secondary">
+                            <span id="hireSummaryRateLabel">Tarif Pacer</span>
+                            <span id="hireSummaryRatePrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
+                        </div>
+                        <div id="hireSummaryAddonsRow" class="hidden flex items-center justify-between text-xs text-rl-secondary">
+                            <span>Add-on dipilih</span>
+                            <span id="hireSummaryAddonsPrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp 0</span>
+                        </div>
+                        <div class="pt-2 border-t border-rl-border flex items-center justify-between">
+                            <span class="text-xs font-bold text-rl-text">Total Pembayaran</span>
+                            <span id="hireSummaryTotal" class="text-lg font-mono tabular-nums font-bold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
+                        </div>
+                        <p class="text-xs text-rl-muted pt-1">
+                            Dana ditahan aman di escrow RuangLari hingga sesi selesai. Tidak ada biaya tambahan di luar total ini.
+                        </p>
+                    </div>
+                </form>
+
+                <div class="p-5 sm:p-6 border-t border-rl-border space-y-2 shrink-0">
+                    @auth
+                        <button id="btnProceedPayment" type="button" {{ $isPacerActive ? '' : 'disabled' }} class="rl27-btn rl27-btn-primary w-full">
+                            Lanjutkan Pembayaran <span class="rl27-arrow">&rarr;</span>
+                        </button>
+                    @else
+                        <a href="{{ route('login') }}" class="rl27-btn rl27-btn-primary w-full">
+                            Login untuk Melanjutkan Booking
+                        </a>
+                    @endauth
+                    <div class="text-xs text-rl-muted text-center">Kontak koordinasi terbuka di Booking Saya setelah pacer menyetujui jadwal.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Gallery Lightbox --}}
+    <div id="gallery-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
+        <div id="gallery-modal-overlay" class="absolute inset-0 bg-black/90"></div>
+        <div id="gallery-modal-stage" class="relative z-10 h-full w-full flex items-center justify-center p-4">
+            <button id="btnCloseGallery" type="button" aria-label="Tutup pratinjau" class="absolute top-4 right-4 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white flex items-center justify-center cursor-pointer transition">&times;</button>
+            <button id="btnPrevGallery" type="button" aria-label="Foto sebelumnya" class="absolute left-3 md:left-8 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white flex items-center justify-center cursor-pointer transition">&lsaquo;</button>
+            <button id="btnNextGallery" type="button" aria-label="Foto berikutnya" class="absolute right-3 md:right-8 w-10 h-10 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white flex items-center justify-center cursor-pointer transition">&rsaquo;</button>
+            <img id="gallery-image" src="" alt="Foto profil pacer" class="max-h-[85vh] max-w-[92vw] rounded-lg border border-slate-800 bg-slate-900 object-contain">
+        </div>
     </div>
 </div>
+@endsection
 
 @push('scripts')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function(){
-    var btnSave = document.getElementById('btnSaveContact');
     var btnShare = document.getElementById('btnShareProfile');
-    var btnSaveSticky = document.getElementById('btnSaveContactSticky');
     var btnHireTop = document.getElementById('btnHirePacerTop');
     var btnHireSide = document.getElementById('btnHirePacerSide');
     var btnHireSticky = document.getElementById('btnHirePacerSticky');
-    var btnChatTop = document.getElementById('btnChatWhatsAppTop');
-    var btnChatSide = document.getElementById('btnChatWhatsAppSide');
-    var btnChatSticky = document.getElementById('btnChatWhatsAppSticky');
+    var btnSelectFallbackRate = document.getElementById('btnSelectFallbackRate');
 
     var hireModal = document.getElementById('hire-modal');
     var hireOverlay = document.getElementById('hire-modal-overlay');
     var btnCloseHireModal = document.getElementById('btnCloseHireModal');
     var btnProceedPayment = document.getElementById('btnProceedPayment');
     var hireBookingForm = document.getElementById('hireBookingForm');
-    var hirePreview = document.getElementById('hirePreview');
-    var hireRaceName = document.getElementById('hireRaceName');
-    var hireRaceDate = document.getElementById('hireRaceDate');
+    var hireRateSelect = document.getElementById('hireRateSelect');
+    var hireAddonsWrapper = document.getElementById('hireAddonsWrapper');
+    var hireAddonsContainer = document.getElementById('hireAddonsContainer');
+    var hireSummaryRateLabel = document.getElementById('hireSummaryRateLabel');
+    var hireSummaryRatePrice = document.getElementById('hireSummaryRatePrice');
+    var hireSummaryAddonsRow = document.getElementById('hireSummaryAddonsRow');
+    var hireSummaryAddonsPrice = document.getElementById('hireSummaryAddonsPrice');
+    var hireSummaryTotal = document.getElementById('hireSummaryTotal');
     var hireDistance = document.getElementById('hireDistance');
-    var hireTargetPace = document.getElementById('hireTargetPace');
-    var hireMeetPoint = document.getElementById('hireMeetPoint');
-    var hireNotes = document.getElementById('hireNotes');
-    var btnUnlockContacts = document.getElementById('btnUnlockContacts');
 
     var pacerName = @json($pacerName);
-    var pacerCategory = @json($pacer->category ?? '');
-    var pacerPace = @json($pacer->pace ?? '');
-    var contactUnlocked = @json((bool) ($contactUnlocked ?? false));
-    var pacerWhatsapp = @json($pacer->whatsapp ?? '');
-    var waNumber = contactUnlocked ? String(pacerWhatsapp || '').replace(/\D/g, '') : '';
+    var isPacerActive = @json((bool) $isPacerActive);
+    var ratesData = @json($ratesPayload);
+    var fallbackPrice = @json((int) $fallbackPrice);
 
-    function downloadVCard(){
-        var name = @json($pacer->user->name);
-        var nickname = @json($pacer->nickname ?? '');
-        var category = @json($pacer->category);
-        var whatsapp = contactUnlocked ? @json($pacer->whatsapp ?? '') : '';
-        var bio = @json($pacer->bio ?? '');
-        var url = window.location.href;
-        var parts = String(name).split(' ');
-        var nField = parts.length > 1 ? (parts.slice(1).join(';') + ';' + parts[0]) : name + ';;;;';
-        var vCardData = 'BEGIN:VCARD\n'
-            + 'VERSION:3.0\n'
-            + 'FN:' + name + '\n'
-            + 'N:' + nField + '\n'
-            + (nickname ? ('NICKNAME:' + nickname + '\n') : '')
-            + 'ORG:Ruang Lari Indonesia\n'
-            + 'TITLE:Professional Pacer (' + category + ')\n'
-            + (whatsapp ? ('TEL;TYPE=CELL:' + whatsapp + '\n') : '')
-            + 'URL:' + url + '\n'
-            + (bio ? ('NOTE:' + bio + '\n') : '')
-            + 'END:VCARD';
-        var blob = new Blob([vCardData], { type: 'text/vcard' });
-        var link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = String(name).replace(/\s+/g, '_') + '.vcf';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    function formatIdr(amount){
+        return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str){
+        return String(str || '').replace(/[&<>"']/g, function(m){
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+    }
+
+    function getSelectedRate(){
+        if (!hireRateSelect || !ratesData.length) return null;
+        var id = Number(hireRateSelect.value);
+        return ratesData.find(function(r){ return Number(r.id) === id; }) || ratesData[0] || null;
+    }
+
+    function updatePriceSummary(){
+        var rate = getSelectedRate();
+        var base = rate ? Number(rate.price) : fallbackPrice;
+        var addonsTotal = 0;
+        if (hireAddonsContainer) {
+            hireAddonsContainer.querySelectorAll('input[name="addon_ids[]"]:checked').forEach(function(cb){
+                addonsTotal += Number(cb.getAttribute('data-addon-price') || 0);
+            });
+        }
+        if (hireSummaryRateLabel) {
+            hireSummaryRateLabel.textContent = rate ? rate.label : 'Tarif Standar Pacer';
+        }
+        if (hireSummaryRatePrice) {
+            hireSummaryRatePrice.textContent = formatIdr(base);
+        }
+        if (hireSummaryAddonsRow && hireSummaryAddonsPrice) {
+            hireSummaryAddonsRow.classList.toggle('hidden', addonsTotal <= 0);
+            hireSummaryAddonsPrice.textContent = formatIdr(addonsTotal);
+        }
+        if (hireSummaryTotal) {
+            hireSummaryTotal.textContent = formatIdr(base + addonsTotal);
+        }
+    }
+
+    function renderRateAddons(){
+        var rate = getSelectedRate();
+        if (rate && rate.distance_code && hireDistance) {
+            hireDistance.value = String(rate.distance_code).toUpperCase();
+        }
+        if (!hireAddonsWrapper || !hireAddonsContainer) {
+            updatePriceSummary();
+            return;
+        }
+        var addons = (rate && Array.isArray(rate.addons)) ? rate.addons : [];
+        if (!addons.length) {
+            hireAddonsContainer.innerHTML = '';
+            hireAddonsWrapper.classList.add('hidden');
+            updatePriceSummary();
+            return;
+        }
+        hireAddonsWrapper.classList.remove('hidden');
+        hireAddonsContainer.innerHTML = addons.map(function(a){
+            return '<label class="flex items-start justify-between gap-3 p-3 rounded-md bg-rl-surface-2 border border-rl-border hover:border-rl-accent cursor-pointer">'
+                + '<span class="flex items-start gap-2.5">'
+                + '<input type="checkbox" name="addon_ids[]" value="' + Number(a.id) + '" data-addon-price="' + Number(a.price) + '" class="mt-0.5 rounded">'
+                + '<span><span class="block text-xs font-semibold text-rl-text">' + escapeHtml(a.name) + '</span>'
+                + (a.description ? '<span class="block text-xs text-rl-muted mt-0.5">' + escapeHtml(a.description) + '</span>' : '')
+                + '</span></span>'
+                + '<span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">+ ' + formatIdr(a.price) + '</span>'
+                + '</label>';
+        }).join('');
+        hireAddonsContainer.querySelectorAll('input[name="addon_ids[]"]').forEach(function(cb){
+            cb.addEventListener('change', updatePriceSummary);
+        });
+        updatePriceSummary();
     }
 
     async function shareProfile(){
         var shareData = {
             title: @json($pacer->user->name) + ' - Profil Pacer RuangLari',
-            text: 'Lihat profil pacer ini di RuangLari dan sewa untuk race day.',
+            text: 'Lihat profil pacer resmi ini di RuangLari dan booking aman via escrow.',
             url: window.location.href
         };
         if (navigator.share) {
@@ -586,8 +906,6 @@ document.addEventListener('DOMContentLoaded', function(){
         }
     }
 
-    if (btnSave) btnSave.addEventListener('click', downloadVCard);
-    if (btnSaveSticky) btnSaveSticky.addEventListener('click', downloadVCard);
     if (btnShare) btnShare.addEventListener('click', shareProfile);
 
     var qrContainer = document.getElementById('pacer-profile-qr-inner');
@@ -597,7 +915,7 @@ document.addEventListener('DOMContentLoaded', function(){
                 text: window.location.href,
                 width: 164,
                 height: 164,
-                colorDark: '#0f172a',
+                colorDark: '#101713',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
@@ -606,40 +924,14 @@ document.addEventListener('DOMContentLoaded', function(){
     initQr();
     window.addEventListener('load', initQr);
 
-    function buildHireMessage(){
-        var raceName = (hireRaceName && hireRaceName.value || '').trim();
-        var raceDate = (hireRaceDate && hireRaceDate.value || '').trim();
-        var distance = (hireDistance && hireDistance.value || '').trim();
-        var targetPace = (hireTargetPace && hireTargetPace.value || '').trim();
-        var meetPoint = (hireMeetPoint && hireMeetPoint.value || '').trim();
-        var notes = (hireNotes && hireNotes.value || '').trim();
-
-        var lines = [];
-        lines.push('Halo ' + pacerName + ', saya ingin menyewa jasa pacer.');
-        if (pacerCategory) lines.push('Kategori pacer: ' + pacerCategory);
-        if (pacerPace) lines.push('Pace pacer: ' + pacerPace);
-        lines.push('');
-        if (raceName) lines.push('Race: ' + raceName);
-        if (raceDate) lines.push('Tanggal: ' + raceDate);
-        if (distance) lines.push('Jarak: ' + distance);
-        if (targetPace) lines.push('Target pace: ' + targetPace);
-        if (meetPoint) lines.push('Titik kumpul: ' + meetPoint);
-        if (notes) lines.push('Catatan: ' + notes);
-        lines.push('');
-        lines.push('Link profil: ' + window.location.href);
-        return lines.join('\n');
-    }
-
-    function updateHirePreview(){
-        if (!hirePreview) return;
-        hirePreview.textContent = buildHireMessage();
-    }
-
-    function openHireModal(){
-        if (!hireModal) return;
+    function openHireModal(preselectRateId){
+        if (!hireModal || !isPacerActive) return;
+        if (preselectRateId && hireRateSelect) {
+            hireRateSelect.value = String(preselectRateId);
+        }
+        renderRateAddons();
         hireModal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
-        updateHirePreview();
     }
 
     function closeHireModal(){
@@ -648,36 +940,29 @@ document.addEventListener('DOMContentLoaded', function(){
         document.body.classList.remove('overflow-hidden');
     }
 
-    function chatWhatsAppQuick(){
-        if (!contactUnlocked) {
-            openHireModal();
-            return;
-        }
-        if (!waNumber) {
-            alert('Pacer belum menambahkan nomor WhatsApp.');
-            return;
-        }
-        var msg = encodeURIComponent('Halo ' + pacerName + ', saya tertarik menyewa pacer untuk race day. Boleh info ketersediaannya?\n\nLink profil: ' + window.location.href);
-        window.open('https://wa.me/' + waNumber + '?text=' + msg, '_blank', 'noopener');
-    }
-
-    if (btnHireTop) btnHireTop.addEventListener('click', openHireModal);
-    if (btnHireSide) btnHireSide.addEventListener('click', openHireModal);
-    if (btnHireSticky) btnHireSticky.addEventListener('click', openHireModal);
-    if (btnUnlockContacts) btnUnlockContacts.addEventListener('click', openHireModal);
+    if (btnHireTop) btnHireTop.addEventListener('click', function(){ openHireModal(); });
+    if (btnHireSide) btnHireSide.addEventListener('click', function(){ openHireModal(); });
+    if (btnHireSticky) btnHireSticky.addEventListener('click', function(){ openHireModal(); });
+    if (btnSelectFallbackRate) btnSelectFallbackRate.addEventListener('click', function(){ openHireModal(); });
     if (btnCloseHireModal) btnCloseHireModal.addEventListener('click', closeHireModal);
     if (hireOverlay) hireOverlay.addEventListener('click', closeHireModal);
 
-    if (btnChatTop) btnChatTop.addEventListener('click', chatWhatsAppQuick);
-    if (btnChatSide) btnChatSide.addEventListener('click', chatWhatsAppQuick);
-    if (btnChatSticky) btnChatSticky.addEventListener('click', chatWhatsAppQuick);
-
-    [hireRaceName, hireRaceDate, hireDistance, hireTargetPace, hireMeetPoint, hireNotes].forEach(function(el){
-        if (el) el.addEventListener('input', updateHirePreview);
+    document.querySelectorAll('[data-select-rate-id]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            openHireModal(btn.getAttribute('data-select-rate-id'));
+        });
     });
 
+    if (hireRateSelect) {
+        hireRateSelect.addEventListener('change', renderRateAddons);
+    }
+    renderRateAddons();
+
     if (btnProceedPayment) btnProceedPayment.addEventListener('click', function(){
-        if (!hireBookingForm) return;
+        if (!hireBookingForm || !isPacerActive) return;
+        if (typeof hireBookingForm.reportValidity === 'function' && !hireBookingForm.reportValidity()) {
+            return;
+        }
         hireBookingForm.submit();
     });
 
@@ -747,6 +1032,10 @@ document.addEventListener('DOMContentLoaded', function(){
         });
     }
     document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape' && hireModal && !hireModal.classList.contains('hidden')) {
+            closeHireModal();
+            return;
+        }
         if (!galleryModal || galleryModal.classList.contains('hidden')) return;
         if (e.key === 'Escape') closeGallery();
         else if (e.key === 'ArrowLeft') prevGallery();
@@ -755,4 +1044,3 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 @endpush
-@endsection

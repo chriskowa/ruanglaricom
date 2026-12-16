@@ -60,3 +60,14 @@ Schedule::command('challenges:sync-strava --limit=80')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(20);
 
+// Pacer Marketplace: auto-expire unaccepted bookings after 24 hours (refund 100% to runner)
+Schedule::command('pacer:expire-pending-requests')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);
+
+// Pacer Marketplace: auto-complete & release 90/10 payout 3 days after race date when no dispute
+Schedule::command('pacer:auto-complete')
+    ->dailyAt('03:30')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(30);
+
