@@ -1,4 +1,9 @@
-@extends('layouts.pacerhub', ['hideFooter' => false, 'hideChat' => true, 'hideNav' => false])
+@extends('layouts.pacerhub', [
+    'hideFooter' => false,
+    'hideChat' => true,
+    'hideNav' => false,
+    'supportsLightTheme' => true,
+])
 
 @section('title', $pageMetaTitle)
 @section('meta_title', $pageMetaTitle)
@@ -6,26 +11,11 @@
 
 @push('styles')
 <style>
-    .kp-landing {
-        font-family: var(--rl-font-body, 'Inter', sans-serif);
-    }
-    .kp-landing h1,
-    .kp-landing h2,
-    .kp-landing h3,
-    .kp-heading {
-        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
-        font-weight: 800;
-        letter-spacing: -0.03em;
-    }
-    .kp-mono {
-        font-family: var(--rl-mono, 'JetBrains Mono', monospace);
-        font-variant-numeric: tabular-nums;
-    }
     .kp-faq-item summary::-webkit-details-marker {
         display: none;
     }
-    .kp-faq-item[open] .kp-faq-chevron {
-        transform: rotate(180deg);
+    .kp-faq-item[open] .kp-faq-plus {
+        transform: rotate(45deg);
     }
 </style>
 @endpush
@@ -103,51 +93,6 @@
 @php
     $heroPhoto = 'images/kalender-pelari/bg/788438538_18142926247584739_300127733191259686_n.jpg';
 
-    $templateVisuals = [
-        'bold' => [
-            'photo' => 'images/kalender-pelari/bg/788438538_18142926247584739_300127733191259686_n.jpg',
-            'tag' => 'A4 / A3',
-            'barClass' => 'bg-neon text-slate-950',
-            'label' => 'JAN ' . $nextYear,
-            'stat' => '42.2 KM',
-        ],
-        'strava' => [
-            'photo' => 'images/kalender-pelari/bg/815920233_18619567672013478_7707120302547332417_n.jpg',
-            'tag' => 'Telemetri',
-            'barClass' => 'bg-strava text-white',
-            'label' => 'PACE 4:45',
-            'stat' => '184 KM/BLN',
-        ],
-        'classic' => [
-            'photo' => 'images/kalender-pelari/bg/819207920_18620464486013478_340093240344695805_n.jpg',
-            'tag' => 'Editorial',
-            'barClass' => 'bg-slate-800 text-white border-b border-slate-700',
-            'label' => '21.1 KM',
-            'stat' => 'RACE DAY',
-        ],
-        'night' => [
-            'photo' => 'images/kalender-pelari/bg/825352127_18622491895013478_5874230830227099846_n.jpg',
-            'tag' => 'Kontras Gelap',
-            'barClass' => 'bg-slate-950 text-neon border-b border-slate-800',
-            'label' => 'NIGHT RUN',
-            'stat' => '10.0 KM',
-        ],
-        'badge' => [
-            'photo' => 'images/kalender-pelari/bg/830540436_18146023228584739_537799408712608694_n.jpg',
-            'tag' => 'Finisher',
-            'barClass' => 'bg-slate-800 text-neon border-b border-slate-700',
-            'label' => 'FINISHER',
-            'stat' => 'MEDAL LOG',
-        ],
-        'topography' => [
-            'photo' => 'images/kalender-pelari/bg/840363425_18625537549013478_2717575911219471235_n.jpg',
-            'tag' => 'Trail & Elevasi',
-            'barClass' => 'bg-slate-900 text-slate-100 border-b border-slate-700',
-            'label' => 'ULTRA 50K',
-            'stat' => '+1,420M EG',
-        ],
-    ];
-
     $janDays = [
         ['d' => '', 'm' => false], ['d' => '', 'm' => false], ['d' => '', 'm' => false],
         ['d' => '1', 'm' => 'red'], ['d' => '2', 'm' => false], ['d' => '3', 'm' => false], ['d' => '4', 'm' => 'red'],
@@ -162,254 +107,258 @@
     ];
 @endphp
 
-<div id="top" class="kp-landing bg-slate-950 text-slate-100 pt-0">
-    {{-- Section 1: Hero & Interactive Specimen --}}
-    <section id="pratinjau" class="border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-10 sm:pb-14 lg:pb-16">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                {{-- Left Column --}}
-                <div class="lg:col-span-6">
-                    <h1 class="text-3xl sm:text-4xl lg:text-5xl text-white leading-[1.1] mb-4">
-                        Buat Kalender Lari {{ $nextYear }} dan Cetak PDF Presisi
-                    </h1>
-                    <p class="text-sm sm:text-base text-slate-300 leading-relaxed mb-6 max-w-xl">
-                        Susun foto finis terbaikmu ke dalam tata letak kalender meja A4 atau kalender dinding A3. Sudah dilengkapi tanggal merah resmi Indonesia, penanda lomba lari nasional, dan QR Code profil Strava dalam 13 halaman siap cetak.
-                    </p>
+<div id="top" class="rl27-page min-h-screen pt-0">
+    {{-- =========================================================
+        1. EDITORIAL DEEP-INK HERO + INTERACTIVE CALENDAR SPECIMEN
+    ========================================================== --}}
+    <section id="pratinjau" class="rl27-race-hero rl-keep-dark" aria-label="Studio Kalender Pelari {{ $nextYear }}">
+        <div class="rl27-hero-photo" aria-hidden="true">
+            <img src="{{ asset($heroPhoto) }}" alt="Kalender Pelari RuangLari {{ $nextYear }}" fetchpriority="high" width="1600" height="900" onerror="this.onerror=null; this.style.display='none';">
+        </div>
 
-                    {{-- Symmetric Equal-Width Equal-Height CTAs --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mb-4">
-                        <a href="{{ $studioUrl }}"
-                           class="inline-flex items-center justify-center h-11 px-5 rounded-md bg-neon hover:bg-lime-300 text-slate-950 text-sm font-bold transition duration-150">
-                            Mulai Desain
-                        </a>
-                        <a href="{{ $wizardUrl }}"
-                           class="inline-flex items-center justify-center h-11 px-5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-semibold transition duration-150">
-                            Wizard Cepat
-                        </a>
-                    </div>
-                    <div class="mb-8">
-                        <a href="{{ route('kalender-pelari.my-projects') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-neon transition duration-150">
-                            <span>Buka Proyek Kalender Tersimpan</span>
-                            <span aria-hidden="true">-&gt;</span>
-                        </a>
-                    </div>
+        <div class="rl27-container grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {{-- Left Column --}}
+            <div class="lg:col-span-6">
+                <nav aria-label="Breadcrumb" class="mb-5 flex flex-wrap items-center gap-2 text-[11px] rl27-mono text-slate-300">
+                    <a href="{{ url('/') }}" class="hover:underline" style="color: var(--rl27-hero-accent);">Beranda</a>
+                    <span>/</span>
+                    <span class="text-white">Kalender Pelari {{ $nextYear }}</span>
+                </nav>
 
-                    {{-- Clean Spec Metrics Strip --}}
-                    <div class="grid grid-cols-3 gap-3 pt-6 border-t border-slate-800">
-                        <div>
-                            <div class="kp-mono text-base sm:text-lg font-bold text-white">300 DPI</div>
-                            <div class="text-xs text-slate-400 mt-0.5">Output PDF Cetak</div>
-                        </div>
-                        <div>
-                            <div class="kp-mono text-base sm:text-lg font-bold text-white">13 Hal</div>
-                            <div class="text-xs text-slate-400 mt-0.5">Cover & 12 Bulan</div>
-                        </div>
-                        <div>
-                            <div class="kp-mono text-base sm:text-lg font-bold text-white">Gratis</div>
-                            <div class="text-xs text-slate-400 mt-0.5">Tanpa Registrasi</div>
-                        </div>
-                    </div>
+                <h1 style="font-size: clamp(36px, 5.2vw, 68px); line-height: .94; letter-spacing: -.045em; margin: 0 0 18px;">
+                    Susun tahun larimu.<br><em>Cetak PDF presisi.</em>
+                </h1>
+                <p class="rl27-hero-desc">
+                    Abadikan foto finis terbaikmu ke dalam kalender meja A4 atau kalender dinding A3. Dilengkapi tanggal merah resmi Indonesia, jadwal race nasional, dan QR Code Strava dalam 13 halaman siap cetak 300 DPI.
+                </p>
+
+                <div class="rl27-hero-actions">
+                    <a href="{{ $studioUrl }}" class="rl27-btn rl27-btn-hero">
+                        Mulai Desain <span class="rl27-arrow">&rarr;</span>
+                    </a>
+                    <a href="{{ $wizardUrl }}" class="rl27-btn rl27-btn-hero-outline">
+                        Wizard Cepat
+                    </a>
                 </div>
 
-                {{-- Right Column: Interactive Live Calendar Specimen --}}
-                <div class="lg:col-span-6">
-                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 sm:p-5">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
-                            <div>
-                                <div class="text-xs font-semibold text-white">Simulasi Tata Letak</div>
-                                <div id="kpSpecimenMeta" class="kp-mono text-[11px] text-slate-400 mt-0.5">Format 1 Bulan · Meja A4 Landscape</div>
-                            </div>
+                <div class="mt-5">
+                    <a href="{{ route('kalender-pelari.my-projects') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">
+                        <span>Buka Proyek Tersimpan</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </div>
 
-                            {{-- Symmetric 3-Tab Format Switcher --}}
-                            <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-md border border-slate-800" role="tablist" aria-label="Pilih format halaman kalender">
-                                <button type="button"
-                                        data-specimen-tab="1m"
-                                        aria-selected="true"
-                                        class="kp-tab-btn h-8 px-2.5 rounded-md text-xs font-bold bg-neon text-slate-950 transition duration-150 whitespace-nowrap">
-                                    1 Bulan
-                                </button>
-                                <button type="button"
-                                        data-specimen-tab="2m"
-                                        aria-selected="false"
-                                        class="kp-tab-btn h-8 px-2.5 rounded-md text-xs font-semibold bg-slate-950 text-slate-300 hover:text-white transition duration-150 whitespace-nowrap">
-                                    2 Bulan
-                                </button>
-                                <button type="button"
-                                        data-specimen-tab="4m"
-                                        aria-selected="false"
-                                        class="kp-tab-btn h-8 px-2.5 rounded-md text-xs font-semibold bg-slate-950 text-slate-300 hover:text-white transition duration-150 whitespace-nowrap">
-                                    4 Bulan
-                                </button>
-                            </div>
+            {{-- Right Column: Interactive Live Calendar Specimen --}}
+            <div class="lg:col-span-6">
+                <div class="rounded-lg bg-slate-900 border border-slate-700 p-4 sm:p-5 text-slate-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+                        <div>
+                            <div class="text-xs font-bold text-white">Simulasi Tata Letak</div>
+                            <div id="kpSpecimenMeta" class="rl27-mono text-[10px] text-slate-400 mt-0.5">Format 1 Bulan &middot; Meja A4 Landscape</div>
                         </div>
 
-                        {{-- Specimen Sheet --}}
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
-                            {{-- Top Photo Area (Click or Drop Photo) --}}
-                            <div id="kpSpecimenPhotoDrop" class="relative aspect-[16/9] bg-slate-800 overflow-hidden border-b border-slate-800 cursor-pointer group" title="Klik atau seret foto lari Anda ke sini">
-                                <img id="kpSpecimenPhotoImg"
-                                     src="{{ asset($heroPhoto) }}"
-                                     data-default-src="{{ asset($heroPhoto) }}"
-                                     alt="Contoh foto pelari pada tata letak kalender"
-                                     class="w-full h-full object-cover object-center transition duration-150">
-                                <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-[11px] font-semibold text-slate-200 group-hover:border-neon group-hover:text-neon transition duration-150">
-                                    Klik / Seret Foto
+                        <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-md border border-slate-800" role="tablist" aria-label="Pilih format halaman kalender">
+                            <button type="button"
+                                    data-specimen-tab="1m"
+                                    aria-selected="true"
+                                    class="kp-tab-btn h-8 px-2.5 rounded text-xs font-bold bg-lime-400 text-slate-950 transition cursor-pointer whitespace-nowrap">
+                                1 Bulan
+                            </button>
+                            <button type="button"
+                                    data-specimen-tab="2m"
+                                    aria-selected="false"
+                                    class="kp-tab-btn h-8 px-2.5 rounded text-xs font-semibold bg-slate-950 text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap">
+                                2 Bulan
+                            </button>
+                            <button type="button"
+                                    data-specimen-tab="4m"
+                                    aria-selected="false"
+                                    class="kp-tab-btn h-8 px-2.5 rounded text-xs font-semibold bg-slate-950 text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap">
+                                4 Bulan
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
+                        <div id="kpSpecimenPhotoDrop" class="relative aspect-[16/9] bg-slate-800 overflow-hidden border-b border-slate-800 cursor-pointer group" title="Klik atau seret foto lari Anda ke sini">
+                            <img id="kpSpecimenPhotoImg"
+                                 src="{{ asset($heroPhoto) }}"
+                                 data-default-src="{{ asset($heroPhoto) }}"
+                                 alt="Contoh foto pelari pada tata letak kalender"
+                                 class="w-full h-full object-cover object-center transition duration-150">
+                            <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-[11px] font-semibold text-slate-200 group-hover:border-lime-400 group-hover:text-lime-300 transition">
+                                Klik / Seret Foto
+                            </div>
+                            <div class="absolute inset-x-0 bottom-0 bg-slate-950 border-t border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div id="kpSpecimenTitle" class="text-sm sm:text-base font-bold text-white truncate" style="font-family: var(--rl27-display);">JANUARI {{ $nextYear }}</div>
+                                    <div id="kpSpecimenSubtitle" class="rl27-mono text-[10px] text-slate-300 truncate">BOROBUDUR MARATHON &middot; 42.195 KM</div>
                                 </div>
-                                <div class="absolute inset-x-0 bottom-0 bg-slate-950 border-t border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <div id="kpSpecimenTitle" class="kp-heading text-sm sm:text-base text-white truncate">JANUARI {{ $nextYear }}</div>
-                                        <div id="kpSpecimenSubtitle" class="kp-mono text-[11px] text-slate-300 truncate">BOROBUDUR MARATHON · 42.195 KM</div>
+                                <div class="shrink-0 flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded bg-white p-1 flex items-center justify-center" title="Slot QR Code Strava">
+                                        <div class="w-full h-full grid grid-cols-3 gap-0.5">
+                                            <span class="bg-slate-950 block"></span><span class="bg-white block"></span><span class="bg-slate-950 block"></span>
+                                            <span class="bg-white block"></span><span class="bg-slate-950 block"></span><span class="bg-slate-950 block"></span>
+                                            <span class="bg-slate-950 block"></span><span class="bg-slate-950 block"></span><span class="bg-white block"></span>
+                                        </div>
                                     </div>
-                                    <div class="shrink-0 flex items-center gap-2">
-                                        <div class="w-7 h-7 rounded bg-white p-1 flex items-center justify-center" title="Slot QR Code Strava">
-                                            <div class="w-full h-full grid grid-cols-3 gap-0.5">
-                                                <span class="bg-slate-950 block"></span><span class="bg-white block"></span><span class="bg-slate-950 block"></span>
-                                                <span class="bg-white block"></span><span class="bg-slate-950 block"></span><span class="bg-slate-950 block"></span>
-                                                <span class="bg-slate-950 block"></span><span class="bg-slate-950 block"></span><span class="bg-white block"></span>
-                                            </div>
-                                        </div>
-                                        <span class="kp-mono text-[10px] font-bold text-slate-300">QR</span>
+                                    <span class="rl27-mono text-[10px] font-bold text-slate-300">QR</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Mode 1 Bulan --}}
+                        <div id="kpSpecimen1m" class="p-3.5 sm:p-4">
+                            <div class="grid grid-cols-7 gap-1 text-center mb-2">
+                                @foreach(['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'] as $dayName)
+                                    <div class="rl27-mono text-[10px] font-bold {{ $dayName === 'MIN' ? 'text-rose-400' : 'text-slate-400' }}">{{ $dayName }}</div>
+                                @endforeach
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center">
+                                @foreach($janDays as $cell)
+                                    @php
+                                        $cellClass = 'text-slate-200 bg-slate-900 border-slate-800';
+                                        if ($cell['d'] === '') {
+                                            $cellClass = 'bg-transparent border-transparent text-transparent';
+                                        } elseif ($cell['m'] === 'red') {
+                                            $cellClass = 'text-rose-400 bg-slate-900 border-slate-800 font-bold';
+                                        } elseif ($cell['m'] === 'race') {
+                                            $cellClass = 'text-slate-950 bg-lime-400 border-lime-400 font-bold';
+                                        }
+                                    @endphp
+                                    <div class="rl27-mono h-7 rounded flex items-center justify-center text-xs border {{ $cellClass }}">
+                                        {{ $cell['d'] ?: '·' }}
                                     </div>
-                                </div>
+                                @endforeach
                             </div>
-
-                            {{-- Mode 1 Bulan --}}
-                            <div id="kpSpecimen1m" class="p-3.5 sm:p-4">
-                                <div class="grid grid-cols-7 gap-1 text-center mb-2">
-                                    @foreach(['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'] as $dayName)
-                                        <div class="kp-mono text-[10px] font-bold {{ $dayName === 'MIN' ? 'text-red-400' : 'text-slate-400' }}">{{ $dayName }}</div>
-                                    @endforeach
-                                </div>
-                                <div class="grid grid-cols-7 gap-1 text-center">
-                                    @foreach($janDays as $cell)
-                                        @php
-                                            $cellClass = 'text-slate-200 bg-slate-900 border-slate-800';
-                                            if ($cell['d'] === '') {
-                                                $cellClass = 'bg-transparent border-transparent text-transparent';
-                                            } elseif ($cell['m'] === 'red') {
-                                                $cellClass = 'text-red-400 bg-slate-900 border-slate-800 font-bold';
-                                            } elseif ($cell['m'] === 'race') {
-                                                $cellClass = 'text-slate-950 bg-neon border-neon font-bold';
-                                            }
-                                        @endphp
-                                        <div class="kp-mono h-7 rounded flex items-center justify-center text-xs border {{ $cellClass }}">
-                                            {{ $cell['d'] ?: '·' }}
-                                        </div>
-                                    @endforeach
-                                </div>
-                                <div class="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <span class="w-2.5 h-2.5 rounded bg-neon inline-block"></span>
-                                        Jadwal Lomba / Long Run
-                                    </span>
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span>
-                                        Libur Nasional Indonesia
-                                    </span>
-                                </div>
-                            </div>
-
-                            {{-- Mode 2 Bulan --}}
-                            <div id="kpSpecimen2m" class="hidden p-3.5 sm:p-4">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    @foreach(['JANUARI', 'FEBRUARI'] as $mName)
-                                        <div class="bg-slate-900 border border-slate-800 rounded p-2.5">
-                                            <div class="kp-mono text-xs font-bold text-white mb-2 flex items-center justify-between">
-                                                <span>{{ $mName }} {{ $nextYear }}</span>
-                                                <span class="text-neon">6 HAL</span>
-                                            </div>
-                                            <div class="grid grid-cols-7 gap-1 text-center kp-mono text-[10px] text-slate-400 mb-1">
-                                                <span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span class="text-red-400">M</span>
-                                            </div>
-                                            <div class="grid grid-cols-7 gap-1 text-center kp-mono text-[10px]">
-                                                @for($i = 1; $i <= 28; $i++)
-                                                    <span class="py-0.5 rounded {{ $i === 11 || $i === 25 ? 'bg-neon text-slate-950 font-bold' : ($i % 7 === 0 ? 'text-red-400' : 'text-slate-300') }}">{{ $i }}</span>
-                                                @endfor
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            {{-- Mode 4 Bulan --}}
-                            <div id="kpSpecimen4m" class="hidden p-3.5 sm:p-4">
-                                <div class="grid grid-cols-2 gap-2.5">
-                                    @foreach(['JAN', 'FEB', 'MAR', 'APR'] as $qName)
-                                        <div class="bg-slate-900 border border-slate-800 rounded p-2">
-                                            <div class="kp-mono text-[11px] font-bold text-white mb-1.5 flex items-center justify-between">
-                                                <span>{{ $qName }} {{ $nextYear }}</span>
-                                                <span class="text-slate-400">Q1/3</span>
-                                            </div>
-                                            <div class="grid grid-cols-7 gap-0.5 text-center kp-mono text-[9px]">
-                                                @for($i = 1; $i <= 21; $i++)
-                                                    <span class="py-0.5 rounded {{ $i === 14 ? 'bg-neon text-slate-950 font-bold' : ($i % 7 === 0 ? 'text-red-400' : 'text-slate-300') }}">{{ $i }}</span>
-                                                @endfor
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
+                            <div class="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded bg-lime-400 inline-block"></span>
+                                    Jadwal Lomba / Long Run
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></span>
+                                    Libur Nasional Indonesia
+                                </span>
                             </div>
                         </div>
 
-                        {{-- Interactive Local Photo Try-On Bar (Zero Server Upload) --}}
-                        <div class="mt-3 pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <input type="file" id="kpLandingPhotoInput" accept="image/jpeg,image/png,image/webp" class="hidden">
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="kpUploadPhotoBtn"
-                                        class="inline-flex items-center justify-center h-9 px-3.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition duration-150 whitespace-nowrap">
-                                    + Coba Foto Anda
-                                </button>
-                                <button type="button" id="kpResetPhotoBtn"
-                                        class="hidden inline-flex items-center justify-center h-9 px-3 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition duration-150 whitespace-nowrap">
-                                    Reset
-                                </button>
+                        {{-- Mode 2 Bulan --}}
+                        <div id="kpSpecimen2m" class="hidden p-3.5 sm:p-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                @foreach(['JANUARI', 'FEBRUARI'] as $mName)
+                                    <div class="bg-slate-900 border border-slate-800 rounded p-2.5">
+                                        <div class="rl27-mono text-xs font-bold text-white mb-2 flex items-center justify-between">
+                                            <span>{{ $mName }} {{ $nextYear }}</span>
+                                            <span class="text-lime-300">6 HAL</span>
+                                        </div>
+                                        <div class="grid grid-cols-7 gap-1 text-center rl27-mono text-[10px] text-slate-400 mb-1">
+                                            <span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span class="text-rose-400">M</span>
+                                        </div>
+                                        <div class="grid grid-cols-7 gap-1 text-center rl27-mono text-[10px]">
+                                            @for($i = 1; $i <= 28; $i++)
+                                                <span class="py-0.5 rounded {{ $i === 11 || $i === 25 ? 'bg-lime-400 text-slate-950 font-bold' : ($i % 7 === 0 ? 'text-rose-400' : 'text-slate-300') }}">{{ $i }}</span>
+                                            @endfor
+                                        </div>
+                                    </div>
+                                @endforeach
                             </div>
-                            <a id="kpContinueWithPhotoBtn" href="{{ $studioUrl }}"
-                               class="hidden inline-flex items-center justify-center h-9 px-4 rounded-md bg-neon hover:bg-lime-300 text-slate-950 text-xs font-bold transition duration-150 whitespace-nowrap">
-                                Masuk Studio dengan Foto Ini
-                            </a>
-                            <span id="kpPhotoHint" class="text-[11px] text-slate-400">
-                                Diproses lokal di browser, tidak tersimpan di server/filemanager.
-                            </span>
                         </div>
+
+                        {{-- Mode 4 Bulan --}}
+                        <div id="kpSpecimen4m" class="hidden p-3.5 sm:p-4">
+                            <div class="grid grid-cols-2 gap-2.5">
+                                @foreach(['JAN', 'FEB', 'MAR', 'APR'] as $qName)
+                                    <div class="bg-slate-900 border border-slate-800 rounded p-2">
+                                        <div class="rl27-mono text-[11px] font-bold text-white mb-1.5 flex items-center justify-between">
+                                            <span>{{ $qName }} {{ $nextYear }}</span>
+                                            <span class="text-slate-400">Q1/3</span>
+                                        </div>
+                                        <div class="grid grid-cols-7 gap-0.5 text-center rl27-mono text-[9px]">
+                                            @for($i = 1; $i <= 21; $i++)
+                                                <span class="py-0.5 rounded {{ $i === 14 ? 'bg-lime-400 text-slate-950 font-bold' : ($i % 7 === 0 ? 'text-rose-400' : 'text-slate-300') }}">{{ $i }}</span>
+                                            @endfor
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Interactive Local Photo Try-On Bar --}}
+                    <div class="mt-3 pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <input type="file" id="kpLandingPhotoInput" accept="image/jpeg,image/png,image/webp" class="hidden">
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="kpUploadPhotoBtn"
+                                    class="inline-flex items-center justify-center h-9 px-3.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition cursor-pointer whitespace-nowrap">
+                                + Coba Foto Anda
+                            </button>
+                            <button type="button" id="kpResetPhotoBtn"
+                                    class="hidden inline-flex items-center justify-center h-9 px-3 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition cursor-pointer whitespace-nowrap">
+                                Reset
+                            </button>
+                        </div>
+                        <a id="kpContinueWithPhotoBtn" href="{{ $studioUrl }}"
+                           class="hidden inline-flex items-center justify-center h-9 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition whitespace-nowrap">
+                            Masuk Studio dengan Foto Ini
+                        </a>
+                        <span id="kpPhotoHint" class="text-[11px] text-slate-400">
+                            Diproses lokal di browser, tidak tersimpan di server.
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rl27-hero-bottom">
+            <div class="rl27-container rl27-hero-bottom-inner">
+                <span class="rl27-mono text-[11px] text-slate-400">{{ $totalTemplatesCount ?? 37 }} Template Studio &middot; Autosave &middot; Ekspor PDF Siap Cetak</span>
+                <div class="rl27-hero-stats">
+                    <div class="rl27-hero-stat">
+                        <strong>300 DPI</strong>
+                        <span>Output PDF Cetak</span>
+                    </div>
+                    <div class="rl27-hero-stat">
+                        <strong>13 Hal</strong>
+                        <span>Cover &amp; 12 Bulan</span>
+                    </div>
+                    <div class="rl27-hero-stat">
+                        <strong>{{ $totalTemplatesCount ?? 37 }}</strong>
+                        <span>Desain Studio</span>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- Section 2: Template Showcase (Authentic Editor Canvas Previews + Load More to Studio Editor) --}}
-    <section id="template" class="border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+    {{-- =========================================================
+        2. TEMPLATE SHOWCASE (LIVE CANVAS PREVIEWS)
+    ========================================================== --}}
+    <section id="template" class="rl27-section">
+        <div class="rl27-container">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
                 <div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <h2 class="text-2xl sm:text-3xl text-white">Pilihan Template Siap Pakai</h2>
-                        <span class="kp-mono text-xs px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-neon font-semibold">
-                            {{ count($templateHighlights) }} dari {{ $totalTemplatesCount ?? 37 }} Desain
-                        </span>
-                    </div>
-                    <p class="text-sm text-slate-300 mt-1.5 max-w-2xl">
-                        Pratinjau asli dari mesin desain studio. Klik salah satu template untuk langsung membuka desain tersebut di editor, atau buka seluruh {{ $totalTemplatesCount ?? 37 }} koleksi desain di Studio Editor.
+                    <div class="rl27-eyebrow">Koleksi Studio</div>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-rl-text mt-2" style="font-family: var(--rl27-display);">
+                        Pilihan Template Siap Pakai
+                    </h2>
+                    <p class="text-sm text-rl-secondary mt-2 max-w-2xl leading-relaxed">
+                        Pratinjau langsung dari mesin desain studio RuangLari. Klik template untuk membukanya langsung di editor, atau jelajahi seluruh {{ $totalTemplatesCount ?? 37 }} desain.
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0 self-start md:self-auto">
-                    <div class="inline-flex bg-slate-900 p-1 rounded-md border border-slate-800" role="group" aria-label="Orientasi pratinjau template">
-                        <button type="button"
-                                data-tpl-layout="wall"
-                                class="kp-tpl-layout-btn h-8 px-3 rounded text-xs font-bold bg-neon text-slate-950 transition duration-150 cursor-pointer">
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <div class="rl27-seg-group" role="group" aria-label="Orientasi pratinjau template">
+                        <button type="button" data-tpl-layout="wall" class="kp-tpl-layout-btn rl27-seg-btn is-active">
                             Dinding A3+
                         </button>
-                        <button type="button"
-                                data-tpl-layout="landscape"
-                                class="kp-tpl-layout-btn h-8 px-3 rounded text-xs font-semibold text-slate-300 hover:text-white transition duration-150 cursor-pointer">
+                        <button type="button" data-tpl-layout="landscape" class="kp-tpl-layout-btn rl27-seg-btn">
                             Meja A4
                         </button>
                     </div>
-                    <a href="{{ $studioUrl }}"
-                       class="inline-flex items-center justify-center h-10 px-4 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition duration-150">
-                        Buka 37 Desain di Editor
+                    <a href="{{ $studioUrl }}" class="rl27-btn rl27-btn-outline !min-h-[40px] !px-4 !text-xs">
+                        Buka {{ $totalTemplatesCount ?? 37 }} Desain <span class="rl27-arrow">&rarr;</span>
                     </a>
                 </div>
             </div>
@@ -431,14 +380,14 @@
                 <span id="status"></span>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
                 @foreach($templateHighlights as $tpl)
-                    <article class="group flex flex-col justify-between bg-slate-900 border border-slate-800 rounded-lg overflow-hidden hover:border-slate-700 transition duration-150">
+                    <article class="rl27-surface-card rl27-surface-card--hover group flex flex-col justify-between overflow-hidden">
                         <a href="{{ $studioUrl }}?template={{ $tpl['id'] }}"
                            data-tpl-link="{{ $tpl['id'] }}"
                            class="block focus:outline-none">
-                            <div class="bg-slate-950 border-b border-slate-800 p-3 flex items-center justify-center">
-                                <canvas class="kp-landing-tpl-canvas w-full h-auto rounded border border-slate-800 bg-slate-900 block transition duration-150 group-hover:border-slate-600"
+                            <div class="bg-rl-surface-2 border-b border-rl-border p-3.5 flex items-center justify-center">
+                                <canvas class="kp-landing-tpl-canvas w-full h-auto rounded border border-rl-border bg-rl-surface block"
                                         data-template="{{ $tpl['id'] }}"
                                         width="220"
                                         height="330"
@@ -447,202 +396,203 @@
 
                             <div class="p-4 pb-2">
                                 <div class="flex items-start justify-between gap-2">
-                                    <h3 class="text-sm sm:text-base text-white group-hover:text-neon transition-colors">{{ $tpl['name'] }}</h3>
+                                    <h3 class="text-sm sm:text-base font-bold text-rl-text group-hover:underline" style="font-family: var(--rl27-display);">{{ $tpl['name'] }}</h3>
                                     @if($tpl['id'] === 'poster12m')
-                                        <span class="kp-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-neon shrink-0">12 BLN</span>
+                                        <span class="rl27-tag-status rl27-tag-status--accent shrink-0">12 BLN</span>
                                     @endif
                                 </div>
-                                <p class="text-xs text-slate-300 mt-1 leading-relaxed line-clamp-2">{{ $tpl['desc'] }}</p>
+                                <p class="text-xs text-rl-secondary mt-1.5 leading-relaxed line-clamp-2">{{ $tpl['desc'] }}</p>
                             </div>
                         </a>
 
                         <div class="px-4 pb-4 pt-2">
                             <a href="{{ $studioUrl }}?template={{ $tpl['id'] }}"
                                data-tpl-link="{{ $tpl['id'] }}"
-                               class="w-full inline-flex items-center justify-center h-9 px-3 rounded-md bg-slate-800 hover:bg-neon hover:text-slate-950 border border-slate-700 hover:border-neon text-xs font-semibold text-white transition duration-150">
-                                Pakai {{ $tpl['name'] }}
+                               class="rl27-btn rl27-btn-outline w-full !min-h-[38px] !px-3 !text-xs">
+                                Pakai {{ $tpl['name'] }} <span class="rl27-arrow">&rarr;</span>
                             </a>
                         </div>
                     </article>
                 @endforeach
             </div>
 
-            {{-- Load More -> Go to Studio Editor with all 37 Designs --}}
-            <div class="mt-8 bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            {{-- Spotlight Strip to Open Full 37-Template Studio --}}
+            <div class="mt-8 rl27-rec-spotlight rl-keep-dark p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                 <div>
-                    <div class="text-base font-bold text-white kp-heading">
-                        Masih Ada +{{ max(0, ($totalTemplatesCount ?? 37) - count($templateHighlights)) }} Desain Template Lainnya di Studio Editor
-                    </div>
+                    <div class="rl27-mono text-[10px]" style="color: var(--rl27-hero-accent);">KOLEKSI LENGKAP</div>
+                    <h3 class="text-lg sm:text-xl font-bold text-white mt-1" style="font-family: var(--rl27-display);">
+                        +{{ max(0, ($totalTemplatesCount ?? 37) - count($templateHighlights)) }} Desain Template Lainnya di Studio Editor
+                    </h3>
                     <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                        Termasuk Botanical Calm, Retro Paper 70s, Split 50/50, Runner's Journal, Cinematic Film 35mm, Y2K Run Club, World Majors 7-Star, KOM Crown, Athletic Blueprint, Race Week &amp; Taper, hingga Golden Hour Miles.
+                        Termasuk Botanical Calm, Retro Paper 70s, Split 50/50, Runner's Journal, Cinematic Film 35mm, World Majors 7-Star, KOM Crown, Athletic Blueprint, hingga Golden Hour Miles.
                     </p>
                 </div>
                 <a href="{{ $studioUrl }}"
                    id="kpLoadMoreToEditorBtn"
-                   class="w-full md:w-auto inline-flex items-center justify-center min-h-[44px] px-6 rounded-md bg-neon hover:bg-lime-300 text-slate-950 text-sm font-bold transition duration-150 shrink-0">
-                    Load More ({{ $totalTemplatesCount ?? 37 }} Desain di Studio Editor) &rarr;
+                   class="rl27-btn rl27-btn-hero w-full md:w-auto shrink-0">
+                    Buka {{ $totalTemplatesCount ?? 37 }} Desain di Studio <span class="rl27-arrow">&rarr;</span>
                 </a>
             </div>
         </div>
     </section>
 
-    {{-- Section 3: Asymmetric Workflow & Technical Print Specs --}}
-    <section id="spesifikasi" class="border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {{-- Left: 3-Step Workflow --}}
-                <div class="lg:col-span-6">
-                    <h2 class="text-2xl sm:text-3xl text-white mb-2">Alur Kerja dari Foto ke File Siap Cetak</h2>
-                    <p class="text-sm text-slate-300 mb-6">
-                        Tanpa instalasi software desain. Atur penanggalan, masukkan foto terbaik tiap bulan, lalu unduh satu berkas PDF utuh.
+    {{-- =========================================================
+        3. ASYMMETRIC WORKFLOW + TECHNICAL PRINT SPECS
+    ========================================================== --}}
+    <section id="spesifikasi" class="rl27-section rl27-section--alt">
+        <div class="rl27-container space-y-14">
+            <div>
+                <div class="rl27-eyebrow">Cara Kerja</div>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-rl-text" style="font-family: var(--rl27-display);">
+                    Dari foto terbaik ke berkas cetak 300 DPI.
+                </h2>
+                <div class="rl27-steps-grid mt-8">
+                    <article>
+                        <div class="rl27-mono text-[10px] text-rl-muted">01 / FORMAT &amp; TEMPLATE</div>
+                        <h3 class="mt-4 text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Pilih ukuran kertas &amp; gaya</h3>
+                        <p class="mt-2 text-xs text-rl-secondary leading-relaxed">Tentukan kalender meja A4 atau kalender dinding A3, lalu pilih tata letak 1, 2, atau 4 bulan per lembar.</p>
+                    </article>
+                    <article>
+                        <div class="rl27-mono text-[10px] text-rl-muted">02 / FOTO &amp; TARGET LOMBA</div>
+                        <h3 class="mt-4 text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Pasang momen &amp; jadwal race</h3>
+                        <p class="mt-2 text-xs text-rl-secondary leading-relaxed">Unggah foto lari per halaman, tandai target race, dan aktifkan libur nasional serta cuti bersama Indonesia.</p>
+                    </article>
+                    <article>
+                        <div class="rl27-mono text-[10px] text-rl-muted">03 / EKSPOR 300 DPI</div>
+                        <h3 class="mt-4 text-xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Unduh 13 halaman siap cetak</h3>
+                        <p class="mt-2 text-xs text-rl-secondary leading-relaxed">Ekspor satu berkas PDF tajam berisi cover depan plus Januari–Desember siap bawa ke percetakan digital terdekat.</p>
+                    </article>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-rl-border">
+                <div class="lg:col-span-5 space-y-3">
+                    <div class="rl27-eyebrow">Standar Percetakan</div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Spesifikasi Teknis Cetak</h2>
+                    <p class="text-sm text-rl-secondary leading-relaxed">
+                        Setiap kanvas dirender dengan rasio presisi percetakan agar hasil potongan dan warna tetap tajam saat dicetak.
                     </p>
-
-                    <div class="space-y-3.5">
-                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex items-start gap-4">
-                            <span class="kp-mono text-sm font-bold text-slate-950 bg-neon px-2.5 py-1 rounded shrink-0">01</span>
-                            <div>
-                                <h3 class="text-base text-white">Pilih Format Kertas & Template</h3>
-                                <p class="text-sm text-slate-300 mt-1 leading-relaxed">Tentukan kalender meja A4 atau kalender dinding A3, lalu pilih tampilan 1 bulan, 2 bulan, atau 4 bulan per lembar.</p>
-                            </div>
-                        </div>
-
-                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex items-start gap-4">
-                            <span class="kp-mono text-sm font-bold text-white bg-slate-800 border border-slate-700 px-2.5 py-1 rounded shrink-0">02</span>
-                            <div>
-                                <h3 class="text-base text-white">Unggah Foto & Tandai Target Lomba</h3>
-                                <p class="text-sm text-slate-300 mt-1 leading-relaxed">Pasang foto lari per halaman, sisipkan catatan jarak atau pace, dan aktifkan penanda otomatis libur nasional serta jadwal race.</p>
-                            </div>
-                        </div>
-
-                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex items-start gap-4">
-                            <span class="kp-mono text-sm font-bold text-white bg-slate-800 border border-slate-700 px-2.5 py-1 rounded shrink-0">03</span>
-                            <div>
-                                <h3 class="text-base text-white">Ekspor PDF 300 DPI</h3>
-                                <p class="text-sm text-slate-300 mt-1 leading-relaxed">Unduh paket lengkap 13 halaman (cover depan plus Januari hingga Desember) siap dibawa ke percetakan digital terdekat.</p>
-                            </div>
-                        </div>
+                    <div class="pt-2 flex flex-wrap gap-2.5">
+                        <a href="{{ route('kalender-pelari.my-projects') }}" class="rl27-btn rl27-btn-outline !min-h-[42px] !text-xs">
+                            Kelola Proyek Saya
+                        </a>
                     </div>
                 </div>
 
-                {{-- Right: Crisp Specification Table --}}
-                <div class="lg:col-span-6">
-                    <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
-                            <h3 class="text-base text-white">Spesifikasi Teknis Cetak</h3>
-                            <span class="kp-mono text-xs text-neon font-semibold">STANDAR PERCETAKAN</span>
+                <div class="lg:col-span-7 rl27-surface-card overflow-hidden">
+                    <dl class="divide-y divide-rl-border text-sm">
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Resolusi Ekspor PDF</dt>
+                            <dd class="rl27-mono text-xs font-bold text-rl-text">300 DPI Tajam</dd>
                         </div>
-                        <dl class="divide-y divide-slate-800 text-sm">
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Resolusi Ekspor PDF</dt>
-                                <dd class="kp-mono text-white font-semibold">300 DPI Tajam</dd>
-                            </div>
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Kalender Meja</dt>
-                                <dd class="kp-mono text-white font-semibold">A4 Landscape (297 x 210 mm)</dd>
-                            </div>
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Kalender Dinding</dt>
-                                <dd class="kp-mono text-white font-semibold">A3 Portrait (297 x 420 mm)</dd>
-                            </div>
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Opsi Tata Letak Halaman</dt>
-                                <dd class="kp-mono text-white font-semibold">1, 2, atau 4 Bulan / Lembar</dd>
-                            </div>
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Kalender Libur & Lomba</dt>
-                                <dd class="kp-mono text-white font-semibold">Libur RI {{ $nextYear }} + Event Lari</dd>
-                            </div>
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Integrasi Tautan</dt>
-                                <dd class="kp-mono text-white font-semibold">QR Code Strava / Galeri</dd>
-                            </div>
-                            <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                <dt class="text-slate-300">Privasi Berkas Foto</dt>
-                                <dd class="text-slate-200 font-medium">Diproses Lokal di Browser</dd>
-                            </div>
-                        </dl>
-                    </div>
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Kalender Meja</dt>
+                            <dd class="rl27-mono text-xs font-bold text-rl-text">A4 Landscape (297 x 210 mm)</dd>
+                        </div>
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Kalender Dinding</dt>
+                            <dd class="rl27-mono text-xs font-bold text-rl-text">A3 Portrait (297 x 420 mm)</dd>
+                        </div>
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Opsi Tata Letak Halaman</dt>
+                            <dd class="rl27-mono text-xs font-bold text-rl-text">1, 2, atau 4 Bulan / Lembar</dd>
+                        </div>
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Kalender Libur &amp; Lomba</dt>
+                            <dd class="rl27-mono text-xs font-bold text-rl-text">Libur RI {{ $nextYear }} + Event Lari</dd>
+                        </div>
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Integrasi Tautan</dt>
+                            <dd class="rl27-mono text-xs font-bold text-rl-text">QR Code Strava / Galeri</dd>
+                        </div>
+                        <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <dt class="text-rl-secondary">Privasi Berkas Foto</dt>
+                            <dd class="text-xs font-semibold text-rl-text">Diproses Lokal di Browser</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- Section 4: FAQ & Closing CTA --}}
-    <section id="faq">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div class="mb-8">
-                <h2 class="text-2xl sm:text-3xl text-white">Pertanyaan yang Sering Diajukan</h2>
-                <p class="text-sm text-slate-300 mt-1.5">Detail mengenai format ekspor, penanggalan Indonesia, dan privasi foto Anda.</p>
+    {{-- =========================================================
+        4. FAQ ACCORDION
+    ========================================================== --}}
+    <section id="faq" class="rl27-section">
+        <div class="rl27-container grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div class="lg:col-span-5 space-y-3">
+                <div class="rl27-eyebrow">Pertanyaan Umum</div>
+                <h2 class="text-3xl font-bold text-rl-text" style="font-family: var(--rl27-display);">Informasi format cetak &amp; privasi.</h2>
+                <p class="text-sm text-rl-secondary leading-relaxed">
+                    Detail mengenai resolusi ekspor, sinkronisasi libur nasional Indonesia, dan keamanan foto pribadi Anda.
+                </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
-                <details class="kp-faq-item bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <summary class="flex items-center justify-between gap-3 cursor-pointer list-none text-sm sm:text-base font-semibold text-white">
+            <div class="lg:col-span-7 border-t border-rl-border divide-y divide-rl-border">
+                <details class="kp-faq-item py-4">
+                    <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
                         <span>Apakah hasil PDF bisa langsung dicetak oleh percetakan?</span>
-                        <svg class="kp-faq-chevron w-4 h-4 text-slate-400 shrink-0 transition duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
+                        <span class="kp-faq-plus text-rl-accent text-lg transition-transform duration-150">+</span>
                     </summary>
-                    <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+                    <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
                         Ya. Studio mengekspor file PDF beresolusi 300 DPI pada rasio A4 Landscape atau A3 Portrait berisi 13 halaman lengkap dari cover hingga Desember.
                     </p>
                 </details>
 
-                <details class="kp-faq-item bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <summary class="flex items-center justify-between gap-3 cursor-pointer list-none text-sm sm:text-base font-semibold text-white">
+                <details class="kp-faq-item py-4">
+                    <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
                         <span>Apakah tanggal merah Indonesia sudah tersedia otomatis?</span>
-                        <svg class="kp-faq-chevron w-4 h-4 text-slate-400 shrink-0 transition duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
+                        <span class="kp-faq-plus text-rl-accent text-lg transition-transform duration-150">+</span>
                     </summary>
-                    <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+                    <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
                         Ya. Tanggal libur nasional, cuti bersama resmi di Indonesia, dan daftar jadwal lomba lari populer sudah tertanam langsung pada kalender {{ $nextYear }}.
                     </p>
                 </details>
 
-                <details class="kp-faq-item bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <summary class="flex items-center justify-between gap-3 cursor-pointer list-none text-sm sm:text-base font-semibold text-white">
+                <details class="kp-faq-item py-4">
+                    <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
                         <span>Apakah perlu mendaftar atau membayar sebelum mengunduh?</span>
-                        <svg class="kp-faq-chevron w-4 h-4 text-slate-400 shrink-0 transition duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
+                        <span class="kp-faq-plus text-rl-accent text-lg transition-transform duration-150">+</span>
                     </summary>
-                    <p class="text-sm text-slate-300 mt-3 leading-relaxed">
-                        Tidak perlu membuat akun. Anda bisa langsung membuka Studio atau Wizard Cepat, menyusun seluruh halaman, dan mengekspor berkas PDF secara gratis.
+                    <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
+                        Tidak perlu membuat akun. Anda bisa langsung membuka Studio atau Wizard Cepat, menyusun seluruh halaman, dan mengekspor berkas PDF secara gratis. Untuk menyimpan lebih banyak proyek ke cloud, login akun RuangLari.
                     </p>
                 </details>
 
-                <details class="kp-faq-item bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <summary class="flex items-center justify-between gap-3 cursor-pointer list-none text-sm sm:text-base font-semibold text-white">
+                <details class="kp-faq-item py-4">
+                    <summary class="flex items-center justify-between gap-4 font-bold text-sm text-rl-text cursor-pointer list-none" style="font-family: var(--rl27-display);">
                         <span>Bagaimana keamanan foto pribadi yang saya unggah?</span>
-                        <svg class="kp-faq-chevron w-4 h-4 text-slate-400 shrink-0 transition duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
+                        <span class="kp-faq-plus text-rl-accent text-lg transition-transform duration-150">+</span>
                     </summary>
-                    <p class="text-sm text-slate-300 mt-3 leading-relaxed">
-                        Foto yang Anda pilih diproses langsung di browser perangkat Anda untuk pratinjau dan pembuatan dokumen cetak.
+                    <p class="mt-2.5 text-xs text-rl-secondary leading-relaxed">
+                        Foto yang Anda pilih di landing &amp; mode uji coba diproses langsung di browser perangkat Anda untuk pratinjau dan pembuatan dokumen cetak.
                     </p>
                 </details>
             </div>
+        </div>
+    </section>
 
-            {{-- Solid Closing CTA Banner --}}
-            <div class="bg-slate-900 border border-slate-800 rounded-lg p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div class="max-w-xl">
-                    <h2 class="text-xl sm:text-2xl text-white">Siap Menyusun Kalender Lari {{ $nextYear }}?</h2>
-                    <p class="text-sm text-slate-300 mt-1.5">
-                        Mulai dari kanvas studio lengkap atau gunakan mode wizard bertahap untuk hasil cepat dalam hitungan menit.
-                    </p>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0 w-full lg:w-auto">
-                    <a href="{{ $studioUrl }}"
-                       class="inline-flex items-center justify-center h-11 px-6 rounded-md bg-neon hover:bg-lime-300 text-slate-950 text-sm font-bold transition duration-150 whitespace-nowrap">
-                        Buka Studio Desain
-                    </a>
-                    <a href="{{ $wizardUrl }}"
-                       class="inline-flex items-center justify-center h-11 px-6 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-semibold transition duration-150 whitespace-nowrap">
-                        Coba Mode Wizard
-                    </a>
-                </div>
+    {{-- =========================================================
+        5. DARK CLOSING CTA BAND
+    ========================================================== --}}
+    <section class="rl27-section rl27-section--ink rl-keep-dark">
+        <div class="rl27-container flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div class="max-w-2xl">
+                <div class="rl27-eyebrow rl27-eyebrow--light">Siap Cetak {{ $nextYear }}</div>
+                <h2 class="mt-3 text-3xl sm:text-4xl font-bold text-white leading-tight" style="font-family: var(--rl27-display);">
+                    Mulai rancang kalender lari {{ $nextYear }} dalam hitungan menit.
+                </h2>
+                <p class="mt-3 text-sm text-slate-300 leading-relaxed">
+                    Gunakan kanvas Studio Desain lengkap untuk kontrol penuh atau Wizard bertahap untuk menyusun 13 halaman otomatis.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-3 shrink-0">
+                <a href="{{ $studioUrl }}" class="rl27-btn rl27-btn-hero">
+                    Buka Studio Desain <span class="rl27-arrow">&rarr;</span>
+                </a>
+                <a href="{{ $wizardUrl }}" class="rl27-btn rl27-btn-hero-outline">
+                    Coba Mode Wizard
+                </a>
             </div>
         </div>
     </section>
@@ -652,7 +602,6 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Hero Interactive Calendar Specimen Switcher (1M / 2M / 4M)
     const tabButtons = document.querySelectorAll('.kp-tab-btn');
     const panels = {
         '1m': {
@@ -682,7 +631,7 @@ document.addEventListener('DOMContentLoaded', function () {
             tabButtons.forEach(function (other) {
                 const isActive = other === btn;
                 other.setAttribute('aria-selected', isActive ? 'true' : 'false');
-                other.classList.toggle('bg-neon', isActive);
+                other.classList.toggle('bg-lime-400', isActive);
                 other.classList.toggle('text-slate-950', isActive);
                 other.classList.toggle('font-bold', isActive);
                 other.classList.toggle('bg-slate-950', !isActive);
@@ -701,7 +650,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Local Photo Preview & Zero-Storage IndexedDB Handoff to Studio
     const photoInput = document.getElementById('kpLandingPhotoInput');
     const photoDrop = document.getElementById('kpSpecimenPhotoDrop');
     const photoImg = document.getElementById('kpSpecimenPhotoImg');
@@ -785,14 +733,14 @@ document.addEventListener('DOMContentLoaded', function () {
         photoDrop.addEventListener('click', function () { photoInput.click(); });
         photoDrop.addEventListener('dragover', function (e) {
             e.preventDefault();
-            photoDrop.classList.add('ring-2', 'ring-neon');
+            photoDrop.classList.add('ring-2', 'ring-lime-400');
         });
         photoDrop.addEventListener('dragleave', function () {
-            photoDrop.classList.remove('ring-2', 'ring-neon');
+            photoDrop.classList.remove('ring-2', 'ring-lime-400');
         });
         photoDrop.addEventListener('drop', function (e) {
             e.preventDefault();
-            photoDrop.classList.remove('ring-2', 'ring-neon');
+            photoDrop.classList.remove('ring-2', 'ring-lime-400');
             const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
             if (file) handleSelectedPhoto(file);
         });
@@ -850,7 +798,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const canvases = document.querySelectorAll('.kp-landing-tpl-canvas');
         canvases.forEach(function (c) {
             const t = c.getAttribute('data-template') || 'classic';
-            // poster12m is always wall/portrait A3+
             const useWall = (t === 'poster12m') ? true : isWall;
             const prevLayout = layoutInput.value;
             layoutInput.value = useWall ? 'wall' : 'landscape';
@@ -880,7 +827,6 @@ document.addEventListener('DOMContentLoaded', function () {
         previewTimer = setTimeout(renderLandingTemplatesNow, 60);
     };
 
-    // Hook into data.js image onload callbacks which call render()
     window.render = window.renderLandingTemplates;
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -896,10 +842,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (layoutInput) layoutInput.value = targetLayout;
 
                 layoutBtns.forEach(function (b) {
-                    const active = b.getAttribute('data-tpl-layout') === targetLayout;
-                    b.className = active
-                        ? 'kp-tpl-layout-btn h-8 px-3 rounded text-xs font-bold bg-neon text-slate-950 transition duration-150 cursor-pointer'
-                        : 'kp-tpl-layout-btn h-8 px-3 rounded text-xs font-semibold text-slate-300 hover:text-white transition duration-150 cursor-pointer';
+                    b.classList.toggle('is-active', b.getAttribute('data-tpl-layout') === targetLayout);
                 });
 
                 tplLinks.forEach(function (a) {
