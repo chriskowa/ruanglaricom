@@ -21,13 +21,15 @@ class MediaController extends Controller
         // Local Media Logic
         $query = BlogMedia::latest();
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where('filename', 'like', "%{$search}%")
-                ->orWhere('alt_text', 'like', "%{$search}%");
+        if ($request->filled('search')) {
+            $search = trim((string) $request->search);
+            $query->where(function ($sub) use ($search) {
+                $sub->where('filename', 'like', "%{$search}%")
+                    ->orWhere('alt_text', 'like', "%{$search}%");
+            });
         }
 
-        if ($request->has('type')) {
+        if ($request->filled('type')) {
             if ($request->type === 'image') {
                 $query->where('mime_type', 'like', 'image/%');
             }

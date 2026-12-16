@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Blog;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\BlogCategory;
+use App\Models\BlogMedia;
 use App\Models\BlogTag;
 use App\Services\OpenAiService;
 use App\Services\Blog\InternalLinkService;
@@ -588,22 +589,13 @@ class ArticleController extends Controller
         }
 
         if ($request->hasFile('featured_image')) {
-            if ($article->featured_image
-                && ! Str::startsWith($article->featured_image, ['http://', 'https://'])
-                && Storage::disk('public')->exists($article->featured_image)
-            ) {
-                Storage::disk('public')->delete($article->featured_image);
-            }
             $path = $request->file('featured_image')->store('blog/featured', 'public');
+            $this->deletePrivateFeaturedImageIfUnused($article, $path);
             $validated['featured_image'] = $path;
         } elseif ($request->filled('featured_image_url')) {
-            if ($article->featured_image
-                && ! Str::startsWith($article->featured_image, ['http://', 'https://'])
-                && Storage::disk('public')->exists($article->featured_image)
-            ) {
-                Storage::disk('public')->delete($article->featured_image);
-            }
-            $validated['featured_image'] = $request->featured_image_url;
+            $incomingUrl = (string) $request->featured_image_url;
+            $this->deletePrivateFeaturedImageIfUnused($article, $incomingUrl);
+            $validated['featured_image'] = $incomingUrl;
         }
 
         if ($validated['status'] === 'published' && $article->status !== 'published') {
@@ -669,18 +661,75 @@ class ArticleController extends Controller
 
     public function destroy(Article $article)
     {
-        if ($article->featured_image
-            && ! Str::startsWith($article->featured_image, ['http://', 'https://'])
-            && Storage::disk('public')->exists($article->featured_image)
-        ) {
-            Storage::disk('public')->delete($article->featured_image);
-        }
+        $this->deletePrivateFeaturedImageIfUnused($article);
         $article->tags()->detach();
         $article->delete();
 
         \Illuminate\Support\Facades\Cache::forget('home.featured_articles');
 
         return redirect()->route('admin.blog.articles.index')->with('success', 'Article deleted successfully.');
+    }
+
+    /**
+     * Delete old local featured image ONLY when it is a private article upload
+     * (never shared Media Library assets under blog/media), is replaced/removed,
+     * and is not referenced by another article.
+     */
+    private function deletePrivateFeaturedImageIfUnused(Article $article, ?string $replacement = null): void
+    {
+        $oldPath = $this->normalizeLocalStoragePath($article->featured_image);
+        if (! $oldPath) {
+            return;
+        }
+
+        $newPath = $this->normalizeLocalStoragePath($replacement);
+        if ($newPath !== null && $newPath === $oldPath) {
+            return;
+        }
+
+        // Never delete shared Media Library files
+        if (Str::startsWith($oldPath, 'blog/media/') || BlogMedia::where('path', $oldPath)->exists()) {
+            return;
+        }
+
+        // Only auto-clean files under blog/featured/ when not used by other articles
+        if (! Str::startsWith($oldPath, 'blog/featured/')) {
+            return;
+        }
+
+        if (Article::where('id', '!=', $article->id)->where('featured_image', $oldPath)->exists()) {
+            return;
+        }
+
+        if (Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+    }
+
+    private function normalizeLocalStoragePath(?string $value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+
+        $val = trim($value);
+        while (preg_match('#(?:https?://[^/\s]+(?:/storage)?/|storage/)+(https?://.+)#i', $val, $m)) {
+            $val = $m[1];
+        }
+
+        if (preg_match('#^https?://[^/\s]+/storage/(.+)$#i', $val, $matches)) {
+            $val = $matches[1];
+        } elseif (Str::startsWith($val, ['http://', 'https://'])) {
+            return null;
+        } elseif (Str::startsWith($val, '/storage/')) {
+            $val = substr($val, 9);
+        } elseif (Str::startsWith($val, 'storage/')) {
+            $val = substr($val, 8);
+        }
+
+        $val = ltrim($val, '/');
+
+        return $val !== '' ? $val : null;
     }
 
     public function toggleFeatured(Article $article)
