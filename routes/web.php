@@ -1157,6 +1157,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', App\Http\Controllers\Admin\UserController::class);
         Route::get('users/{user}/transactions', [App\Http\Controllers\Admin\UserController::class, 'transactions'])->name('users.transactions');
         Route::post('users/{user}/wallet', [App\Http\Controllers\Admin\UserController::class, 'adjustWallet'])->name('users.wallet');
+        Route::post('users/{user}/reward', [App\Http\Controllers\Admin\UserController::class, 'grantReward'])->name('users.reward');
         Route::post('users/{user}/toggle-status', [App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::post('users/{user}/toggle-wa', [App\Http\Controllers\Admin\UserController::class, 'toggleWaNotify'])->name('users.toggle-wa');
         Route::post('users/{user}/toggle-wa-whitelist', [App\Http\Controllers\Admin\UserController::class, 'toggleWaWhitelist'])->name('users.toggle-wa-whitelist');

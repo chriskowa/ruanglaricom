@@ -195,9 +195,15 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{{ route('admin.users.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.users.*') ? $activeClass : $inactiveClass }}">
+                                <a href="{{ route('admin.users.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.users.*') && request('tab') !== 'top_active' ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-users"></i></span>
                                     <span>Manage Users</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.users.index', ['tab' => 'top_active']) }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.users.index') && request('tab') === 'top_active' ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-trophy"></i></span>
+                                    <span>User Teraktif</span>
                                 </a>
                             </li>
                             <li>

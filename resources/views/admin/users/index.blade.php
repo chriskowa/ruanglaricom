@@ -4,23 +4,42 @@
 @section('title', 'Manage Users')
 
 @section('content')
-<div x-data="userManagementComponent" class="min-h-screen pt-4 pb-12 px-4 md:px-8 relative overflow-hidden font-sans">
-    
-    <!-- Header -->
+<div x-data="userManagementComponent" class="min-h-screen pt-0 pb-12 px-4 md:px-8 relative overflow-hidden font-sans">
+
+    <!-- Mode Switcher & Header -->
     <div class="mb-6 pb-4 border-b border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10">
         <div>
             <a href="{{ route('admin.dashboard') }}" class="text-slate-400 hover:text-white text-xs mb-1.5 inline-flex items-center gap-1 transition-colors">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
                 Back to Dashboard
             </a>
-            <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
-                USER MANAGEMENT
+            <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight" style="font-family: 'Inter Tight', 'Sora', sans-serif;"
+                x-text="activeMode === 'top_active' ? 'USER TERAKTIF' : 'USER MANAGEMENT'">
+                {{ ($tab ?? 'all') === 'top_active' ? 'USER TERAKTIF' : 'USER MANAGEMENT' }}
             </h1>
-            <p class="text-slate-400 text-xs mt-0.5">Kelola seluruh pengguna, hak akses, dan preferensi notifikasi platform.</p>
+            <p class="text-slate-300 text-xs mt-0.5"
+               x-text="activeMode === 'top_active' ? 'Peringkat pengguna berdasarkan Run Points, transaksi dompet, saldo, dan aktivitas lari untuk pemberian hadiah.' : 'Kelola seluruh pengguna, hak akses, saldo dompet, poin, dan preferensi notifikasi platform.'">
+                {{ ($tab ?? 'all') === 'top_active' ? 'Peringkat pengguna berdasarkan Run Points, transaksi dompet, saldo, dan aktivitas lari untuk pemberian hadiah.' : 'Kelola seluruh pengguna, hak akses, saldo dompet, poin, dan preferensi notifikasi platform.' }}
+            </p>
         </div>
-        
-        <!-- Actions -->
+
+        <!-- Actions & Mode Switch -->
         <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            <div class="inline-flex rounded-md bg-slate-900 border border-slate-800 p-1">
+                <button type="button"
+                    @click="switchMode('all')"
+                    :class="activeMode === 'all' ? 'bg-slate-800 text-white' : 'text-slate-300 hover:text-white'"
+                    class="px-3 py-1.5 rounded text-xs font-semibold transition-colors">
+                    Semua User
+                </button>
+                <button type="button"
+                    @click="switchMode('top_active')"
+                    :class="activeMode === 'top_active' ? 'bg-neon text-slate-950' : 'text-slate-300 hover:text-white'"
+                    class="px-3 py-1.5 rounded text-xs font-semibold transition-colors">
+                    User Teraktif
+                </button>
+            </div>
+
             <!-- Button Nonaktifkan WA Notify Semua User -->
             <button type="button"
                 @click="disableAllWaNotify()"
@@ -35,13 +54,19 @@
             </button>
 
             <!-- Add New User -->
-            <button type="button" 
-                @click="openCreateModal()" 
+            <button type="button"
+                @click="openCreateModal()"
                 class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold text-slate-950 bg-neon hover:bg-white transition-colors">
                 <span class="text-sm font-bold leading-none">+</span>
                 <span>Add New User</span>
             </button>
         </div>
+    </div>
+
+    <div x-show="rewardBanner" style="display: none;"
+        class="mb-5 bg-slate-900 border border-lime-500/60 text-lime-300 px-4 py-3 rounded-md text-sm flex items-center justify-between gap-3 relative z-10">
+        <span x-text="rewardBanner"></span>
+        <button type="button" @click="rewardBanner = ''" class="text-xs text-slate-300 hover:text-white">Tutup</button>
     </div>
 
     <!-- Alerts -->
@@ -80,35 +105,55 @@
     @endif
 
     <!-- Search & Filter -->
-    <div class="mb-6">
-        <form @submit.prevent="fetchUsers()" class="flex flex-col sm:flex-row gap-3 w-full md:w-auto items-center">
-            <div class="relative group w-full sm:w-auto">
+    <div class="mb-6 relative z-10">
+        <form @submit.prevent="fetchUsers()" class="flex flex-wrap gap-3 w-full items-center">
+            <div class="relative group w-full sm:w-64">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="h-5 w-5 text-slate-500 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="h-4 w-4 text-slate-400 group-focus-within:text-neon transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
                 <input type="text" x-model="searchQuery" @input.debounce.500ms="fetchUsers()"
-                    class="block w-full rounded-xl border-slate-700 bg-slate-800/50 text-white pl-10 pr-3 py-2.5 focus:border-blue-500 focus:ring-blue-500 placeholder-slate-500 sm:text-sm transition-all" 
-                    placeholder="Search users...">
+                    class="block w-full rounded-md border border-slate-800 bg-slate-900 text-white pl-9 pr-3 py-2 text-sm placeholder-slate-400 focus:border-neon focus:outline-none transition-colors"
+                    placeholder="Cari nama, username, email...">
             </div>
-            
-            <select x-model="filterRole" @change="fetchUsers()" 
-                class="w-full sm:w-auto rounded-xl border-slate-700 bg-slate-800/50 text-white py-2.5 pl-3 pr-10 focus:border-blue-500 focus:ring-blue-500 sm:text-sm transition-all cursor-pointer">
-                <option value="all">All Roles</option>
+
+            <select x-model="filterRole" @change="fetchUsers()"
+                class="w-full sm:w-auto rounded-md border border-slate-800 bg-slate-900 text-white py-2 pl-3 pr-8 text-sm focus:border-neon focus:outline-none cursor-pointer">
+                <option value="all">Semua Role</option>
                 <option value="runner">Runners</option>
                 <option value="coach">Coaches</option>
+                <option value="eo">EO</option>
                 <option value="admin">Admins</option>
             </select>
 
-            <select x-model="filterStatus" @change="fetchUsers()" 
-                class="w-full sm:w-auto rounded-xl border-slate-700 bg-slate-800/50 text-white py-2.5 pl-3 pr-10 focus:border-blue-500 focus:ring-blue-500 sm:text-sm transition-all cursor-pointer">
-                <option value="all">All Status</option>
+            <select x-model="filterStatus" @change="fetchUsers()"
+                class="w-full sm:w-auto rounded-md border border-slate-800 bg-slate-900 text-white py-2 pl-3 pr-8 text-sm focus:border-neon focus:outline-none cursor-pointer">
+                <option value="all">Semua Status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
             </select>
 
-            <div x-show="isLoading" class="text-blue-500" style="display: none;">
+            <select x-model="filterSort" @change="fetchUsers()"
+                class="w-full sm:w-auto rounded-md border border-slate-800 bg-slate-900 text-white py-2 pl-3 pr-8 text-sm focus:border-neon focus:outline-none cursor-pointer">
+                <option value="latest">Urut: Terbaru Daftar</option>
+                <option value="score">Urut: Skor Teraktif (Gabungan)</option>
+                <option value="points">Urut: Run Points Tertinggi</option>
+                <option value="wallet_balance">Urut: Saldo Dompet Tertinggi</option>
+                <option value="wallet_tx">Urut: Transaksi Dompet Terbanyak</option>
+                <option value="wallet_volume">Urut: Volume Dompet Tertinggi</option>
+                <option value="strava">Urut: Aktivitas Strava Terbanyak</option>
+            </select>
+
+            <select x-model="filterPeriod" @change="fetchUsers()"
+                class="w-full sm:w-auto rounded-md border border-slate-800 bg-slate-900 text-white py-2 pl-3 pr-8 text-sm focus:border-neon focus:outline-none cursor-pointer">
+                <option value="all">Periode: Semua Waktu</option>
+                <option value="30d">Periode: 30 Hari Terakhir</option>
+                <option value="7d">Periode: 7 Hari Terakhir</option>
+                <option value="month">Periode: Bulan Ini</option>
+            </select>
+
+            <div x-show="isLoading" class="text-neon" style="display: none;">
                 <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -118,51 +163,30 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6 relative z-10">
-        <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-md bg-blue-500/10 text-blue-400 flex-shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-            </div>
-            <div>
-                <p class="text-slate-400 text-[11px] uppercase tracking-wider font-bold">Total Users</p>
-                <p class="text-xl font-bold text-white">{{ $stats['total'] }}</p>
-            </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6 relative z-10">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Total Users</p>
+            <p class="text-xl font-bold font-mono text-white tabular-nums mt-1">{{ number_format((int) $stats['total'], 0, ',', '.') }}</p>
         </div>
-        <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-md bg-green-500/10 text-green-400 flex-shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-            </div>
-            <div>
-                <p class="text-slate-400 text-[11px] uppercase tracking-wider font-bold">Runners</p>
-                <p class="text-xl font-bold text-white">{{ $stats['runners'] }}</p>
-            </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Runners / Coaches</p>
+            <p class="text-xl font-bold font-mono text-white tabular-nums mt-1">{{ number_format((int) $stats['runners'], 0, ',', '.') }} / {{ number_format((int) $stats['coaches'], 0, ',', '.') }}</p>
         </div>
-        <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-md bg-purple-500/10 text-purple-400 flex-shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
-            </div>
-            <div>
-                <p class="text-slate-400 text-[11px] uppercase tracking-wider font-bold">Coaches</p>
-                <p class="text-xl font-bold text-white">{{ $stats['coaches'] }}</p>
-            </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Active Users</p>
+            <p class="text-xl font-bold font-mono text-lime-400 tabular-nums mt-1">{{ number_format((int) $stats['active'], 0, ',', '.') }}</p>
         </div>
-        <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-md bg-emerald-500/10 text-emerald-400 flex-shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            </div>
-            <div>
-                <p class="text-slate-400 text-[11px] uppercase tracking-wider font-bold">Active Now</p>
-                <p class="text-xl font-bold text-white">{{ $stats['active'] }}</p>
-            </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">WA Notify ON</p>
+            <p class="text-xl font-bold font-mono text-sky-400 tabular-nums mt-1" x-text="waActiveCount">{{ $stats['wa_active'] ?? 0 }}</p>
         </div>
-        <div class="bg-slate-900/70 border border-slate-800 rounded-lg p-3.5 flex items-center gap-3">
-            <div class="p-2.5 rounded-md bg-teal-500/10 text-teal-400 flex-shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
-            </div>
-            <div>
-                <p class="text-slate-400 text-[11px] uppercase tracking-wider font-bold">WA Notify ON</p>
-                <p class="text-xl font-bold text-teal-400" x-text="waActiveCount">{{ $stats['wa_active'] ?? 0 }}</p>
-            </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Punya Run Points</p>
+            <p class="text-xl font-bold font-mono text-amber-400 tabular-nums mt-1">{{ number_format((int) ($stats['with_points'] ?? 0), 0, ',', '.') }}</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Total Saldo Dompet</p>
+            <p class="text-lg font-bold font-mono text-neon tabular-nums mt-1">Rp {{ number_format((float) ($stats['total_wallet_balance'] ?? 0), 0, ',', '.') }}</p>
         </div>
     </div>
 
@@ -709,6 +733,110 @@
         </div>
     </div>
 
+    <!-- Grant Reward Modal -->
+    <div x-show="rewardModal"
+        style="display: none;"
+        class="fixed inset-0 z-50 overflow-y-auto"
+        role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div x-show="rewardModal"
+                class="fixed inset-0 bg-slate-950/85 transition-opacity"
+                @click="closeRewardModal" aria-hidden="true"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div x-show="rewardModal"
+                class="relative z-10 inline-block align-bottom bg-slate-900 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-800">
+                <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
+                            Beri Hadiah User Teraktif
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Kirim saldo dompet atau Run Points sebagai apresiasi.</p>
+                    </div>
+                    <button type="button" @click="closeRewardModal" class="text-slate-400 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <form @submit.prevent="submitReward">
+                    <div class="px-5 py-5 space-y-4">
+                        <div class="bg-slate-950 border border-slate-800 rounded-md p-3.5 text-sm">
+                            <div class="font-semibold text-white" x-text="rewardUser.name"></div>
+                            <div class="text-xs text-slate-400" x-text="rewardUser.email"></div>
+                            <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-800 text-xs">
+                                <div>
+                                    <span class="text-slate-400">Run Points Saat Ini</span>
+                                    <div class="font-mono font-bold text-white mt-0.5 tabular-nums" x-text="new Intl.NumberFormat('id-ID').format(rewardUser.run_points || 0) + ' pts'"></div>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400">Saldo Dompet Saat Ini</span>
+                                    <div class="font-mono font-bold text-lime-400 mt-0.5 tabular-nums" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(rewardUser.wallet_balance || 0)"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <template x-if="rewardError">
+                            <div class="bg-red-500/15 border border-red-500/40 text-red-300 rounded-md p-3 text-xs" x-text="rewardError"></div>
+                        </template>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-medium text-slate-200">Hadiah Saldo Dompet (Rp)</label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" @click="rewardWalletAmount = 25000" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono">25rb</button>
+                                    <button type="button" @click="rewardWalletAmount = 50000" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono">50rb</button>
+                                    <button type="button" @click="rewardWalletAmount = 100000" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono">100rb</button>
+                                </div>
+                            </div>
+                            <input type="number" min="0" step="1000" x-model.number="rewardWalletAmount"
+                                class="w-full rounded-md bg-slate-950 border border-slate-800 text-white px-3 py-2 text-sm font-mono focus:border-neon focus:outline-none"
+                                placeholder="0">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-medium text-slate-200">Hadiah Run Points</label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" @click="rewardPoints = 100" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono">+100</button>
+                                    <button type="button" @click="rewardPoints = 250" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono">+250</button>
+                                    <button type="button" @click="rewardPoints = 500" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-mono">+500</button>
+                                </div>
+                            </div>
+                            <input type="number" min="0" step="10" x-model.number="rewardPoints"
+                                class="w-full rounded-md bg-slate-950 border border-slate-800 text-white px-3 py-2 text-sm font-mono focus:border-neon focus:outline-none"
+                                placeholder="0">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-200 mb-1.5">Catatan / Nama Hadiah</label>
+                            <input type="text" required maxlength="200" x-model="rewardNote"
+                                class="w-full rounded-md bg-slate-950 border border-slate-800 text-white px-3 py-2 text-sm focus:border-neon focus:outline-none"
+                                placeholder="Misal: Reward User Teraktif Periode Desember">
+                        </div>
+
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                            <input type="checkbox" x-model="rewardSendNotification" class="rounded border-slate-700 bg-slate-950 text-neon focus:ring-0">
+                            <span>Kirim notifikasi in-app ke penerima</span>
+                        </label>
+                    </div>
+
+                    <div class="bg-slate-950 px-5 py-3.5 flex flex-row-reverse gap-2 border-t border-slate-800">
+                        <button type="submit" :disabled="rewardLoading"
+                            class="inline-flex justify-center rounded-md px-4 py-2 bg-neon text-slate-950 text-sm font-semibold hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span x-show="!rewardLoading">Kirim Hadiah</span>
+                            <span x-show="rewardLoading">Memproses...</span>
+                        </button>
+                        <button type="button" @click="closeRewardModal"
+                            class="inline-flex justify-center rounded-md border border-slate-700 px-4 py-2 bg-slate-900 text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800 transition-colors">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -733,6 +861,15 @@
                 whatsappLoading: false,
                 whatsappError: '',
                 whatsappSuccess: '',
+                rewardModal: false,
+                rewardUser: { id: null, name: '', email: '', run_points: 0, wallet_balance: 0 },
+                rewardWalletAmount: 0,
+                rewardPoints: 0,
+                rewardNote: 'Apresiasi User Teraktif RuangLari',
+                rewardSendNotification: true,
+                rewardLoading: false,
+                rewardError: '',
+                rewardBanner: '',
                 isLoading: false,
                 loadingTransactions: false,
                 loadingUser: false,
@@ -742,9 +879,12 @@
                 waActiveCount: {{ (int) ($stats['wa_active'] ?? 0) }},
                 createErrors: {},
                 editErrors: {},
+                activeMode: '{{ $tab ?? 'all' }}',
                 searchQuery: '{{ request('q') }}',
                 filterRole: '{{ request('role', 'all') }}',
                 filterStatus: '{{ request('status', 'all') }}',
+                filterSort: '{{ $sort ?? (($tab ?? 'all') === 'top_active' ? 'score' : 'latest') }}',
+                filterPeriod: '{{ $period ?? 'all' }}',
                 activeTab: 'profile',
                 listAbortController: null,
                 listRequestSeq: 0,
@@ -824,6 +964,17 @@
                     });
                 },
 
+                switchMode(mode) {
+                    if (this.activeMode === mode) return;
+                    this.activeMode = mode;
+                    if (mode === 'top_active' && this.filterSort === 'latest') {
+                        this.filterSort = 'score';
+                    } else if (mode === 'all' && this.filterSort === 'score') {
+                        this.filterSort = 'latest';
+                    }
+                    this.fetchUsers();
+                },
+
                 async fetchUsers(url = null) {
                     if (typeof url !== 'string') url = null;
 
@@ -835,21 +986,31 @@
 
                     this.isLoading = true;
                     const params = new URLSearchParams({
+                        tab: this.activeMode || 'all',
                         q: this.searchQuery || '',
                         role: this.filterRole || 'all',
-                        status: this.filterStatus || 'all'
+                        status: this.filterStatus || 'all',
+                        sort: this.filterSort || 'latest',
+                        period: this.filterPeriod || 'all'
                     });
-                    
+
                     try {
-                        const endpoint = url || '{{ route('admin.users.index') }}';
-                        const res = await fetch(`${endpoint}?${params.toString()}`, {
+                        const baseEndpoint = '{{ route('admin.users.index') }}';
+                        let requestUrl = `${baseEndpoint}?${params.toString()}`;
+                        if (url) {
+                            const parsed = new URL(url, window.location.origin);
+                            params.forEach((value, key) => parsed.searchParams.set(key, value));
+                            requestUrl = parsed.toString();
+                        }
+
+                        const res = await fetch(requestUrl, {
                             signal: this.listAbortController.signal,
                             headers: {
                                 'X-Requested-With': 'XMLHttpRequest',
                                 'Cache-Control': 'no-cache'
                             }
                         });
-                        
+
                         if (!res.ok) throw new Error('Network response was not ok');
 
                         const html = await res.text();
@@ -857,6 +1018,10 @@
                         const container = document.getElementById('users-table-container');
                         if (container) {
                             container.innerHTML = html;
+                        }
+                        if (window.history && window.history.replaceState) {
+                            const cleanUrl = `${baseEndpoint}?${params.toString()}`;
+                            window.history.replaceState({}, '', cleanUrl);
                         }
                     } catch (error) {
                         if (error && error.name === 'AbortError') return;
@@ -1183,6 +1348,76 @@
                 closeWhatsAppModal() {
                     this.whatsappModal = false;
                 },
+                openRewardModal(user) {
+                    this.rewardUser = {
+                        id: user.id,
+                        name: user.name || '',
+                        email: user.email || '',
+                        run_points: Number(user.run_points || 0),
+                        wallet_balance: Number(user.wallet_balance || 0)
+                    };
+                    this.rewardWalletAmount = 50000;
+                    this.rewardPoints = 100;
+                    this.rewardNote = 'Apresiasi User Teraktif RuangLari';
+                    this.rewardSendNotification = true;
+                    this.rewardError = '';
+                    this.rewardModal = true;
+                },
+                closeRewardModal() {
+                    this.rewardModal = false;
+                    this.rewardError = '';
+                },
+                async submitReward() {
+                    if (!this.rewardUser || !this.rewardUser.id) return;
+                    const walletVal = Number(this.rewardWalletAmount || 0);
+                    const pointsVal = Number(this.rewardPoints || 0);
+                    if (walletVal <= 0 && pointsVal <= 0) {
+                        this.rewardError = 'Isi minimal nominal saldo dompet atau Run Points lebih dari 0.';
+                        return;
+                    }
+                    if (!this.rewardNote || !this.rewardNote.trim()) {
+                        this.rewardError = 'Catatan hadiah wajib diisi.';
+                        return;
+                    }
+
+                    this.rewardLoading = true;
+                    this.rewardError = '';
+                    try {
+                        const csrfMeta = document.querySelector('meta[name=csrf-token]');
+                        const token = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+                        const res = await fetch(`{{ url('admin/users') }}/${this.rewardUser.id}/reward`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': token,
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                wallet_amount: walletVal,
+                                points: pointsVal,
+                                note: this.rewardNote.trim(),
+                                send_notification: !!this.rewardSendNotification
+                            })
+                        });
+
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            this.rewardError = (data && data.message) || 'Gagal mengirim hadiah.';
+                            return;
+                        }
+
+                        this.rewardBanner = data.message || 'Hadiah berhasil dikirim.';
+                        this.closeRewardModal();
+                        await this.fetchUsers();
+                    } catch (err) {
+                        console.error(err);
+                        this.rewardError = 'Terjadi kesalahan koneksi saat mengirim hadiah.';
+                    } finally {
+                        this.rewardLoading = false;
+                    }
+                },
                 async submitWhatsApp() {
                     if (!this.whatsappMessage.trim()) {
                         this.whatsappError = 'Pesan tidak boleh kosong.';
@@ -1325,13 +1560,13 @@
                         }
                         var on = !!data.is_receive_wa;
                         btn.dataset.state = on ? '1' : '0';
-                        btn.classList.toggle('bg-green-500', on);
+                        btn.classList.toggle('bg-lime-500', on);
                         btn.classList.toggle('bg-slate-600', !on);
-                        btn.title = on ? 'WhatsApp ON - click to disable' : 'WhatsApp OFF - click to enable';
+                        btn.title = on ? 'Notifikasi WA Aktif' : 'Notifikasi WA Mati';
                         var knob = btn.querySelector('.wa-knob');
                         if (knob) {
-                            knob.classList.toggle('translate-x-6', on);
-                            knob.classList.toggle('translate-x-1', !on);
+                            knob.classList.toggle('translate-x-4', on);
+                            knob.classList.toggle('translate-x-0.5', !on);
                         }
                     });
                 })

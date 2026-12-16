@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Program;
 use App\Models\ProgramEnrollment;
 use App\Models\User;
@@ -23,41 +24,153 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
-        $query = User::query();
+        $tab = $request->input('tab', 'all');
+        if (! in_array($tab, ['all', 'top_active'], true)) {
+            $tab = 'all';
+        }
+
+        $defaultSort = $tab === 'top_active' ? 'score' : 'latest';
+        $sort = $request->input('sort', $defaultSort);
+        $allowedSorts = ['latest', 'score', 'points', 'wallet_balance', 'wallet_tx', 'wallet_volume', 'strava'];
+        if (! in_array($sort, $allowedSorts, true)) {
+            $sort = $defaultSort;
+        }
+
+        $period = $request->input('period', 'all');
+        if (! in_array($period, ['all', '7d', '30d', 'month'], true)) {
+            $period = 'all';
+        }
+
+        $since = match ($period) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            'month' => now()->startOfMonth(),
+            default => null,
+        };
+
+        $walletTxAgg = DB::table('wallet_transactions as wt')
+            ->join('wallets as wt_w', 'wt_w.id', '=', 'wt.wallet_id')
+            ->where('wt.status', 'completed')
+            ->when($since, fn ($q) => $q->whereRaw('COALESCE(wt.processed_at, wt.created_at) >= ?', [$since]))
+            ->groupBy('wt_w.user_id')
+            ->selectRaw('wt_w.user_id, COUNT(*) as wallet_tx_count, COALESCE(SUM(wt.amount), 0) as wallet_tx_volume');
+
+        $stravaAgg = DB::table('strava_activities')
+            ->when($since, fn ($q) => $q->whereRaw('COALESCE(start_date, created_at) >= ?', [$since]))
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as strava_count, COALESCE(SUM(distance_m), 0) as strava_distance_m');
+
+        $userActivityAgg = DB::table('user_activities')
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as user_activity_count');
+
+        $programAgg = DB::table('program_enrollments')
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->groupBy('runner_id')
+            ->selectRaw('runner_id as user_id, COUNT(*) as program_count');
+
+        $gpxAgg = DB::table('master_gpxes')
+            ->whereNotNull('user_id')
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as gpx_count');
+
+        $challengeAgg = DB::table('challenge_participants')
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as challenge_count');
+
+        $query = User::query()
+            ->leftJoin('wallets as w', 'w.user_id', '=', 'users.id')
+            ->leftJoinSub($walletTxAgg, 'wt_agg', fn ($join) => $join->on('wt_agg.user_id', '=', 'users.id'))
+            ->leftJoinSub($stravaAgg, 'sa_agg', fn ($join) => $join->on('sa_agg.user_id', '=', 'users.id'))
+            ->leftJoinSub($userActivityAgg, 'ua_agg', fn ($join) => $join->on('ua_agg.user_id', '=', 'users.id'))
+            ->leftJoinSub($programAgg, 'pe_agg', fn ($join) => $join->on('pe_agg.user_id', '=', 'users.id'))
+            ->leftJoinSub($gpxAgg, 'gpx_agg', fn ($join) => $join->on('gpx_agg.user_id', '=', 'users.id'))
+            ->leftJoinSub($challengeAgg, 'cp_agg', fn ($join) => $join->on('cp_agg.user_id', '=', 'users.id'));
 
         // Search
-        if ($request->has('q') && $request->q) {
-            $q = $request->q;
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
             $query->where(function ($sub) use ($q) {
-                $sub->where('name', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('username', 'like', "%{$q}%");
+                $sub->where('users.name', 'like', "%{$q}%")
+                    ->orWhere('users.email', 'like', "%{$q}%")
+                    ->orWhere('users.username', 'like', "%{$q}%");
             });
         }
 
         // Filter by Role
-        if ($request->has('role') && $request->role && $request->role !== 'all') {
-            $query->where('role', $request->role);
+        if ($request->filled('role') && $request->role !== 'all') {
+            $query->where('users.role', $request->role);
         }
 
         // Filter by Status
-        if ($request->has('status') && $request->status !== 'all') {
+        if ($request->filled('status') && $request->status !== 'all') {
             if ($request->status === 'active') {
-                $query->where('is_active', true);
+                $query->where('users.is_active', true);
             } elseif ($request->status === 'inactive') {
-                $query->where('is_active', false);
+                $query->where('users.is_active', false);
             }
         }
 
-        $users = $query
-            ->with('latestOtpToken')
-            ->select(['id', 'name', 'email', 'role', 'is_active', 'is_receive_wa', 'avatar', 'gender', 'created_at'])
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+        $query->with('latestOtpToken')
+            ->select([
+                'users.id',
+                'users.name',
+                'users.username',
+                'users.email',
+                'users.phone',
+                'users.role',
+                'users.is_active',
+                'users.is_receive_wa',
+                'users.is_wa_whitelisted',
+                'users.wa_subscription_expires_at',
+                'users.avatar',
+                'users.gender',
+                'users.run_points',
+                'users.created_at',
+            ])
+            ->selectRaw('COALESCE(w.balance, 0) as wallet_balance')
+            ->selectRaw('COALESCE(wt_agg.wallet_tx_count, 0) as wallet_tx_count')
+            ->selectRaw('COALESCE(wt_agg.wallet_tx_volume, 0) as wallet_tx_volume')
+            ->selectRaw('COALESCE(sa_agg.strava_count, 0) as strava_count')
+            ->selectRaw('COALESCE(sa_agg.strava_distance_m, 0) as strava_distance_m')
+            ->selectRaw('COALESCE(ua_agg.user_activity_count, 0) as user_activity_count')
+            ->selectRaw('COALESCE(pe_agg.program_count, 0) as program_count')
+            ->selectRaw('COALESCE(gpx_agg.gpx_count, 0) as gpx_count')
+            ->selectRaw('COALESCE(cp_agg.challenge_count, 0) as challenge_count')
+            ->selectRaw('(
+                COALESCE(users.run_points, 0)
+                + (COALESCE(wt_agg.wallet_tx_count, 0) * 25)
+                + FLOOR(COALESCE(wt_agg.wallet_tx_volume, 0) / 50000)
+                + FLOOR(COALESCE(w.balance, 0) / 50000)
+                + (COALESCE(sa_agg.strava_count, 0) * 10)
+                + (COALESCE(ua_agg.user_activity_count, 0) * 10)
+                + (COALESCE(pe_agg.program_count, 0) * 20)
+                + (COALESCE(gpx_agg.gpx_count, 0) * 15)
+                + (COALESCE(cp_agg.challenge_count, 0) * 30)
+            ) as activity_score');
+
+        match ($sort) {
+            'score' => $query->orderByDesc('activity_score')->orderByDesc('users.run_points')->orderByDesc('wallet_balance'),
+            'points' => $query->orderByDesc('users.run_points')->orderByDesc('activity_score'),
+            'wallet_balance' => $query->orderByDesc('wallet_balance')->orderByDesc('wallet_tx_volume'),
+            'wallet_tx' => $query->orderByDesc('wallet_tx_count')->orderByDesc('wallet_tx_volume'),
+            'wallet_volume' => $query->orderByDesc('wallet_tx_volume')->orderByDesc('wallet_tx_count'),
+            'strava' => $query->orderByDesc('strava_count')->orderByDesc('strava_distance_m'),
+            default => $query->latest('users.created_at'),
+        };
+
+        $topThree = $tab === 'top_active'
+            ? (clone $query)->limit(3)->get()
+            : collect();
+
+        $perPage = $tab === 'top_active' ? 15 : 10;
+        $users = $query->paginate($perPage)->withQueryString();
 
         if ($request->ajax()) {
-            return view('admin.users.partials.table', compact('users'))->render();
+            return view('admin.users.partials.table', compact('users', 'tab', 'sort', 'period', 'topThree'))->render();
         }
 
         $stats = [
@@ -66,11 +179,13 @@ class UserController extends Controller
             'coaches' => User::where('role', 'coach')->count(),
             'active' => User::where('is_active', true)->count(),
             'wa_active' => User::where('is_receive_wa', true)->count(),
+            'with_points' => User::where('run_points', '>', 0)->count(),
+            'total_wallet_balance' => (float) Wallet::sum('balance'),
         ];
 
         $programs = Program::select('id', 'title')->where('is_active', true)->get();
 
-        return view('admin.users.index', compact('users', 'stats', 'programs'));
+        return view('admin.users.index', compact('users', 'stats', 'programs', 'tab', 'sort', 'period', 'topThree'));
     }
 
     /**
@@ -180,6 +295,122 @@ class UserController extends Controller
         ]);
 
         return back()->with('success', 'Wallet balance updated successfully.');
+    }
+
+    /**
+     * Grant prize/reward (wallet balance and/or Run Points) to an active user.
+     */
+    public function grantReward(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'wallet_amount' => 'nullable|numeric|min:0|max:100000000',
+            'points' => 'nullable|integer|min:0|max:1000000',
+            'note' => 'required|string|max:200',
+            'send_notification' => 'nullable|boolean',
+        ]);
+
+        $walletAmount = round((float) ($validated['wallet_amount'] ?? 0), 2);
+        $points = (int) ($validated['points'] ?? 0);
+
+        if ($walletAmount <= 0 && $points <= 0) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Isi nominal hadiah dompet atau Run Points lebih dari 0.',
+                ], 422);
+            }
+
+            return back()->with('error', 'Isi nominal hadiah dompet atau Run Points lebih dari 0.');
+        }
+
+        $note = trim((string) $validated['note']);
+        $sendNotification = $request->boolean('send_notification', true);
+
+        $result = DB::transaction(function () use ($user, $walletAmount, $points, $note, $sendNotification) {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $walletBalanceAfter = (float) ($lockedUser->wallet?->balance ?? 0);
+
+            if ($walletAmount > 0) {
+                $wallet = Wallet::where('user_id', $lockedUser->id)->lockForUpdate()->first();
+                if (! $wallet) {
+                    $wallet = Wallet::create([
+                        'user_id' => $lockedUser->id,
+                        'balance' => 0,
+                        'locked_balance' => 0,
+                    ]);
+                    $wallet = Wallet::whereKey($wallet->id)->lockForUpdate()->firstOrFail();
+                }
+
+                $balanceBefore = (float) $wallet->balance;
+                $wallet->increment('balance', $walletAmount);
+                $wallet->refresh();
+                $walletBalanceAfter = (float) $wallet->balance;
+
+                WalletTransaction::create([
+                    'wallet_id' => $wallet->id,
+                    'type' => 'deposit',
+                    'amount' => $walletAmount,
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $walletBalanceAfter,
+                    'status' => 'completed',
+                    'reference_type' => User::class,
+                    'reference_id' => Auth::id(),
+                    'description' => 'Hadiah Admin: '.$note,
+                    'metadata' => [
+                        'source' => 'admin_reward',
+                        'granted_by' => Auth::id(),
+                    ],
+                    'processed_at' => now(),
+                ]);
+            }
+
+            if ($points > 0) {
+                $lockedUser->addPoints($points);
+                $lockedUser->refresh();
+            }
+
+            $rewardParts = [];
+            if ($walletAmount > 0) {
+                $rewardParts[] = 'Saldo Dompet Rp '.number_format($walletAmount, 0, ',', '.');
+            }
+            if ($points > 0) {
+                $rewardParts[] = number_format($points, 0, ',', '.').' Run Points';
+            }
+
+            $summaryText = implode(' dan ', $rewardParts);
+
+            if ($sendNotification) {
+                Notification::create([
+                    'user_id' => $lockedUser->id,
+                    'type' => 'admin_reward',
+                    'title' => 'Selamat! Kamu Mendapat Hadiah dari RuangLari',
+                    'message' => "Kamu menerima {$summaryText}. Catatan: {$note}",
+                    'reference_type' => User::class,
+                    'reference_id' => Auth::id(),
+                    'is_read' => false,
+                ]);
+            }
+
+            return [
+                'user_id' => $lockedUser->id,
+                'name' => $lockedUser->name,
+                'wallet_balance' => $walletBalanceAfter,
+                'run_points' => (int) $lockedUser->run_points,
+                'summary' => $summaryText,
+            ];
+        });
+
+        $message = "Hadiah ({$result['summary']}) berhasil dikirim ke {$result['name']}.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $result,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
     /**
