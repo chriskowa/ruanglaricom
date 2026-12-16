@@ -8,7 +8,9 @@ use App\Models\AppSettings;
 use App\Models\City;
 use App\Models\MasterGpx;
 use App\Models\Pacer;
+use App\Models\PacerAddon;
 use App\Models\PacerBooking;
+use App\Models\PacerRate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -316,7 +318,8 @@ class PacerController extends Controller
 
         $activeRates = $pacer->activeRates;
         $reviews = $pacer->reviews->take(12);
-        $fallbackPrice = max(100000, (int) round((float) AppSettings::get('pacer_booking_base_price', 150000)));
+        $fallbackPrice = max(PacerRate::MIN_PRICE, (int) round((float) AppSettings::get('pacer_booking_base_price', PacerRate::MIN_PRICE)));
+        $presetAddons = PacerAddon::SYSTEM_PRESETS;
         $adminWhatsapp = Pacer::adminWhatsappNumber();
         $sanitizedBio = Pacer::sanitizePublicText($pacer->bio);
 
@@ -326,6 +329,7 @@ class PacerController extends Controller
             'activeRates',
             'reviews',
             'fallbackPrice',
+            'presetAddons',
             'adminWhatsapp',
             'sanitizedBio'
         ));

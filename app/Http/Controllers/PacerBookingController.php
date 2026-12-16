@@ -37,8 +37,11 @@ class PacerBookingController extends Controller
 
         $data = $request->validate([
             'pacer_rate_id' => ['nullable', 'integer', 'exists:pacer_rates,id'],
+            'custom_price' => ['nullable', 'integer', 'min:'.PacerRate::MIN_PRICE, 'max:'.PacerRate::MAX_PRICE],
             'addon_ids' => ['nullable', 'array'],
             'addon_ids.*' => ['integer'],
+            'preset_addon_indexes' => ['nullable', 'array'],
+            'preset_addon_indexes.*' => ['integer', 'min:0', 'max:10'],
             'event_name' => ['required', 'string', 'max:120'],
             'race_date' => ['required', 'date', 'after_or_equal:today'],
             'distance' => ['nullable', 'string', 'max:30'],
@@ -48,6 +51,8 @@ class PacerBookingController extends Controller
             'meeting_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [
+            'custom_price.min' => 'Nominal tarif minimal Rp '.number_format(PacerRate::MIN_PRICE, 0, ',', '.').'.',
+            'custom_price.max' => 'Nominal tarif maksimal Rp '.number_format(PacerRate::MAX_PRICE, 0, ',', '.').'.',
             'event_name.required' => 'Nama lomba atau sesi latihan wajib diisi.',
             'race_date.required' => 'Tanggal lomba wajib diisi.',
             'target_pace.required' => 'Target pace wajib diisi.',

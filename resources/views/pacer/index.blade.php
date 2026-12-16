@@ -625,7 +625,7 @@
                                             <div class="text-right">
                                                 <div class="rl27-mono text-[10px] text-rl-muted">Tarif Mulai</div>
                                                 <div class="font-mono font-bold text-rl-text mt-0.5 tabular-nums">
-                                                    {{ $minRatePrice ? 'Rp ' . number_format($minRatePrice, 0, ',', '.') : 'Cek Profil' }}
+                                                    {{ $minRatePrice ? 'Rp ' . number_format($minRatePrice, 0, ',', '.') : 'Mulai Rp 100.000' }}
                                                 </div>
                                             </div>
                                         </div>
@@ -1331,7 +1331,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 : '';
             const activeRates = Array.isArray(p.active_rates) ? p.active_rates : [];
             const minPrice = activeRates.length ? Math.min.apply(null, activeRates.map(r => Math.round(Number(r.price || 0)))) : null;
-            const priceText = minPrice ? ('Rp ' + minPrice.toLocaleString('id-ID')) : 'Cek Profil';
+            const priceText = minPrice ? ('Rp ' + minPrice.toLocaleString('id-ID')) : 'Mulai Rp 100.000';
 
             return `
                 <article class="rl27-pacer-card">

@@ -125,18 +125,51 @@ class PacerBookingService
         } elseif ($hasActiveRates) {
             throw new DomainException('Silakan pilih salah satu tarif layanan pacer terlebih dahulu.');
         } else {
-            // Legacy fallback when pacer has not configured custom rates yet
-            $fallback = max(PacerRate::MIN_PRICE, (int) round((float) AppSettings::get('pacer_booking_base_price', 150000)));
+            // Flexible runner-proposed rate starting from Rp 100.000 + optional platform add-ons
+            $fallback = max(PacerRate::MIN_PRICE, (int) round((float) AppSettings::get('pacer_booking_base_price', PacerRate::MIN_PRICE)));
+            $subtotal = (isset($payload['custom_price']) && is_numeric($payload['custom_price']))
+                ? (int) round((float) $payload['custom_price'])
+                : $fallback;
+
+            if ($subtotal < PacerRate::MIN_PRICE || $subtotal > PacerRate::MAX_PRICE) {
+                throw new DomainException(
+                    'Nominal tarif harus antara Rp '.number_format(PacerRate::MIN_PRICE, 0, ',', '.')
+                    .' dan Rp '.number_format(PacerRate::MAX_PRICE, 0, ',', '.').'.'
+                );
+            }
+
+            $presetCatalog = PacerAddon::SYSTEM_PRESETS;
+            $selectedPresets = collect($payload['preset_addon_indexes'] ?? [])
+                ->map(fn ($idx) => (int) $idx)
+                ->unique()
+                ->filter(fn ($idx) => isset($presetCatalog[$idx]))
+                ->map(fn ($idx) => (object) [
+                    'id' => null,
+                    'name' => $presetCatalog[$idx]['name'],
+                    'unit' => $presetCatalog[$idx]['unit'],
+                    'price' => (int) $presetCatalog[$idx]['suggested_price'],
+                ])
+                ->values();
+
+            $addonsTotal = (int) $selectedPresets->sum('price');
+            $total = $subtotal + $addonsTotal;
+
+            if ($total > PacerRate::MAX_PRICE) {
+                throw new DomainException(
+                    'Total transaksi tidak boleh melebihi Rp '.number_format(PacerRate::MAX_PRICE, 0, ',', '.').'.'
+                );
+            }
+
             $feePercent = $this->getPacerFeePercent();
-            $platformFee = (int) round($fallback * ($feePercent / 100));
+            $platformFee = (int) round($total * ($feePercent / 100));
             $pricing = [
-                'subtotal' => $fallback,
-                'addons_total' => 0,
-                'total' => $fallback,
+                'subtotal' => $subtotal,
+                'addons_total' => $addonsTotal,
+                'total' => $total,
                 'fee_percent' => $feePercent,
                 'platform_fee' => $platformFee,
-                'pacer_amount' => $fallback - $platformFee,
-                'addons' => collect(),
+                'pacer_amount' => $total - $platformFee,
+                'addons' => $selectedPresets,
             ];
         }
 

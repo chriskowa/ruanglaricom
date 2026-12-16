@@ -5,7 +5,9 @@
 ])
 
 @php
-    $pacerName = $pacer->nickname ? $pacer->user->name . ' (' . $pacer->nickname . ')' : $pacer->user->name;
+    $pacerDisplayName = $pacer->user->name ?? 'Pacer RuangLari';
+    $pacerNickname = trim((string) ($pacer->nickname ?? ''));
+    $pacerName = $pacerNickname !== '' ? $pacerDisplayName . ' (' . $pacerNickname . ')' : $pacerDisplayName;
     $pacerCity = $pacer->user->city ? $pacer->user->city->name : '';
     $highlightPbLabel = 'Personal Best';
     $highlightPbValue = '-';
@@ -85,7 +87,8 @@
     $isPacerActive = $pacer->isActive();
     $activeRates = $activeRates ?? collect();
     $reviews = $reviews ?? collect();
-    $fallbackPrice = (int) ($fallbackPrice ?? 150000);
+    $fallbackPrice = (int) ($fallbackPrice ?? \App\Models\PacerRate::MIN_PRICE);
+    $presetAddons = $presetAddons ?? \App\Models\PacerAddon::SYSTEM_PRESETS;
     $startingPrice = $activeRates->isNotEmpty()
         ? (int) round((float) $activeRates->min('price'))
         : $fallbackPrice;
@@ -254,14 +257,25 @@
                             id="btnPacerAvatarLightbox"
                             data-avatar-lightbox-src="{{ $avatarUrl }}"
                             aria-label="Perbesar foto profil {{ $pacerName }}"
-                            class="group w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden border-2 border-slate-700 hover:border-lime-400 bg-slate-900 shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400 transition">
-                        <img src="{{ $avatarUrl }}" alt="{{ $pacerName }}" class="w-full h-full object-cover group-hover:opacity-90 transition" loading="eager" decoding="async" onerror="this.onerror=null; this.src='{{ asset('images/default-male.svg') }}';">
+                            class="group w-28 sm:w-32 aspect-[4/5] rounded-lg overflow-hidden border-2 border-slate-700 hover:border-lime-400 bg-slate-900 shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-lime-400 transition">
+                        <img src="{{ $avatarUrl }}"
+                             alt="{{ $pacerName }}"
+                             class="w-full h-full object-cover object-top group-hover:opacity-90 transition"
+                             style="object-position: 50% 15%;"
+                             loading="eager"
+                             decoding="async"
+                             onerror="this.onerror=null; this.src='{{ asset('images/default-male.svg') }}';">
                     </button>
 
                     <div class="min-w-0">
-                        <h1 class="font-bold text-white break-words" style="font-family: var(--rl27-display); font-size: clamp(28px, 4.4vw, 56px); line-height: .96; letter-spacing: -.04em;">
-                            {{ $pacerName }}
+                        <h1 class="font-bold text-white break-words" style="font-family: var(--rl27-display); font-size: clamp(28px, 4.4vw, 54px); line-height: .96; letter-spacing: -.04em;">
+                            {{ $pacerDisplayName }}
                         </h1>
+                        @if($pacerNickname !== '')
+                            <p class="mt-1.5 text-sm sm:text-base font-medium text-slate-300 tracking-tight">
+                                {{ $pacerNickname }}
+                            </p>
+                        @endif
 
                         <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] rl27-mono">
                             @if($isPacerActive)
@@ -446,22 +460,40 @@
                             @endforeach
                         </div>
                     @else
-                        <div class="rl27-pacer-rate-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div>
-                                <div class="rl27-tag-status mb-2">Tarif Standar</div>
-                                <h3 class="text-lg font-bold text-rl-text" style="font-family: var(--rl27-display);">Pacing {{ $pacer->category ?: 'Road Run' }}</h3>
-                                <p class="text-xs text-rl-secondary mt-1">Pendampingan pace untuk race day atau sesi latihan sesuai target pace yang disepakati.</p>
-                            </div>
-                            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                                <div class="text-xl font-mono tabular-nums font-bold text-rl-text">
-                                    Rp {{ number_format($fallbackPrice, 0, ',', '.') }}
+                        <div class="rl27-pacer-rate-card space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <div class="rl27-tag-status mb-2">Tarif Fleksibel</div>
+                                    <h3 class="text-lg font-bold text-rl-text" style="font-family: var(--rl27-display);">Pacing {{ $pacer->category ?: 'Road Run' }}</h3>
+                                    <p class="text-xs text-rl-secondary mt-1">Pelari bebas menentukan nominal penawaran mulai Rp {{ number_format($fallbackPrice, 0, ',', '.') }} sesuai jarak/durasi serta memilih add-on saat booking.</p>
                                 </div>
-                                @if($isPacerActive)
-                                    <button type="button" id="btnSelectFallbackRate" class="rl27-btn rl27-btn-primary !min-h-[38px] !px-4 !text-xs">
-                                        Booking Sekarang <span class="rl27-arrow">&rarr;</span>
-                                    </button>
-                                @endif
+                                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                                    <div class="text-right">
+                                        <span class="block rl27-mono text-[10px] text-rl-muted">MULAI DARI</span>
+                                        <div class="text-xl font-mono tabular-nums font-bold text-rl-text">
+                                            Rp {{ number_format($fallbackPrice, 0, ',', '.') }}
+                                        </div>
+                                    </div>
+                                    @if($isPacerActive)
+                                        <button type="button" id="btnSelectFallbackRate" class="rl27-btn rl27-btn-primary !min-h-[38px] !px-4 !text-xs">
+                                            Ajukan Nominal &amp; Booking <span class="rl27-arrow">&rarr;</span>
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
+
+                            @if(!empty($presetAddons))
+                                <div class="pt-3.5 border-t border-rl-border">
+                                    <div class="rl27-mono text-[10px] text-rl-muted mb-2">Add-on Opsional Tersedia Saat Booking</div>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach($presetAddons as $preset)
+                                            <span class="px-2.5 py-1 rounded bg-rl-surface-2 border border-rl-border text-rl-text text-xs font-mono tabular-nums">
+                                                + {{ $preset['name'] }} (Rp {{ number_format((int) $preset['suggested_price'], 0, ',', '.') }})
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     @endif
                 </section>
@@ -760,6 +792,53 @@
                                 <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
                                 <div id="hireAddonsContainer" class="space-y-2"></div>
                             </div>
+                        @else
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                    <label for="hireCustomPrice" class="block text-xs font-bold text-rl-text">Nominal yang Diajukan (Rp) <span class="text-rose-500">*</span></label>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @foreach([100000 => '100rb', 150000 => '150rb', 250000 => '250rb', 500000 => '500rb'] as $pVal => $pLbl)
+                                            <button type="button" data-custom-price-preset="{{ $pVal }}" class="px-2 py-0.5 rounded bg-rl-surface border border-rl-border hover:border-rl-accent text-[11px] font-mono text-rl-text cursor-pointer transition-colors">
+                                                {{ $pLbl }}
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                <input id="hireCustomPrice"
+                                       name="custom_price"
+                                       type="number"
+                                       required
+                                       min="{{ \App\Models\PacerRate::MIN_PRICE }}"
+                                       max="{{ \App\Models\PacerRate::MAX_PRICE }}"
+                                       step="10000"
+                                       value="{{ old('custom_price', $fallbackPrice) }}"
+                                       class="rl27-tool-field !min-h-[42px] font-mono">
+                                <span class="block text-[11px] text-rl-muted mt-1">Minimal Rp {{ number_format(\App\Models\PacerRate::MIN_PRICE, 0, ',', '.') }}. Total akan dijumlahkan dengan add-on jika dipilih.</span>
+                            </div>
+
+                            @if(!empty($presetAddons))
+                                <div>
+                                    <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
+                                    <div id="hirePresetAddonsContainer" class="space-y-2">
+                                        @foreach($presetAddons as $pIdx => $preset)
+                                            <label class="flex items-start justify-between gap-3 p-3 rounded-md bg-rl-surface border border-rl-border hover:border-rl-accent cursor-pointer">
+                                                <span class="flex items-start gap-2.5">
+                                                    <input type="checkbox"
+                                                           name="preset_addon_indexes[]"
+                                                           value="{{ $pIdx }}"
+                                                           data-addon-price="{{ (int) $preset['suggested_price'] }}"
+                                                           @checked(in_array((string) $pIdx, array_map('strval', (array) old('preset_addon_indexes', [])), true))
+                                                           class="mt-0.5 rounded">
+                                                    <span class="text-xs font-semibold text-rl-text">{{ $preset['name'] }}</span>
+                                                </span>
+                                                <span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">
+                                                    + Rp {{ number_format((int) $preset['suggested_price'], 0, ',', '.') }}
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         @endif
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -904,6 +983,8 @@ document.addEventListener('DOMContentLoaded', function(){
     var btnProceedPayment = document.getElementById('btnProceedPayment');
     var hireBookingForm = document.getElementById('hireBookingForm');
     var hireRateSelect = document.getElementById('hireRateSelect');
+    var hireCustomPrice = document.getElementById('hireCustomPrice');
+    var hirePresetAddonsContainer = document.getElementById('hirePresetAddonsContainer');
     var hireAddonsWrapper = document.getElementById('hireAddonsWrapper');
     var hireAddonsContainer = document.getElementById('hireAddonsContainer');
     var hireSummaryRateLabel = document.getElementById('hireSummaryRateLabel');
@@ -936,15 +1017,22 @@ document.addEventListener('DOMContentLoaded', function(){
 
     function updatePriceSummary(){
         var rate = getSelectedRate();
-        var base = rate ? Number(rate.price) : fallbackPrice;
+        var base = rate
+            ? Number(rate.price)
+            : Math.max({{ \App\Models\PacerRate::MIN_PRICE }}, Number(hireCustomPrice ? hireCustomPrice.value : fallbackPrice) || fallbackPrice);
         var addonsTotal = 0;
         if (hireAddonsContainer) {
             hireAddonsContainer.querySelectorAll('input[name="addon_ids[]"]:checked').forEach(function(cb){
                 addonsTotal += Number(cb.getAttribute('data-addon-price') || 0);
             });
         }
+        if (hirePresetAddonsContainer) {
+            hirePresetAddonsContainer.querySelectorAll('input[name="preset_addon_indexes[]"]:checked').forEach(function(cb){
+                addonsTotal += Number(cb.getAttribute('data-addon-price') || 0);
+            });
+        }
         if (hireSummaryRateLabel) {
-            hireSummaryRateLabel.textContent = rate ? rate.label : 'Tarif Standar Pacer';
+            hireSummaryRateLabel.textContent = rate ? rate.label : 'Nominal Tawaran Pelari';
         }
         if (hireSummaryRatePrice) {
             hireSummaryRatePrice.textContent = formatIdr(base);
@@ -989,6 +1077,23 @@ document.addEventListener('DOMContentLoaded', function(){
             cb.addEventListener('change', updatePriceSummary);
         });
         updatePriceSummary();
+    }
+
+    if (hireCustomPrice) {
+        hireCustomPrice.addEventListener('input', updatePriceSummary);
+    }
+    document.querySelectorAll('[data-custom-price-preset]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            if (hireCustomPrice) {
+                hireCustomPrice.value = btn.getAttribute('data-custom-price-preset') || fallbackPrice;
+                updatePriceSummary();
+            }
+        });
+    });
+    if (hirePresetAddonsContainer) {
+        hirePresetAddonsContainer.querySelectorAll('input[name="preset_addon_indexes[]"]').forEach(function(cb){
+            cb.addEventListener('change', updatePriceSummary);
+        });
     }
 
     async function shareProfile(){
