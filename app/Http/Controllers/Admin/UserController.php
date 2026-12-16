@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MasterGpx;
 use App\Models\Notification;
 use App\Models\Program;
 use App\Models\ProgramEnrollment;
@@ -31,10 +32,12 @@ class UserController extends Controller
 
         $defaultSort = $tab === 'top_active' ? 'score' : 'latest';
         $sort = $request->input('sort', $defaultSort);
-        $allowedSorts = ['latest', 'score', 'points', 'wallet_balance', 'wallet_tx', 'wallet_volume', 'strava'];
+        $allowedSorts = ['latest', 'score', 'points', 'gpx_published', 'gpx_total', 'wallet_balance', 'wallet_tx', 'wallet_volume', 'strava'];
         if (! in_array($sort, $allowedSorts, true)) {
             $sort = $defaultSort;
         }
+
+        $roleFilter = $request->input('role', $tab === 'top_active' ? 'non_admin' : 'all');
 
         $period = $request->input('period', 'all');
         if (! in_array($period, ['all', '7d', '30d', 'month'], true)) {
@@ -74,7 +77,7 @@ class UserController extends Controller
             ->whereNotNull('user_id')
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
             ->groupBy('user_id')
-            ->selectRaw('user_id, COUNT(*) as gpx_count');
+            ->selectRaw('user_id, COUNT(*) as gpx_count, SUM(CASE WHEN is_published = 1 THEN 1 ELSE 0 END) as gpx_published_count, SUM(CASE WHEN is_published = 0 THEN 1 ELSE 0 END) as gpx_pending_count, COALESCE(SUM(distance_km), 0) as gpx_total_km');
 
         $challengeAgg = DB::table('challenge_participants')
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
@@ -101,8 +104,10 @@ class UserController extends Controller
         }
 
         // Filter by Role
-        if ($request->filled('role') && $request->role !== 'all') {
-            $query->where('users.role', $request->role);
+        if ($roleFilter === 'non_admin') {
+            $query->where('users.role', '!=', 'admin');
+        } elseif ($roleFilter && $roleFilter !== 'all') {
+            $query->where('users.role', $roleFilter);
         }
 
         // Filter by Status
@@ -139,6 +144,9 @@ class UserController extends Controller
             ->selectRaw('COALESCE(ua_agg.user_activity_count, 0) as user_activity_count')
             ->selectRaw('COALESCE(pe_agg.program_count, 0) as program_count')
             ->selectRaw('COALESCE(gpx_agg.gpx_count, 0) as gpx_count')
+            ->selectRaw('COALESCE(gpx_agg.gpx_published_count, 0) as gpx_published_count')
+            ->selectRaw('COALESCE(gpx_agg.gpx_pending_count, 0) as gpx_pending_count')
+            ->selectRaw('COALESCE(gpx_agg.gpx_total_km, 0) as gpx_total_km')
             ->selectRaw('COALESCE(cp_agg.challenge_count, 0) as challenge_count')
             ->selectRaw('(
                 COALESCE(users.run_points, 0)
@@ -148,13 +156,16 @@ class UserController extends Controller
                 + (COALESCE(sa_agg.strava_count, 0) * 10)
                 + (COALESCE(ua_agg.user_activity_count, 0) * 10)
                 + (COALESCE(pe_agg.program_count, 0) * 20)
-                + (COALESCE(gpx_agg.gpx_count, 0) * 15)
+                + (COALESCE(gpx_agg.gpx_published_count, 0) * 25)
+                + (COALESCE(gpx_agg.gpx_pending_count, 0) * 5)
                 + (COALESCE(cp_agg.challenge_count, 0) * 30)
             ) as activity_score');
 
         match ($sort) {
             'score' => $query->orderByDesc('activity_score')->orderByDesc('users.run_points')->orderByDesc('wallet_balance'),
-            'points' => $query->orderByDesc('users.run_points')->orderByDesc('activity_score'),
+            'points' => $query->orderByDesc('users.run_points')->orderByDesc('gpx_published_count')->orderByDesc('activity_score'),
+            'gpx_published' => $query->orderByDesc('gpx_published_count')->orderByDesc('users.run_points')->orderByDesc('gpx_total_km'),
+            'gpx_total' => $query->orderByDesc('gpx_count')->orderByDesc('gpx_published_count')->orderByDesc('users.run_points'),
             'wallet_balance' => $query->orderByDesc('wallet_balance')->orderByDesc('wallet_tx_volume'),
             'wallet_tx' => $query->orderByDesc('wallet_tx_count')->orderByDesc('wallet_tx_volume'),
             'wallet_volume' => $query->orderByDesc('wallet_tx_volume')->orderByDesc('wallet_tx_count'),
@@ -170,7 +181,7 @@ class UserController extends Controller
         $users = $query->paginate($perPage)->withQueryString();
 
         if ($request->ajax()) {
-            return view('admin.users.partials.table', compact('users', 'tab', 'sort', 'period', 'topThree'))->render();
+            return view('admin.users.partials.table', compact('users', 'tab', 'sort', 'period', 'topThree', 'roleFilter'))->render();
         }
 
         $stats = [
@@ -180,12 +191,13 @@ class UserController extends Controller
             'active' => User::where('is_active', true)->count(),
             'wa_active' => User::where('is_receive_wa', true)->count(),
             'with_points' => User::where('run_points', '>', 0)->count(),
+            'gpx_contributors' => MasterGpx::whereNotNull('user_id')->distinct('user_id')->count('user_id'),
             'total_wallet_balance' => (float) Wallet::sum('balance'),
         ];
 
         $programs = Program::select('id', 'title')->where('is_active', true)->get();
 
-        return view('admin.users.index', compact('users', 'stats', 'programs', 'tab', 'sort', 'period', 'topThree'));
+        return view('admin.users.index', compact('users', 'stats', 'programs', 'tab', 'sort', 'period', 'topThree', 'roleFilter'));
     }
 
     /**

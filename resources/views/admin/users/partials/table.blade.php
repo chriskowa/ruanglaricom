@@ -10,7 +10,9 @@
     <div class="mb-4 bg-slate-900 border border-slate-800 rounded-lg px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs text-slate-300 relative z-10">
         <div>
             <span class="font-semibold text-white">Formula Skor Keaktifan:</span>
-            <span>Run Points (x1)</span>
+            <span>Run Points dari Input GPX (x1)</span>
+            <span class="text-slate-500 mx-1">&middot;</span>
+            <span>GPX Publish (x25) &amp; Pending (x5)</span>
             <span class="text-slate-500 mx-1">&middot;</span>
             <span>Transaksi Dompet Selesai (x25 + 1/Rp 50rb)</span>
             <span class="text-slate-500 mx-1">&middot;</span>
@@ -19,8 +21,6 @@
             <span>Strava &amp; Aktivitas (x10)</span>
             <span class="text-slate-500 mx-1">&middot;</span>
             <span>Program (x20)</span>
-            <span class="text-slate-500 mx-1">&middot;</span>
-            <span>GPX (x15)</span>
             <span class="text-slate-500 mx-1">&middot;</span>
             <span>Challenge (x30)</span>
         </div>
@@ -62,10 +62,14 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-2 bg-slate-950 border border-slate-800 rounded-md p-3 text-xs">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-950 border border-slate-800 rounded-md p-3 text-xs">
                         <div>
                             <div class="text-slate-400">Run Points</div>
-                            <div class="font-mono font-semibold text-white tabular-nums mt-0.5">{{ number_format((int) $topUser->run_points, 0, ',', '.') }}</div>
+                            <div class="font-mono font-semibold text-white tabular-nums mt-0.5">{{ number_format((int) $topUser->run_points, 0, ',', '.') }} pts</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">Input GPX</div>
+                            <div class="font-mono font-semibold text-amber-300 tabular-nums mt-0.5">{{ (int) $topUser->gpx_published_count }}/{{ (int) $topUser->gpx_count }}</div>
                         </div>
                         <div>
                             <div class="text-slate-400">Saldo Dompet</div>
@@ -79,7 +83,7 @@
 
                     <div class="flex items-center justify-between gap-2 pt-1">
                         <div class="text-xs text-slate-300 font-mono">
-                            Strava: {{ (int) $topUser->strava_count }} &middot; Program: {{ (int) $topUser->program_count }}
+                            GPX: {{ number_format((float) ($topUser->gpx_total_km ?? 0), 1) }} km &middot; Strava: {{ (int) $topUser->strava_count }}
                         </div>
                         <button type="button"
                             @click="openRewardModal({
@@ -110,7 +114,7 @@
                         <th class="px-5 py-3.5">User</th>
                         @if($tab === 'top_active')
                             <th class="px-4 py-3.5">Skor &amp; Aktivitas</th>
-                            <th class="px-4 py-3.5 text-right">Run Points</th>
+                            <th class="px-4 py-3.5 text-right">Poin &amp; Input GPX</th>
                             <th class="px-4 py-3.5 text-right">Dompet &amp; Transaksi</th>
                         @else
                             <th class="px-4 py-3.5">Role</th>
@@ -175,7 +179,7 @@
                                         <span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono">Program: {{ (int) $user->program_count }}</span>
                                     @endif
                                     @if((int) $user->gpx_count > 0)
-                                        <span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono">GPX: {{ (int) $user->gpx_count }}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono">GPX: {{ (int) $user->gpx_published_count }} pub / {{ (int) $user->gpx_count }} input</span>
                                     @endif
                                     @if((int) $user->challenge_count > 0)
                                         <span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono">Challenge: {{ (int) $user->challenge_count }}</span>
@@ -186,8 +190,10 @@
                                 </div>
                             </td>
                             <td class="px-4 py-4 text-right">
-                                <div class="text-sm font-bold font-mono text-white tabular-nums">{{ number_format((int) $user->run_points, 0, ',', '.') }}</div>
-                                <div class="text-xs text-slate-400">Run Points</div>
+                                <div class="text-sm font-bold font-mono text-white tabular-nums">{{ number_format((int) $user->run_points, 0, ',', '.') }} pts</div>
+                                <div class="text-xs text-amber-300 font-mono tabular-nums mt-0.5">
+                                    {{ (int) $user->gpx_published_count }}/{{ (int) $user->gpx_count }} GPX ({{ number_format((float) ($user->gpx_total_km ?? 0), 1) }} km)
+                                </div>
                             </td>
                             <td class="px-4 py-4 text-right">
                                 <div class="text-sm font-bold font-mono text-lime-400 tabular-nums">Rp {{ number_format((float) $user->wallet_balance, 0, ',', '.') }}</div>
@@ -235,6 +241,9 @@
                             </td>
                             <td class="px-4 py-4">
                                 <div class="text-xs font-mono text-white tabular-nums">{{ number_format((int) $user->run_points, 0, ',', '.') }} pts</div>
+                                @if((int) $user->gpx_count > 0)
+                                    <div class="text-[11px] text-amber-300 font-mono tabular-nums">{{ (int) $user->gpx_published_count }}/{{ (int) $user->gpx_count }} GPX</div>
+                                @endif
                                 <div class="text-xs font-mono text-lime-400 tabular-nums mt-0.5">Rp {{ number_format((float) $user->wallet_balance, 0, ',', '.') }}</div>
                                 @if((int) $user->wallet_tx_count > 0)
                                     <div class="text-[11px] text-slate-400 font-mono tabular-nums">{{ (int) $user->wallet_tx_count }} tx</div>

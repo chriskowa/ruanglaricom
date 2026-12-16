@@ -121,6 +121,7 @@
             <select x-model="filterRole" @change="fetchUsers()"
                 class="w-full sm:w-auto rounded-md border border-slate-800 bg-slate-900 text-white py-2 pl-3 pr-8 text-sm focus:border-neon focus:outline-none cursor-pointer">
                 <option value="all">Semua Role</option>
+                <option value="non_admin">Semua Non-Admin</option>
                 <option value="runner">Runners</option>
                 <option value="coach">Coaches</option>
                 <option value="eo">EO</option>
@@ -138,7 +139,9 @@
                 class="w-full sm:w-auto rounded-md border border-slate-800 bg-slate-900 text-white py-2 pl-3 pr-8 text-sm focus:border-neon focus:outline-none cursor-pointer">
                 <option value="latest">Urut: Terbaru Daftar</option>
                 <option value="score">Urut: Skor Teraktif (Gabungan)</option>
-                <option value="points">Urut: Run Points Tertinggi</option>
+                <option value="points">Urut: Run Points (Input GPX)</option>
+                <option value="gpx_published">Urut: GPX Publish Terbanyak</option>
+                <option value="gpx_total">Urut: Input Database GPX Terbanyak</option>
                 <option value="wallet_balance">Urut: Saldo Dompet Tertinggi</option>
                 <option value="wallet_tx">Urut: Transaksi Dompet Terbanyak</option>
                 <option value="wallet_volume">Urut: Volume Dompet Tertinggi</option>
@@ -181,8 +184,8 @@
             <p class="text-xl font-bold font-mono text-sky-400 tabular-nums mt-1" x-text="waActiveCount">{{ $stats['wa_active'] ?? 0 }}</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
-            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Punya Run Points</p>
-            <p class="text-xl font-bold font-mono text-amber-400 tabular-nums mt-1">{{ number_format((int) ($stats['with_points'] ?? 0), 0, ',', '.') }}</p>
+            <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Run Points (Input GPX)</p>
+            <p class="text-xl font-bold font-mono text-amber-400 tabular-nums mt-1">{{ number_format((int) ($stats['with_points'] ?? 0), 0, ',', '.') }} <span class="text-xs font-normal text-slate-400">/ {{ number_format((int) ($stats['gpx_contributors'] ?? 0), 0, ',', '.') }} kontributor GPX</span></p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5">
             <p class="text-slate-400 text-[11px] uppercase tracking-wider font-semibold">Total Saldo Dompet</p>
@@ -881,7 +884,7 @@
                 editErrors: {},
                 activeMode: '{{ $tab ?? 'all' }}',
                 searchQuery: '{{ request('q') }}',
-                filterRole: '{{ request('role', 'all') }}',
+                filterRole: '{{ $roleFilter ?? request('role', 'all') }}',
                 filterStatus: '{{ request('status', 'all') }}',
                 filterSort: '{{ $sort ?? (($tab ?? 'all') === 'top_active' ? 'score' : 'latest') }}',
                 filterPeriod: '{{ $period ?? 'all' }}',
@@ -967,10 +970,20 @@
                 switchMode(mode) {
                     if (this.activeMode === mode) return;
                     this.activeMode = mode;
-                    if (mode === 'top_active' && this.filterSort === 'latest') {
-                        this.filterSort = 'score';
-                    } else if (mode === 'all' && this.filterSort === 'score') {
-                        this.filterSort = 'latest';
+                    if (mode === 'top_active') {
+                        if (this.filterSort === 'latest') {
+                            this.filterSort = 'score';
+                        }
+                        if (this.filterRole === 'all') {
+                            this.filterRole = 'non_admin';
+                        }
+                    } else if (mode === 'all') {
+                        if (this.filterSort === 'score') {
+                            this.filterSort = 'latest';
+                        }
+                        if (this.filterRole === 'non_admin') {
+                            this.filterRole = 'all';
+                        }
                     }
                     this.fetchUsers();
                 },
