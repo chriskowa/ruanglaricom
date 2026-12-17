@@ -24,22 +24,27 @@ class ProgramController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        // Map progress for each active program
-        $activePrograms = $activeEnrollments->map(function ($enrollment) {
+        // Map progress for each active program in a single aggregated query
+        $completedCounts = $activeEnrollments->isNotEmpty()
+            ? ProgramSessionTracking::whereIn('enrollment_id', $activeEnrollments->pluck('id'))
+                ->where('status', 'completed')
+                ->selectRaw('enrollment_id, COUNT(*) as total')
+                ->groupBy('enrollment_id')
+                ->pluck('total', 'enrollment_id')
+            : collect();
+
+        $activePrograms = $activeEnrollments->map(function ($enrollment) use ($completedCounts) {
             $program = $enrollment->program;
             $sessions = $program->program_json['sessions'] ?? [];
             $totalSessions = is_array($sessions) ? count($sessions) : 0;
-            
-            $completedSessions = ProgramSessionTracking::where('enrollment_id', $enrollment->id)
-                ->where('status', 'completed')
-                ->count();
-                
+
+            $completedSessions = (int) ($completedCounts[$enrollment->id] ?? 0);
             $progressPercent = $totalSessions > 0 ? round(($completedSessions / $totalSessions) * 100) : 0;
-            
+
             $enrollment->total_sessions = $totalSessions;
             $enrollment->completed_sessions = $completedSessions;
             $enrollment->progress_percent = $progressPercent;
-            
+
             return $enrollment;
         });
 
@@ -77,11 +82,19 @@ class ProgramController extends Controller
             ->orderBy('updated_at', 'desc')
             ->get();
 
+        // Preload enrolled program IDs to avoid N+1 queries in the view
+        $enrolledProgramIds = ProgramEnrollment::where('runner_id', $user->id)
+            ->whereIn('status', ['purchased', 'active'])
+            ->pluck('program_id')
+            ->flip()
+            ->all();
+
         return view('runner.programs', [
             'activePrograms' => $activePrograms,
             'programBag' => $programBag,
             'marketPrograms' => $marketPrograms,
             'historyPrograms' => $historyEnrollments,
+            'enrolledProgramIds' => $enrolledProgramIds,
         ]);
     }
 }

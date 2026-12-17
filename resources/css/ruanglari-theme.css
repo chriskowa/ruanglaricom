@@ -451,14 +451,30 @@
     background-color: var(--rl-accent-soft) !important;
     border-color: var(--rl-border) !important;
 }
-[data-rl-mode="light"] .rl-theme-adapt .text-emerald-400:not(.bg-emerald-950):not(.bg-slate-950):not(.bg-slate-900) {
-    color: #047857 !important;
-}
-[data-rl-mode="light"] .rl-theme-adapt .text-green-400:not(.bg-green-950):not(.bg-slate-950):not(.bg-slate-900) {
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-emerald-300, .text-emerald-400, .text-green-300, .text-green-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
     color: #15803d !important;
 }
-[data-rl-mode="light"] .rl-theme-adapt .text-amber-400:not(.bg-amber-950):not(.bg-slate-950):not(.bg-slate-900) {
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-lime-300, .text-lime-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: #3f6212 !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-amber-300, .text-amber-400, .text-yellow-300, .text-yellow-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
     color: #b45309 !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-cyan-300, .text-cyan-400, .text-sky-300, .text-sky-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: #0369a1 !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-blue-300, .text-blue-400, .text-indigo-300, .text-indigo-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: #1d4ed8 !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-purple-300, .text-purple-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: #6d28d9 !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-rose-300, .text-rose-400, .text-red-300, .text-red-400):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    color: #b91c1c !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt :is(.bg-slate-800\/50, .bg-slate-800\/60, .bg-slate-900\/40, .bg-slate-900\/50, .bg-slate-950\/50, .bg-slate-950\/60):not(.rl-keep-dark):not(.rl-keep-dark *) {
+    background-color: var(--rl-surface-2) !important;
+    border-color: var(--rl-border) !important;
 }
 .rl-theme-adapt :is(.border-lime-400, .border-neon, .border-primary):not(.rl-keep-dark) {
     border-color: var(--rl-accent) !important;

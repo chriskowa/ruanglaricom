@@ -1,7 +1,4 @@
 @push('styles')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
     <style id="eo-col-visibility-style"></style>
     <script>
         // Apply column visibility immediately to prevent layout flash
@@ -55,25 +52,25 @@
 
     <style>
         /*
-         * Visual refresh only.
-         * Existing Blade expressions, IDs, event handlers and JavaScript are intentionally untouched.
+         * RuangLari 2027 Centralized Theme Mapping for EO Participants.
+         * Preserves all existing IDs, event handlers, and JS behavior.
          */
         #eo-participants-app {
-            --eo-page: #0b1220;
-            --eo-surface: #111b2b;
-            --eo-surface-raised: #162235;
-            --eo-surface-soft: #0f1928;
-            --eo-border: #2a394d;
-            --eo-border-soft: #223147;
-            --eo-text: #e6ebf2;
-            --eo-muted: #9aa8ba;
-            --eo-subtle: #718096;
-            --eo-accent: #d2b16d;
-            --eo-accent-soft: rgba(210, 177, 109, .12);
+            --eo-page: var(--rl-bg, #050a14);
+            --eo-surface: var(--rl-surface, #0d131f);
+            --eo-surface-raised: var(--rl-surface-2, #111a2b);
+            --eo-surface-soft: var(--rl-surface-2, #111a2b);
+            --eo-border: var(--rl-border, #1e293b);
+            --eo-border-soft: var(--rl-border, #1e293b);
+            --eo-text: var(--rl-text, #ffffff);
+            --eo-muted: var(--rl-text-secondary, #cbd5e1);
+            --eo-subtle: var(--rl-muted, #94a3b8);
+            --eo-accent: var(--rl-accent, #c7ff00);
+            --eo-accent-soft: var(--rl-accent-soft, rgba(199, 255, 0, .12));
             color: var(--eo-text);
             background: var(--eo-page);
             overflow: visible;
-            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-family: var(--rl-font-body, 'Inter', system-ui, sans-serif);
             -webkit-font-smoothing: antialiased;
         }
 
@@ -82,14 +79,21 @@
             box-sizing: border-box;
         }
 
+        #eo-participants-app h1,
+        #eo-participants-app h2,
+        #eo-participants-app h3 {
+            font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
+            letter-spacing: -0.03em;
+        }
+
         #eo-participants-app h1 {
             margin: 0;
             color: var(--eo-text);
-            font-size: clamp(1.75rem, 3vw, 2.35rem);
+            font-size: clamp(1.5rem, 2.6vw, 2rem);
             font-style: normal;
-            font-weight: 750;
-            line-height: 1.12;
-            letter-spacing: -.035em;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.03em;
         }
 
         #eo-participants-app h1 span,
@@ -98,41 +102,114 @@
             color: var(--eo-accent) !important;
         }
 
+        [data-rl-mode="light"] #eo-participants-app h1 span,
+        [data-rl-mode="light"] #eo-participants-app .text-yellow-400,
+        [data-rl-mode="light"] #eo-participants-app .text-yellow-500 {
+            color: var(--rl-text) !important;
+        }
+
         #eo-participants-app .text-white {
             color: var(--eo-text) !important;
         }
 
+        #eo-participants-app .text-slate-200,
         #eo-participants-app .text-slate-300 {
-            color: #c6d0dd !important;
-        }
-
-        #eo-participants-app .text-slate-400 {
             color: var(--eo-muted) !important;
         }
 
+        #eo-participants-app .text-slate-400,
         #eo-participants-app .text-slate-500 {
             color: var(--eo-subtle) !important;
         }
 
         #eo-participants-app .text-neon-cyan {
-            color: #8bbdca !important;
+            color: #38bdf8 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-neon-cyan {
+            color: #0369a1 !important;
         }
 
         #eo-participants-app .text-neon-green {
-            color: #8fbea2 !important;
+            color: #4ade80 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-neon-green {
+            color: #15803d !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-lime-300,
+        [data-rl-mode="light"] #eo-participants-app .text-lime-400 {
+            color: #3f6212 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-amber-300,
+        [data-rl-mode="light"] #eo-participants-app .text-amber-400 {
+            color: #b45309 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-green-400,
+        [data-rl-mode="light"] #eo-participants-app .text-green-300 {
+            color: #15803d !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-blue-400,
+        [data-rl-mode="light"] #eo-participants-app .text-blue-300 {
+            color: #1d4ed8 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-purple-400,
+        [data-rl-mode="light"] #eo-participants-app .text-purple-300 {
+            color: #6d28d9 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .text-red-400,
+        [data-rl-mode="light"] #eo-participants-app .text-red-300 {
+            color: #b91c1c !important;
+        }
+
+        #eo-participants-app .bg-lime-400 {
+            background-color: var(--rl-accent) !important;
+            color: var(--rl-accent-fg) !important;
+        }
+
+        #eo-participants-app .bg-lime-400:hover {
+            background-color: var(--rl-accent-hover) !important;
         }
 
         #eo-participants-app .bg-slate-800,
-        #eo-participants-app .bg-slate-900 {
+        #eo-participants-app .bg-slate-900,
+        #eo-participants-app .bg-slate-950 {
             background-color: var(--eo-surface) !important;
         }
 
         #eo-participants-app [class~="bg-slate-800/50"],
+        #eo-participants-app [class~="bg-slate-800/60"],
         #eo-participants-app [class~="bg-slate-900/30"],
         #eo-participants-app [class~="bg-slate-900/40"],
         #eo-participants-app [class~="bg-slate-900/50"],
         #eo-participants-app [class~="bg-card/50"] {
             background-color: var(--eo-surface) !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .bg-green-900\/20 {
+            background-color: #f0fdf4 !important;
+            border-color: #bbf7d0 !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .bg-blue-900\/20 {
+            background-color: #eff6ff !important;
+            border-color: #bfdbfe !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .bg-yellow-900\/20 {
+            background-color: #fefce8 !important;
+            border-color: #fde68a !important;
+        }
+
+        [data-rl-mode="light"] #eo-participants-app .bg-purple-900\/20 {
+            background-color: #faf5ff !important;
+            border-color: #e9d5ff !important;
         }
 
         #eo-participants-app .border-slate-700,
@@ -180,8 +257,8 @@
         #eo-participants-app textarea {
             min-height: 40px;
             border: 1px solid var(--eo-border);
-            border-radius: 9px;
-            background: #0d1726;
+            border-radius: 0.375rem;
+            background: var(--eo-surface-raised);
             color: var(--eo-text);
             padding: 9px 11px;
             font-size: 13px;
@@ -197,16 +274,16 @@
 
         #eo-participants-app input::placeholder,
         #eo-participants-app textarea::placeholder {
-            color: #718096;
+            color: var(--eo-subtle);
             opacity: 1;
         }
 
         #eo-participants-app input:focus,
         #eo-participants-app select:focus,
         #eo-participants-app textarea:focus {
-            border-color: #9b8557;
+            border-color: var(--eo-accent);
             outline: none;
-            box-shadow: 0 0 0 3px rgba(210, 177, 109, .10);
+            box-shadow: 0 0 0 2px var(--eo-accent-soft);
         }
 
         #eo-participants-app input[type="checkbox"],
@@ -214,12 +291,9 @@
             accent-color: var(--eo-accent);
         }
 
-        #eo-participants-app .rounded-2xl {
-            border-radius: 15px;
-        }
-
+        #eo-participants-app .rounded-2xl,
         #eo-participants-app .rounded-xl {
-            border-radius: 12px;
+            border-radius: 0.5rem;
         }
 
         /* Page header and summary */
@@ -271,7 +345,7 @@
         }
 
         #eo-participants-app #reportContent h4 {
-            color: #dce4ee !important;
+            color: var(--eo-text) !important;
             font-size: 12px;
             font-weight: 700;
             letter-spacing: .035em;
@@ -313,12 +387,12 @@
         #eo-participants-app #filtersForm > div:last-child button {
             min-height: 40px;
             padding: 0 17px;
-            border: 1px solid #45546a;
-            border-radius: 9px;
-            background: #263449;
-            color: #edf2f8;
+            border: 1px solid var(--rl-border-strong, var(--eo-border));
+            border-radius: 0.375rem;
+            background: var(--eo-accent);
+            color: var(--rl-accent-fg, #050a14);
             font-size: 12px;
-            font-weight: 650;
+            font-weight: 700;
         }
 
         #eo-participants-app #filtersForm > div:last-child a {
@@ -328,14 +402,14 @@
 
         #eo-participants-app #columnDropdownMenu {
             border-color: var(--eo-border);
-            border-radius: 12px;
-            background: #101a29;
-            box-shadow: 0 16px 36px rgba(0, 0, 0, .28);
+            border-radius: 0.5rem;
+            background: var(--eo-surface);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, .2);
         }
 
         /* Participant table */
         #eo-participants-app .overflow-x-auto {
-            scrollbar-color: #43536a #111b2b;
+            scrollbar-color: var(--eo-border) var(--eo-surface);
             scrollbar-width: thin;
         }
 
@@ -345,7 +419,7 @@
         }
 
         #eo-participants-app table thead {
-            background: #131f30;
+            background: var(--eo-surface-raised);
         }
 
         #eo-participants-app table thead th {
@@ -353,17 +427,17 @@
             top: 0;
             z-index: 2;
             border-bottom: 1px solid var(--eo-border);
-            background: #131f30;
-            color: #b9c5d4;
-            font-size: 10px;
+            background: var(--eo-surface-raised);
+            color: var(--eo-muted);
+            font-size: 11px;
             font-weight: 700;
-            letter-spacing: .065em;
+            letter-spacing: .045em;
             white-space: nowrap;
         }
 
         #eo-participants-app table tbody td {
-            border-bottom: 1px solid rgba(42, 57, 77, .7);
-            color: #c5cfdb;
+            border-bottom: 1px solid var(--eo-border);
+            color: var(--eo-text);
             vertical-align: middle;
         }
 
@@ -385,9 +459,7 @@
         }
 
         #detailModal > div:first-child {
-            background: rgba(2, 8, 18, .82);
-            -webkit-backdrop-filter: blur(3px);
-            backdrop-filter: blur(3px);
+            background: rgba(10, 15, 12, .78);
         }
 
         #detailModal .fixed.inset-0.z-10 {
@@ -419,10 +491,10 @@
             max-height: calc(100dvh - 24px);
             margin: auto;
             overflow: hidden;
-            border: 1px solid #33445b;
-            border-radius: 16px;
-            background: #111b2b;
-            box-shadow: 0 18px 44px rgba(0, 0, 0, .28);
+            border: 1px solid var(--rl-border-strong, var(--eo-border));
+            border-radius: 0.5rem;
+            background: var(--eo-surface);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, .25);
         }
 
         #detailModal .fixed.inset-0.z-10 > div > div > div:first-child {
@@ -430,7 +502,7 @@
             gap: 14px;
             padding: 17px 22px;
             border-bottom: 1px solid var(--eo-border);
-            background: #101a29;
+            background: var(--eo-surface-raised);
         }
 
         #detailModal .fixed.inset-0.z-10 > div > div > div:first-child h3 {
@@ -465,28 +537,28 @@
             min-width: 0;
             padding: 17px;
             border: 1px solid var(--eo-border-soft);
-            border-radius: 12px;
-            background: #0f1928;
+            border-radius: 0.5rem;
+            background: var(--eo-surface-soft);
         }
 
         #editParticipantForm > .grid > div > h4 {
             margin-bottom: 15px;
             padding-bottom: 10px;
             border-bottom: 1px solid var(--eo-border-soft);
-            color: var(--eo-accent) !important;
+            color: var(--eo-text) !important;
             font-size: 11px;
             font-weight: 750;
             letter-spacing: .075em;
         }
 
         #editParticipantForm > .grid > div > h4.text-neon-cyan {
-            color: #8bbdca !important;
+            color: var(--eo-muted) !important;
         }
 
         #editParticipantForm .text-xs.text-slate-500 {
             display: block;
             margin-bottom: 5px;
-            color: #93a2b5 !important;
+            color: var(--eo-subtle) !important;
             font-size: 11px;
             font-weight: 550;
             letter-spacing: .01em;
@@ -503,10 +575,10 @@
             width: 100%;
             max-width: 100%;
             min-height: 42px;
-            border: 1px solid #34445a;
-            border-radius: 8px;
-            background: #0b1523;
-            color: #e6ebf2;
+            border: 1px solid var(--eo-border);
+            border-radius: 0.375rem;
+            background: var(--eo-surface);
+            color: var(--eo-text);
             padding: 9px 11px;
             font-size: 13px;
         }
@@ -524,8 +596,8 @@
         #editParticipantForm #dm_photo_container,
         #editParticipantForm #dm_proof_section {
             border-color: var(--eo-border);
-            border-radius: 10px;
-            background: #111d2d;
+            border-radius: 0.5rem;
+            background: var(--eo-surface);
         }
 
         #editParticipantForm #dm_photo_badge {
@@ -542,7 +614,7 @@
             gap: 12px;
             padding: 14px 22px;
             border-top: 1px solid var(--eo-border);
-            background: #0f1928;
+            background: var(--eo-surface-raised);
         }
 
         #detailModal .fixed.inset-0.z-10 > div > div > div:last-child > .view-mode:not(.hidden) {

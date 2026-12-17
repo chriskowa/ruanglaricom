@@ -10,7 +10,7 @@
 @include('eo.events.partials.participants.styles')
 
 @section('content')
-<div id="eo-participants-app" class="min-h-screen pt-20 pb-10 px-4 md:px-8 relative overflow-hidden font-sans">
+<div id="eo-participants-app" class="min-h-screen pt-0 pb-10 px-4 md:px-8 relative overflow-hidden">
     
     <!-- Header -->
     <div class="mb-8 relative z-10 print:hidden" data-aos="fade-up">
@@ -38,10 +38,10 @@
         </nav>
         <div class="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
             <div>
-                <h1 class="text-3xl md:text-4xl font-black text-white italic tracking-tighter">
-                    EVENT <span class="text-yellow-400">PARTICIPANTS</span>
+                <h1 class="text-2xl sm:text-3xl font-bold text-rl-text">
+                    Event <span>Participants</span>
                 </h1>
-                <p class="text-slate-400 text-lg mt-1">{{ $event->name }}</p>
+                <p class="text-rl-secondary text-sm sm:text-base mt-1">{{ $event->name }}</p>
             </div>
             <div class="w-full md:w-auto">
                 <div class="md:hidden grid grid-cols-3 gap-2">

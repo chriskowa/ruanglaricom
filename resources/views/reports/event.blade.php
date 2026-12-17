@@ -1,4 +1,4 @@
-@extends('layouts.pacerhub')
+@extends('layouts.pacerhub', ['supportsLightTheme' => true])
 
 @section('title', 'Report Event | ' . $event->name)
 
@@ -13,144 +13,308 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* Report Theme Variables */
+    /* Report Theme Variables mapped to RuangLari 2027 Centralized Theme System */
     :root {
-        --rep-canvas: #020617;
-        --rep-card: #0f172a;
-        --rep-card-subtle: #0b1120;
-        --rep-border: #1e293b;
-        --rep-border-hover: #334155;
-        --rep-head: #ffffff;
-        --rep-body: #cbd5e1;
-        --rep-muted: #94a3b8;
-        --rep-input-bg: #020617;
-        --rep-input-border: #1e293b;
-        --rep-input-text: #ffffff;
-        --rep-th-bg: #0f172a;
-        --rep-th-text: #94a3b8;
-        --rep-tr-hover: rgba(30, 41, 59, 0.45);
-        --rep-divider: #1e293b;
-        --rep-btn-bg: #1e293b;
-        --rep-btn-hover: #334155;
-        --rep-btn-text: #f1f5f9;
-        --rep-btn-border: #334155;
+        --rep-canvas: var(--rl-bg, #050a14);
+        --rep-card: var(--rl-surface, #0d131f);
+        --rep-card-subtle: var(--rl-surface-2, #111a2b);
+        --rep-border: var(--rl-border, #1e293b);
+        --rep-border-hover: var(--rl-border-strong, #334155);
+        --rep-head: var(--rl-text, #ffffff);
+        --rep-body: var(--rl-text-secondary, #cbd5e1);
+        --rep-muted: var(--rl-muted, #94a3b8);
+        --rep-input-bg: var(--rl-surface-2, #111a2b);
+        --rep-input-border: var(--rl-border-strong, #334155);
+        --rep-input-text: var(--rl-text, #ffffff);
+        --rep-th-bg: var(--rl-surface-2, #111a2b);
+        --rep-th-text: var(--rl-muted, #94a3b8);
+        --rep-tr-hover: var(--rl-surface-hover, rgba(30, 41, 59, 0.45));
+        --rep-divider: var(--rl-border, #1e293b);
+        --rep-btn-bg: var(--rl-surface-2, #1e293b);
+        --rep-btn-hover: var(--rl-surface-hover, #334155);
+        --rep-btn-text: var(--rl-text, #f1f5f9);
+        --rep-btn-border: var(--rl-border, #334155);
     }
 
+    html[data-rl-mode="light"],
     body.theme-light,
     .theme-light {
-        --rep-canvas: #f8fafc;
-        --rep-card: #ffffff;
-        --rep-card-subtle: #f1f5f9;
-        --rep-border: #e2e8f0;
-        --rep-border-hover: #cbd5e1;
-        --rep-head: #0f172a;
-        --rep-body: #334155;
-        --rep-muted: #64748b;
-        --rep-input-bg: #ffffff;
-        --rep-input-border: #cbd5e1;
-        --rep-input-text: #0f172a;
-        --rep-th-bg: #f8fafc;
-        --rep-th-text: #475569;
-        --rep-tr-hover: #f1f5f9;
-        --rep-divider: #e2e8f0;
-        --rep-btn-bg: #f8fafc;
-        --rep-btn-hover: #f1f5f9;
-        --rep-btn-text: #0f172a;
-        --rep-btn-border: #cbd5e1;
+        --rep-canvas: var(--rl-bg, #f1f0e9);
+        --rep-card: var(--rl-surface, #fbfcf7);
+        --rep-card-subtle: var(--rl-surface-2, #e7e8df);
+        --rep-border: var(--rl-border, #d4d6cc);
+        --rep-border-hover: var(--rl-border-strong, #b8bcb0);
+        --rep-head: var(--rl-text, #101713);
+        --rep-body: var(--rl-text-secondary, #344038);
+        --rep-muted: var(--rl-muted, #657168);
+        --rep-input-bg: var(--rl-surface, #ffffff);
+        --rep-input-border: var(--rl-border-strong, #cbd5e1);
+        --rep-input-text: var(--rl-text, #101713);
+        --rep-th-bg: var(--rl-surface-2, #e7e8df);
+        --rep-th-text: var(--rl-text-secondary, #344038);
+        --rep-tr-hover: var(--rl-surface-2, #e7e8df);
+        --rep-divider: var(--rl-border, #d4d6cc);
+        --rep-btn-bg: var(--rl-surface-2, #e7e8df);
+        --rep-btn-hover: var(--rl-surface-hover, #dcded3);
+        --rep-btn-text: var(--rl-text, #101713);
+        --rep-btn-border: var(--rl-border-strong, #b8bcb0);
     }
 
-    /* Container Theming (Strictly scoped to #report-page-container so global header is never affected) */
+    /* Container Theming (Scoped to #report-page-container — works in Dark & Light presets) */
     #report-page-container {
         background-color: var(--rep-canvas);
         color: var(--rep-body);
+        font-family: var(--rl-font-body, 'Inter', system-ui, sans-serif);
         transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    body.theme-light #report-page-container {
-        background-color: #f8fafc !important;
-        color: #334155 !important;
+    #report-page-container h1,
+    #report-page-container h2,
+    #report-page-container h3,
+    #report-page-container .font-brand-heading {
+        font-family: var(--rl-font-heading, 'Inter Tight', sans-serif);
+        letter-spacing: -0.03em;
+        color: var(--rep-head);
     }
+
+    #report-page-container .bg-card,
+    #report-page-container .rep-card,
+    #report-page-container .bg-slate-900 {
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
+    }
+
+    #report-page-container .bg-slate-950:not(.fixed),
+    #report-page-container .rep-card-subtle,
+    #report-page-container [class*="bg-slate-950/"],
+    #report-page-container [class*="bg-slate-900/"] {
+        background-color: var(--rep-card-subtle) !important;
+        border-color: var(--rep-border) !important;
+    }
+
+    #report-page-container .bg-slate-800,
+    #report-page-container [class*="bg-slate-800/"] {
+        background-color: var(--rep-btn-bg) !important;
+        border-color: var(--rep-btn-border) !important;
+        color: var(--rep-btn-text) !important;
+    }
+
+    #report-page-container .bg-slate-800:hover {
+        background-color: var(--rep-btn-hover) !important;
+    }
+
+    #report-page-container .border-slate-800,
+    #report-page-container .border-slate-700,
+    #report-page-container [class*="border-slate-800/"],
+    #report-page-container [class*="border-slate-700/"] {
+        border-color: var(--rep-border) !important;
+    }
+
+    #report-page-container input:not([type="checkbox"]):not([type="radio"]),
+    #report-page-container select,
+    #report-page-container textarea {
+        background-color: var(--rep-input-bg) !important;
+        border-color: var(--rep-input-border) !important;
+        color: var(--rep-input-text) !important;
+    }
+
+    #report-page-container input:not([type="checkbox"]):not([type="radio"]):focus,
+    #report-page-container select:focus,
+    #report-page-container textarea:focus {
+        border-color: var(--rl-accent, #c7ff00) !important;
+        outline: none;
+    }
+
+    #report-page-container .bg-lime-400 {
+        background-color: var(--rl-accent, #c7ff00) !important;
+        color: var(--rl-accent-fg, #050a14) !important;
+    }
+
+    #report-page-container .bg-lime-400:hover {
+        background-color: var(--rl-accent-hover, #d4ff33) !important;
+    }
+
+    #report-page-container .rounded-2xl,
+    #report-page-container .rounded-xl {
+        border-radius: 0.5rem;
+    }
+
+    #report-page-container [class*="backdrop-blur"] {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+
+    #report-page-container table thead {
+        background-color: var(--rep-th-bg) !important;
+        color: var(--rep-th-text) !important;
+    }
+
+    #report-page-container table tbody tr:hover {
+        background-color: var(--rep-tr-hover) !important;
+    }
+
+    html[data-rl-mode="light"] #report-page-container,
+    body.theme-light #report-page-container {
+        background-color: var(--rep-canvas) !important;
+        color: var(--rep-body) !important;
+    }
+    html[data-rl-mode="light"] #report-page-container .bg-card,
+    html[data-rl-mode="light"] #report-page-container .rep-card,
     body.theme-light #report-page-container .bg-card,
     body.theme-light #report-page-container .rep-card {
-        background-color: #ffffff !important;
-        border-color: #e2e8f0 !important;
-        color: #334155 !important;
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
+        color: var(--rep-body) !important;
+        box-shadow: 0 1px 2px 0 rgba(16, 23, 19, 0.04) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .rep-card-subtle,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-900\/30,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-900\/40,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-900\/50,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-950\/30,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-950\/40,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-950\/50,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-950\/60,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-800\/50,
+    html[data-rl-mode="light"] #report-page-container .bg-slate-800\/60,
     body.theme-light #report-page-container .rep-card-subtle,
     body.theme-light #report-page-container .bg-slate-900\/30,
     body.theme-light #report-page-container .bg-slate-900\/40,
     body.theme-light #report-page-container .bg-slate-900\/50,
+    body.theme-light #report-page-container .bg-slate-950\/30,
+    body.theme-light #report-page-container .bg-slate-950\/40,
     body.theme-light #report-page-container .bg-slate-950\/50,
-    body.theme-light #report-page-container .bg-slate-950\/60 {
-        background-color: #f8fafc !important;
-        border-color: #e2e8f0 !important;
+    body.theme-light #report-page-container .bg-slate-950\/60,
+    body.theme-light #report-page-container .bg-slate-800\/50,
+    body.theme-light #report-page-container .bg-slate-800\/60 {
+        background-color: var(--rep-card-subtle) !important;
+        border-color: var(--rep-border) !important;
     }
-    body.theme-light #report-page-container input,
+    html[data-rl-mode="light"] #report-page-container input:not([type="checkbox"]):not([type="radio"]),
+    html[data-rl-mode="light"] #report-page-container select,
+    html[data-rl-mode="light"] #report-page-container textarea,
+    body.theme-light #report-page-container input:not([type="checkbox"]):not([type="radio"]),
     body.theme-light #report-page-container select,
     body.theme-light #report-page-container textarea {
-        background-color: #ffffff !important;
-        border-color: #cbd5e1 !important;
-        color: #0f172a !important;
+        background-color: var(--rep-input-bg) !important;
+        border-color: var(--rep-input-border) !important;
+        color: var(--rep-input-text) !important;
+        color-scheme: light;
     }
+    html[data-rl-mode="light"] #report-page-container input::placeholder,
+    html[data-rl-mode="light"] #report-page-container textarea::placeholder,
     body.theme-light #report-page-container input::placeholder,
     body.theme-light #report-page-container textarea::placeholder {
-        color: #94a3b8 !important;
+        color: var(--rep-muted) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .border-slate-700,
+    html[data-rl-mode="light"] #report-page-container .border-slate-800,
+    html[data-rl-mode="light"] #report-page-container .border-slate-700\/80,
+    html[data-rl-mode="light"] #report-page-container .border-slate-700\/50,
+    html[data-rl-mode="light"] #report-page-container .border-slate-800\/60,
     body.theme-light #report-page-container .border-slate-700,
     body.theme-light #report-page-container .border-slate-800,
     body.theme-light #report-page-container .border-slate-700\/80,
     body.theme-light #report-page-container .border-slate-700\/50,
     body.theme-light #report-page-container .border-slate-800\/60 {
-        border-color: #e2e8f0 !important;
+        border-color: var(--rep-border) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
     body.theme-light #report-page-container .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
-        border-color: #e2e8f0 !important;
+        border-color: var(--rep-border) !important;
     }
-    body.theme-light #report-page-container .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-orange-"]):not([class*="bg-cyan-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-amber-"]) {
-        color: #0f172a !important;
+    html[data-rl-mode="light"] #report-page-container .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-orange-"]):not([class*="bg-cyan-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-amber-"]):not([class*="bg-red-"]),
+    body.theme-light #report-page-container .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-orange-"]):not([class*="bg-cyan-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-amber-"]):not([class*="bg-red-"]) {
+        color: var(--rep-head) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .text-slate-200,
+    html[data-rl-mode="light"] #report-page-container .text-slate-300,
     body.theme-light #report-page-container .text-slate-200,
     body.theme-light #report-page-container .text-slate-300 {
-        color: #334155 !important;
+        color: var(--rep-body) !important;
     }
-    body.theme-light #report-page-container .text-slate-400 {
-        color: #64748b !important;
+    html[data-rl-mode="light"] #report-page-container .text-slate-400,
+    html[data-rl-mode="light"] #report-page-container .text-slate-500,
+    body.theme-light #report-page-container .text-slate-400,
+    body.theme-light #report-page-container .text-slate-500 {
+        color: var(--rep-muted) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .text-lime-300,
+    html[data-rl-mode="light"] #report-page-container .text-lime-400,
+    body.theme-light #report-page-container .text-lime-300,
+    body.theme-light #report-page-container .text-lime-400 {
+        color: #3f6212 !important;
+    }
+    html[data-rl-mode="light"] #report-page-container .text-amber-300,
+    html[data-rl-mode="light"] #report-page-container .text-amber-400,
+    body.theme-light #report-page-container .text-amber-300,
+    body.theme-light #report-page-container .text-amber-400 {
+        color: #b45309 !important;
+    }
+    html[data-rl-mode="light"] #report-page-container .text-emerald-300,
+    html[data-rl-mode="light"] #report-page-container .text-emerald-400,
+    body.theme-light #report-page-container .text-emerald-300,
+    body.theme-light #report-page-container .text-emerald-400 {
+        color: #15803d !important;
+    }
+    html[data-rl-mode="light"] #report-page-container .text-cyan-300,
+    html[data-rl-mode="light"] #report-page-container .text-cyan-400,
+    body.theme-light #report-page-container .text-cyan-300,
+    body.theme-light #report-page-container .text-cyan-400 {
+        color: #0369a1 !important;
+    }
+    html[data-rl-mode="light"] #report-page-container .text-rose-400,
+    html[data-rl-mode="light"] #report-page-container .text-red-400,
+    body.theme-light #report-page-container .text-rose-400,
+    body.theme-light #report-page-container .text-red-400 {
+        color: #b91c1c !important;
+    }
+    html[data-rl-mode="light"] #report-page-container thead,
     body.theme-light #report-page-container thead {
-        background-color: #f8fafc !important;
-        color: #475569 !important;
+        background-color: var(--rep-th-bg) !important;
+        color: var(--rep-th-text) !important;
     }
+    html[data-rl-mode="light"] #report-page-container tr:hover,
     body.theme-light #report-page-container tr:hover {
-        background-color: #f1f5f9 !important;
+        background-color: var(--rep-tr-hover) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .bg-slate-800,
     body.theme-light #report-page-container .bg-slate-800 {
-        background-color: #f1f5f9 !important;
-        color: #0f172a !important;
-        border-color: #cbd5e1 !important;
+        background-color: var(--rep-btn-bg) !important;
+        color: var(--rep-btn-text) !important;
+        border-color: var(--rep-btn-border) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .bg-slate-800:hover,
     body.theme-light #report-page-container .bg-slate-800:hover {
-        background-color: #e2e8f0 !important;
+        background-color: var(--rep-btn-hover) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .bg-slate-900,
     body.theme-light #report-page-container .bg-slate-900 {
-        background-color: #ffffff !important;
-        border-color: #e2e8f0 !important;
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
     }
+    html[data-rl-mode="light"] #report-page-container .bg-slate-950:not(.fixed),
     body.theme-light #report-page-container .bg-slate-950:not(.fixed) {
-        background-color: #f8fafc !important;
+        background-color: var(--rep-card-subtle) !important;
     }
 
     /* Modal surfaces in light mode */
+    html[data-rl-mode="light"] #report-page-container #doorprizeModalCard,
+    html[data-rl-mode="light"] #report-page-container #edit-modal > div,
+    html[data-rl-mode="light"] #report-page-container #detail-modal > div,
+    html[data-rl-mode="light"] #report-page-container #qrScanModal .relative,
+    html[data-rl-mode="light"] #report-page-container #coupon-report-modal > div,
+    html[data-rl-mode="light"] #report-page-container #activityLogModal .pointer-events-auto,
     body.theme-light #report-page-container #doorprizeModalCard,
     body.theme-light #report-page-container #edit-modal > div,
     body.theme-light #report-page-container #detail-modal > div,
     body.theme-light #report-page-container #qrScanModal .relative,
     body.theme-light #report-page-container #coupon-report-modal > div,
     body.theme-light #report-page-container #activityLogModal .pointer-events-auto {
-        background-color: #ffffff !important;
-        border-color: #e2e8f0 !important;
-        color: #0f172a !important;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
+        color: var(--rep-head) !important;
+        box-shadow: 0 16px 32px rgba(16, 23, 19, 0.14) !important;
     }
     body.theme-light #report-page-container #doorprizeModalCard .border-b,
     body.theme-light #report-page-container #edit-modal .border-b,
@@ -255,74 +419,67 @@
 @endpush
 
 @section('content')
-<div id="report-page-container" class="min-h-screen pt-6 pb-28 sm:py-8 px-4 sm:px-6 lg:px-8">
+<div id="report-page-container" class="min-h-screen pt-0 pb-24 px-4 sm:px-6 lg:px-8">
     <div class="max-w-7xl mx-auto space-y-6">
 
         <!-- Header -->
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-5 border-b border-slate-800">
             <div>
-                <div class="text-xs text-slate-400 font-mono tracking-wider">/report/{{ $event->id }}</div>
-                <h1 class="font-brand-heading text-2xl sm:text-3xl font-extrabold text-white mt-1">
+                <h1 class="font-brand-heading text-2xl sm:text-3xl font-bold text-white">
                     {{ $event->name }}
                 </h1>
-                <div class="text-xs sm:text-sm text-slate-300 mt-1 flex items-center gap-2">
-                    <span class="font-mono text-slate-400">#{{ $event->id }}</span>
+                <div class="text-xs sm:text-sm text-slate-300 mt-1.5 flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-slate-400">Event #{{ $event->id }}</span>
                     @if($event->start_at)
-                        <span class="text-slate-600">•</span>
+                        <span class="text-slate-500">&bull;</span>
                         <span>{{ $event->start_at->translatedFormat('d M Y, H:i') }} WIB</span>
                     @endif
-                    <span class="text-slate-600">•</span>
+                    <span class="text-slate-500">&bull;</span>
                     <span class="text-slate-400">Laporan Internal Panitia</span>
                 </div>
             </div>
 
-            <!-- Header Actions: Theme Toggle -->
-            <div class="flex items-center gap-2 self-start sm:self-auto">
-                <button type="button" id="theme-toggle-btn" onclick="toggleReportTheme()" class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5 shadow-sm" title="Ganti Mode Tampilan (Dark / Light)">
-                    <i id="theme-toggle-icon" class="fa-solid fa-sun text-amber-400"></i>
-                    <span id="theme-toggle-label">Mode Terang</span>
-                </button>
-            </div>
+            <div class="hidden"></div>
         </div>
 
         <!-- 6 Key Metric Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
             <div class="bg-card border border-slate-800 rounded-lg p-4">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Slot</div>
-                <div id="stat-total" class="text-2xl font-extrabold font-mono text-white tabular-nums mt-1">
+                <div class="text-xs font-medium text-slate-400">Total Slot</div>
+                <div id="stat-total" class="text-2xl font-bold font-mono text-white tabular-nums mt-1">
                     {{ is_string($report['total_slots'] ?? null) ? $report['total_slots'] : number_format((int) ($report['total_slots'] ?? 0)) }}
                 </div>
             </div>
             <div class="bg-card border border-slate-800 rounded-lg p-4">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Sold (Paid)</div>
-                <div id="stat-sold" class="text-2xl font-extrabold font-mono text-white tabular-nums mt-1">
+                <div class="text-xs font-medium text-slate-400">Sold (Paid)</div>
+                <div id="stat-sold" class="text-2xl font-bold font-mono text-white tabular-nums mt-1">
                     {{ number_format((int) ($report['sold_slots'] ?? 0)) }}
                 </div>
             </div>
             <div class="bg-card border border-slate-800 rounded-lg p-4">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pending</div>
-                <div id="stat-pending" class="text-2xl font-extrabold font-mono text-white tabular-nums mt-1">
+                <div class="text-xs font-medium text-slate-400">Pending</div>
+                <div id="stat-pending" class="text-2xl font-bold font-mono text-white tabular-nums mt-1">
                     {{ number_format((int) ($report['pending_slots'] ?? 0)) }}
                 </div>
             </div>
             <div class="bg-card border border-slate-800 rounded-lg p-4">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Sisa Slot</div>
-                <div id="stat-remaining" class="text-2xl font-extrabold font-mono text-white tabular-nums mt-1">
+                <div class="text-xs font-medium text-slate-400">Sisa Slot</div>
+                <div id="stat-remaining" class="text-2xl font-bold font-mono text-white tabular-nums mt-1">
                     {{ is_string($report['remaining_slots'] ?? null) ? $report['remaining_slots'] : number_format((int) ($report['remaining_slots'] ?? 0)) }}
                 </div>
                 @if(($report['show_warning'] ?? false) === true)
-                    <div class="mt-1 text-[11px] text-amber-400 font-semibold">Sisa slot &lt; 10%</div>
+                    <div class="mt-1 text-xs text-amber-400 font-semibold">Sisa slot &lt; 10%</div>
                 @endif
             </div>
             <div class="bg-card border border-slate-800 rounded-lg p-4">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Picked Up</div>
-                <div id="stat-picked" class="text-2xl font-extrabold font-mono text-emerald-400 tabular-nums mt-1">
+                <div class="text-xs font-medium text-slate-400">Picked Up</div>
+                <div id="stat-picked" class="text-2xl font-bold font-mono text-lime-400 tabular-nums mt-1">
                     {{ number_format((int) ($report['pickup']['picked_up'] ?? 0)) }}
                 </div>
             </div>
             <div class="bg-card border border-slate-800 rounded-lg p-4">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Belum Diambil</div>
-                <div id="stat-unpicked" class="text-2xl font-extrabold font-mono text-slate-400 tabular-nums mt-1">
+                <div class="text-xs font-medium text-slate-400">Belum Diambil</div>
+                <div id="stat-unpicked" class="text-2xl font-bold font-mono text-slate-400 tabular-nums mt-1">
                     {{ number_format((int) ($report['pickup']['not_picked_up'] ?? 0)) }}
                 </div>
             </div>
@@ -1781,7 +1938,7 @@
             if (urlParam === 'light' || urlParam === 'dark') {
                 savedTheme = urlParam;
             } else {
-                savedTheme = localStorage.getItem('ruanglari_report_theme') || 'dark';
+                savedTheme = (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.rlMode) === 'light' ? 'light' : 'dark';
             }
         } catch(e) {}
 
