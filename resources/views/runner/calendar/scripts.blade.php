@@ -681,16 +681,18 @@ const runnerCalendarApp = createApp({
                     }
 
                     const isAllDone = bucket.plannedKm > 0 && bucket.completedKm >= bucket.plannedKm;
-                    const kmDisplay = bucket.plannedKm > 0 ? bucket.plannedKm.toFixed(1) : bucket.completedKm.toFixed(1);
+                    const badgeLabel = bucket.plannedKm > 0
+                        ? `${bucket.completedKm.toFixed(1)}/${bucket.plannedKm.toFixed(1)} km`
+                        : `${bucket.completedKm.toFixed(1)} km`;
 
                     badge.innerHTML = `
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border transition ${
                             isAllDone 
                                 ? 'bg-rl-accent text-rl-accent-fg border-transparent shadow-sm' 
                                 : 'bg-rl-surface-2 text-rl-text border-rl-border shadow-sm'
-                        }" title="Total Jarak Pekan Ini: ${kmDisplay} km (${bucket.sessionCount} sesi)">
+                        }" title="Realisasi (Strava/Selesai): ${bucket.completedKm.toFixed(1)} km | Target Program: ${bucket.plannedKm.toFixed(1)} km (${bucket.sessionCount} sesi)">
                             <span class="text-[8px] opacity-80">${isAllDone ? '✓' : 'Σ'}</span>
-                            <span>${kmDisplay} km</span>
+                            <span>${badgeLabel}</span>
                         </span>
                     `;
                 });
@@ -710,9 +712,12 @@ const runnerCalendarApp = createApp({
 
                 if (curStravaEvents.length > 0 && trainingProfile.value) {
                     const p = trainingProfile.value.paces || {};
+                    const ePace = Number(p.E || 6.0);
+                    const mPace = Number(p.M || (ePace * 0.85));
+                    const lt1Pace = Number(p.LT1 || ((ePace + mPace) / 2));
                     const tPace = Number(p.T || p.LT2 || 5.0);
                     const iPace = Number(p.I || (tPace * 0.92));
-                    let easyKm = 0, tempoKm = 0, speedKm = 0;
+                    let easyKm = 0, moderateKm = 0, tempoKm = 0, speedKm = 0;
 
                     curStravaEvents.forEach(ev => {
                         const props = ev.extendedProps || {};
@@ -720,23 +725,27 @@ const runnerCalendarApp = createApp({
                         const movingMin = (parseFloat(props.moving_time_s || 0)) / 60;
                         if (distKm <= 0) return;
                         const pace = movingMin / distKm;
-                        if (pace > 0 && pace <= (iPace + 0.15)) speedKm += distKm;
-                        else if (pace > 0 && pace <= (tPace + 0.15)) tempoKm += distKm;
+                        if (pace > 0 && pace <= (iPace + 0.12)) speedKm += distKm;
+                        else if (pace > 0 && pace <= (tPace + 0.10)) tempoKm += distKm;
+                        else if (pace > 0 && pace < lt1Pace) moderateKm += distKm;
                         else easyKm += distKm;
                     });
 
-                    const totalKm = easyKm + tempoKm + speedKm;
+                    const totalKm = easyKm + moderateKm + tempoKm + speedKm;
                     if (totalKm > 0) {
                         const easyPct = Math.round((easyKm / totalKm) * 100);
+                        const moderatePct = Math.round((moderateKm / totalKm) * 100);
                         const tempoPct = Math.round((tempoKm / totalKm) * 100);
-                        const speedPct = Math.max(0, 100 - easyPct - tempoPct);
+                        const speedPct = Math.max(0, 100 - easyPct - moderatePct - tempoPct);
                         trainingProfile.value.weekly_strava_zones = {
                             runs_count: curStravaEvents.length,
                             total_km: Number(totalKm.toFixed(1)),
                             easy_km: Number(easyKm.toFixed(1)),
+                            moderate_km: Number(moderateKm.toFixed(1)),
                             tempo_km: Number(tempoKm.toFixed(1)),
                             speed_km: Number(speedKm.toFixed(1)),
                             easy_pct: easyPct,
+                            moderate_pct: moderatePct,
                             tempo_pct: tempoPct,
                             speed_pct: speedPct
                         };

@@ -107,10 +107,14 @@ class RunningProfileService
             ->get();
 
         $runTypes = ['run', 'virtualrun', 'trailrun', 'treadmill'];
+        $ePace = (float) ($paces['E'] ?? 6.0);
+        $mPace = (float) ($paces['M'] ?? ($ePace * 0.85));
+        $lt1Pace = (float) ($paces['LT1'] ?? (($ePace + $mPace) / 2));
         $tPace = (float) ($paces['T'] ?? $paces['LT2'] ?? 5.0);
         $iPace = (float) ($paces['I'] ?? ($tPace * 0.92));
 
         $easyKm = 0.0;
+        $moderateKm = 0.0;
         $tempoKm = 0.0;
         $speedKm = 0.0;
         $runsCount = 0;
@@ -129,27 +133,32 @@ class RunningProfileService
             $runsCount++;
             $pace = $movingMin / $distKm;
 
-            if ($pace > 0 && $pace <= ($iPace + 0.15)) {
+            if ($pace > 0 && $pace <= ($iPace + 0.12)) {
                 $speedKm += $distKm;
-            } elseif ($pace > 0 && $pace <= ($tPace + 0.15)) {
+            } elseif ($pace > 0 && $pace <= ($tPace + 0.10)) {
                 $tempoKm += $distKm;
+            } elseif ($pace > 0 && $pace < $lt1Pace) {
+                $moderateKm += $distKm;
             } else {
                 $easyKm += $distKm;
             }
         }
 
-        $totalKm = $easyKm + $tempoKm + $speedKm;
+        $totalKm = $easyKm + $moderateKm + $tempoKm + $speedKm;
         $easyPct = $totalKm > 0 ? (int) round(($easyKm / $totalKm) * 100) : 0;
+        $moderatePct = $totalKm > 0 ? (int) round(($moderateKm / $totalKm) * 100) : 0;
         $tempoPct = $totalKm > 0 ? (int) round(($tempoKm / $totalKm) * 100) : 0;
-        $speedPct = $totalKm > 0 ? max(0, 100 - $easyPct - $tempoPct) : 0;
+        $speedPct = $totalKm > 0 ? max(0, 100 - $easyPct - $moderatePct - $tempoPct) : 0;
 
         return [
             'runs_count' => $runsCount,
             'total_km' => round($totalKm, 1),
             'easy_km' => round($easyKm, 1),
+            'moderate_km' => round($moderateKm, 1),
             'tempo_km' => round($tempoKm, 1),
             'speed_km' => round($speedKm, 1),
             'easy_pct' => $easyPct,
+            'moderate_pct' => $moderatePct,
             'tempo_pct' => $tempoPct,
             'speed_pct' => $speedPct,
         ];

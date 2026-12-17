@@ -925,7 +925,7 @@
                         <!-- Easy / Base -->
                         <div>
                             <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="font-semibold text-rl-text">Easy / Base (&lt; LT1)</span>
+                                <span class="font-semibold text-rl-text">Easy / Base (&ge; LT1)</span>
                                 <span class="font-mono font-bold text-rl-text tabular-nums">
                                     @{{ trainingProfile.weekly_strava_zones.easy_pct }}%
                                     <span class="text-rl-muted font-normal">(@{{ trainingProfile.weekly_strava_zones.easy_km }} km)</span>
@@ -934,6 +934,21 @@
                             <div class="w-full h-2.5 bg-rl-surface-2 border border-rl-border rounded-sm overflow-hidden">
                                 <div class="h-full bg-rl-accent rounded-sm transition-all duration-300"
                                      :style="{ width: (trainingProfile.weekly_strava_zones.easy_pct || 0) + '%' }"></div>
+                            </div>
+                        </div>
+
+                        <!-- Moderate / Marathon -->
+                        <div>
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-semibold text-rl-text">Moderate / Marathon (LT1&ndash;LT2)</span>
+                                <span class="font-mono font-bold text-rl-text tabular-nums">
+                                    @{{ trainingProfile.weekly_strava_zones.moderate_pct || 0 }}%
+                                    <span class="text-rl-muted font-normal">(@{{ trainingProfile.weekly_strava_zones.moderate_km || 0 }} km)</span>
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-rl-surface-2 border border-rl-border rounded-sm overflow-hidden">
+                                <div class="h-full bg-sky-500 rounded-sm transition-all duration-300"
+                                     :style="{ width: (trainingProfile.weekly_strava_zones.moderate_pct || 0) + '%' }"></div>
                             </div>
                         </div>
 
