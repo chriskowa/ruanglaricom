@@ -14,7 +14,7 @@ class PacerRateController extends Controller
     protected function resolveOwnedPacer(): Pacer
     {
         $user = Auth::user();
-        if (! $user || ! $user->is_pacer) {
+        if (! $user) {
             abort(403, 'Hanya akun pacer yang dapat mengakses halaman ini.');
         }
 
@@ -30,10 +30,11 @@ class PacerRateController extends Controller
     {
         $pacer = $this->resolveOwnedPacer();
         $rates = $pacer->rates()->with('addons')->get();
+        $globalAddons = $pacer->globalAddons()->get();
         $feePercent = $bookingService->getPacerFeePercent();
         $addonPresets = PacerAddon::SYSTEM_PRESETS;
 
-        return view('pacer.rates.index', compact('pacer', 'rates', 'feePercent', 'addonPresets'));
+        return view('pacer.rates.index', compact('pacer', 'rates', 'globalAddons', 'feePercent', 'addonPresets'));
     }
 
     public function store(Request $request)
@@ -121,38 +122,122 @@ class PacerRateController extends Controller
         return back()->with('success', 'Tarif berhasil dihapus.');
     }
 
-    public function storeAddon(Request $request, PacerRate $rate)
+    public function storeAddon(Request $request, ?PacerRate $rate = null)
     {
         $pacer = $this->resolveOwnedPacer();
-        if ($rate->pacer_id !== $pacer->id) {
-            abort(403);
-        }
-
-        if ($rate->addons()->count() >= PacerAddon::MAX_PER_RATE) {
-            return back()->with('error', 'Maksimal '.PacerAddon::MAX_PER_RATE.' addon per tarif.');
-        }
 
         $data = $request->validate([
+            'pacer_rate_id' => ['nullable', 'integer', 'exists:pacer_rates,id'],
             'name' => ['required', 'string', 'max:80'],
             'unit' => ['required', 'in:per_race,per_hour'],
             'price' => ['required', 'integer', 'min:10000', 'max:5000000'],
+        ], [
+            'price.min' => 'Harga addon minimal Rp 10.000.',
+            'price.max' => 'Harga addon maksimal Rp 5.000.000.',
         ]);
 
-        $rate->addons()->create([
+        $targetRate = $rate;
+        if (! $targetRate && ! empty($data['pacer_rate_id'])) {
+            $targetRate = PacerRate::where('id', (int) $data['pacer_rate_id'])
+                ->where('pacer_id', $pacer->id)
+                ->first();
+            if (! $targetRate) {
+                abort(403);
+            }
+        }
+
+        if ($targetRate && $targetRate->pacer_id !== $pacer->id) {
+            abort(403);
+        }
+
+        if ($targetRate) {
+            if ($targetRate->addons()->count() >= PacerAddon::MAX_PER_RATE) {
+                return back()->with('error', 'Maksimal '.PacerAddon::MAX_PER_RATE.' addon per tarif.');
+            }
+        } elseif ($pacer->globalAddons()->count() >= 10) {
+            return back()->with('error', 'Maksimal 10 addon global per pacer.');
+        }
+
+        PacerAddon::create([
+            'pacer_id' => $pacer->id,
+            'pacer_rate_id' => $targetRate?->id,
             'name' => trim($data['name']),
             'unit' => $data['unit'],
             'price' => (int) $data['price'],
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Addon berhasil ditambahkan ke tarif '.$rate->label.'.');
+        $msg = $targetRate
+            ? 'Addon berhasil ditambahkan ke tarif '.$targetRate->label.'.'
+            : 'Addon global berhasil ditambahkan dan aktif saat checkout.';
+
+        return back()->with('success', $msg);
+    }
+
+    public function updateAddon(Request $request, PacerAddon $addon)
+    {
+        $pacer = $this->resolveOwnedPacer();
+        $addon->load('rate');
+
+        $ownsAddon = ($addon->pacer_id !== null && (int) $addon->pacer_id === (int) $pacer->id)
+            || ($addon->rate && (int) $addon->rate->pacer_id === (int) $pacer->id);
+        if (! $ownsAddon) {
+            abort(403);
+        }
+
+        // Support quick status toggle or full field edit
+        if ($request->has('toggle_only')) {
+            $addon->update([
+                'pacer_id' => $addon->pacer_id ?: $pacer->id,
+                'is_active' => ! $addon->is_active,
+            ]);
+
+            return back()->with('success', 'Status addon '.$addon->name.' diperbarui.');
+        }
+
+        $data = $request->validate([
+            'pacer_rate_id' => ['nullable', 'integer', 'exists:pacer_rates,id'],
+            'name' => ['required', 'string', 'max:80'],
+            'unit' => ['required', 'in:per_race,per_hour'],
+            'price' => ['required', 'integer', 'min:10000', 'max:5000000'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $targetRateId = $addon->pacer_rate_id;
+        if ($request->exists('pacer_rate_id')) {
+            if (! empty($data['pacer_rate_id'])) {
+                $targetRate = PacerRate::where('id', (int) $data['pacer_rate_id'])
+                    ->where('pacer_id', $pacer->id)
+                    ->first();
+                if (! $targetRate) {
+                    abort(403);
+                }
+                $targetRateId = $targetRate->id;
+            } else {
+                $targetRateId = null;
+            }
+        }
+
+        $addon->update([
+            'pacer_id' => $pacer->id,
+            'pacer_rate_id' => $targetRateId,
+            'name' => trim($data['name']),
+            'unit' => $data['unit'],
+            'price' => (int) $data['price'],
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $addon->is_active,
+        ]);
+
+        return back()->with('success', 'Pengaturan addon '.$addon->name.' berhasil disimpan.');
     }
 
     public function destroyAddon(PacerAddon $addon)
     {
         $pacer = $this->resolveOwnedPacer();
         $addon->load('rate');
-        if (! $addon->rate || $addon->rate->pacer_id !== $pacer->id) {
+
+        $ownsAddon = ($addon->pacer_id !== null && (int) $addon->pacer_id === (int) $pacer->id)
+            || ($addon->rate && (int) $addon->rate->pacer_id === (int) $pacer->id);
+        if (! $ownsAddon) {
             abort(403);
         }
 

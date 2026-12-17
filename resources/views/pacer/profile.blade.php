@@ -86,6 +86,8 @@
 
     $isPacerActive = $pacer->isActive();
     $activeRates = $activeRates ?? collect();
+    $globalAddons = $globalAddons ?? collect();
+    $hasConfiguredAddons = (bool) ($hasConfiguredAddons ?? false);
     $reviews = $reviews ?? collect();
     $fallbackPrice = (int) ($fallbackPrice ?? \App\Models\PacerRate::MIN_PRICE);
     $presetAddons = $presetAddons ?? \App\Models\PacerAddon::SYSTEM_PRESETS;
@@ -98,7 +100,8 @@
     $reviewCount = $reviews->count();
     $avgRating = $pacer->avg_rating ? (float) $pacer->avg_rating : null;
 
-    $ratesPayload = $activeRates->map(function ($rate) {
+    $ratesPayload = $activeRates->map(function ($rate) use ($globalAddons) {
+        $mergedAddons = $rate->activeAddons->concat($globalAddons)->unique('id')->values();
         return [
             'id' => $rate->id,
             'label' => $rate->label,
@@ -107,11 +110,12 @@
             'duration_minutes' => $rate->duration_minutes,
             'price' => (int) round((float) $rate->price),
             'notes' => \App\Models\Pacer::sanitizePublicText($rate->notes),
-            'addons' => $rate->activeAddons->map(fn ($a) => [
+            'addons' => $mergedAddons->map(fn ($a) => [
                 'id' => $a->id,
                 'name' => $a->name,
+                'unit_label' => $a->unitLabel(),
                 'price' => (int) round((float) $a->price),
-                'description' => \App\Models\Pacer::sanitizePublicText($a->description),
+                'description' => \App\Models\Pacer::sanitizePublicText($a->description ?? ''),
             ])->values()->all(),
         ];
     })->values()->all();
@@ -444,11 +448,14 @@
                                         </div>
                                     </div>
 
-                                    @if($rate->activeAddons->isNotEmpty())
+                                    @php
+                                        $cardAddons = $rate->activeAddons->concat($globalAddons)->unique('id')->values();
+                                    @endphp
+                                    @if($cardAddons->isNotEmpty())
                                         <div class="mt-4 pt-3.5 border-t border-rl-border">
                                             <div class="rl27-mono text-[10px] text-rl-muted mb-2">Add-on Opsional Tersedia</div>
                                             <div class="flex flex-wrap gap-2">
-                                                @foreach($rate->activeAddons as $addon)
+                                                @foreach($cardAddons as $addon)
                                                     <span class="px-2.5 py-1 rounded bg-rl-surface-2 border border-rl-border text-rl-text text-xs font-mono tabular-nums">
                                                         + {{ $addon->name }} (Rp {{ number_format((int) round((float) $addon->price), 0, ',', '.') }})
                                                     </span>
@@ -482,7 +489,18 @@
                                 </div>
                             </div>
 
-                            @if(!empty($presetAddons))
+                            @if($globalAddons->isNotEmpty())
+                                <div class="pt-3.5 border-t border-rl-border">
+                                    <div class="rl27-mono text-[10px] text-rl-muted mb-2">Add-on Opsional Tersedia Saat Booking</div>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach($globalAddons as $addon)
+                                            <span class="px-2.5 py-1 rounded bg-rl-surface-2 border border-rl-border text-rl-text text-xs font-mono tabular-nums">
+                                                + {{ $addon->name }} (Rp {{ number_format((int) round((float) $addon->price), 0, ',', '.') }})
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @elseif(!$hasConfiguredAddons && !empty($presetAddons))
                                 <div class="pt-3.5 border-t border-rl-border">
                                     <div class="rl27-mono text-[10px] text-rl-muted mb-2">Add-on Opsional Tersedia Saat Booking</div>
                                     <div class="flex flex-wrap gap-2">
@@ -816,7 +834,32 @@
                                 <span class="block text-[11px] text-rl-muted mt-1">Minimal Rp {{ number_format(\App\Models\PacerRate::MIN_PRICE, 0, ',', '.') }}. Total akan dijumlahkan dengan add-on jika dipilih.</span>
                             </div>
 
-                            @if(!empty($presetAddons))
+                            @if($globalAddons->isNotEmpty())
+                                <div>
+                                    <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional Pacer</div>
+                                    <div id="hirePresetAddonsContainer" class="space-y-2">
+                                        @foreach($globalAddons as $addon)
+                                            <label class="flex items-start justify-between gap-3 p-3 rounded-md bg-rl-surface border border-rl-border hover:border-rl-accent cursor-pointer">
+                                                <span class="flex items-start gap-2.5">
+                                                    <input type="checkbox"
+                                                           name="addon_ids[]"
+                                                           value="{{ $addon->id }}"
+                                                           data-addon-price="{{ (int) round((float) $addon->price) }}"
+                                                           @checked(in_array((string) $addon->id, array_map('strval', (array) old('addon_ids', [])), true))
+                                                           class="mt-0.5 rounded">
+                                                    <span>
+                                                        <span class="block text-xs font-semibold text-rl-text">{{ $addon->name }}</span>
+                                                        <span class="block text-[11px] text-rl-muted">{{ $addon->unitLabel() }}</span>
+                                                    </span>
+                                                </span>
+                                                <span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">
+                                                    + Rp {{ number_format((int) round((float) $addon->price), 0, ',', '.') }}
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @elseif(!$hasConfiguredAddons && !empty($presetAddons))
                                 <div>
                                     <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
                                     <div id="hirePresetAddonsContainer" class="space-y-2">
@@ -1027,7 +1070,7 @@ document.addEventListener('DOMContentLoaded', function(){
             });
         }
         if (hirePresetAddonsContainer) {
-            hirePresetAddonsContainer.querySelectorAll('input[name="preset_addon_indexes[]"]:checked').forEach(function(cb){
+            hirePresetAddonsContainer.querySelectorAll('input[name="addon_ids[]"]:checked, input[name="preset_addon_indexes[]"]:checked').forEach(function(cb){
                 addonsTotal += Number(cb.getAttribute('data-addon-price') || 0);
             });
         }
@@ -1091,7 +1134,7 @@ document.addEventListener('DOMContentLoaded', function(){
         });
     });
     if (hirePresetAddonsContainer) {
-        hirePresetAddonsContainer.querySelectorAll('input[name="preset_addon_indexes[]"]').forEach(function(cb){
+        hirePresetAddonsContainer.querySelectorAll('input[name="addon_ids[]"], input[name="preset_addon_indexes[]"]').forEach(function(cb){
             cb.addEventListener('change', updatePriceSummary);
         });
     }

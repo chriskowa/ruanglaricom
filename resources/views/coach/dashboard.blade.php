@@ -23,7 +23,7 @@
 @endpush
 
 @section('content')
-<div id="coach-dashboard-app" x-data="commandWorkspace()" class="max-w-7xl mx-auto mt-[90px] pb-10 px-4 md:px-8 font-sans space-y-8">
+<div id="coach-dashboard-app" x-data="commandWorkspace()" class="max-w-7xl mx-auto pt-6 pb-10 px-4 md:px-8 font-sans space-y-8">
     
     <!-- Hero Section -->
     <div class="border-b border-slate-800 pb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

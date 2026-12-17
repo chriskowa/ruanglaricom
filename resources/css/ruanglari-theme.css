@@ -288,7 +288,8 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 [data-rl-mode="light"] #pacerhub-nav,
-[data-rl-mode="light"] #mobile-menu-panel {
+[data-rl-mode="light"] #mobile-menu-panel,
+[data-rl-mode="light"] #ph-sidebar-brand {
     --rl-nav-bg: #050a14;
     --rl-bg: #050a14;
     --rl-surface: #0d131f;
@@ -320,7 +321,8 @@
     color: #cbd5e1;
 }
 [data-rl-theme="editorial-2027"] #pacerhub-nav,
-[data-rl-theme="editorial-2027"] #mobile-menu-panel {
+[data-rl-theme="editorial-2027"] #mobile-menu-panel,
+[data-rl-theme="editorial-2027"] #ph-sidebar-brand {
     --rl-nav-bg: #101713;
     --rl-bg: #101713;
     --rl-surface: #18221c;
@@ -416,25 +418,25 @@
 }
 
 /* Surface & border alignment across all 8 presets (Dark & Light) */
-.rl-theme-adapt :is(.bg-slate-950, .bg-dark, .bg-dark\/95, .bg-dark\/90, [class*="bg-[#05"], [class*="bg-[#06"], [class*="bg-[#07"], [class*="bg-[#08"], [class*="bg-[#09"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+.rl-theme-adapt :is(.bg-slate-950, .bg-slate-950\/90, .bg-slate-950\/80, .bg-slate-950\/60, .bg-slate-950\/50, .bg-slate-950\/40, .bg-dark, .bg-dark\/95, .bg-dark\/90, [class*="bg-[#05"], [class*="bg-[#06"], [class*="bg-[#07"], [class*="bg-[#08"], [class*="bg-[#09"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
     background-color: var(--rl-bg) !important;
 }
-.rl-theme-adapt :is(.bg-slate-900, .bg-card, .bg-card\/50, .bg-card\/30, .glass, .bg-slate-900\/95, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-900\/60, .bg-slate-900\/50, [class*="bg-[#0b"], [class*="bg-[#0B"], [class*="bg-[#0c"], [class*="bg-[#0C"], [class*="bg-[#0d"], [class*="bg-[#0D"], [class*="bg-[#0e"], [class*="bg-[#0E"], [class*="bg-[#11"], [class*="bg-[#12"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+.rl-theme-adapt :is(.bg-slate-900, .bg-card, .bg-card\/50, .bg-card\/30, .glass, .bg-slate-900\/95, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/70, .bg-slate-900\/60, .bg-slate-900\/50, .bg-slate-900\/40, .bg-slate-900\/30, [class*="bg-[#0b"], [class*="bg-[#0B"], [class*="bg-[#0c"], [class*="bg-[#0C"], [class*="bg-[#0d"], [class*="bg-[#0D"], [class*="bg-[#0e"], [class*="bg-[#0E"], [class*="bg-[#11"], [class*="bg-[#12"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
     background-color: var(--rl-surface) !important;
     border-color: var(--rl-border);
 }
-.rl-theme-adapt :is(.bg-slate-800, .bg-slate-800\/80, .bg-slate-800\/70, .bg-slate-800\/60, .bg-slate-800\/50):not(.rl-keep-dark):not(.rl-keep-dark *) {
+.rl-theme-adapt :is(.bg-slate-800, .bg-slate-800\/80, .bg-slate-800\/70, .bg-slate-800\/60, .bg-slate-800\/50, .bg-slate-800\/40, .bg-slate-700):not(.rl-keep-dark):not(.rl-keep-dark *) {
     background-color: var(--rl-surface-2) !important;
 }
-.rl-theme-adapt :is(.border-slate-800, .border-slate-700, .border-slate-800\/80, .border-slate-700\/80, .border-slate-700\/50, [class*="border-[#1"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+.rl-theme-adapt :is(.border-slate-850, .border-slate-800, .border-slate-700, .border-slate-600, .border-slate-800\/80, .border-slate-800\/70, .border-slate-700\/80, .border-slate-700\/60, .border-slate-700\/50, [class*="border-[#1"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
     border-color: var(--rl-border) !important;
 }
-.rl-theme-adapt :is(.divide-slate-800, .divide-slate-700) > :not(:first-child) {
+.rl-theme-adapt :is(.divide-slate-800, .divide-slate-700, .divide-slate-800\/70) > :not(:first-child) {
     border-color: var(--rl-border) !important;
 }
 
 /* Brand accent harmonization across all 8 presets (Orange, Red, Amber, Mono, Lime, Light) */
-.rl-theme-adapt :is(.bg-lime-400, .bg-lime-500, .bg-neon, .bg-primary, [class*="bg-[#ccff00]"], [class*="bg-[#CCFF00]"], [class*="bg-[#B8FF00]"]):not(.rl-keep-dark) {
+.rl-theme-adapt :is(.bg-lime-400, .bg-lime-500, .bg-neon, .bg-brand-lime, .bg-primary, [class*="bg-[#ccff00]"], [class*="bg-[#CCFF00]"], [class*="bg-[#B8FF00]"]):not(.rl-keep-dark) {
     background-color: var(--rl-accent) !important;
     color: var(--rl-accent-fg) !important;
 }
@@ -442,8 +444,21 @@
     background-color: var(--rl-accent-hover) !important;
     color: var(--rl-accent-fg) !important;
 }
-.rl-theme-adapt :is(.text-lime-400, .text-lime-300, .text-neon, .text-primary, [class*="text-[#ccff00]"], [class*="text-[#CCFF00]"], [class*="text-[#B8FF00]"]):not(.rl-keep-dark):not(.rl-keep-dark *) {
+.rl-theme-adapt :is(.text-lime-400, .text-lime-300, .text-neon, .text-brand-lime, .text-primary, [class*="text-[#ccff00]"], [class*="text-[#CCFF00]"], [class*="text-[#B8FF00]"]):not(.rl-keep-dark):not(.rl-keep-dark *):not(.bg-green-950):not(.bg-amber-950):not(.bg-rose-950):not(.bg-sky-950) {
     color: var(--rl-accent) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .bg-lime-950:not(.rl-keep-dark) {
+    background-color: var(--rl-accent-soft) !important;
+    border-color: var(--rl-border) !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .text-emerald-400:not(.bg-emerald-950):not(.bg-slate-950):not(.bg-slate-900) {
+    color: #047857 !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .text-green-400:not(.bg-green-950):not(.bg-slate-950):not(.bg-slate-900) {
+    color: #15803d !important;
+}
+[data-rl-mode="light"] .rl-theme-adapt .text-amber-400:not(.bg-amber-950):not(.bg-slate-950):not(.bg-slate-900) {
+    color: #b45309 !important;
 }
 .rl-theme-adapt :is(.border-lime-400, .border-neon, .border-primary):not(.rl-keep-dark) {
     border-color: var(--rl-accent) !important;
@@ -463,7 +478,7 @@
 }
 
 /* Light-Mode Typography, Cards, Inputs & Editorial Prose */
-[data-rl-mode="light"] .rl-theme-adapt :is(.text-white, .text-slate-100, .text-slate-200, .text-zinc-100, .text-zinc-200):not(.rl-keep-dark):not(.rl-keep-dark *):not(.bg-rl-accent):not(.bg-lime-400):not(.bg-lime-500):not(.bg-neon):not(.bg-primary):not(.bg-rose-600):not(.bg-red-600):not(.bg-red-500):not(.bg-blue-600):not(.bg-orange-500):not(.bg-amber-600):not(.bg-green-600):not(.bg-slate-950\/90) {
+[data-rl-mode="light"] .rl-theme-adapt :is(.text-white, .text-slate-100, .text-slate-200, .text-zinc-100, .text-zinc-200):not(.rl-keep-dark):not(.rl-keep-dark *):not(.bg-rl-accent):not(.bg-lime-400):not(.bg-lime-500):not(.bg-neon):not(.bg-brand-lime):not(.bg-primary):not(.bg-rose-600):not(.bg-red-600):not(.bg-red-500):not(.bg-blue-600):not(.bg-blue-500):not(.bg-purple-600):not(.bg-purple-500):not(.bg-indigo-600):not(.bg-green-600):not(.bg-green-500):not(.bg-orange-500):not(.bg-orange-600):not(.bg-amber-600):not(.bg-slate-950\/90) {
     color: var(--rl-text) !important;
 }
 [data-rl-mode="light"] .rl-theme-adapt :is(.text-slate-300, .text-zinc-300):not(.rl-keep-dark):not(.rl-keep-dark *) {

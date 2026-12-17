@@ -22,7 +22,8 @@ class PacerBookingDashboardController extends Controller
     public function inbox()
     {
         $user = Auth::user();
-        if (! $user->is_pacer) {
+        $hasPacer = \App\Models\Pacer::where('user_id', $user->id)->exists();
+        if (! $user->is_pacer && ! $hasPacer) {
             abort(403);
         }
 

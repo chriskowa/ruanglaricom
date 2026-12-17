@@ -475,12 +475,16 @@ Route::middleware('auth')->group(function () {
 });
 Route::post('/calendar/ai-analysis', [App\Http\Controllers\CalendarController::class, 'getAiAnalysis'])->name('calendar.ai.analysis');
 
-// Pacer Marketplace: rates, addons, earnings (must be registered BEFORE /pacer/{slug})
+// Pacer Marketplace: profile, rates, addons, earnings (must be registered BEFORE /pacer/{slug})
 Route::middleware('auth')->group(function () {
+    Route::get('/pacer/profile', [App\Http\Controllers\PacerProfileController::class, 'edit'])->name('pacer.profile.edit');
+    Route::put('/pacer/profile', [App\Http\Controllers\PacerProfileController::class, 'update'])->name('pacer.profile.update');
     Route::get('/pacer/rates', [App\Http\Controllers\PacerRateController::class, 'index'])->name('pacer.rates.index');
     Route::post('/pacer/rates', [App\Http\Controllers\PacerRateController::class, 'store'])->name('pacer.rates.store');
     Route::put('/pacer/rates/{rate}', [App\Http\Controllers\PacerRateController::class, 'update'])->name('pacer.rates.update');
     Route::delete('/pacer/rates/{rate}', [App\Http\Controllers\PacerRateController::class, 'destroy'])->name('pacer.rates.destroy');
+    Route::post('/pacer/addons', [App\Http\Controllers\PacerRateController::class, 'storeAddon'])->name('pacer.addons.store');
+    Route::put('/pacer/addons/{addon}', [App\Http\Controllers\PacerRateController::class, 'updateAddon'])->name('pacer.addons.update');
     Route::post('/pacer/rates/{rate}/addons', [App\Http\Controllers\PacerRateController::class, 'storeAddon'])->name('pacer.rates.addons.store');
     Route::delete('/pacer/addons/{addon}', [App\Http\Controllers\PacerRateController::class, 'destroyAddon'])->name('pacer.rates.addons.destroy');
     Route::get('/pacer/earnings', [App\Http\Controllers\PacerEarningsController::class, 'index'])->name('pacer.earnings.index');

@@ -7,7 +7,7 @@
 @section('title', 'EO Dashboard')
 
 @section('content')
-<div id="eo-dashboard-app" class="min-h-screen pt-20 pb-10 px-4 md:px-8 relative overflow-hidden font-sans">
+<div id="eo-dashboard-app" class="min-h-screen pt-6 pb-10 px-4 md:px-8 relative overflow-hidden font-sans">
     
     <!-- Hero Section -->
     <div class="mb-8 relative z-10" data-aos="fade-up">

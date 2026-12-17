@@ -332,28 +332,38 @@
 
                         @if($pacer)
                         <!-- Section 5: Pacer & Portfolio -->
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Pacer & Portfolio</h3>
+                        <div id="pacer-profile" class="space-y-6 pt-6">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-2 mb-4">
+                                <h3 class="text-neon text-sm font-bold uppercase tracking-wider">Pacer & Portfolio</h3>
+                                <a href="{{ route('pacer.profile.edit') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-lime-400 hover:underline">
+                                    Kelola Profil Pacer Lengkap &amp; Foto 4:5 &rarr;
+                                </a>
+                            </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div class="space-y-2">
                                     <label class="text-xs font-bold text-slate-400 uppercase">Nickname</label>
-                                    <input type="text" name="pacer_nickname" value="{{ old('pacer_nickname', $pacer->nickname) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
+                                    <input type="text" name="pacer_nickname" value="{{ old('pacer_nickname', $pacer->nickname) }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
                                     @error('pacer_nickname') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="space-y-2">
                                     <label class="text-xs font-bold text-slate-400 uppercase">Category</label>
-                                    <select name="pacer_category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
+                                    <select name="pacer_category" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
                                         <option value="">Select Category</option>
+                                        <option value="5K" {{ old('pacer_category', $pacer->category) == '5K' ? 'selected' : '' }}>5K</option>
                                         <option value="10K" {{ old('pacer_category', $pacer->category) == '10K' ? 'selected' : '' }}>10K</option>
                                         <option value="HM (21K)" {{ old('pacer_category', $pacer->category) == 'HM (21K)' ? 'selected' : '' }}>HM (21K)</option>
                                         <option value="FM (42K)" {{ old('pacer_category', $pacer->category) == 'FM (42K)' ? 'selected' : '' }}>FM (42K)</option>
+                                        <option value="Trail / Ultra" {{ old('pacer_category', $pacer->category) == 'Trail / Ultra' ? 'selected' : '' }}>Trail / Ultra</option>
                                     </select>
                                     @error('pacer_category') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Target Pace</label>
-                                    <input type="text" name="pacer_pace" value="{{ old('pacer_pace', $pacer->pace) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="05:30/km">
-                                    @error('pacer_pace') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                    <label class="text-xs font-bold text-slate-400 uppercase">Range Pace (/km)</label>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <input type="text" name="pacer_pace_min" value="{{ old('pacer_pace_min', $pacer->pace_min) }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="Tercepat (4:30)">
+                                        <input type="text" name="pacer_pace_max" value="{{ old('pacer_pace_max', $pacer->pace_max) }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="Santai (6:00)">
+                                    </div>
+                                    @error('pacer_pace_min') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="space-y-2">
                                     <label class="text-xs font-bold text-slate-400 uppercase">WhatsApp</label>

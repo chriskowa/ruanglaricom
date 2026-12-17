@@ -297,6 +297,7 @@ class PacerController extends Controller
         $pacer = Pacer::with([
             'user.city',
             'activeRates.activeAddons',
+            'activeGlobalAddons',
             'reviews.runner',
         ])->where('seo_slug', $slug)->firstOrFail();
 
@@ -317,6 +318,8 @@ class PacerController extends Controller
         }
 
         $activeRates = $pacer->activeRates;
+        $globalAddons = $pacer->activeGlobalAddons;
+        $hasConfiguredAddons = $pacer->addons()->exists();
         $reviews = $pacer->reviews->take(12);
         $fallbackPrice = max(PacerRate::MIN_PRICE, (int) round((float) AppSettings::get('pacer_booking_base_price', PacerRate::MIN_PRICE)));
         $presetAddons = PacerAddon::SYSTEM_PRESETS;
@@ -327,6 +330,8 @@ class PacerController extends Controller
             'pacer',
             'activeAcceptedBooking',
             'activeRates',
+            'globalAddons',
+            'hasConfiguredAddons',
             'reviews',
             'fallbackPrice',
             'presetAddons',

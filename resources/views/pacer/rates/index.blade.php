@@ -21,6 +21,9 @@
                 <span class="px-2.5 py-1 rounded text-xs font-mono font-semibold border {{ $pacer->statusEnum()->badgeClass() }}">
                     {{ $pacer->statusEnum()->label() }}
                 </span>
+                <a href="{{ route('pacer.profile.edit') }}" class="px-3.5 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">
+                    Edit Profil Pacer
+                </a>
                 <a href="{{ route('pacer.earnings.index') }}" class="px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-white transition">
                     Penghasilan
                 </a>
@@ -146,6 +149,140 @@
             </form>
         </section>
 
+        {{-- Setting Add-on Layanan Tambahan (Global & Per Paket) --}}
+        <section class="rounded-lg bg-slate-900 border border-slate-800 p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
+                        Setting Add-on Layanan Tambahan
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Tambahkan opsi dokumentasi, video, atau layanan ekstra. Add-on Global otomatis muncul di semua paket maupun Tarif Fleksibel saat runner checkout.
+                    </p>
+                </div>
+                <span class="px-2.5 py-1 rounded text-xs font-mono bg-slate-950 border border-slate-800 text-slate-300 shrink-0">
+                    {{ ($globalAddons ?? collect())->count() }} Addon Global
+                </span>
+            </div>
+
+            <form method="POST" action="{{ route('pacer.addons.store') }}" class="space-y-3 bg-slate-950 border border-slate-800 rounded-md p-4" data-addon-form>
+                @csrf
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span class="text-slate-400 py-1">Preset cepat:</span>
+                    @foreach($addonPresets as $preset)
+                        <button type="button"
+                                data-preset-name="{{ $preset['name'] }}"
+                                data-preset-unit="{{ $preset['unit'] }}"
+                                data-preset-price="{{ (int) $preset['suggested_price'] }}"
+                                class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
+                            + {{ $preset['name'] }} (Rp {{ number_format((int) $preset['suggested_price'], 0, ',', '.') }})
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Nama Add-on</label>
+                        <input name="name" type="text" required maxlength="80" placeholder="Contoh: Dokumentasi Foto"
+                               data-addon-input="name"
+                               class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Satuan</label>
+                        <select name="unit" data-addon-input="unit"
+                                class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                            <option value="per_race">Per Lomba</option>
+                            <option value="per_hour">Per Jam</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Harga (Rp)</label>
+                        <input name="price" type="number" min="10000" max="5000000" step="5000" value="150000" required
+                               data-addon-input="price"
+                               class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Berlaku Untuk</label>
+                        <select name="pacer_rate_id"
+                                class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                            <option value="">Semua Paket (Global)</option>
+                            @foreach($rates as $r)
+                                <option value="{{ $r->id }}">{{ $r->label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="md:col-span-2 flex items-end">
+                        <button type="submit" class="w-full py-2 px-3 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition cursor-pointer">
+                            + Tambah Add-on
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            @if(($globalAddons ?? collect())->isNotEmpty())
+                <div class="space-y-2.5">
+                    @foreach($globalAddons as $addon)
+                        <div class="rounded-md bg-slate-950 border border-slate-800 p-3.5 space-y-3">
+                            <form method="POST" action="{{ route('pacer.addons.update', $addon->id) }}" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="is_active" value="{{ $addon->is_active ? 1 : 0 }}">
+                                <div class="md:col-span-4">
+                                    <input name="name" type="text" value="{{ $addon->name }}" required maxlength="80"
+                                           class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <select name="unit" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                                        <option value="per_race" {{ $addon->unit === 'per_race' ? 'selected' : '' }}>Per Lomba</option>
+                                        <option value="per_hour" {{ $addon->unit === 'per_hour' ? 'selected' : '' }}>Per Jam</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <input name="price" type="number" value="{{ (int) round((float) $addon->price) }}" min="10000" max="5000000" step="5000" required
+                                           class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <select name="pacer_rate_id" class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                                        <option value="" selected>Global</option>
+                                        @foreach($rates as $r)
+                                            <option value="{{ $r->id }}">{{ $r->label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2 flex items-center justify-end gap-1.5">
+                                    <button type="submit" class="px-2.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-lime-300 transition cursor-pointer">
+                                        Simpan
+                                    </button>
+                                </div>
+                            </form>
+                            <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-800/70">
+                                <span class="px-2 py-0.5 rounded font-mono {{ $addon->is_active ? 'bg-lime-950 text-lime-300' : 'bg-slate-800 text-slate-400' }}">
+                                    {{ $addon->is_active ? 'Aktif di Checkout' : 'Nonaktif' }}
+                                </span>
+                                <div class="flex items-center gap-3">
+                                    <form method="POST" action="{{ route('pacer.addons.update', $addon->id) }}">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="toggle_only" value="1">
+                                        <button type="submit" class="text-slate-300 hover:text-white font-medium cursor-pointer">
+                                            {{ $addon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ route('pacer.rates.addons.destroy', $addon->id) }}" onsubmit="return confirm('Hapus addon ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-rose-300 hover:text-rose-200 font-medium cursor-pointer">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+
         {{-- Daftar Tarif & Addon --}}
         <section class="space-y-4">
             <h2 class="text-lg font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">
@@ -211,53 +348,88 @@
                         </div>
 
                         @if($rate->addons->isNotEmpty())
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="space-y-2.5">
                                 @foreach($rate->addons as $addon)
-                                    <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800">
-                                        <div class="min-w-0">
-                                            <div class="text-sm font-medium text-white truncate">{{ $addon->name }}</div>
-                                            <div class="text-xs font-mono text-slate-400">
-                                                +Rp {{ number_format((float) $addon->price, 0, ',', '.') }} / {{ $addon->unitLabel() }}
+                                    <div class="rounded-md bg-slate-950 border border-slate-800 p-3 space-y-2">
+                                        <form method="POST" action="{{ route('pacer.addons.update', $addon->id) }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                            @csrf
+                                            @method('PUT')
+                                            <input type="hidden" name="is_active" value="{{ $addon->is_active ? 1 : 0 }}">
+                                            <div class="sm:col-span-5">
+                                                <input name="name" type="text" value="{{ $addon->name }}" required maxlength="80"
+                                                       class="w-full px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                                            </div>
+                                            <div class="sm:col-span-3">
+                                                <select name="unit" class="w-full px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
+                                                    <option value="per_race" {{ $addon->unit === 'per_race' ? 'selected' : '' }}>Per Lomba</option>
+                                                    <option value="per_hour" {{ $addon->unit === 'per_hour' ? 'selected' : '' }}>Per Jam</option>
+                                                </select>
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <input name="price" type="number" value="{{ (int) round((float) $addon->price) }}" min="10000" max="5000000" step="5000" required
+                                                       class="w-full px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
+                                            </div>
+                                            <div class="sm:col-span-2 flex justify-end">
+                                                <button type="submit" class="w-full sm:w-auto px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-lime-300 transition cursor-pointer">
+                                                    Simpan
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-800/70">
+                                            <span class="px-2 py-0.5 rounded font-mono {{ $addon->is_active ? 'bg-lime-950 text-lime-300' : 'bg-slate-800 text-slate-400' }}">
+                                                {{ $addon->is_active ? 'Aktif' : 'Nonaktif' }}
+                                            </span>
+                                            <div class="flex items-center gap-3">
+                                                <form method="POST" action="{{ route('pacer.addons.update', $addon->id) }}">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <input type="hidden" name="toggle_only" value="1">
+                                                    <button type="submit" class="text-slate-300 hover:text-white font-medium cursor-pointer">
+                                                        {{ $addon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                    </button>
+                                                </form>
+                                                <form method="POST" action="{{ route('pacer.rates.addons.destroy', $addon->id) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-rose-300 hover:text-rose-200 font-medium cursor-pointer">
+                                                        Hapus
+                                                    </button>
+                                                </form>
                                             </div>
                                         </div>
-                                        <form method="POST" action="{{ route('pacer.rates.addons.destroy', $addon->id) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-xs text-rose-300 hover:text-rose-200 font-medium cursor-pointer">
-                                                Hapus
-                                            </button>
-                                        </form>
                                     </div>
                                 @endforeach
                             </div>
                         @endif
 
                         @if($rate->addons->count() < 5)
-                            <form method="POST" action="{{ route('pacer.rates.addons.store', $rate->id) }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1" x-data="{ addonName: '', addonUnit: 'per_race', addonPrice: 150000 }">
+                            <form method="POST" action="{{ route('pacer.rates.addons.store', $rate->id) }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1" data-addon-form>
                                 @csrf
                                 <div class="sm:col-span-12 flex flex-wrap gap-1.5 text-xs">
                                     <span class="text-slate-400 py-1">Preset cepat:</span>
                                     @foreach($addonPresets as $preset)
                                         <button type="button"
-                                                @click="addonName='{{ $preset['name'] }}'; addonUnit='{{ $preset['unit'] }}'; addonPrice={{ $preset['suggested_price'] }}"
+                                                data-preset-name="{{ $preset['name'] }}"
+                                                data-preset-unit="{{ $preset['unit'] }}"
+                                                data-preset-price="{{ (int) $preset['suggested_price'] }}"
                                                 class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
                                             + {{ $preset['name'] }}
                                         </button>
                                     @endforeach
                                 </div>
                                 <div class="sm:col-span-5">
-                                    <input name="name" type="text" x-model="addonName" required maxlength="80" placeholder="Nama addon (mis. Dokumentasi Foto)"
+                                    <input name="name" type="text" data-addon-input="name" required maxlength="80" placeholder="Nama addon (mis. Dokumentasi Foto)"
                                            class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <select name="unit" x-model="addonUnit"
+                                    <select name="unit" data-addon-input="unit"
                                             class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-lime-400">
                                         <option value="per_race">Per Lomba</option>
                                         <option value="per_hour">Per Jam</option>
                                     </select>
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <input name="price" type="number" x-model="addonPrice" min="10000" max="5000000" step="5000" required
+                                    <input name="price" type="number" data-addon-input="price" value="150000" min="10000" max="5000000" step="5000" required
                                            class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
                                 </div>
                                 <div class="sm:col-span-2">
@@ -271,10 +443,30 @@
                 </div>
             @empty
                 <div class="rounded-lg bg-slate-900 border border-slate-800 p-8 text-center text-sm text-slate-300">
-                    Belum ada tarif terpasang. Tambahkan tarif pertamamu di formulir atas agar runner bisa memesan jasa pacing kamu.
+                    Belum ada tarif terpasang. Runner tetap bisa mengajukan penawaran mulai Rp 100.000, atau tambahkan tarif tetap pertamamu di formulir atas.
                 </div>
             @endforelse
         </section>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-addon-form]').forEach(function (form) {
+        var nameInput = form.querySelector('[data-addon-input="name"]');
+        var unitSelect = form.querySelector('[data-addon-input="unit"]');
+        var priceInput = form.querySelector('[data-addon-input="price"]');
+        form.querySelectorAll('[data-preset-name]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (nameInput) nameInput.value = btn.getAttribute('data-preset-name') || '';
+                if (unitSelect) unitSelect.value = btn.getAttribute('data-preset-unit') || 'per_race';
+                if (priceInput) priceInput.value = btn.getAttribute('data-preset-price') || '150000';
+                if (nameInput) nameInput.focus();
+            });
+        });
+    });
+});
+</script>
+@endpush

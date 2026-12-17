@@ -124,7 +124,7 @@
                     <div class="border-b border-rl-border pb-3">
                         <h2 class="rl-heading text-lg text-rl-text">2. Tema Area Dashboard</h2>
                         <p class="text-xs text-rl-muted mt-0.5">
-                            Berlaku khusus untuk Admin, EO, Coach, dan Runner Dashboard. Halaman dashboard yang belum dimigrasi ke Light otomatis memakai pasangan Dark-nya agar teks tetap terbaca.
+                            Berlaku khusus untuk Admin, EO, Coach, dan Runner Dashboard beserta seluruh menu sidebar &amp; kartu workspace (mendukung penuh Dark &amp; Light).
                         </p>
                     </div>
 
@@ -242,12 +242,12 @@
                     </div>
 
                     <div class="rounded-md bg-rl-surface-2 border border-rl-border p-3.5 text-xs text-rl-secondary space-y-1.5">
-                        <div class="font-semibold text-rl-text">Status Dukungan Tema Light (Fase 1 &amp; 2 Aktif)</div>
+                        <div class="font-semibold text-rl-text">Status Dukungan Tema Dark &amp; Light (Aktif Penuh)</div>
                         <p class="leading-relaxed">
-                            Sudah mendukung penuh <strong>Dark &amp; Light</strong>: Shell (Navbar, Sidebar, Footer), Home, Challenge, Blog, Daftar Event, Programs, GPX, Marketplace, Wallet, Tools Publik, dan Pengaturan Tema ini.
+                            Sudah mendukung penuh <strong>Dark &amp; Light</strong>: Shell (Navbar, Sidebar, Footer), Dashboard (Admin, EO, Coach, Runner, Pacer Hub), Home, Challenge, Blog, Daftar Event, Programs, GPX, Marketplace, Wallet, Tools Publik, dan Pengaturan Tema ini.
                         </p>
                         <p class="leading-relaxed text-rl-muted">
-                            Halaman Dashboard legacy yang belum dimigrasi otomatis memakai pasangan Dark-nya agar kontras tetap aman.
+                            Pemilihan tema Publik dan tema Dashboard tersimpan terpisah dan langsung aktif di seluruh halaman setelah disimpan.
                         </p>
                     </div>
                 </div>

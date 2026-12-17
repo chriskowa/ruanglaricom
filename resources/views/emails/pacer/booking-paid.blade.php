@@ -14,6 +14,10 @@
             <div><strong>Jarak:</strong> {{ $booking->distance ?: '-' }}</div>
             <div><strong>Target pace:</strong> {{ $booking->target_pace ?: '-' }}</div>
             <div><strong>Meeting point:</strong> {{ $booking->meeting_point ?: '-' }}</div>
+            @if($booking->addons->isNotEmpty())
+                <div><strong>Addon:</strong> {{ $booking->addons->map(fn($a) => $a->name . ' (Rp ' . number_format((float) $a->price, 0, ',', '.') . ')')->implode(', ') }}</div>
+            @endif
+            <div><strong>Total Pembayaran:</strong> Rp {{ number_format((float) $booking->total_amount, 0, ',', '.') }}</div>
         </div>
     </div>
 

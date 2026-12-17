@@ -8,11 +8,11 @@
 <aside id="ph-sidebar" class="bg-rl-sidebar border-rl-border text-rl-secondary border-r flex flex-col h-screen">
     
     <!-- Branding Header -->
-    <div class="h-20 flex items-center px-6 border-b border-rl-border shrink-0">
+    <div id="ph-sidebar-brand" class="h-16 flex items-center px-6 border-b shrink-0" style="background-color: var(--rl-nav-bg, #050a14); border-color: var(--rl-border, #1e293b); color: #ffffff;">
         <div class="flex items-center gap-2">
             <img src="{{ asset('images/logo saja ruang lari.png') }}" alt="RuangLari" class="h-8 w-auto">
             <a href="{{ auth()->check() ? route(auth()->user()->role . '.dashboard') : route('home') }}" 
-                class="text-lg font-black italic tracking-tighter flex items-center text-rl-text">
+                class="text-lg font-black italic tracking-tighter flex items-center text-white">
                 RUANG<span class="pl-0.5" style="color: var(--rl-accent);">LARI</span>
             </a>
         </div>
@@ -20,12 +20,238 @@
 
     <!-- Scrollable Navigation Area -->
     <nav class="flex-grow overflow-y-auto px-4 py-6 scrollbar-thin" role="navigation" aria-label="Sidebar">
-        <ul class="space-y-6">
+        <ul class="space-y-1.5">
             @auth
+                @if(auth()->user()->isRunner())
+                    @php
+                        $isTrainingActive = request()->routeIs('runner.dashboard', 'runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
+                        $isActivityActive = request()->routeIs('activities.*', 'runner.analysis-requests.*', 'runner.gpx.*', 'runner.strava.*', 'runner.integrations.*') || request()->is('calendar*');
+                        $sidebarPacer = auth()->user()->pacer;
+                        $isRunnerPacer = (bool) (auth()->user()->is_pacer || $sidebarPacer);
+                        $pacerInboxPendingCount = $sidebarPacer
+                            ? \App\Models\PacerBooking::where('pacer_id', $sidebarPacer->id)
+                                ->where('status', \App\Enums\PacerBookingStatus::PAID->value)
+                                ->count()
+                            : 0;
+                    @endphp
+
+                    <li class="px-3 pb-1 text-[10px] font-extrabold text-rl-muted uppercase tracking-widest">Main</li>
+
+                    <!-- GRUP: LATIHAN & PERFORMA -->
+                    <li class="space-y-1" x-data="{ open: {{ $isTrainingActive ? 'true' : 'false' }} }">
+                        <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fas fa-person-running text-xs text-rl-text"></i>
+                                <span>Latihan & Performa</span>
+                            </span>
+                            <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                        </button>
+                        <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
+                            <li>
+                                <a href="{{ route('runner.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.dashboard') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-th-large"></i></span>
+                                    <span>Dashboard</span>
+                                </a>
+                            </li>
+                            <li>
+                                <button type="button" onclick="openGlobalPbModal()" class="{{ $linkBaseClass }} {{ $inactiveClass }} w-full text-left">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-stopwatch"></i></span>
+                                    <span class="flex items-center justify-between w-full">
+                                        <span>Update PB</span>
+                                        <span class="text-[9px] bg-rl-surface-2 text-rl-secondary border border-rl-border px-1.5 py-0.5 rounded font-bold">Rekor</span>
+                                    </span>
+                                </button>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.calendar') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.calendar.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-calendar-alt"></i></span>
+                                    <span>Kalender Latihan</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('kalender-pelari.my-projects') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('kalender-pelari.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-print"></i></span>
+                                    <span class="flex items-center justify-between w-full">
+                                        <span>Manajemen Kalender</span>
+                                        @php
+                                            $userKalenderCount = \App\Models\KalenderPelari\CalendarProject::where('user_id', auth()->id())->count();
+                                        @endphp
+                                        @if($userKalenderCount > 0)
+                                            <span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold font-mono">{{ $userKalenderCount }}</span>
+                                        @else
+                                            <span class="text-[9px] bg-rl-surface-2 text-rl-secondary border border-rl-border px-1.5 py-0.5 rounded font-bold">Cetak</span>
+                                        @endif
+                                    </span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.programs') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.programs*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-clipboard-list"></i></span>
+                                    <span>Program Latihan</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('calculator') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('calculator') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-calculator"></i></span>
+                                    <span>Kalkulator Pace</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <!-- GRUP: AKTIVITAS & RUTE -->
+                    <li class="space-y-1" x-data="{ open: {{ $isActivityActive ? 'true' : 'false' }} }">
+                        <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fas fa-route text-xs text-rl-text"></i>
+                                <span>Aktivitas & Rute</span>
+                            </span>
+                            <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                        </button>
+                        <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
+                            <li>
+                                <a href="{{ route('activities.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('activities.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-running"></i></span>
+                                    <span>Aktivitas Lari</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('calendar.public') }}#strava" class="{{ $linkBaseClass }} {{ request()->is('calendar*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fab fa-strava"></i></span>
+                                    <span class="flex items-center justify-between w-full">
+                                        <span>Strava Activity</span>
+                                        @if(auth()->user()->strava_access_token)
+                                            <span class="text-[9px] bg-rl-surface-2 text-rl-secondary border border-rl-border px-1.5 py-0.5 rounded font-bold">Sync</span>
+                                        @endif
+                                    </span>
+                                </a>
+                            </li>
+                            <li>
+                                @if(auth()->user()->strava_access_token)
+                                    <a href="{{ route('runner.strava.disconnect') }}" onclick="return confirm('Apakah Anda yakin ingin melepaskan koneksi (Unauthorize) Strava?');" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.strava.*') ? $activeClass : $inactiveClass }}" title="Klik untuk melepaskan otorisasi Strava">
+                                        <span class="w-5 text-center text-xs"><i class="fab fa-strava"></i></span>
+                                        <span class="flex items-center justify-between w-full">
+                                            <span>Strava Connected</span>
+                                            <span class="text-[9px] bg-rl-surface-2 text-rl-secondary border border-rl-border px-1.5 py-0.5 rounded font-bold group-hover:bg-rose-900 group-hover:text-white group-hover:border-rose-700 transition">Disconnect</span>
+                                        </span>
+                                    </a>
+                                @else
+                                    <a href="{{ route('runner.strava.connect') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.strava.*') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs"><i class="fab fa-strava"></i></span>
+                                        <span class="flex items-center justify-between w-full">
+                                            <span>Koneksi Strava</span>
+                                            <span class="text-[9px] bg-rl-surface-2 text-rl-secondary border border-rl-border px-1.5 py-0.5 rounded font-bold">Connect</span>
+                                        </span>
+                                    </a>
+                                @endif
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.analysis-requests.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.analysis-requests.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-chart-line"></i></span>
+                                    <span>Analisis Lari</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.gpx.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.gpx.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-map-marked-alt"></i></span>
+                                    <span>My GPX</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.integrations.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.integrations.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-plug-circle-check"></i></span>
+                                    <span class="flex items-center justify-between w-full">
+                                        <span>Integrasi Akun</span>
+                                        @if(auth()->user()->strava_access_token)
+                                            <span class="text-[9px] bg-green-950 text-green-300 border border-green-800 px-1.5 py-0.5 rounded font-bold font-mono">Connected</span>
+                                        @endif
+                                    </span>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <!-- GRUP: PACER MARKETPLACE -->
+                    @php
+                        $isPacerMenuActive = request()->routeIs('runner.pacer-bookings.*', 'pacer.profile.*', 'pacer.bookings.*', 'pacer.rates.*', 'pacer.earnings.*', 'pacer.register*');
+                    @endphp
+                    <li class="space-y-1" x-data="{ open: {{ $isPacerMenuActive ? 'true' : 'false' }} }">
+                        <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
+                            <span class="flex items-center gap-2.5">
+                                <i class="fas fa-stopwatch text-xs text-rl-text"></i>
+                                <span>Pacer Marketplace</span>
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                @if($pacerInboxPendingCount > 0)
+                                    <span class="text-[9px] font-bold bg-rl-accent text-rl-accent-fg px-1.5 py-0.5 rounded font-mono">{{ $pacerInboxPendingCount }}</span>
+                                @endif
+                                <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                            </div>
+                        </button>
+                        <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
+                            <li>
+                                <a href="{{ route('pacer.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.index') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-users"></i></span>
+                                    <span>Cari Pacer</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.pacer-bookings.my') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.pacer-bookings.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-receipt"></i></span>
+                                    <span>Booking Pacer Saya</span>
+                                </a>
+                            </li>
+                            @if($isRunnerPacer)
+                                <li>
+                                    <a href="{{ route('pacer.profile.edit') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.profile.*') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs text-rl-accent"><i class="fas fa-id-badge"></i></span>
+                                        <span>Edit Profil Pacer</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('pacer.bookings.inbox') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.bookings.inbox') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs"><i class="fas fa-inbox"></i></span>
+                                        <span class="flex items-center justify-between w-full">
+                                            <span>Inbox Pacer</span>
+                                            @if($pacerInboxPendingCount > 0)
+                                                <span class="text-[9px] font-bold bg-rl-accent text-rl-accent-fg px-1.5 py-0.5 rounded font-mono">{{ $pacerInboxPendingCount }}</span>
+                                            @endif
+                                        </span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('pacer.rates.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.rates.*') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs"><i class="fas fa-tags"></i></span>
+                                        <span>Tarif Saya</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('pacer.earnings.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.earnings.*') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs"><i class="fas fa-coins"></i></span>
+                                        <span>Penghasilan Pacer</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('pacer.register.status', ['email' => auth()->user()->email]) }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.register.status') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs"><i class="fas fa-shield-alt"></i></span>
+                                        <span>Status Verifikasi</span>
+                                    </a>
+                                </li>
+                            @else
+                                <li>
+                                    <a href="{{ route('pacer.profile.edit') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.profile.*', 'pacer.register') ? $activeClass : $inactiveClass }}">
+                                        <span class="w-5 text-center text-xs text-rl-accent"><i class="fas fa-user-plus"></i></span>
+                                        <span class="text-rl-accent font-semibold">Jadi Pacer</span>
+                                    </a>
+                                </li>
+                            @endif
+                        </ul>
+                    </li>
+                @else
                 <!-- SECTION: MAIN -->
-                <li>
+                <li class="pb-3 mb-1 border-b border-rl-border">
                     <ul class="space-y-1">
-                        <li class="px-3 mb-2 text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Main</li>
+                        <li class="px-3 mb-2 text-[10px] font-extrabold text-rl-muted uppercase tracking-widest">Main</li>
                         
                         @if(auth()->user()->isAdmin())
                             <li>
@@ -48,7 +274,7 @@
                                         $pendingReqCount = \App\Models\RunningAnalysis\AnalysisRequest::where('status', 'pending')->count();
                                     @endphp
                                     @if ($pendingReqCount > 0)
-                                        <span class="ml-auto text-[10px] font-black bg-neon text-[#121212] rounded-full px-1.5 py-0.5">{{ $pendingReqCount }}</span>
+                                        <span class="ml-auto text-[10px] font-bold bg-rl-accent text-rl-accent-fg rounded px-1.5 py-0.5 font-mono">{{ $pendingReqCount }}</span>
                                     @endif
                                 </a>
                             </li>
@@ -67,9 +293,9 @@
 
                             <!-- SECTION: KALENDER PELARI ADMIN -->
                             <li class="pt-2 pb-1">
-                                <div class="px-3 mb-1.5 text-[10px] font-extrabold text-neon uppercase tracking-widest flex items-center justify-between">
+                                <div class="px-3 mb-1.5 text-[10px] font-extrabold text-rl-accent uppercase tracking-widest flex items-center justify-between">
                                     <span>Kalender Pelari</span>
-                                    <i class="fas fa-calendar-alt text-xs text-neon"></i>
+                                    <i class="fas fa-calendar-alt text-xs text-rl-accent"></i>
                                 </div>
                             </li>
                             <li>
@@ -93,9 +319,9 @@
 
                             <!-- SECTION: MARKETPLACE MANAGEMENT -->
                             <li class="pt-2 pb-1">
-                                <div class="px-3 mb-1.5 text-[10px] font-extrabold text-neon uppercase tracking-widest flex items-center justify-between">
+                                <div class="px-3 mb-1.5 text-[10px] font-extrabold text-rl-accent uppercase tracking-widest flex items-center justify-between">
                                     <span>Marketplace Admin</span>
-                                    <span class="w-1.5 h-1.5 rounded-full bg-neon animate-pulse"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rl-accent animate-pulse"></span>
                                 </div>
                             </li>
                             <li>
@@ -118,7 +344,7 @@
                                         $pendingWdCount = \App\Models\WalletWithdrawal::where('status', 'pending')->count();
                                     @endphp
                                     @if($pendingWdCount > 0)
-                                        <span class="ml-auto text-[10px] font-black bg-neon text-dark rounded-full px-1.5 py-0.5">{{ $pendingWdCount }}</span>
+                                        <span class="ml-auto text-[10px] font-bold bg-rl-accent text-rl-accent-fg rounded px-1.5 py-0.5 font-mono">{{ $pendingWdCount }}</span>
                                     @endif
                                 </a>
                             </li>
@@ -136,7 +362,7 @@
                                         $pendingPacerCount = \App\Models\Pacer::where('status', \App\Enums\PacerStatus::PENDING_REVIEW->value)->count();
                                     @endphp
                                     @if($pendingPacerCount > 0)
-                                        <span class="ml-auto text-[10px] font-bold bg-lime-400 text-slate-950 rounded px-1.5 py-0.5 font-mono">{{ $pendingPacerCount }}</span>
+                                        <span class="ml-auto text-[10px] font-bold bg-rl-accent text-rl-accent-fg rounded px-1.5 py-0.5 font-mono">{{ $pendingPacerCount }}</span>
                                     @endif
                                 </a>
                             </li>
@@ -172,7 +398,7 @@
                                         $pendingGpxSugCount = \App\Models\GpxTitleSuggestion::pending()->count();
                                     @endphp
                                     @if ($pendingGpxSugCount > 0)
-                                        <span class="ml-auto text-[10px] font-black bg-neon text-[#121212] rounded-full px-1.5 py-0.5" title="{{ $pendingGpxSugCount }} saran penamaan rute baru">{{ $pendingGpxSugCount }}</span>
+                                        <span class="ml-auto text-[10px] font-bold bg-rl-accent text-rl-accent-fg rounded px-1.5 py-0.5 font-mono" title="{{ $pendingGpxSugCount }} saran penamaan rute baru">{{ $pendingGpxSugCount }}</span>
                                     @endif
                                 </a>
                             </li>
@@ -351,206 +577,6 @@
                                     <span>Penarikan Dana</span>
                                 </a>
                             </li>
-                        @elseif(auth()->user()->isRunner())
-                            @php
-                                $isTrainingActive = request()->routeIs('runner.dashboard', 'runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
-                                $isActivityActive = request()->routeIs('activities.*', 'runner.analysis-requests.*', 'runner.gpx.*', 'runner.strava.*', 'runner.integrations.*') || request()->is('calendar*');
-                            @endphp
-
-                            <!-- GRUP: LATIHAN & PERFORMA -->
-                            <li class="space-y-1" x-data="{ open: {{ $isTrainingActive ? 'true' : 'false' }} }">
-                                <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
-                                    <span class="flex items-center gap-2.5">
-                                        <i class="fas fa-person-running text-xs text-white"></i>
-                                        <span>Latihan & Performa</span>
-                                    </span>
-                                    <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
-                                </button>
-                                <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
-                                    <li>
-                                        <a href="{{ route('runner.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.dashboard') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-th-large"></i></span>
-                                            <span class="text-white">Dashboard</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <button type="button" onclick="openGlobalPbModal()" class="{{ $linkBaseClass }} {{ $inactiveClass }} w-full text-left">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-stopwatch"></i></span>
-                                            <span class="flex items-center justify-between w-full">
-                                                <span class="text-white">Update PB</span>
-                                                <span class="text-[9px] bg-slate-800 text-white border border-slate-700 px-1.5 py-0.5 rounded-full font-bold">Rekor</span>
-                                            </span>
-                                        </button>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('runner.calendar') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.calendar.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-calendar-alt"></i></span>
-                                            <span class="text-white">Kalender Latihan</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('kalender-pelari.my-projects') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('kalender-pelari.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-print"></i></span>
-                                            <span class="flex items-center justify-between w-full">
-                                                <span class="text-white">Manajemen Kalender</span>
-                                                @php
-                                                    $userKalenderCount = \App\Models\KalenderPelari\CalendarProject::where('user_id', auth()->id())->count();
-                                                @endphp
-                                                @if($userKalenderCount > 0)
-                                                    <span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold font-mono">{{ $userKalenderCount }}</span>
-                                                @else
-                                                    <span class="text-[9px] bg-slate-800 text-slate-300 border border-slate-700 px-1.5 py-0.5 rounded font-bold">Cetak</span>
-                                                @endif
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('runner.programs') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.programs*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-clipboard-list"></i></span>
-                                            <span class="text-white">Program Latihan</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('calculator') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('calculator') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-calculator"></i></span>
-                                            <span class="text-white">Kalkulator Pace</span>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- GRUP: AKTIVITAS & RUTE -->
-                            <li class="space-y-1 pt-1" x-data="{ open: {{ $isActivityActive ? 'true' : 'false' }} }">
-                                <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
-                                    <span class="flex items-center gap-2.5">
-                                        <i class="fas fa-route text-xs text-white"></i>
-                                        <span>Aktivitas & Rute</span>
-                                    </span>
-                                    <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
-                                </button>
-                                <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
-                                    <li>
-                                        <a href="{{ route('activities.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('activities.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-running"></i></span>
-                                            <span class="text-white">Aktivitas Lari</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('calendar.public') }}#strava" class="{{ $linkBaseClass }} {{ request()->is('calendar*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fab fa-strava"></i></span>
-                                            <span class="flex items-center justify-between w-full">
-                                                <span class="text-white">Strava Activity</span>
-                                                @if(auth()->user()->strava_access_token)
-                                                    <span class="text-[9px] bg-slate-800 text-white border border-slate-700 px-1.5 py-0.5 rounded-full font-bold">Sync</span>
-                                                @endif
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        @if(auth()->user()->strava_access_token)
-                                            <a href="{{ route('runner.strava.disconnect') }}" onclick="return confirm('Apakah Anda yakin ingin melepaskan koneksi (Unauthorize) Strava?');" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.strava.*') ? $activeClass : $inactiveClass }}" title="Klik untuk melepaskan otorisasi Strava">
-                                                <span class="w-5 text-center text-xs text-white"><i class="fab fa-strava"></i></span>
-                                                <span class="flex items-center justify-between w-full">
-                                                    <span class="text-white">Strava Connected</span>
-                                                    <span class="text-[9px] bg-slate-800 text-white border border-slate-700 px-1.5 py-0.5 rounded-full font-bold group-hover:bg-rose-900 group-hover:border-rose-700 transition">Disconnect</span>
-                                                </span>
-                                            </a>
-                                        @else
-                                            <a href="{{ route('runner.strava.connect') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.strava.*') ? $activeClass : $inactiveClass }}">
-                                                <span class="w-5 text-center text-xs text-white"><i class="fab fa-strava"></i></span>
-                                                <span class="flex items-center justify-between w-full">
-                                                    <span class="text-white">Koneksi Strava</span>
-                                                    <span class="text-[9px] bg-slate-800 text-white border border-slate-700 px-1.5 py-0.5 rounded-full font-bold">Connect</span>
-                                                </span>
-                                            </a>
-                                        @endif
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('runner.analysis-requests.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.analysis-requests.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-chart-line"></i></span>
-                                            <span class="text-white">Analisis Lari</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('runner.gpx.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.gpx.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-map-marked-alt"></i></span>
-                                            <span class="text-white">My GPX</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('runner.integrations.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.integrations.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-plug-circle-check"></i></span>
-                                            <span class="flex items-center justify-between w-full">
-                                                <span class="text-white">Integrasi Akun</span>
-                                                @if(auth()->user()->strava_access_token)
-                                                    <span class="text-[9px] bg-green-950 text-green-300 border border-green-800 px-1.5 py-0.5 rounded font-bold font-mono">Connected</span>
-                                                @endif
-                                            </span>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-
-                            <!-- GRUP: PACER MARKETPLACE -->
-                            @php
-                                $isPacerMenuActive = request()->routeIs('runner.pacer-bookings.*', 'pacer.bookings.*', 'pacer.rates.*', 'pacer.earnings.*', 'pacer.register*');
-                            @endphp
-                            <li class="space-y-1 pt-1" x-data="{ open: {{ $isPacerMenuActive ? 'true' : 'false' }} }">
-                                <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
-                                    <span class="flex items-center gap-2.5">
-                                        <i class="fas fa-stopwatch text-xs text-white"></i>
-                                        <span>Pacer Marketplace</span>
-                                    </span>
-                                    <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
-                                </button>
-                                <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
-                                    <li>
-                                        <a href="{{ route('pacer.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.index') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-users"></i></span>
-                                            <span class="text-white">Cari Pacer</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a href="{{ route('runner.pacer-bookings.my') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.pacer-bookings.*') ? $activeClass : $inactiveClass }}">
-                                            <span class="w-5 text-center text-xs text-white"><i class="fas fa-receipt"></i></span>
-                                            <span class="text-white">Booking Pacer Saya</span>
-                                        </a>
-                                    </li>
-                                    @if(auth()->user()->is_pacer)
-                                        <li>
-                                            <a href="{{ route('pacer.bookings.inbox') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.bookings.inbox') ? $activeClass : $inactiveClass }}">
-                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-inbox"></i></span>
-                                                <span class="text-white">Inbox Pacer</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="{{ route('pacer.rates.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.rates.*') ? $activeClass : $inactiveClass }}">
-                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-tags"></i></span>
-                                                <span class="text-white">Tarif Saya</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="{{ route('pacer.earnings.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.earnings.*') ? $activeClass : $inactiveClass }}">
-                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-coins"></i></span>
-                                                <span class="text-white">Penghasilan Pacer</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="{{ route('pacer.register.status') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.register.status') ? $activeClass : $inactiveClass }}">
-                                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-shield-alt"></i></span>
-                                                <span class="text-white">Status Verifikasi</span>
-                                            </a>
-                                        </li>
-                                    @else
-                                        <li>
-                                            <a href="{{ route('pacer.register') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('pacer.register') ? $activeClass : $inactiveClass }}">
-                                                <span class="w-5 text-center text-xs text-lime-400"><i class="fas fa-user-plus"></i></span>
-                                                <span class="text-lime-300 font-semibold">Jadi Pacer</span>
-                                            </a>
-                                        </li>
-                                    @endif
-                                </ul>
-                            </li>
                         @elseif(auth()->user()->isEventOrganizer())
                             <li>
                                 <a href="{{ route('eo.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('eo.dashboard') ? $activeClass : $inactiveClass }}">
@@ -606,9 +632,9 @@
 
                 <!-- SECTION: POPUP MANAGEMENT (ADMIN ONLY) -->
                 @if(auth()->user()->isAdmin())
-                    <li>
+                    <li class="pb-3 mb-1 border-b border-rl-border">
                         <ul class="space-y-1">
-                            <li class="px-3 mb-2 text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Popup Management</li>
+                            <li class="px-3 mb-2 text-[10px] font-extrabold text-rl-muted uppercase tracking-widest">Popup Management</li>
                             <li>
                                 <a href="{{ route('admin.popups.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.popups.index') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-window-maximize"></i></span>
@@ -642,6 +668,7 @@
                         </ul>
                     </li>
                 @endif
+                @endif
 
                 <!-- SECTION: FINANCE -->
                 @php
@@ -653,37 +680,37 @@
                             ->count();
                     }
                 @endphp
-                <li class="space-y-1 pt-1" x-data="{ open: {{ $isFinanceActive ? 'true' : 'false' }} }">
-                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
+                <li class="space-y-1" x-data="{ open: {{ $isFinanceActive ? 'true' : 'false' }} }">
+                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
                         <span class="flex items-center gap-2.5">
-                            <i class="fas fa-wallet text-xs text-white"></i>
+                            <i class="fas fa-wallet text-xs text-rl-text"></i>
                             <span>Keuangan</span>
                         </span>
                         <div class="flex items-center gap-1.5">
                             @if($pendingInvoicesCount > 0)
                                 <span class="text-[9px] font-bold bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded">{{ $pendingInvoicesCount }}</span>
                             @endif
-                            <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                            <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                         </div>
                     </button>
-                    <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
+                    <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
                         <li>
                             <a href="{{ route('wallet.index', ['action' => 'deposit']) }}" class="{{ $linkBaseClass }} {{ request()->routeIs('wallet.*') && request('action') === 'deposit' ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-arrow-down"></i></span>
-                                <span class="text-white">Deposit</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-arrow-down"></i></span>
+                                <span>Deposit</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('wallet.index', ['action' => 'withdraw']) }}#withdraw-form" class="{{ $linkBaseClass }} {{ request()->routeIs('wallet.*') && request('action') === 'withdraw' ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-arrow-up"></i></span>
-                                <span class="text-white">Withdraw</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-arrow-up"></i></span>
+                                <span>Withdraw</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('runner.invoices.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.invoices.*') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-file-invoice-dollar"></i></span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-file-invoice-dollar"></i></span>
                                 <span class="flex items-center justify-between w-full">
-                                    <span class="text-white">Tagihan Coach</span>
+                                    <span>Tagihan Coach</span>
                                     @if($pendingInvoicesCount > 0)
                                         <span class="text-[9px] font-bold bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded">{{ $pendingInvoicesCount }}</span>
                                     @endif
@@ -697,52 +724,52 @@
                 @php
                     $isCommerceActive = request()->routeIs('marketplace.*', 'admin.marketplace.*');
                 @endphp
-                <li class="space-y-1 pt-1" x-data="{ open: {{ $isCommerceActive ? 'true' : 'false' }} }">
-                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
+                <li class="space-y-1" x-data="{ open: {{ $isCommerceActive ? 'true' : 'false' }} }">
+                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
                         <span class="flex items-center gap-2.5">
-                            <i class="fas fa-shopping-bag text-xs text-white"></i>
+                            <i class="fas fa-shopping-bag text-xs text-rl-text"></i>
                             <span>Marketplace</span>
                         </span>
-                        <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                        <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                     </button>
-                    <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
+                    <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
                         @if(auth()->user()->isAdmin())
                             <li>
                                 <a href="{{ route('admin.marketplace.categories.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.marketplace.categories.*') ? $activeClass : $inactiveClass }}">
-                                    <span class="w-5 text-center text-xs text-white"><i class="fas fa-tags"></i></span>
-                                    <span class="text-white">Categories</span>
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-tags"></i></span>
+                                    <span>Categories</span>
                                 </a>
                             </li>
                             <li>
                                 <a href="{{ route('admin.marketplace.brands.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.marketplace.brands.*') ? $activeClass : $inactiveClass }}">
-                                    <span class="w-5 text-center text-xs text-white"><i class="fas fa-copyright"></i></span>
-                                    <span class="text-white">Brands</span>
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-copyright"></i></span>
+                                    <span>Brands</span>
                                 </a>
                             </li>
                         @endif
 
                         <li>
                             <a href="{{ route('marketplace.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('marketplace.index') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-store"></i></span>
-                                <span class="text-white">Katalog Produk</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-store"></i></span>
+                                <span>Katalog Produk</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('marketplace.orders.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('marketplace.orders.*') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-shopping-cart"></i></span>
-                                <span class="text-white">Pesanan Saya</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-shopping-cart"></i></span>
+                                <span>Pesanan Saya</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('marketplace.seller.products.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('marketplace.seller.*') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-box-open"></i></span>
-                                <span class="text-white">My Products</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-box-open"></i></span>
+                                <span>My Products</span>
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('marketplace.wishlist.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('marketplace.wishlist.*') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-heart"></i></span>
-                                <span class="text-white">Wishlist Saya</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-heart"></i></span>
+                                <span>Wishlist Saya</span>
                             </a>
                         </li>
                     </ul>
@@ -752,33 +779,33 @@
                 @php
                     $isCommunityActive = request()->routeIs('feed.*', 'chat.*', 'notifications.*');
                 @endphp
-                <li class="space-y-1 pt-1" x-data="{ open: {{ $isCommunityActive ? 'true' : 'false' }} }">
-                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-white uppercase tracking-wider hover:bg-slate-900 rounded-lg transition-colors group">
+                <li class="space-y-1" x-data="{ open: {{ $isCommunityActive ? 'true' : 'false' }} }">
+                    <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
                         <span class="flex items-center gap-2.5">
-                            <i class="fas fa-users text-xs text-white"></i>
+                            <i class="fas fa-users text-xs text-rl-text"></i>
                             <span>Komunitas</span>
                         </span>
-                        <i class="fas fa-chevron-down text-[10px] text-slate-400 group-hover:text-white transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                        <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                     </button>
-                    <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-slate-800 ml-3.5 my-1">
+                    <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
                         <li>
                             <a href="{{ route('feed.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('feed.index') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-hashtag"></i></span>
-                                <span class="text-white">Feed Komunitas</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-hashtag"></i></span>
+                                <span>Feed Komunitas</span>
                             </a>
                         </li>
                         @if(auth()->user()->role !== 'eo')
                             <li>
                                 <a href="{{ route('chat.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('chat.*') ? $activeClass : $inactiveClass }}">
-                                    <span class="w-5 text-center text-xs text-white"><i class="fas fa-comments"></i></span>
-                                    <span class="text-white">Pesan & Chat</span>
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-comments"></i></span>
+                                    <span>Pesan & Chat</span>
                                 </a>
                             </li>
                         @endif
                         <li>
                             <a href="{{ route('notifications.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('notifications.*') ? $activeClass : $inactiveClass }}">
-                                <span class="w-5 text-center text-xs text-white"><i class="fas fa-bell"></i></span>
-                                <span class="text-white">Notifikasi</span>
+                                <span class="w-5 text-center text-xs"><i class="fas fa-bell"></i></span>
+                                <span>Notifikasi</span>
                             </a>
                         </li>
                     </ul>
@@ -787,7 +814,7 @@
                 <!-- GUEST VIEW -->
                 <li>
                     <ul class="space-y-1">
-                        <li class="px-3 mb-2 text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Main</li>
+                        <li class="px-3 mb-2 text-[10px] font-extrabold text-rl-muted uppercase tracking-widest">Main</li>
                         <li>
                             <a href="{{ route('home') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('home') ? $activeClass : $inactiveClass }}">
                                 <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-home"></i></span>
@@ -827,24 +854,24 @@
 
     <!-- User Profile Footer Section -->
     @auth
-        <div class="p-4 border-t {{ $lightMode ? 'border-slate-100 bg-slate-50/80' : 'border-slate-900 bg-slate-900/50' }} shrink-0">
+        <div class="p-4 border-t border-rl-border bg-rl-surface/60 shrink-0">
             <div class="flex items-center gap-3">
                 <a href="{{ Route::has(auth()->user()->role . '.profile') ? route(auth()->user()->role . '.profile') : route('profile.show') }}" class="shrink-0">
-                    <img class="w-9 h-9 rounded-full object-cover border {{ $lightMode ? 'border-slate-200' : 'border-slate-800' }} hover:opacity-80 transition" 
+                    <img class="w-9 h-9 rounded-full object-cover border border-rl-border hover:opacity-80 transition" 
                         src="{{ auth()->user()->avatar ? (str_starts_with(auth()->user()->avatar, 'http') ? auth()->user()->avatar : (str_starts_with(auth()->user()->avatar, '/storage') ? asset(ltrim(auth()->user()->avatar, '/')) : asset('storage/' . auth()->user()->avatar))) : asset('images/profile/17.jpg') }}" 
                         alt="{{ auth()->user()->name }}">
                 </a>
                 <div class="min-w-0 flex-1">
-                    <a href="{{ Route::has(auth()->user()->role . '.profile') ? route(auth()->user()->role . '.profile') : route('profile.show') }}" class="block text-xs font-bold truncate {{ $lightMode ? 'text-slate-800 hover:text-slate-900' : 'text-white hover:text-primary' }} transition">
+                    <a href="{{ Route::has(auth()->user()->role . '.profile') ? route(auth()->user()->role . '.profile') : route('profile.show') }}" class="block text-xs font-bold truncate text-rl-text hover:text-rl-accent transition">
                         {{ auth()->user()->name }}
                     </a>
-                    <div class="text-[9px] text-slate-500 uppercase font-semibold tracking-wider truncate">
+                    <div class="text-[9px] text-rl-muted uppercase font-semibold tracking-wider truncate">
                         {{ auth()->user()->role }}
                     </div>
                 </div>
                 <form action="{{ route('logout') }}" method="POST" class="shrink-0">
                     @csrf
-                    <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-red-400 {{ $lightMode ? 'hover:bg-slate-200/60' : 'hover:bg-slate-800' }} transition-colors" title="Logout">
+                    <button type="submit" class="p-1.5 rounded-md text-rl-muted hover:text-rose-500 hover:bg-rl-surface-2 transition-colors cursor-pointer" title="Logout">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                         </svg>
@@ -853,9 +880,9 @@
             </div>
         </div>
     @else
-        <div class="p-4 border-t {{ $lightMode ? 'border-slate-100' : 'border-slate-900' }} flex flex-col gap-2 shrink-0">
+        <div class="p-4 border-t border-rl-border flex flex-col gap-2 shrink-0">
             <a href="{{ route('login') }}" class="text-center text-xs font-bold py-2 rounded-md bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg transition">Login</a>
-            <a href="{{ route('register') }}" class="text-center text-xs font-bold py-2 rounded-lg border {{ $lightMode ? 'border-slate-200 text-slate-700 hover:bg-slate-50' : 'border-slate-800 text-slate-350 hover:bg-slate-900' }} transition">Register</a>
+            <a href="{{ route('register') }}" class="text-center text-xs font-bold py-2 rounded-md border border-rl-border text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text transition">Register</a>
         </div>
     @endauth
 

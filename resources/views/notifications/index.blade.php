@@ -53,6 +53,13 @@
                                     <a href="{{ route('runner.running-analysis.trials.review', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
                                 @elseif((in_array($notification->type, ['coach_invoice', 'coach_invoice_paid', 'coach_invoice_cancelled']) || in_array($notification->reference_type, ['CoachInvoice', 'App\Models\CoachInvoice'])) && $notification->reference_id)
                                     <a href="{{ route('runner.invoices.show', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
+                                @elseif($notification->type === 'pacer_booking' || in_array($notification->reference_type, ['PacerBooking', 'App\Models\PacerBooking']))
+                                    @php
+                                        $pacerNotifHref = auth()->user()?->role === 'admin'
+                                            ? route('admin.pacer-bookings.index')
+                                            : (str_contains(strtolower($notification->title), 'permintaan') ? route('pacer.bookings.inbox') : route('runner.pacer-bookings.my'));
+                                    @endphp
+                                    <a href="{{ $pacerNotifHref }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
                                 @else
                                     <a href="javascript:void(0)" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
                                 @endif
@@ -68,6 +75,8 @@
                                     <a href="{{ route('runner.running-analysis.trials.review', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
                                 @elseif((in_array($notification->type, ['coach_invoice', 'coach_invoice_paid', 'coach_invoice_cancelled']) || in_array($notification->reference_type, ['CoachInvoice', 'App\Models\CoachInvoice'])) && $notification->reference_id)
                                     <a href="{{ route('runner.invoices.show', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
+                                @elseif($notification->type === 'pacer_booking' || in_array($notification->reference_type, ['PacerBooking', 'App\Models\PacerBooking']))
+                                    <a href="{{ $pacerNotifHref }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
                                 @else
                                     <a href="javascript:void(0)" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
                                 @endif

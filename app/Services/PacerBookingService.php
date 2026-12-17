@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PacerBookingStatus;
 use App\Enums\PacerStatus;
 use App\Helpers\WhatsApp;
+use App\Mail\PacerBookingCreated;
 use App\Mail\PacerBookingPaid;
 use App\Models\AppSettings;
 use App\Models\FeeConfig;
@@ -63,9 +64,15 @@ class PacerBookingService
             ->values();
 
         $addons = $cleanIds->isNotEmpty()
-            ? PacerAddon::where('pacer_rate_id', $rate->id)
-                ->where('is_active', true)
+            ? PacerAddon::where('is_active', true)
                 ->whereIn('id', $cleanIds)
+                ->where(function ($q) use ($rate) {
+                    $q->where('pacer_rate_id', $rate->id)
+                        ->orWhere(function ($gq) use ($rate) {
+                            $gq->where('pacer_id', $rate->pacer_id)
+                                ->whereNull('pacer_rate_id');
+                        });
+                })
                 ->get()
             : collect();
 
@@ -138,20 +145,37 @@ class PacerBookingService
                 );
             }
 
-            $presetCatalog = PacerAddon::SYSTEM_PRESETS;
-            $selectedPresets = collect($payload['preset_addon_indexes'] ?? [])
-                ->map(fn ($idx) => (int) $idx)
+            $cleanAddonIds = collect($addonIds)
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn ($id) => $id > 0)
                 ->unique()
-                ->filter(fn ($idx) => isset($presetCatalog[$idx]))
-                ->map(fn ($idx) => (object) [
-                    'id' => null,
-                    'name' => $presetCatalog[$idx]['name'],
-                    'unit' => $presetCatalog[$idx]['unit'],
-                    'price' => (int) $presetCatalog[$idx]['suggested_price'],
-                ])
                 ->values();
 
-            $addonsTotal = (int) $selectedPresets->sum('price');
+            $dbGlobalAddons = $cleanAddonIds->isNotEmpty()
+                ? PacerAddon::where('pacer_id', $pacer->id)
+                    ->whereNull('pacer_rate_id')
+                    ->where('is_active', true)
+                    ->whereIn('id', $cleanAddonIds)
+                    ->get()
+                : collect();
+
+            $presetCatalog = PacerAddon::SYSTEM_PRESETS;
+            $selectedPresets = $dbGlobalAddons->isEmpty()
+                ? collect($payload['preset_addon_indexes'] ?? [])
+                    ->map(fn ($idx) => (int) $idx)
+                    ->unique()
+                    ->filter(fn ($idx) => isset($presetCatalog[$idx]))
+                    ->map(fn ($idx) => (object) [
+                        'id' => null,
+                        'name' => $presetCatalog[$idx]['name'],
+                        'unit' => $presetCatalog[$idx]['unit'],
+                        'price' => (int) $presetCatalog[$idx]['suggested_price'],
+                    ])
+                    ->values()
+                : collect();
+
+            $selectedAddons = $dbGlobalAddons->concat($selectedPresets)->values();
+            $addonsTotal = (int) $selectedAddons->sum(fn ($a) => (int) round((float) $a->price));
             $total = $subtotal + $addonsTotal;
 
             if ($total > PacerRate::MAX_PRICE) {
@@ -169,7 +193,7 @@ class PacerBookingService
                 'fee_percent' => $feePercent,
                 'platform_fee' => $platformFee,
                 'pacer_amount' => $total - $platformFee,
-                'addons' => $selectedPresets,
+                'addons' => $selectedAddons,
             ];
         }
 
@@ -177,7 +201,7 @@ class PacerBookingService
         $targetPace = $payload['target_pace'] ?? $pacer->pace;
         $requestedPace = $payload['requested_pace'] ?? $targetPace;
 
-        return DB::transaction(function () use ($runner, $pacer, $rate, $pricing, $payload, $distance, $targetPace, $requestedPace) {
+        $booking = DB::transaction(function () use ($runner, $pacer, $rate, $pricing, $payload, $distance, $targetPace, $requestedPace) {
             $booking = PacerBooking::create([
                 'invoice_number' => 'INV-PACER-'.strtoupper(Str::random(10)),
                 'runner_id' => $runner->id,
@@ -217,6 +241,30 @@ class PacerBookingService
 
             return $booking->load(['pacer.user', 'runner', 'rate', 'addons']);
         });
+
+        // Notify runner immediately via email & in-app, and notify admins of new order
+        $this->notifyInApp(
+            $booking->runner_id,
+            'Pesanan Pacer Dibuat ('.$booking->invoice_number.')',
+            'Pesanan untuk pacer '.($booking->pacer->user->name ?? '-').' total Rp '.number_format((float) $booking->total_amount, 0, ',', '.').' menunggu pembayaran.',
+            $booking->id
+        );
+        $this->safeMail($booking->runner?->email, new PacerBookingCreated($booking));
+
+        $addonSummary = $booking->addons->isNotEmpty()
+            ? ' (+'.$booking->addons->count().' add-on)'
+            : '';
+        $adminMsg = 'Runner '.($booking->runner->name ?? '-').' memesan Pacer '.($booking->pacer->user->name ?? '-').$addonSummary.' senilai Rp '.number_format((float) $booking->total_amount, 0, ',', '.').' (Menunggu Pembayaran).';
+        User::where('role', 'admin')->pluck('id')->each(function (int $adminId) use ($booking, $adminMsg) {
+            $this->notifyInApp(
+                $adminId,
+                'Pesanan Pacer Baru ('.$booking->invoice_number.')',
+                $adminMsg,
+                $booking->id
+            );
+        });
+
+        return $booking;
     }
 
     /**
@@ -303,6 +351,15 @@ class PacerBookingService
             'Dana booking '.$booking->invoice_number.' diamankan di escrow RuangLari. Menunggu konfirmasi pacer (maks. 24 jam).',
             $booking->id
         );
+
+        User::where('role', 'admin')->pluck('id')->each(function (int $adminId) use ($booking) {
+            $this->notifyInApp(
+                $adminId,
+                'Pembayaran Pacer Lunas ('.$booking->invoice_number.')',
+                'Dana Rp '.number_format((float) $booking->total_amount, 0, ',', '.').' masuk escrow untuk '.($booking->runner->name ?? '-').' -> Pacer '.($booking->pacer->user->name ?? '-').'.',
+                $booking->id
+            );
+        });
 
         $this->safeMail($booking->pacer->user->email, new PacerBookingPaid($booking));
         $this->safeMail($booking->runner->email, new PacerBookingPaid($booking));

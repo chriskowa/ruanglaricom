@@ -551,6 +551,21 @@ class DashboardController extends Controller
             ->take(6)
             ->get();
 
+        $pacerProfile = $user->pacer()->first();
+        $pacerInboxCount = $pacerProfile
+            ? \App\Models\PacerBooking::where('pacer_id', $pacerProfile->id)
+                ->where('status', \App\Enums\PacerBookingStatus::PAID->value)
+                ->count()
+            : 0;
+        $myPacerBookingsCount = \App\Models\PacerBooking::where('runner_id', $user->id)
+            ->whereIn('status', [
+                \App\Enums\PacerBookingStatus::PENDING->value,
+                \App\Enums\PacerBookingStatus::PAID->value,
+                \App\Enums\PacerBookingStatus::ACCEPTED->value,
+                \App\Enums\PacerBookingStatus::CONFIRMED->value,
+            ])
+            ->count();
+
         return view('runner.dashboard', [
             'activeEnrollments' => $activeEnrollments,
             'walletBalance' => $user->wallet ? $user->wallet->balance : 0,
@@ -585,6 +600,9 @@ class DashboardController extends Controller
             'runConnectHistory' => $runConnectHistoryOriginal,
             'publishedTrials' => $runConnectHistory,
             'userActivities' => $userActivities,
+            'pacerProfile' => $pacerProfile,
+            'pacerInboxCount' => $pacerInboxCount,
+            'myPacerBookingsCount' => $myPacerBookingsCount,
         ]);
     }
 

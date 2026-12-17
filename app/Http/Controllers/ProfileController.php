@@ -81,7 +81,9 @@ class ProfileController extends Controller
             'coaching_experience' => 'nullable|string|max:1000',
             'pacer_nickname' => 'nullable|string|max:100',
             'pacer_category' => 'nullable|string|max:50',
-            'pacer_pace' => 'nullable|string|max:20',
+            'pacer_pace' => 'nullable|string|max:30',
+            'pacer_pace_min' => 'nullable|string|max:12',
+            'pacer_pace_max' => 'nullable|string|max:12',
             'pacer_whatsapp' => 'nullable|string|max:20',
             'pacer_bio' => 'nullable|string',
             'pacer_tags' => 'nullable|string',
@@ -175,7 +177,34 @@ class ProfileController extends Controller
         if ($pacer) {
             $pacer->nickname = $validated['pacer_nickname'] ?? $pacer->nickname;
             $pacer->category = $validated['pacer_category'] ?? $pacer->category;
-            $pacer->pace = $validated['pacer_pace'] ?? $pacer->pace;
+
+            $paceMinSec = Pacer::parsePaceToSeconds($validated['pacer_pace_min'] ?? null);
+            $paceMaxSec = Pacer::parsePaceToSeconds($validated['pacer_pace_max'] ?? null);
+            if ($paceMinSec !== null && $paceMaxSec !== null) {
+                if ($paceMinSec > $paceMaxSec) {
+                    [$paceMinSec, $paceMaxSec] = [$paceMaxSec, $paceMinSec];
+                }
+                $pacer->pace_min = Pacer::formatSecondsToPace($paceMinSec);
+                $pacer->pace_max = Pacer::formatSecondsToPace($paceMaxSec);
+                $pacer->pace_min_sec = $paceMinSec;
+                $pacer->pace_max_sec = $paceMaxSec;
+                $pacer->pace = $pacer->pace_min === $pacer->pace_max
+                    ? $pacer->pace_min
+                    : $pacer->pace_min.' - '.$pacer->pace_max;
+            } elseif (! empty($validated['pacer_pace'])) {
+                $range = Pacer::parsePaceRange($validated['pacer_pace']);
+                $pacer->pace = $validated['pacer_pace'];
+                if ($range['min_sec'] !== null && $range['max_sec'] !== null) {
+                    $pacer->pace_min = $range['min'];
+                    $pacer->pace_max = $range['max'];
+                    $pacer->pace_min_sec = $range['min_sec'];
+                    $pacer->pace_max_sec = $range['max_sec'];
+                    $pacer->pace = $range['min'] === $range['max']
+                        ? $range['min']
+                        : $range['min'].' - '.$range['max'];
+                }
+            }
+
             $pacer->whatsapp = $validated['pacer_whatsapp'] ?? $pacer->whatsapp;
             $pacer->bio = $validated['pacer_bio'] ?? $pacer->bio;
             $pacer->tags = isset($validated['pacer_tags']) && $validated['pacer_tags'] !== null

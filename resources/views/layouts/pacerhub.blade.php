@@ -1,6 +1,9 @@
 @php
     $isDashboard = (isset($withSidebar) && $withSidebar) || request()->is('admin/*', 'runner/*', 'coach/*', 'eo/*', 'admin', 'runner', 'coach', 'eo');
-    $supportsLight = !empty($supportsLightTheme) || (isset($lightMode) && $lightMode);
+    $supportsLight = $isDashboard || !empty($supportsLightTheme) || (isset($lightMode) && $lightMode);
+    if (!empty($forceDarkTheme)) {
+        $supportsLight = false;
+    }
     $resolvedTheme = \App\Models\AppSettings::resolvePageTheme($isDashboard, $supportsLight);
     $lightMode = $resolvedTheme['mode'] === 'light';
 @endphp
@@ -338,7 +341,7 @@
                 @include('layouts.components.pacerhub-nav', ['lightMode' => $lightMode, 'isDashboard' => $isDashboard])
             @endif
 
-            <main class="flex-grow w-full {{ (!isset($hideNav) || !$hideNav) ? (isset($navHeight) ? 'pt-['.$navHeight.']' : 'pt-16') : '' }} {{ !empty($themeAdapt) ? 'rl-theme-adapt' : '' }}">
+            <main class="flex-grow w-full {{ (!isset($hideNav) || !$hideNav) ? (isset($navHeight) ? 'pt-['.$navHeight.']' : 'pt-16') : '' }} {{ ($isDashboard || !empty($themeAdapt)) && empty($disableThemeAdapt) ? 'rl-theme-adapt' : '' }}">
                 @yield('content')
             </main>
 
@@ -357,30 +360,30 @@
         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h6m-7 8l4-4h8a4 4 0 004-4V6a4 4 0 00-4-4H7a4 4 0 00-4 4v10a4 4 0 004 4z"/></svg>
         <span id="ph-chat-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
     </button>
-    <div id="ph-chatbox" class="fixed bottom-20 right-6 z-50 w-80 md:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl hidden">
-        <div class="flex items-center justify-between p-3 border-b border-slate-800">
+    <div id="ph-chatbox" class="fixed bottom-20 right-6 z-50 w-80 md:w-96 bg-rl-surface border border-rl-border rounded-lg shadow-xl hidden">
+        <div class="flex items-center justify-between p-3 border-b border-rl-border">
             <div class="flex items-center gap-2">
-                <div id="ph-chat-avatar" class="w-8 h-8 rounded-full bg-slate-700 overflow-hidden"></div>
+                <div id="ph-chat-avatar" class="w-8 h-8 rounded-full bg-rl-surface-2 overflow-hidden"></div>
                 <div>
-                    <div id="ph-chat-title" class="text-sm font-bold text-white">Chat</div>
-                    <div id="ph-chat-status" class="text-[10px] text-green-400">Online</div>
+                    <div id="ph-chat-title" class="text-sm font-bold text-rl-text">Chat</div>
+                    <div id="ph-chat-status" class="text-[10px] text-green-500">Online</div>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <button id="ph-chat-back" class="px-2 py-1 rounded bg-slate-800 text-slate-300 text-xs hidden">Back</button>
-                <button id="ph-chat-close" class="px-2 py-1 rounded bg-slate-800 text-slate-300 text-xs">Close</button>
+                <button id="ph-chat-back" class="px-2 py-1 rounded bg-rl-surface-2 text-rl-secondary text-xs hidden">Back</button>
+                <button id="ph-chat-close" class="px-2 py-1 rounded bg-rl-surface-2 text-rl-secondary text-xs">Close</button>
             </div>
         </div>
         <div class="p-0">
-            <div id="ph-chat-conv" class="max-h-80 overflow-y-auto divide-y divide-slate-800">
-                <div class="p-4 text-center text-slate-400 text-sm">Memuat percakapan...</div>
+            <div id="ph-chat-conv" class="max-h-80 overflow-y-auto divide-y divide-rl-border">
+                <div class="p-4 text-center text-rl-muted text-sm">Memuat percakapan...</div>
             </div>
             <div id="ph-chat-msg" class="hidden">
                 <div id="ph-chat-msg-body" class="max-h-64 overflow-y-auto p-3 space-y-3"></div>
-                <div class="border-t border-slate-800 p-2">
+                <div class="border-t border-rl-border p-2">
                     <div class="flex items-end gap-2">
-                        <textarea id="ph-chat-input" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm" rows="2" placeholder="Tulis pesan..."></textarea>
-                        <button id="ph-chat-send" class="px-3 py-2 rounded-xl bg-neon text-dark font-black text-sm">Kirim</button>
+                        <textarea id="ph-chat-input" class="flex-1 bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2 text-rl-text text-sm" rows="2" placeholder="Tulis pesan..."></textarea>
+                        <button id="ph-chat-send" class="px-3 py-2 rounded-md bg-rl-accent text-rl-accent-fg font-bold text-sm">Kirim</button>
                     </div>
                 </div>
             </div>

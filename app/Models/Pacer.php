@@ -90,6 +90,21 @@ class Pacer extends Model
         return $this->hasMany(PacerRate::class)->where('is_active', true)->orderBy('sort_order')->orderBy('price');
     }
 
+    public function addons(): HasMany
+    {
+        return $this->hasMany(PacerAddon::class)->orderBy('id');
+    }
+
+    public function globalAddons(): HasMany
+    {
+        return $this->hasMany(PacerAddon::class)->whereNull('pacer_rate_id')->orderBy('id');
+    }
+
+    public function activeGlobalAddons(): HasMany
+    {
+        return $this->hasMany(PacerAddon::class)->whereNull('pacer_rate_id')->where('is_active', true)->orderBy('id');
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(PacerReview::class)->latest();

@@ -21,6 +21,7 @@ class PacerAddon extends Model
     ];
 
     protected $fillable = [
+        'pacer_id',
         'pacer_rate_id',
         'name',
         'unit',
@@ -34,6 +35,11 @@ class PacerAddon extends Model
             'price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function pacer(): BelongsTo
+    {
+        return $this->belongsTo(Pacer::class);
     }
 
     public function rate(): BelongsTo

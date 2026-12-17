@@ -15,7 +15,7 @@ class PacerEarningsController extends Controller
     public function index()
     {
         $user = Auth::user();
-        if (! $user || ! $user->is_pacer) {
+        if (! $user) {
             abort(403, 'Hanya pacer yang dapat mengakses halaman penghasilan.');
         }
 

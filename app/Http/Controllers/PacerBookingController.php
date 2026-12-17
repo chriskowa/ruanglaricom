@@ -275,12 +275,13 @@ class PacerBookingController extends Controller
     {
         $booking->loadMissing(['pacer.user', 'runner', 'addons', 'rate']);
 
+        $subtotal = (int) round((float) ($booking->subtotal_amount > 0 ? $booking->subtotal_amount : $booking->total_amount));
         $items = [
             [
                 'id' => 'pacer_rate_'.($booking->pacer_rate_id ?: $booking->pacer_id),
-                'price' => (int) round((float) ($booking->subtotal_amount > 0 ? $booking->subtotal_amount : $booking->total_amount)),
+                'price' => $subtotal,
                 'quantity' => 1,
-                'name' => substr(($booking->rate?->label ?? 'Jasa Pacer').' - '.($booking->pacer->user->name ?? 'Pacer'), 0, 50),
+                'name' => \Illuminate\Support\Str::limit(($booking->rate?->label ?? 'Jasa Pacer').' - '.($booking->pacer->user->name ?? 'Pacer'), 50, ''),
             ],
         ];
 
@@ -289,14 +290,16 @@ class PacerBookingController extends Controller
                 'id' => 'pacer_addon_'.$addon->id,
                 'price' => (int) round((float) $addon->price),
                 'quantity' => 1,
-                'name' => substr('Addon: '.$addon->name, 0, 50),
+                'name' => \Illuminate\Support\Str::limit('Addon: '.$addon->name, 50, ''),
             ];
         }
+
+        $itemsSum = (int) array_sum(array_map(fn ($item) => ((int) $item['price']) * ((int) $item['quantity']), $items));
 
         return [
             'transaction_details' => [
                 'order_id' => $orderId,
-                'gross_amount' => (int) round((float) $booking->total_amount),
+                'gross_amount' => $itemsSum,
             ],
             'customer_details' => [
                 'first_name' => $booking->runner->name ?? 'Runner',

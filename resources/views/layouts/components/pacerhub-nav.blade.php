@@ -472,6 +472,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             return @json(route('runner.invoices.index'));
         }
+        if (notif.reference_type === 'App\\Models\\PacerBooking' || notif.reference_type === 'PacerBooking' || notif.type === 'pacer_booking') {
+            if (userRole === 'admin') {
+                return @json(route('admin.pacer-bookings.index'));
+            }
+            if (String(notif.title || '').toLowerCase().includes('permintaan') || String(notif.title || '').toLowerCase().includes('sengketa')) {
+                return @json(route('pacer.bookings.inbox'));
+            }
+            return @json(route('runner.pacer-bookings.my'));
+        }
         return @json(route('notifications.index'));
     }
 

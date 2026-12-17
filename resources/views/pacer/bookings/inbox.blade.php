@@ -16,6 +16,9 @@
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
+                <a href="{{ route('pacer.profile.edit') }}" class="px-3.5 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">
+                    Edit Profil Pacer
+                </a>
                 <a href="{{ route('pacer.rates.index') }}" class="px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-white transition">
                     Tarif Saya
                 </a>

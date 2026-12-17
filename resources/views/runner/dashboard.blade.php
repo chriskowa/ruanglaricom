@@ -20,15 +20,16 @@
            Runner Dashboard — Performance Workspace
            --------------------------------------------------------- */
         #runner-dashboard-shell {
-            --rd-bg: #020617;
-            --rd-panel: #0f172a;
-            --rd-panel-soft: #1e293b;
-            --rd-panel-border: #1e293b;
-            --rd-line: #1e293b;
-            --rd-line-strong: #334155;
-            --rd-text: #f8fafc;
-            --rd-muted: #94a3b8;
-            --rd-accent: #ccff00;
+            --rd-bg: var(--rl-bg, #050a14);
+            --rd-panel: var(--rl-surface, #0d131f);
+            --rd-panel-soft: var(--rl-surface-2, #111a2b);
+            --rd-panel-border: var(--rl-border, #1e293b);
+            --rd-line: var(--rl-border, #1e293b);
+            --rd-line-strong: var(--rl-border-strong, #334155);
+            --rd-text: var(--rl-text, #ffffff);
+            --rd-muted: var(--rl-muted, #94a3b8);
+            --rd-accent: var(--rl-accent, #c7ff00);
+            --rd-accent-fg: var(--rl-accent-fg, #050a14);
             font-variant-numeric: tabular-nums;
         }
 
@@ -37,7 +38,7 @@
         #runner-dashboard-shell h3,
         #runner-dashboard-shell h4,
         .runner-name {
-            font-family: 'Inter Tight', 'Sora', sans-serif;
+            font-family: var(--rl-font-heading, 'Inter Tight', 'Sora', sans-serif);
             letter-spacing: -0.03em;
         }
 
@@ -49,6 +50,7 @@
             border-radius: 8px;
             overflow: hidden;
             margin-bottom: 1.25rem;
+            box-shadow: var(--rl-shadow-card, none);
         }
 
         .runner-command__top {
@@ -62,7 +64,7 @@
         }
 
         .runner-name {
-            color: #ffffff;
+            color: var(--rd-text);
             font-size: clamp(1.5rem, 2.8vw, 2.25rem);
             line-height: 1.15;
             font-weight: 800;
@@ -71,7 +73,7 @@
         .runner-subtitle {
             margin-top: 0.35rem;
             max-width: 40rem;
-            color: #cbd5e1;
+            color: var(--rl-text-secondary, #cbd5e1);
             font-size: 13px;
             line-height: 1.5;
         }
@@ -93,48 +95,48 @@
             padding: 0 0.95rem;
             border: 1px solid var(--rd-line-strong);
             border-radius: 6px;
-            color: #f1f5f9;
-            background: #1e293b;
+            color: var(--rd-text);
+            background: var(--rd-panel-soft);
             font-size: 13px;
             font-weight: 600;
             transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
 
         .runner-action:hover {
-            color: #ffffff;
-            border-color: #475569;
-            background: #334155;
+            color: var(--rd-text);
+            border-color: var(--rd-accent);
+            background: var(--rl-surface-hover, #334155);
         }
 
         .runner-action--run {
-            color: #020617;
+            color: var(--rd-accent-fg);
             border-color: var(--rd-accent);
             background: var(--rd-accent);
             font-weight: 700;
         }
 
         .runner-action--run:hover {
-            color: #020617;
-            border-color: #d9ff4d;
-            background: #d9ff4d;
+            color: var(--rd-accent-fg);
+            border-color: var(--rl-accent-hover, var(--rd-accent));
+            background: var(--rl-accent-hover, var(--rd-accent));
         }
 
         .runner-action--coach {
-            color: #ecfccb;
-            border-color: #3f6212;
-            background: #1a2e05;
+            color: var(--rd-text);
+            border-color: var(--rd-accent);
+            background: var(--rl-accent-soft, rgba(199, 255, 0, 0.12));
         }
 
         .runner-action--coach:hover {
-            color: #ffffff;
-            border-color: #65a30d;
-            background: #365314;
+            color: var(--rd-accent-fg);
+            border-color: var(--rd-accent);
+            background: var(--rd-accent);
         }
 
         .runner-action__status {
-            color: #86efac;
+            color: #16a34a;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .runner-status-grid {
@@ -142,14 +144,14 @@
             display: grid;
             grid-template-columns: repeat(5, minmax(0,1fr));
             border-top: 1px solid var(--rd-panel-border);
-            background: #020617;
+            background: var(--rd-panel);
         }
 
         .runner-stat {
             min-height: 72px;
             padding: 0.85rem 1rem;
             border-right: 1px solid var(--rd-panel-border);
-            background: #0f172a;
+            background: var(--rd-panel);
             transition: background-color 0.15s ease;
         }
 
@@ -159,14 +161,14 @@
 
         a.runner-stat:hover,
         button.runner-stat:hover {
-            background: #17243b;
+            background: var(--rd-panel-soft);
         }
 
         .runner-stat__label {
             display: flex;
             align-items: center;
             gap: .45rem;
-            color: rgba(255, 255, 255, 0.94);
+            color: var(--rd-muted);
             font-size: 9px;
             font-weight: 900;
             letter-spacing: .13em;
@@ -182,12 +184,12 @@
             height: 6px;
             border-radius: 999px;
             background: var(--rd-accent);
-            box-shadow: 0 0 0 3px rgba(184,255,0,.08);
+            box-shadow: 0 0 0 3px var(--rl-accent-soft, rgba(184,255,0,.08));
         }
 
         .runner-stat__value {
             margin-top: .42rem;
-            color: #fff;
+            color: var(--rd-text);
             font-size: 17px;
             font-weight: 900;
             letter-spacing: -.035em;
@@ -195,7 +197,7 @@
 
         .runner-stat__value > span {
             margin-left: .25rem;
-            color: rgba(255, 255, 255, 0.79);
+            color: var(--rl-text-secondary, #cbd5e1);
             font-size: 9px;
             font-weight: 700;
             letter-spacing: .035em;
@@ -211,7 +213,7 @@
         }
 
         .runner-stat__divider {
-            color: rgba(255,255,255,.17) !important;
+            color: var(--rd-line-strong) !important;
         }
 
         .runner-switch {
@@ -219,7 +221,8 @@
             width: 30px;
             height: 16px;
             margin-left: auto !important;
-            border: 1px solid rgba(255,255,255,.18);
+            border: 1px solid var(--rd-line-strong);
+            background: var(--rd-panel-soft);
             transition: .2s ease;
         }
 
@@ -230,18 +233,18 @@
             width: 8px;
             height: 8px;
             margin: 0 !important;
-            background: rgba(255,255,255,.35);
+            background: var(--rd-muted);
             transition: .2s ease;
         }
 
         .runner-switch.is-on {
-            border-color: #34d399;
-            background: #34d399;
+            border-color: var(--rd-accent);
+            background: var(--rd-accent);
         }
 
         .runner-switch.is-on > span {
             left: 17px;
-            background: #07101c;
+            background: var(--rd-accent-fg);
         }
 
         .runner-workspace-nav {
@@ -252,7 +255,7 @@
             gap: 1rem;
             padding: 0.75rem 1rem;
             border-top: 1px solid var(--rd-panel-border);
-            background: #101a2d;
+            background: var(--rd-panel-soft);
             flex-wrap: wrap;
         }
 
@@ -346,7 +349,7 @@
             align-items: center;
             gap: 0.35rem;
             padding: 0.25rem;
-            background: #09101d;
+            background: var(--rd-bg);
             border: 1px solid var(--rd-panel-border);
             border-radius: 6px;
             max-width: 100%;
@@ -366,7 +369,7 @@
             border-radius: 4px;
             background: transparent !important;
             box-shadow: none !important;
-            color: #94a3b8 !important;
+            color: var(--rd-muted) !important;
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 0.06em;
@@ -378,16 +381,16 @@
         }
 
         #runner-dashboard-shell .runner-tab:hover {
-            color: #ffffff !important;
-            background: rgba(255, 255, 255, 0.05) !important;
+            color: var(--rd-text) !important;
+            background: var(--rd-panel-soft) !important;
         }
 
         #runner-dashboard-shell .runner-tab.active {
-            color: #07101c !important;
+            color: var(--rd-accent-fg) !important;
             background: var(--rd-accent) !important;
             font-weight: 900;
             border-color: var(--rd-accent);
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+            box-shadow: none !important;
         }
 
         #runner-dashboard-shell .runner-tab::after {
@@ -395,14 +398,15 @@
         }
 
         .runner-tab__index {
-            color: #64748b;
+            color: var(--rd-muted);
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 10px;
             font-weight: 700;
         }
 
         .runner-tab.active .runner-tab__index {
-            color: rgba(7, 16, 28, 0.75);
+            color: var(--rd-accent-fg);
+            opacity: 0.8;
             font-weight: 900;
         }
 
@@ -411,7 +415,7 @@
             align-items: center;
             gap: 0.5rem;
             padding: 0.45rem 0.85rem;
-            background: #09101d;
+            background: var(--rd-panel);
             border: 1px solid var(--rd-panel-border);
             border-radius: 6px;
             color: var(--rd-accent);
@@ -425,19 +429,18 @@
         }
 
         .runner-calendar-link:hover {
-            background: rgba(255, 255, 255, 0.08);
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.28);
+            background: var(--rl-surface-hover, var(--rd-panel-soft));
+            color: var(--rd-text);
+            border-color: var(--rd-accent);
         }
 
-        /* Make each section clearly defined with solid, elevated dark surface
-           so content and text do not look like floating text on a void */
+        /* Theme-aware solid elevated cards inside Overview & Marketplace tabs */
         #tab-content-overview .bg-card\/50 {
-            background: #121c2e !important;
+            background: var(--rd-panel) !important;
             backdrop-filter: none !important;
-            border: 1.5px solid #23354d !important;
+            border: 1px solid var(--rd-panel-border) !important;
             border-radius: 8px !important;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28) !important;
+            box-shadow: var(--rl-shadow-card, none) !important;
         }
 
         #tab-content-overview .rounded-3xl,
@@ -449,40 +452,41 @@
             border-radius: 6px !important;
         }
 
-        /* Solid, elevated sub-cards and nested containers */
         #tab-content-overview .bg-slate-900\/40,
         #tab-content-overview .bg-slate-900\/50,
         #tab-content-overview .bg-slate-900\/60,
+        #tab-content-overview .bg-slate-900 {
+            background: var(--rd-panel) !important;
+            border-color: var(--rd-panel-border) !important;
+        }
+
         #tab-content-overview .bg-slate-950\/40,
-        #tab-content-overview .bg-slate-900,
         #tab-content-overview .bg-slate-950,
         #tab-content-overview .bg-slate-800\/80 {
-            background: #17243b !important;
-            border-color: #283d5d !important;
+            background: var(--rd-panel-soft) !important;
+            border-color: var(--rd-panel-border) !important;
         }
 
         #tab-content-overview .border-slate-700\/50,
         #tab-content-overview .border-slate-700\/60,
         #tab-content-overview .border-slate-800\/80,
         #tab-content-overview .border-slate-800 {
-            border-color: #23354d !important;
+            border-color: var(--rd-panel-border) !important;
         }
 
-        /* Strava connect banner solid elevation */
         #tab-content-overview .from-\[\#FC4C02\]\/20 {
-            background: linear-gradient(90deg, rgba(252, 76, 2, 0.2) 0%, #121c2e 45%, #152238 100%) !important;
+            background: var(--rd-panel) !important;
             border-color: rgba(252, 76, 2, 0.5) !important;
             border-radius: 8px !important;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28) !important;
+            box-shadow: var(--rl-shadow-card, none) !important;
         }
 
-        /* High contrast text and labels */
         #tab-content-overview .text-slate-500 {
-            color: #94a3b8 !important;
+            color: var(--rd-muted) !important;
         }
 
         #tab-content-overview .text-slate-400 {
-            color: #cbd5e1 !important;
+            color: var(--rl-text-secondary, var(--rd-muted)) !important;
         }
 
         #tab-content-overview [class*="shadow-neon"],
@@ -506,45 +510,44 @@
             box-shadow: none !important;
         }
 
-        /* Solid surfaces for Marketplace tab */
+        /* Solid theme-aware surfaces for Marketplace tab */
         #tab-content-marketplace > div,
         #tab-content-marketplace .bg-\[\#0E1A2D\] {
-            background: #121c2e !important;
-            border: 1.5px solid #23354d !important;
+            background: var(--rd-panel) !important;
+            border: 1px solid var(--rd-panel-border) !important;
             border-radius: 8px !important;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28) !important;
+            box-shadow: var(--rl-shadow-card, none) !important;
         }
 
         #tab-content-marketplace .bg-\[\#08111F\] {
-            background: #17243b !important;
-            border: 1px solid #283d5d !important;
+            background: var(--rd-panel-soft) !important;
+            border: 1px solid var(--rd-panel-border) !important;
             border-radius: 6px !important;
         }
 
         #tab-content-marketplace .border-\[\#1F2D44\],
         #tab-content-marketplace .border-\[\#1F2D44\]\/70 {
-            border-color: #23354d !important;
+            border-color: var(--rd-panel-border) !important;
         }
 
         /* Solid surfaces for Modals */
         .fixed .bg-slate-900.border-slate-800 {
-            background: #121c2e !important;
-            border: 1.5px solid #23354d !important;
+            background: var(--rd-panel) !important;
+            border: 1px solid var(--rd-panel-border) !important;
             border-radius: 8px !important;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5) !important;
         }
         .fixed .bg-slate-950 {
-            background: #17243b !important;
-            border-color: #283d5d !important;
+            background: var(--rd-panel-soft) !important;
+            border-color: var(--rd-panel-border) !important;
         }
 
         .btn-marketplace-primary {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background-color: #B8FF00 !important;
-            color: #08111f !important;
-            border: 1px solid #B8FF00 !important;
+            background-color: var(--rd-accent) !important;
+            color: var(--rd-accent-fg) !important;
+            border: 1px solid var(--rd-accent) !important;
             font-weight: 800 !important;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -552,18 +555,18 @@
         }
 
         .btn-marketplace-primary:hover {
-            background-color: #ffffff !important;
-            border-color: #ffffff !important;
-            color: #08111f !important;
+            background-color: var(--rl-accent-hover, var(--rd-accent)) !important;
+            border-color: var(--rl-accent-hover, var(--rd-accent)) !important;
+            color: var(--rd-accent-fg) !important;
         }
 
         .btn-marketplace-secondary {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background-color: #17243b !important;
-            color: #ffffff !important;
-            border: 1px solid #283d5d !important;
+            background-color: var(--rd-panel-soft) !important;
+            color: var(--rd-text) !important;
+            border: 1px solid var(--rd-line-strong) !important;
             font-weight: 700 !important;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -571,9 +574,9 @@
         }
 
         .btn-marketplace-secondary:hover {
-            border-color: #B8FF00 !important;
-            background-color: #1f304e !important;
-            color: #ffffff !important;
+            border-color: var(--rd-accent) !important;
+            background-color: var(--rl-surface-hover, var(--rd-panel-soft)) !important;
+            color: var(--rd-text) !important;
         }
 
         #calculator-iframe {
@@ -621,7 +624,7 @@
                 justify-content: space-between;
                 gap: 0.5rem;
                 padding: 0.65rem 0.9rem;
-                background: #020617;
+                background: var(--rd-panel-soft);
                 border-bottom: 1px solid var(--rd-panel-border);
                 order: 1;
             }
@@ -678,13 +681,13 @@
         }
 
         .mobile-tab-btn {
-            color: #94a3b8;
+            color: var(--rd-muted);
             transition: color 0.15s ease, background-color 0.15s ease;
         }
 
         .mobile-tab-btn.active {
-            color: #ccff00;
-            background-color: #0f172a;
+            color: var(--rd-accent);
+            background-color: var(--rd-panel-soft);
         }
 
     </style>
@@ -834,6 +837,15 @@
                     <a href="{{ route('runner.programs') }}" class="runner-action">
                         <span>Programs</span>
                     </a>
+
+                    @if(auth()->user()->is_pacer || !empty($pacerProfile))
+                        <a href="{{ route('pacer.profile.edit') }}" class="runner-action">
+                            <span>Profil Pacer</span>
+                            @if(($pacerInboxCount ?? 0) > 0)
+                                <span class="px-1.5 py-0.5 rounded bg-lime-400 text-slate-950 font-mono text-[10px] font-bold">{{ $pacerInboxCount }}</span>
+                            @endif
+                        </a>
+                    @endif
                 </div>
             </div>
 
@@ -1075,7 +1087,7 @@
                         @endif
 
                     @if(!empty($todayWorkout))
-                        @php($todayStatus = $todayWorkout['status'] ?? 'pending')
+                        @php $todayStatus = $todayWorkout['status'] ?? 'pending'; @endphp
                         <div class="flex flex-col gap-4">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -1143,7 +1155,7 @@
                         </div>
                                       @if($activeEnrollments->count() <= 0)
                             @if($programBag->count() > 0)
-                                @php($pendingProgram = $programBag->first())
+                                @php $pendingProgram = $programBag->first(); @endphp
                                 <div class="mt-5 bg-slate-950 border border-slate-800 rounded-lg p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                                     <div>
                                         <span class="inline-block px-2 py-0.5 rounded bg-lime-950 text-lime-300 font-semibold text-xs mb-2">
@@ -1237,7 +1249,7 @@
                     <div x-show="!collapsed" x-transition class="mt-3.5 -mx-1 px-1 overflow-x-auto">
                         <div class="grid grid-cols-7 gap-2 min-w-[360px]">
                             @foreach($weekStrip ?? [] as $d)
-                                @php($st = $d['status'] ?? 'rest')
+                                @php $st = $d['status'] ?? 'rest'; @endphp
                                 <a href="{{ route('runner.calendar') }}" class="flex flex-col items-center justify-center min-h-[68px] rounded-md border {{ ($d['is_today'] ?? false) ? 'border-lime-400 bg-slate-950' : 'border-slate-800 bg-slate-950' }} hover:border-slate-700 transition px-1">
                                     <div class="text-xs font-mono {{ ($d['is_today'] ?? false) ? 'text-lime-400 font-semibold' : 'text-slate-400' }}">{{ $d['day_short'] ?? '' }}</div>
                                     <div class="text-base font-bold font-mono text-white mt-0.5">{{ $d['day_num'] ?? '' }}</div>
@@ -1271,7 +1283,7 @@
 
                         <div x-show="!collapsed" x-transition class="mt-3.5 space-y-2.5">
                             @foreach($eventRegistrations->take(2) as $reg)
-                                @php($evt = $reg->event)
+                                @php $evt = $reg->event; @endphp
                                 @if(!$evt) @continue @endif
                                 <div class="bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-md p-3.5 flex items-center justify-between gap-3 transition">
                                     <div class="min-w-0">
@@ -1368,7 +1380,7 @@
                     </div>
 
                     <div x-show="!collapsed" x-transition>
-                        @php($rows = array_slice($upcomingWorkouts ?? [], 0, 3))
+                        @php $rows = array_slice($upcomingWorkouts ?? [], 0, 3); @endphp
                         <div class="mt-3.5 space-y-2">
                             @forelse($rows as $w)
                                 <div class="flex items-start justify-between gap-3 bg-slate-950 border border-slate-800 rounded-md px-3.5 py-3">
@@ -1434,9 +1446,11 @@
                             </svg>
                         </div>
                         <span class="text-xs font-mono text-lime-400 font-semibold">
-                            @php($planned = (float) ($weeklyPlannedKm ?? 0))
-                            @php($done = (float) ($weeklyCompletedKm ?? 0))
-                            @php($pct = $planned > 0 ? min(100, max(0, ($done / $planned) * 100)) : 0)
+                            @php
+                                $planned = (float) ($weeklyPlannedKm ?? 0);
+                                $done = (float) ($weeklyCompletedKm ?? 0);
+                                $pct = $planned > 0 ? min(100, max(0, ($done / $planned) * 100)) : 0;
+                            @endphp
                             {{ round($pct) }}%
                         </span>
                     </div>
@@ -1480,7 +1494,7 @@
 
                     <div x-show="!collapsed" x-transition>
                         @if(auth()->user()->vdot && auth()->user()->training_paces)
-                            @php($p = auth()->user()->training_paces)
+                            @php $p = auth()->user()->training_paces; @endphp
                             <div class="mt-3.5 space-y-2.5 text-sm">
                                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                                     <span class="text-slate-300">Easy (E) Pace</span>
@@ -1555,6 +1569,97 @@
                     </div>
                 </div>
 
+                <!-- Pacer Profile & Marketplace Card -->
+                @if(auth()->user()->is_pacer || !empty($pacerProfile))
+                    @php
+                        $dashPacerStatus = $pacerProfile ? $pacerProfile->statusEnum() : null;
+                    @endphp
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="text-xs text-slate-400">Pacer Hub</div>
+                                <h3 class="text-base font-semibold text-white mt-0.5">Profil &amp; Layanan Pacer</h3>
+                            </div>
+                            @if($dashPacerStatus)
+                                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border {{ $dashPacerStatus->badgeClass() }}">
+                                    {{ $dashPacerStatus->label() }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @if($pacerProfile)
+                            <div class="grid grid-cols-2 gap-2.5 text-xs">
+                                <div class="p-3 rounded-md bg-slate-950 border border-slate-800">
+                                    <div class="text-slate-400">Kategori &amp; Range Pace</div>
+                                    <div class="font-mono font-semibold text-white mt-1">
+                                        {{ $pacerProfile->category }} &middot; {{ $pacerProfile->pace_range }}/km
+                                    </div>
+                                </div>
+                                <div class="p-3 rounded-md bg-slate-950 border border-slate-800">
+                                    <div class="text-slate-400">Booking Masuk</div>
+                                    <div class="font-mono font-semibold {{ ($pacerInboxCount ?? 0) > 0 ? 'text-lime-300' : 'text-white' }} mt-1">
+                                        {{ number_format((int) ($pacerInboxCount ?? 0)) }} Menunggu
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="p-3 rounded-md bg-slate-950 border border-slate-800 text-xs text-slate-300">
+                                Akun Pacer Anda aktif, lengkapi data profil dan range pace agar tampil di direktori pacer.
+                            </div>
+                        @endif
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <a href="{{ route('pacer.profile.edit') }}" class="col-span-2 px-4 min-h-[42px] rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs flex items-center justify-center transition">
+                                Edit Profil Pacer
+                            </a>
+                            <a href="{{ route('pacer.bookings.inbox') }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white flex items-center justify-between transition">
+                                <span>Inbox Pacer</span>
+                                @if(($pacerInboxCount ?? 0) > 0)
+                                    <span class="px-1.5 py-0.5 rounded bg-lime-400 text-slate-950 font-mono text-[10px] font-bold">{{ $pacerInboxCount }}</span>
+                                @endif
+                            </a>
+                            <a href="{{ route('pacer.rates.index') }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white flex items-center justify-center transition">
+                                Tarif &amp; Addon
+                            </a>
+                            <a href="{{ route('pacer.earnings.index') }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white flex items-center justify-center transition">
+                                Penghasilan
+                            </a>
+                            @if($pacerProfile && $pacerProfile->seo_slug)
+                                <a href="{{ route('pacer.show', $pacerProfile->seo_slug) }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-lime-300 flex items-center justify-center transition">
+                                    Profil Publik
+                                </a>
+                            @else
+                                <a href="{{ route('pacer.register.status', ['email' => auth()->user()->email]) }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center transition">
+                                    Cek Status
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3.5">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="text-xs text-slate-400">Pacer Marketplace</div>
+                                <h3 class="text-base font-semibold text-white mt-0.5">Butuh Pacer atau Jadi Pacer?</h3>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Cari pacer terverifikasi sesuai range pace lomba atau aktifkan profil pacer resmi langsung dari akun runner Anda.
+                        </p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <a href="{{ route('pacer.index') }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white text-center transition">
+                                Cari Pacer
+                            </a>
+                            <a href="{{ route('runner.pacer-bookings.my') }}" class="px-3 py-2.5 rounded-md bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white text-center transition">
+                                Booking Saya{{ ($myPacerBookingsCount ?? 0) > 0 ? ' (' . $myPacerBookingsCount . ')' : '' }}
+                            </a>
+                            <a href="{{ route('pacer.profile.edit') }}" class="col-span-2 px-4 min-h-[40px] rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs flex items-center justify-center transition">
+                                Daftar Jadi Pacer
+                            </a>
+                        </div>
+                    </div>
+                @endif
+
                 <!-- Quick Links -->
                 <div x-data="{ collapsed: window.innerWidth < 768 }" class="bg-slate-900 border border-slate-800 rounded-lg p-5">
                     <div class="flex items-center justify-between cursor-pointer select-none" @click="collapsed = !collapsed">
@@ -1582,6 +1687,15 @@
                             <div class="text-xs text-slate-400">Account</div>
                             <div class="text-sm font-semibold text-white mt-0.5">Profile</div>
                         </a>
+                        @if(auth()->user()->is_pacer || !empty($pacerProfile))
+                            <a href="{{ route('pacer.profile.edit') }}" class="col-span-2 p-3.5 rounded-md bg-slate-950 border border-slate-800 hover:border-lime-400/60 transition flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs text-slate-400">Pacer</div>
+                                    <div class="text-sm font-semibold text-lime-300 mt-0.5">Edit Profil Pacer</div>
+                                </div>
+                                <span class="text-xs font-mono text-lime-400">&rarr;</span>
+                            </a>
+                        @endif
                     </div>
                     </div>
                 </div>
@@ -1677,25 +1791,25 @@
     <!-- Konfirmasi Memulai Program Lari Modal -->
     <div x-show="openGenerateModal" 
          x-cloak
-         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75"
          @keydown.escape.window="openGenerateModal = false">
         
-        <div class="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-lg shadow-2xl overflow-hidden p-5 sm:p-6"
+        <div class="relative w-full max-w-xl bg-rl-surface border border-rl-border rounded-lg shadow-xl overflow-hidden p-5 sm:p-6 text-rl-text"
              @click.outside="openGenerateModal = false"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100">
             
             <!-- Close Button -->
-            <button type="button" @click="openGenerateModal = false" class="absolute top-4 right-4 w-7 h-7 rounded-md bg-slate-800 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center text-xs transition z-20" aria-label="Tutup">
-                ✕
+            <button type="button" @click="openGenerateModal = false" class="absolute top-4 right-4 w-7 h-7 rounded bg-rl-surface-2 border border-rl-border text-rl-muted hover:text-rl-text flex items-center justify-center text-xs transition z-20" aria-label="Tutup">
+                <i class="fa-solid fa-xmark"></i>
             </button>
 
             <!-- Header -->
             <div class="mb-5 pr-8">
-                <span class="inline-block text-[10px] font-mono font-bold text-neon uppercase tracking-wider mb-1">Mulai Latihan</span>
-                <h3 class="text-lg font-bold text-white tracking-tight">Belum Ada Program Aktif</h3>
-                <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                <span class="inline-block text-[10px] font-mono font-bold text-rl-accent uppercase tracking-wider mb-1">Mulai Latihan</span>
+                <h3 class="text-lg font-bold text-rl-text font-display tracking-tight">Belum Ada Program Aktif</h3>
+                <p class="text-xs text-rl-secondary mt-1 leading-relaxed">
                     Kalender latihan Anda masih kosong. Silakan pilih program dari coach profesional pilihan RuangLari atau buat program latihan mandiri berbasis VDOT.
                 </p>
             </div>
@@ -1703,64 +1817,64 @@
             <!-- 2 Options Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
                 <!-- Opsi 1: Beli Program dari Coach -->
-                <div class="p-4 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between">
+                <div class="p-4 rounded-lg bg-rl-surface-2 border border-rl-border hover:border-rl-border-strong transition flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-2">
-                            <span class="px-2 py-0.5 rounded bg-slate-850 text-slate-300 text-[10px] font-mono font-semibold uppercase">Opsi 1</span>
-                            <span class="text-[11px] text-slate-400 font-medium">Pelatih Berlisensi</span>
+                            <span class="px-2 py-0.5 rounded bg-rl-surface border border-rl-border text-rl-secondary text-[10px] font-mono font-semibold uppercase">Opsi 1</span>
+                            <span class="text-[11px] text-rl-muted font-medium">Pelatih Berlisensi</span>
                         </div>
-                        <h4 class="text-sm font-bold text-white mb-1.5">Program dari Coach</h4>
-                        <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                        <h4 class="text-sm font-bold text-rl-text mb-1.5">Program dari Coach</h4>
+                        <p class="text-xs text-rl-muted leading-relaxed mb-3">
                             Pilih program latihan terstruktur yang dirancang langsung oleh pelatih lari profesional untuk target 5K, 10K, HM, hingga FM.
                         </p>
-                        <div class="space-y-1.5 pt-2 border-t border-slate-850 text-[11px] text-slate-300 mb-4">
+                        <div class="space-y-1.5 pt-2 border-t border-rl-border text-[11px] text-rl-secondary mb-4">
                             <div class="flex items-center gap-1.5">
-                                <span class="text-neon font-bold">✓</span>
-                                <span>Periodisasi latihan teruji & terarah</span>
+                                <span class="text-rl-accent font-bold">✓</span>
+                                <span>Periodisasi latihan teruji &amp; terarah</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <span class="text-neon font-bold">✓</span>
-                                <span>Target pace & evaluasi beban terukur</span>
+                                <span class="text-rl-accent font-bold">✓</span>
+                                <span>Target pace &amp; evaluasi beban terukur</span>
                             </div>
                         </div>
                     </div>
-                    <a href="{{ route('programs.index') }}" class="w-full py-2.5 px-3 rounded-md bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs text-center border border-slate-700 transition block no-underline">
+                    <a href="{{ route('programs.index') }}" class="w-full py-2.5 px-3 rounded-md bg-rl-surface hover:border-rl-accent text-rl-text font-semibold text-xs text-center border border-rl-border transition block no-underline">
                         Lihat Program Coach
                     </a>
                 </div>
 
                 <!-- Opsi 2: Generate Sendiri -->
-                <div class="p-4 rounded-lg bg-slate-950 border border-slate-800 hover:border-neon/40 transition flex flex-col justify-between">
+                <div class="p-4 rounded-lg bg-rl-surface-2 border border-rl-border hover:border-rl-accent transition flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-2">
-                            <span class="px-2 py-0.5 rounded bg-neon/15 text-neon text-[10px] font-mono font-bold uppercase border border-neon/30">Opsi 2</span>
-                            <span class="text-[11px] text-neon font-semibold">Instan & Mandiri</span>
+                            <span class="px-2 py-0.5 rounded bg-rl-surface text-rl-accent text-[10px] font-mono font-bold uppercase border border-rl-border">Opsi 2</span>
+                            <span class="text-[11px] text-rl-accent font-semibold">Instan &amp; Mandiri</span>
                         </div>
-                        <h4 class="text-sm font-bold text-white mb-1.5">Generate Program Sendiri</h4>
-                        <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                        <h4 class="text-sm font-bold text-rl-text mb-1.5">Generate Program Sendiri</h4>
+                        <p class="text-xs text-rl-muted leading-relaxed mb-3">
                             Buat program latihan otomatis berbasis Jack Daniels' VDOT Formula yang disesuaikan dengan rekor waktu lari (PB) Anda.
                         </p>
-                        <div class="space-y-1.5 pt-2 border-t border-slate-850 text-[11px] text-slate-300 mb-4">
+                        <div class="space-y-1.5 pt-2 border-t border-rl-border text-[11px] text-rl-secondary mb-4">
                             <div class="flex items-center gap-1.5">
-                                <span class="text-neon font-bold">✓</span>
-                                <span>Perhitungan VDOT presisi & instan</span>
+                                <span class="text-rl-accent font-bold">✓</span>
+                                <span>Perhitungan VDOT presisi &amp; instan</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <span class="text-neon font-bold">✓</span>
-                                <span>Sesuai target lomba & hari latihan</span>
+                                <span class="text-rl-accent font-bold">✓</span>
+                                <span>Sesuai target lomba &amp; hari latihan</span>
                             </div>
                         </div>
                     </div>
-                    <a href="{{ url('/buat-program-lari') }}" class="w-full py-2.5 px-3 rounded-md bg-neon hover:bg-white text-slate-950 font-bold text-xs text-center transition block no-underline shadow-sm">
+                    <a href="{{ url('/buat-program-lari') }}" class="w-full py-2.5 px-3 rounded-md bg-rl-accent hover:opacity-90 text-rl-accent-fg font-bold text-xs text-center transition block no-underline shadow-sm">
                         Generate Program Sendiri
                     </a>
                 </div>
             </div>
 
             <!-- Footer Action -->
-            <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
-                <span class="text-[11px] text-slate-500">Anda dapat mengubah atau menambah program kapan saja.</span>
-                <button type="button" @click="openGenerateModal = false" class="text-xs text-slate-400 hover:text-white transition font-medium">
+            <div class="pt-3 border-t border-rl-border flex items-center justify-between">
+                <span class="text-[11px] text-rl-muted">Anda dapat mengubah atau menambah program kapan saja.</span>
+                <button type="button" @click="openGenerateModal = false" class="text-xs text-rl-muted hover:text-rl-text transition font-medium">
                     Nanti Saja
                 </button>
             </div>
@@ -1770,52 +1884,52 @@
     <!-- Required Phone Number Update Modal -->
     <div x-show="showPhoneModal" 
          x-cloak
-         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75">
         
-        <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 sm:p-7"
+        <div class="relative w-full max-w-md bg-rl-surface border border-rl-border rounded-lg shadow-xl overflow-hidden p-6 text-rl-text"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100">
             
             <div class="flex items-start gap-3.5 mb-4">
-                <div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700/60 text-neon flex items-center justify-center shrink-0">
+                <div class="w-11 h-11 rounded-lg bg-rl-surface-2 border border-rl-border text-rl-accent flex items-center justify-center shrink-0">
                     <i class="fas fa-mobile-alt text-lg"></i>
                 </div>
                 <div>
-                    <span class="inline-block text-[11px] font-mono font-semibold text-neon uppercase tracking-wider">Verifikasi Akun</span>
-                    <h3 class="text-base sm:text-lg font-bold text-white tracking-tight mt-0.5">Nomor Handphone Wajib Diisi</h3>
+                    <span class="inline-block text-[11px] font-mono font-semibold text-rl-accent uppercase tracking-wider">Verifikasi Akun</span>
+                    <h3 class="text-base sm:text-lg font-bold text-rl-text font-display tracking-tight mt-0.5">Nomor Handphone Wajib Diisi</h3>
                 </div>
             </div>
 
-            <p class="text-xs text-slate-300 leading-relaxed mb-5">
+            <p class="text-xs text-rl-secondary leading-relaxed mb-5">
                 Demi keamanan akun dan kelancaran pendaftaran event, coaching, serta transaksi di RuangLari, silakan masukkan nomor handphone aktif Anda.
             </p>
 
             <form @submit.prevent="submitPhoneNumber()">
                 <div class="mb-5">
-                    <label class="block text-xs font-semibold text-slate-300 mb-2">Nomor Handphone (WhatsApp)</label>
+                    <label class="block text-xs font-semibold text-rl-secondary mb-2">Nomor Handphone (WhatsApp)</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-rl-muted">
                             <i class="fas fa-phone text-xs"></i>
                         </span>
                         <input type="tel" 
                                x-model="inputPhone" 
                                required
                                placeholder="Contoh: 081234567890" 
-                               class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white font-medium text-sm focus:outline-none focus:border-neon transition"
+                               class="w-full pl-10 pr-4 py-2.5 bg-rl-surface-2 border border-rl-border rounded-md text-rl-text font-medium text-sm focus:outline-none focus:border-rl-accent transition"
                                pattern="[0-9+ ]{8,20}">
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1.5">Gunakan format angka saja, minimal 8 digit.</p>
+                    <p class="text-[11px] text-rl-muted mt-1.5">Gunakan format angka saja, minimal 8 digit.</p>
                 </div>
 
                 <!-- Actions -->
                 <div class="flex flex-col gap-2">
                     <button type="submit" 
                             :disabled="submittingPhone"
-                            class="w-full py-3 bg-neon hover:bg-white disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold text-xs rounded-xl transition text-center tracking-wider uppercase flex items-center justify-center gap-2">
-                        <span x-show="!submittingPhone">Simpan & Lanjutkan</span>
+                            class="w-full py-3 bg-rl-accent hover:opacity-90 disabled:opacity-50 text-rl-accent-fg font-bold text-xs rounded-md transition text-center tracking-wider uppercase flex items-center justify-center gap-2">
+                        <span x-show="!submittingPhone">Simpan &amp; Lanjutkan</span>
                         <span x-show="submittingPhone" class="flex items-center gap-2">
-                            <svg class="animate-spin h-4 w-4 text-slate-950" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
@@ -1830,10 +1944,10 @@
     <!-- Complete Profile Suggestion Modal -->
     <div x-show="showProfileCompletionModal" 
          x-cloak
-         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+         class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75"
          @keydown.escape.window="showProfileCompletionModal = false">
         
-        <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 sm:p-7"
+        <div class="relative w-full max-w-md bg-rl-surface border border-rl-border rounded-lg shadow-xl overflow-hidden p-6 text-rl-text"
              @click.outside="showProfileCompletionModal = false"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 scale-95"
@@ -1841,65 +1955,65 @@
             
             <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700/60 text-neon flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-lg bg-rl-surface-2 border border-rl-border text-rl-accent flex items-center justify-center shrink-0">
                         <i class="fas fa-user-circle text-xl"></i>
                     </div>
                     <div>
-                        <span class="inline-block text-[11px] font-mono font-semibold text-neon uppercase tracking-wider">Profil Pelari</span>
-                        <h3 class="text-base sm:text-lg font-bold text-white tracking-tight mt-0.5">Lengkapi Profil Anda</h3>
+                        <span class="inline-block text-[11px] font-mono font-semibold text-rl-accent uppercase tracking-wider">Profil Pelari</span>
+                        <h3 class="text-base sm:text-lg font-bold text-rl-text font-display tracking-tight mt-0.5">Lengkapi Profil Anda</h3>
                     </div>
                 </div>
                 <button type="button" 
                         @click="showProfileCompletionModal = false; sessionStorage.setItem('dismiss_profile_modal', 'true')"
-                        class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+                        class="text-rl-muted hover:text-rl-text p-1.5 rounded bg-rl-surface-2 border border-rl-border transition"
                         aria-label="Tutup modal">
-                    <i class="fas fa-times text-sm"></i>
+                    <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
 
-            <p class="text-xs text-slate-300 leading-relaxed mb-5">
+            <p class="text-xs text-rl-secondary leading-relaxed mb-5">
                 Lengkapi profil Anda untuk mengaktifkan sinkronisasi kalender latihan, analisis pace rekomendasi AI Coach, dan verifikasi slot race.
             </p>
 
             <!-- Status List -->
             <div class="space-y-3 mb-6">
-                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="flex items-center justify-between p-3.5 rounded-lg bg-rl-surface-2 border border-rl-border">
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 text-sm shrink-0">
+                        <div class="w-9 h-9 rounded-md bg-rl-surface border border-rl-border flex items-center justify-center text-rl-secondary text-sm shrink-0">
                             <i class="fas fa-camera"></i>
                         </div>
                         <div>
-                            <div class="text-xs font-semibold text-white">Foto Profil (Avatar)</div>
-                            <div class="text-[11px] text-slate-400">Identitas akun pelari</div>
+                            <div class="text-xs font-semibold text-rl-text">Foto Profil (Avatar)</div>
+                            <div class="text-[11px] text-rl-muted">Identitas akun pelari</div>
                         </div>
                     </div>
                     @if(auth()->user()->avatar)
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold bg-rl-surface text-rl-accent border border-rl-border">
                             <i class="fas fa-check text-[9px]"></i> Lengkap
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/30">
                             <i class="fas fa-clock text-[9px]"></i> Belum Ada
                         </span>
                     @endif
                 </div>
                 
-                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="flex items-center justify-between p-3.5 rounded-lg bg-rl-surface-2 border border-rl-border">
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 text-sm shrink-0">
+                        <div class="w-9 h-9 rounded-md bg-rl-surface border border-rl-border flex items-center justify-center text-rl-secondary text-sm shrink-0">
                             <i class="fas fa-phone-alt"></i>
                         </div>
                         <div>
-                            <div class="text-xs font-semibold text-white">Nomor Handphone</div>
-                            <div class="text-[11px] text-slate-400">Notifikasi & pendaftaran event</div>
+                            <div class="text-xs font-semibold text-rl-text">Nomor Handphone</div>
+                            <div class="text-[11px] text-rl-muted">Notifikasi &amp; pendaftaran event</div>
                         </div>
                     </div>
                     @if(auth()->user()->phone)
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold bg-rl-surface text-rl-accent border border-rl-border">
                             <i class="fas fa-check text-[9px]"></i> Lengkap
                         </span>
                     @else
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/30">
                             <i class="fas fa-clock text-[9px]"></i> Belum Ada
                         </span>
                     @endif
@@ -1908,12 +2022,12 @@
 
             <!-- Actions -->
             <div class="flex flex-col gap-2.5">
-                <a href="{{ route('profile.show') }}" class="w-full py-3 bg-neon hover:bg-white text-slate-950 font-bold text-xs rounded-xl transition text-center tracking-wider uppercase shadow-md hover:shadow-neon/20">
+                <a href="{{ route('profile.show') }}" class="w-full py-3 bg-rl-accent hover:opacity-90 text-rl-accent-fg font-bold text-xs rounded-md transition text-center tracking-wider uppercase shadow-sm">
                     Lengkapi Profil Sekarang
                 </a>
                 <button type="button" 
                         @click="showProfileCompletionModal = false; sessionStorage.setItem('dismiss_profile_modal', 'true')" 
-                        class="w-full py-2.5 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 text-slate-300 hover:text-white font-medium text-xs rounded-xl transition text-center">
+                        class="w-full py-2.5 bg-rl-surface-2 border border-rl-border text-rl-secondary hover:text-rl-text font-medium text-xs rounded-md transition text-center">
                     Nanti Saja
                 </button>
             </div>
@@ -2171,16 +2285,16 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="space-y-2 pt-2 border-t border-slate-800">
+            <div class="space-y-2 pt-2 border-t border-rl-border">
                 <!-- Option 1: Replace Active Program -->
                 <button type="button"
                         @click="executeConflictAction('replace')"
                         :disabled="conflictLoading"
-                        class="w-full py-2.5 px-4 rounded-md bg-neon hover:bg-white text-dark font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+                        class="w-full py-2.5 px-4 rounded-md bg-rl-accent hover:opacity-90 text-rl-accent-fg font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
                     <span x-show="!conflictLoading">Ganti Program Aktif (Replace)</span>
                     <span x-show="conflictLoading">Memproses Pergantian...</span>
                 </button>
-                <p class="text-[11px] text-slate-400 text-center -mt-1 mb-2">
+                <p class="text-[11px] text-rl-muted text-center -mt-1 mb-2">
                     Program aktif saat ini akan disimpan kembali ke Program Bag dan digantikan dengan program baru.
                 </p>
 
@@ -2188,7 +2302,7 @@
                 <button type="button"
                         @click="executeConflictAction('keep_bag')"
                         :disabled="conflictLoading"
-                        class="w-full py-2.5 px-4 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition border border-slate-700 cursor-pointer disabled:opacity-50">
+                        class="w-full py-2.5 px-4 rounded-md bg-rl-surface-2 hover:text-rl-text text-rl-secondary font-semibold text-xs transition border border-rl-border cursor-pointer disabled:opacity-50">
                     Simpan Dulu dalam Program Bag
                 </button>
                 <p class="text-[11px] text-slate-400 text-center -mt-1">
@@ -2207,69 +2321,67 @@
              @keydown.escape.window="closeWaSubscribeModal()">
             
             <!-- Backdrop -->
-            <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity" 
+            <div class="fixed inset-0 bg-black/75 transition-opacity" 
                  onclick="window.closeWaSubscribeModal();"
                  @click="closeWaSubscribeModal()"></div>
 
             <!-- Modal Box -->
-            <div class="relative z-10 bg-slate-900 border border-slate-800 rounded-lg max-w-md w-full p-6 shadow-2xl space-y-5"
+            <div class="relative z-10 bg-rl-surface border border-rl-border rounded-lg max-w-md w-full p-6 shadow-xl space-y-5 text-rl-text"
                  onclick="event.stopPropagation();"
                  @click.stop>
                 
-                <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+                <div class="flex items-start justify-between gap-3 border-b border-rl-border pb-4">
                     <div>
-                        <div class="text-[11px] font-mono text-emerald-400 uppercase tracking-widest font-semibold">Notifikasi Harian</div>
-                        <h3 class="text-lg font-bold text-white font-['Inter_Tight','Sora',sans-serif]">Pengingat Program WhatsApp</h3>
+                        <div class="text-[11px] font-mono text-rl-accent uppercase tracking-widest font-semibold">Notifikasi Harian</div>
+                        <h3 class="text-lg font-bold text-rl-text font-display">Pengingat Program WhatsApp</h3>
                     </div>
                     <button type="button" 
                             onclick="window.closeWaSubscribeModal();"
                             @click="closeWaSubscribeModal()" 
-                            class="p-1 rounded text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            class="w-7 h-7 rounded bg-rl-surface-2 border border-rl-border text-rl-muted hover:text-rl-text flex items-center justify-center transition-colors cursor-pointer"
                             aria-label="Tutup Modal">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        <i class="fa-solid fa-xmark text-xs"></i>
                     </button>
                 </div>
 
-                <div class="space-y-3.5 text-xs text-slate-300">
+                <div class="space-y-3.5 text-xs text-rl-secondary">
                     <p class="leading-relaxed">
                         Dapatkan jadwal latihan, target pace personal, dan instruksi menu latihan harian yang dikirim otomatis langsung ke WhatsApp Anda setiap malam H-1 sebelum sesi lari.
                     </p>
 
-                    <div class="p-3.5 rounded-md bg-slate-950 border border-slate-800 space-y-2">
+                    <div class="p-3.5 rounded-md bg-rl-surface-2 border border-rl-border space-y-2">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-slate-400">Biaya Langganan</span>
-                            <span class="font-bold font-mono text-white text-sm">Rp 20.000 <span class="text-[11px] text-slate-400 font-normal">/ 30 hari</span></span>
+                            <span class="text-rl-muted">Biaya Langganan</span>
+                            <span class="font-bold font-mono text-rl-text text-sm">Rp 20.000 <span class="text-[11px] text-rl-muted font-normal">/ 30 hari</span></span>
                         </div>
-                        <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-800/80">
-                            <span class="text-slate-400">Nomor WhatsApp</span>
-                            <span class="font-mono text-slate-200">{{ auth()->user()->phone ?? 'Belum Diisi' }}</span>
+                        <div class="flex items-center justify-between text-xs pt-2 border-t border-rl-border">
+                            <span class="text-rl-muted">Nomor WhatsApp</span>
+                            <span class="font-mono text-rl-text">{{ auth()->user()->phone ?? 'Belum Diisi' }}</span>
                         </div>
                     </div>
 
                     @if(empty(auth()->user()->phone))
-                        <div class="p-3 rounded-md bg-amber-950/40 border border-amber-800/60 text-amber-300 text-[11px]">
+                        <div class="p-3 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-600 text-[11px]">
                             Nomor telepon Anda belum terdaftar. Silakan lengkapi nomor WhatsApp terlebih dahulu agar pesan dapat dikirim.
                         </div>
                     @endif
                 </div>
 
-                <div class="space-y-2 pt-2 border-t border-slate-800">
+                <div class="space-y-2 pt-2 border-t border-rl-border">
                     <button type="button"
                             id="btn-wa-checkout-submit"
                             onclick="window.startWaCheckoutStandalone();"
                             @click="startWaCheckout"
                             :disabled="waCheckoutLoading"
-                            class="w-full py-2.5 px-4 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
-                        <span id="btn-wa-checkout-text" x-show="!waCheckoutLoading">Bayar & Aktifkan Sekarang (Rp 20.000)</span>
+                            class="w-full py-2.5 px-4 rounded-md bg-rl-accent hover:opacity-90 text-rl-accent-fg font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+                        <span id="btn-wa-checkout-text" x-show="!waCheckoutLoading">Bayar &amp; Aktifkan Sekarang (Rp 20.000)</span>
                         <span id="btn-wa-checkout-loading" x-show="waCheckoutLoading" class="hidden">Menghubungkan Gateway...</span>
                     </button>
                     
                     <button type="button"
                             onclick="window.closeWaSubscribeModal();"
                             @click="closeWaSubscribeModal()"
-                            class="w-full py-2 px-4 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition border border-slate-700 cursor-pointer">
+                            class="w-full py-2 px-4 rounded-md bg-rl-surface-2 hover:text-rl-text text-rl-secondary text-xs transition border border-rl-border cursor-pointer">
                         Nanti Saja
                     </button>
                 </div>
@@ -2284,42 +2396,40 @@
              @keydown.escape.window="closeWaHistoryModal()">
             
             <!-- Backdrop -->
-            <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity" 
+            <div class="fixed inset-0 bg-black/75 transition-opacity" 
                  onclick="window.closeWaHistoryModal();"
                  @click="closeWaHistoryModal()"></div>
 
             <!-- Modal Box -->
-            <div class="relative z-10 bg-slate-900 border border-slate-800 rounded-lg max-w-xl w-full p-6 shadow-2xl space-y-4"
+            <div class="relative z-10 bg-rl-surface border border-rl-border rounded-lg max-w-xl w-full p-6 shadow-xl space-y-4 text-rl-text"
                  onclick="event.stopPropagation();"
                  @click.stop>
                 
-                <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                <div class="flex items-start justify-between gap-3 border-b border-rl-border pb-3">
                     <div>
-                        <div class="text-[11px] font-mono text-emerald-400 uppercase tracking-widest font-semibold">Riwayat Transaksi</div>
-                        <h3 class="text-base font-bold text-white font-['Inter_Tight','Sora',sans-serif]">Langganan Notifikasi WhatsApp</h3>
+                        <div class="text-[11px] font-mono text-rl-accent uppercase tracking-widest font-semibold">Riwayat Transaksi</div>
+                        <h3 class="text-base font-bold text-rl-text font-display">Langganan Notifikasi WhatsApp</h3>
                     </div>
                     <button type="button" 
                             onclick="window.closeWaHistoryModal();"
                             @click="closeWaHistoryModal()" 
-                            class="p-1 rounded text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            class="w-7 h-7 rounded bg-rl-surface-2 border border-rl-border text-rl-muted hover:text-rl-text flex items-center justify-center transition-colors cursor-pointer"
                             aria-label="Tutup Modal">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        <i class="fa-solid fa-xmark text-xs"></i>
                     </button>
                 </div>
 
                 <!-- Current Status Card -->
-                <div class="p-3.5 rounded-md bg-slate-950 border border-slate-800 flex items-center justify-between">
+                <div class="p-3.5 rounded-md bg-rl-surface-2 border border-rl-border flex items-center justify-between gap-3">
                     <div>
-                        <div class="text-[11px] text-slate-400">Status Saat Ini</div>
-                        <div class="text-xs font-bold text-white mt-0.5">
+                        <div class="text-[11px] text-rl-muted">Status Saat Ini</div>
+                        <div class="text-xs font-bold text-rl-text mt-0.5">
                             @if(auth()->user()->is_wa_whitelisted)
-                                <span class="text-amber-400">Akses Penuh VIP (Diberikan oleh Admin)</span>
+                                <span class="text-amber-600">Akses Penuh VIP (Diberikan oleh Admin)</span>
                             @elseif(auth()->user()->hasActiveWaSubscription())
-                                <span class="text-emerald-400">Aktif hingga {{ auth()->user()->wa_subscription_expires_at?->translatedFormat('d M Y') ?? '-' }}</span>
+                                <span class="text-rl-accent">Aktif hingga {{ auth()->user()->wa_subscription_expires_at?->translatedFormat('d M Y') ?? '-' }}</span>
                             @else
-                                <span class="text-slate-400">Belum Berlangganan / Expired</span>
+                                <span class="text-rl-muted">Belum Berlangganan / Expired</span>
                             @endif
                         </div>
                     </div>
@@ -2327,7 +2437,7 @@
                         <button type="button" 
                                 onclick="window.closeWaHistoryModal(); window.openWaSubscribeModal();"
                                 @click="closeWaHistoryModal(); openWaSubscribeModal();" 
-                                class="px-3 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+                                class="px-3 py-1.5 rounded-md bg-rl-accent hover:opacity-90 text-rl-accent-fg font-bold text-xs transition cursor-pointer shrink-0">
                             Perpanjang (+30 Hari)
                         </button>
                     @endif
