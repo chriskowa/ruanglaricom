@@ -16,17 +16,38 @@ class FeedController extends Controller
 {
     public function index()
     {
-        // Get posts from users that the current user follows, plus own posts
-        $followingIds = Auth::user()->following()->pluck('following_id')->toArray();
-        $followingIds[] = Auth::id();
+        $user = Auth::user();
 
-        $posts = Post::whereIn('user_id', $followingIds)
+        // Get posts from users that the current user follows, plus own posts
+        $followingIds = $user->following()->pluck('following_id')->toArray();
+        $excludeIds = array_unique(array_merge($followingIds, [$user->id]));
+
+        $posts = Post::whereIn('user_id', $excludeIds)
             ->with(['user', 'likes', 'comments.user'])
             ->latest()
             ->paginate(10);
 
+        $suggestions = \App\Models\User::whereNotIn('id', $excludeIds)
+            ->whereIn('role', ['runner', 'coach'])
+            ->select(['id', 'name', 'username', 'avatar', 'role'])
+            ->limit(5)
+            ->get();
+
+        $upcomingEvents = \App\Models\Event::published()
+            ->upcoming()
+            ->select(['id', 'name', 'slug', 'start_at', 'location_name', 'event_kind', 'external_registration_link'])
+            ->limit(3)
+            ->get();
+
         return view('feed.index', [
             'posts' => $posts,
+            'suggestions' => $suggestions,
+            'upcomingEvents' => $upcomingEvents,
+            'stats' => [
+                'posts' => $user->posts()->count(),
+                'followers' => $user->followers()->count(),
+                'following' => count($followingIds),
+            ],
         ]);
     }
 
@@ -61,6 +82,30 @@ class FeedController extends Controller
                 'reference_type' => 'Post',
                 'reference_id' => $post->id,
             ]);
+        }
+
+        if ($request->expectsJson()) {
+            $user = Auth::user();
+            return response()->json([
+                'success' => true,
+                'message' => 'Post berhasil dibuat',
+                'post' => [
+                    'id' => $post->id,
+                    'content' => $post->content,
+                    'images' => array_map(fn ($img) => asset('storage/' . $img), $images),
+                    'created_human' => $post->created_at->diffForHumans(),
+                    'likes_count' => 0,
+                    'comments_count' => 0,
+                    'destroy_url' => route('feed.destroy', $post),
+                    'comment_url' => route('feed.comment', $post),
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'avatar_url' => $user->avatar_url,
+                        'profile_url' => route('runner.profile.show', $user->username ?: $user->id),
+                    ],
+                ],
+            ], 201);
         }
 
         return back()->with('success', 'Post berhasil dibuat');
@@ -137,6 +182,23 @@ class FeedController extends Controller
             ]);
         }
 
+        if ($request->expectsJson()) {
+            $user = Auth::user();
+            return response()->json([
+                'success' => true,
+                'comments_count' => $post->fresh()->comments_count,
+                'comment' => [
+                    'id' => $comment->id,
+                    'comment' => $comment->comment,
+                    'created_human' => $comment->created_at->diffForHumans(),
+                    'user' => [
+                        'name' => $user->name,
+                        'avatar_url' => $user->avatar_url,
+                    ],
+                ],
+            ], 201);
+        }
+
         return back()->with('success', 'Komentar berhasil ditambahkan');
     }
 
@@ -153,7 +215,15 @@ class FeedController extends Controller
             }
         }
 
+        $postId = $post->id;
         $post->delete();
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'post_id' => $postId,
+            ]);
+        }
 
         return back()->with('success', 'Post berhasil dihapus');
     }

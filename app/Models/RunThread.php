@@ -27,6 +27,7 @@ class RunThread extends Model
         'route_url',
         'gpx_file_path',
         'quota',
+        'entry_fee',
         'status',
         'visibility',
         'is_recurring',
@@ -45,6 +46,7 @@ class RunThread extends Model
         'start_latitude' => 'float',
         'start_longitude' => 'float',
         'quota' => 'integer',
+        'entry_fee' => 'integer',
         'is_beginner_friendly' => 'boolean',
         'is_women_friendly' => 'boolean',
         'is_recurring' => 'boolean',
@@ -60,6 +62,15 @@ class RunThread extends Model
     public function community()
     {
         return $this->belongsTo(Community::class, 'community_id');
+    }
+
+    public static function calculatePlatformFee(int $entryFee): int
+    {
+        if ($entryFee <= 0) {
+            return 0;
+        }
+
+        return min((int) round($entryFee * 0.10), 10000);
     }
 
     public function participants()

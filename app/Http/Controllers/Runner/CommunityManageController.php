@@ -6,15 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\AppSettings;
 use App\Models\City;
 use App\Models\Community;
+use App\Models\CommunityMember;
+use App\Models\Marketplace\MarketplaceProduct;
 use App\Models\RunThread;
 use App\Models\RunThreadParticipant;
+use App\Models\User;
 use App\Models\UserAchievement;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 
 class CommunityManageController extends Controller
 {
@@ -48,9 +54,10 @@ class CommunityManageController extends Controller
         $community = null;
         $upcomingRuns = collect();
         $pastRuns = collect();
+        $members = collect();
         $mapConfig = AppSettings::mapConfig();
 
-        return view('runner.communities.form', compact('community', 'cities', 'upcomingRuns', 'pastRuns', 'mapConfig'));
+        return view('runner.communities.form', compact('community', 'cities', 'upcomingRuns', 'pastRuns', 'members', 'mapConfig'));
     }
 
     public function store(Request $request)
@@ -86,6 +93,9 @@ class CommunityManageController extends Controller
 
         $cities = City::orderBy('name')->get();
         $upcomingRuns = $community->upcomingRunThreads()
+            ->with([
+                'participants' => fn ($q) => $q->whereIn('status', ['joined', 'pending'])->with('user:id,name,avatar,phone'),
+            ])
             ->withCount(['participants as joined_count' => fn ($q) => $q->where('status', 'joined')])
             ->get();
 
@@ -100,8 +110,14 @@ class CommunityManageController extends Controller
             ->get();
 
         $mapConfig = AppSettings::mapConfig();
+        $members = $community->members()->with('user.city')->latest()->get();
+        $sellerProducts = MarketplaceProduct::where('user_id', $community->owner_user_id)
+            ->where(fn ($q) => $q->whereNull('is_archived')->orWhere('is_archived', false))
+            ->with('primaryImage')
+            ->latest()
+            ->get(['id', 'title', 'slug', 'price', 'stock', 'is_active', 'is_sold']);
 
-        return view('runner.communities.form', compact('community', 'cities', 'upcomingRuns', 'pastRuns', 'mapConfig'));
+        return view('runner.communities.form', compact('community', 'cities', 'upcomingRuns', 'pastRuns', 'members', 'sellerProducts', 'mapConfig'));
     }
 
     public function update(Request $request, Community $community)
@@ -138,6 +154,7 @@ class CommunityManageController extends Controller
             'start_latitude' => 'required|numeric|between:-90,90',
             'start_longitude' => 'required|numeric|between:-180,180',
             'quota' => 'required|integer|min:2|max:200',
+            'entry_fee' => 'nullable|integer|min:0|max:5000000',
             'visibility' => 'required|string|in:public,community',
             'description' => 'nullable|string|max:500',
             'notes' => 'nullable|string|max:500',
@@ -222,6 +239,7 @@ class CommunityManageController extends Controller
                     'route_url' => ($validated['route_url'] ?? null) ?: null,
                     'gpx_file_path' => $gpxPath,
                     'quota' => $validated['quota'],
+                    'entry_fee' => (int) ($validated['entry_fee'] ?? 0),
                     'status' => 'open',
                     'visibility' => $validated['visibility'],
                     'is_recurring' => $recurrenceType !== 'none',
@@ -295,6 +313,240 @@ class CommunityManageController extends Controller
             ->with('success', $message);
     }
 
+    public function uploadMedia(Request $request, Community $community)
+    {
+        $this->authorizeOwner($community);
+
+        $validated = $request->validate([
+            'type' => 'required|in:logo,hero_image,gallery',
+            'file' => 'required|image|max:5120',
+        ]);
+
+        $type = $validated['type'];
+        $path = match ($type) {
+            'logo' => $this->storeOptimizedWebp($request->file('file'), 'communities/logos', 512, 82),
+            'hero_image' => $this->storeOptimizedWebp($request->file('file'), 'communities/heroes', 1800, 80),
+            'gallery' => $this->storeOptimizedWebp($request->file('file'), 'communities/gallery', 1400, 78),
+        };
+
+        if ($type === 'logo') {
+            if ($community->logo && Storage::disk('public')->exists($community->logo)) {
+                Storage::disk('public')->delete($community->logo);
+            }
+            $community->update(['logo' => $path]);
+        } elseif ($type === 'hero_image') {
+            if ($community->hero_image && Storage::disk('public')->exists($community->hero_image)) {
+                Storage::disk('public')->delete($community->hero_image);
+            }
+            $community->update(['hero_image' => $path]);
+        } else {
+            $gallery = is_array($community->gallery) ? $community->gallery : [];
+            $gallery[] = $path;
+            $community->update(['gallery' => array_values($gallery)]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'type' => $type,
+            'path' => $path,
+            'url' => asset('storage/'.$path),
+        ]);
+    }
+
+    public function destroyGalleryItem(Request $request, Community $community)
+    {
+        $this->authorizeOwner($community);
+
+        $validated = $request->validate([
+            'path' => 'required|string|max:255',
+        ]);
+
+        $path = $validated['path'];
+        $gallery = collect($community->gallery ?? [])
+            ->reject(fn ($item) => $item === $path)
+            ->values()
+            ->all();
+
+        $community->update(['gallery' => $gallery]);
+
+        if (str_starts_with($path, 'communities/gallery/') && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'gallery' => $gallery]);
+        }
+
+        return back()->with('success', 'Foto galeri berhasil dihapus.');
+    }
+
+    public function searchRunners(Request $request, Community $community)
+    {
+        $this->authorizeOwner($community);
+
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['runners' => []]);
+        }
+
+        $existingUserIds = $community->members()->whereNotNull('user_id')->pluck('user_id')->all();
+        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], mb_strtolower($q)).'%';
+
+        $runners = User::query()
+            ->with('city:id,name')
+            ->whereIn('role', ['runner', 'coach', 'pacer'])
+            ->whereNotIn('id', $existingUserIds)
+            ->where(function ($query) use ($like) {
+                $query->where('name', 'like', $like)
+                    ->orWhere('username', 'like', $like)
+                    ->orWhere('email', 'like', $like);
+            })
+            ->select(['id', 'name', 'username', 'email', 'avatar', 'city_id', 'pb_5k', 'pb_10k', 'role'])
+            ->limit(10)
+            ->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'username' => $u->username,
+                'role' => $u->role,
+                'avatar_url' => $u->avatar_url,
+                'city' => $u->city?->name,
+                'pb_5k' => $u->pb_5k,
+                'pb_10k' => $u->pb_10k,
+                'profile_url' => route('runner.profile.show', $u->username ?: $u->id),
+            ])
+            ->values();
+
+        return response()->json(['runners' => $runners]);
+    }
+
+    public function storeMember(Request $request, Community $community)
+    {
+        $this->authorizeOwner($community);
+
+        $validated = $request->validate([
+            'user_id' => 'nullable|exists:users,id',
+            'name' => 'required_without:user_id|nullable|string|max:120',
+            'role_title' => 'nullable|string|max:80',
+            'bio' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:180',
+            'phone' => 'nullable|string|max:30',
+            'photo' => 'nullable|image|max:3072',
+        ]);
+
+        $linkedUser = ! empty($validated['user_id']) ? User::with('city:id,name')->find($validated['user_id']) : null;
+
+        if ($linkedUser && $community->members()->where('user_id', $linkedUser->id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Runner ini sudah terdaftar sebagai anggota komunitas.',
+            ], 422);
+        }
+
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $photoPath = $this->storeOptimizedWebp($request->file('photo'), 'communities/members', 600, 80);
+        }
+
+        $member = $community->members()->create([
+            'user_id' => $linkedUser?->id,
+            'name' => $linkedUser ? $linkedUser->name : trim((string) $validated['name']),
+            'role_title' => trim((string) ($validated['role_title'] ?? 'Member')) ?: 'Member',
+            'bio' => trim((string) ($validated['bio'] ?? '')) ?: null,
+            'email' => $linkedUser?->email ?? ($validated['email'] ?? null),
+            'phone' => $validated['phone'] ?? null,
+            'photo' => $photoPath,
+        ]);
+
+        $member->load('user.city');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'member' => [
+                    'id' => $member->id,
+                    'user_id' => $member->user_id,
+                    'name' => $member->name,
+                    'role_title' => $member->role_title ?: 'Member',
+                    'bio' => $member->bio,
+                    'photo_url' => $member->photo_url,
+                    'city' => $member->user?->city?->name,
+                    'username' => $member->user?->username,
+                    'pb_5k' => $member->user?->pb_5k,
+                    'pb_10k' => $member->user?->pb_10k,
+                    'profile_url' => $member->user ? route('runner.profile.show', $member->user->username ?: $member->user->id) : null,
+                    'delete_url' => route('runner.communities.members.destroy', [$community, $member]),
+                ],
+            ], 201);
+        }
+
+        return redirect()
+            ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'members'])
+            ->with('success', 'Anggota komunitas berhasil ditambahkan.');
+    }
+
+    public function destroyMember(Request $request, Community $community, CommunityMember $member)
+    {
+        $this->authorizeOwner($community);
+
+        if ((int) $member->community_id !== (int) $community->id) {
+            abort(404);
+        }
+
+        if ($member->photo && Storage::disk('public')->exists($member->photo)) {
+            Storage::disk('public')->delete($member->photo);
+        }
+
+        $member->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'member_id' => $member->id]);
+        }
+
+        return redirect()
+            ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'members'])
+            ->with('success', 'Anggota berhasil dihapus.');
+    }
+
+    public function approveMember(Request $request, Community $community, CommunityMember $member)
+    {
+        $this->authorizeOwner($community);
+
+        if ((int) $member->community_id !== (int) $community->id) {
+            abort(404);
+        }
+
+        $member->update(['status' => 'approved']);
+        Cache::forget('community:'.$community->id.':strava_leaderboard:'.now()->format('Y-m'));
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'member_id' => $member->id, 'status' => 'approved']);
+        }
+
+        return redirect()
+            ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'members'])
+            ->with('success', 'Permintaan anggota disetujui.');
+    }
+
+    public function rejectMember(Request $request, Community $community, CommunityMember $member)
+    {
+        $this->authorizeOwner($community);
+
+        if ((int) $member->community_id !== (int) $community->id) {
+            abort(404);
+        }
+
+        $member->update(['status' => 'rejected']);
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'member_id' => $member->id, 'status' => 'rejected']);
+        }
+
+        return redirect()
+            ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'members'])
+            ->with('success', 'Permintaan anggota ditolak.');
+    }
+
     private function validateCommunity(Request $request, ?int $ignoreId = null): array
     {
         $slugRule = $ignoreId
@@ -307,16 +559,22 @@ class CommunityManageController extends Controller
             'slug' => $slugRule,
             'city_id' => 'required|exists:cities,id',
             'home_base' => 'nullable|string|max:180',
+            'office_address' => 'nullable|string|max:500',
             'pic_name' => 'required|string|max:160',
             'pic_email' => 'required|email|max:180',
             'pic_phone' => 'required|string|max:30',
-            'description' => 'nullable|string|max:3000',
+            'description' => 'nullable|string|max:20000',
+            'vision' => 'nullable|string|max:2000',
+            'mission' => 'nullable|string|max:4000',
             'logo' => 'nullable|image|max:2048',
             'hero_image' => 'nullable|image|max:4096',
-            'theme_color' => 'nullable|string|in:neon,dark,blue,red',
+            'theme_color' => ['nullable', 'string', 'max:20', 'regex:/^(lime|orange|red|sky|pink|violet|neon|dark|blue|#[0-9a-fA-F]{3,6})$/'],
+            'landing_template' => 'nullable|string|in:light,dark,metal,skena,pink',
             'wa_group_link' => 'nullable|url|max:255',
             'instagram_link' => 'nullable|url|max:255',
             'tiktok_link' => 'nullable|url|max:255',
+            'strava_club_url' => 'nullable|url|max:255',
+            'strava_connected' => 'nullable|boolean',
             'schedules' => 'nullable|array',
             'schedules.*.day' => 'nullable|string|max:40',
             'schedules.*.time' => 'nullable|string|max:40',
@@ -330,37 +588,68 @@ class CommunityManageController extends Controller
             'faqs' => 'nullable|array',
             'faqs.*.question' => 'nullable|string|max:255',
             'faqs.*.answer' => 'nullable|string|max:1000',
+            'allow_public_join' => 'nullable|boolean',
+            'auto_approve_join' => 'nullable|boolean',
+            'merchandise_product_ids' => 'nullable|array',
+            'merchandise_product_ids.*' => 'integer',
+            'announcements' => 'nullable|array',
+            'announcements.*.title' => 'nullable|string|max:160',
+            'announcements.*.body' => 'nullable|string|max:600',
+            'announcements.*.level' => 'nullable|string|in:info,urgent,event',
+            'announcements.*.date' => 'nullable|string|max:40',
+            'announcements.*.active' => 'nullable|boolean',
+            'sponsors' => 'nullable|array',
+            'sponsors.*.name' => 'nullable|string|max:140',
+            'sponsors.*.tier' => 'nullable|string|max:60',
+            'sponsors.*.benefit' => 'nullable|string|max:200',
+            'sponsors.*.url' => 'nullable|url|max:255',
+            'sponsors.*.existing_logo' => 'nullable|string|max:255',
+            'sponsors.*.logo' => 'nullable|image|max:2048',
         ]);
     }
 
     private function prepareCommunityPayload(Request $request, array $validated, ?Community $existing = null): array
     {
+        $stravaClubUrl = $validated['strava_club_url'] ?? null;
+        $stravaClubId = null;
+        if ($stravaClubUrl && preg_match('#strava\.com/clubs/([^/?\#]+)#i', $stravaClubUrl, $m)) {
+            $stravaClubId = $m[1];
+        }
+
         $data = [
             'name' => $validated['name'],
             'tagline' => $validated['tagline'] ?? null,
             'city_id' => $validated['city_id'],
             'home_base' => $validated['home_base'] ?? null,
+            'office_address' => $validated['office_address'] ?? null,
             'pic_name' => $validated['pic_name'],
             'pic_email' => $validated['pic_email'],
             'pic_phone' => $validated['pic_phone'],
             'description' => $validated['description'] ?? null,
+            'vision' => $validated['vision'] ?? null,
+            'mission' => $validated['mission'] ?? null,
+            'theme_color' => $validated['theme_color'] ?? ($existing?->theme_color ?? 'lime'),
+            'landing_template' => $validated['landing_template'] ?? ($existing?->landing_template ?? 'dark'),
             'wa_group_link' => $validated['wa_group_link'] ?? null,
             'instagram_link' => $validated['instagram_link'] ?? null,
             'tiktok_link' => $validated['tiktok_link'] ?? null,
+            'strava_club_url' => $stravaClubUrl,
+            'strava_club_id' => $stravaClubId,
+            'strava_connected' => (bool) ($stravaClubUrl || Auth::user()?->strava_id),
         ];
 
         if ($request->hasFile('logo')) {
             if ($existing?->logo && Storage::disk('public')->exists($existing->logo)) {
                 Storage::disk('public')->delete($existing->logo);
             }
-            $data['logo'] = $request->file('logo')->store('communities/logos', 'public');
+            $data['logo'] = $this->storeOptimizedWebp($request->file('logo'), 'communities/logos', 512, 82);
         }
 
         if ($request->hasFile('hero_image')) {
             if ($existing?->hero_image && Storage::disk('public')->exists($existing->hero_image)) {
                 Storage::disk('public')->delete($existing->hero_image);
             }
-            $data['hero_image'] = $request->file('hero_image')->store('communities/heroes', 'public');
+            $data['hero_image'] = $this->storeOptimizedWebp($request->file('hero_image'), 'communities/heroes', 1800, 80);
         }
 
         // Clean schedules
@@ -385,7 +674,7 @@ class CommunityManageController extends Controller
             }
             $imgPath = $cap['existing_image'] ?? null;
             if ($request->hasFile("captains.{$idx}.image")) {
-                $imgPath = $request->file("captains.{$idx}.image")->store('communities/captains', 'public');
+                $imgPath = $this->storeOptimizedWebp($request->file("captains.{$idx}.image"), 'communities/captains', 600, 80);
             }
             $processedCaptains[] = [
                 'name' => $name,
@@ -405,6 +694,80 @@ class CommunityManageController extends Controller
             ->values()
             ->all();
 
+        // Recruitment toggles
+        $data['allow_public_join'] = $request->boolean('allow_public_join', true);
+        $data['auto_approve_join'] = $request->boolean('auto_approve_join', false);
+
+        // Linked Marketplace Merchandise Products (owned by community owner)
+        $ownerId = $existing?->owner_user_id ?? Auth::id();
+        $requestedProductIds = collect($request->input('merchandise_product_ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $data['merchandise_product_ids'] = ! empty($requestedProductIds)
+            ? MarketplaceProduct::where('user_id', $ownerId)
+                ->whereIn('id', $requestedProductIds)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all()
+            : [];
+
+        // Clean Announcements
+        $data['announcements'] = collect($request->input('announcements', []))
+            ->filter(fn ($a) => ! empty(trim((string) ($a['title'] ?? ''))))
+            ->map(fn ($a) => [
+                'title' => trim((string) ($a['title'] ?? '')),
+                'body' => trim((string) ($a['body'] ?? '')),
+                'level' => in_array(($a['level'] ?? 'info'), ['info', 'urgent', 'event'], true) ? $a['level'] : 'info',
+                'date' => trim((string) ($a['date'] ?? '')),
+                'active' => ! isset($a['active']) || (bool) $a['active'],
+            ])
+            ->values()
+            ->all();
+
+        // Clean Sponsors + WebP logo upload
+        $sponsorsInput = $request->input('sponsors', []);
+        $processedSponsors = [];
+        foreach ($sponsorsInput as $idx => $sp) {
+            $name = trim((string) ($sp['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $logoPath = $sp['existing_logo'] ?? null;
+            if ($request->hasFile("sponsors.{$idx}.logo")) {
+                $logoPath = $this->storeOptimizedWebp($request->file("sponsors.{$idx}.logo"), 'communities/sponsors', 512, 82);
+            }
+            $processedSponsors[] = [
+                'name' => $name,
+                'tier' => trim((string) ($sp['tier'] ?? 'Partner')),
+                'benefit' => trim((string) ($sp['benefit'] ?? '')),
+                'url' => trim((string) ($sp['url'] ?? '')),
+                'logo' => $logoPath,
+            ];
+        }
+        $data['sponsors'] = $processedSponsors;
+
         return $data;
+    }
+
+    private function storeOptimizedWebp($file, string $folder, int $maxWidth = 1400, int $quality = 80): string
+    {
+        try {
+            $manager = new ImageManager(new Driver);
+            $image = $manager->read($file);
+            if ($image->width() > $maxWidth) {
+                $image->scaleDown(width: $maxWidth);
+            }
+            $filename = uniqid('', true).'_'.time().'.webp';
+            $path = trim($folder, '/').'/'.$filename;
+            Storage::disk('public')->put($path, (string) $image->toWebp($quality));
+
+            return $path;
+        } catch (\Throwable $e) {
+            return $file->store($folder, 'public');
+        }
     }
 }

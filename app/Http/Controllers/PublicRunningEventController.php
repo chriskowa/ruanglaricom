@@ -47,8 +47,9 @@ class PublicRunningEventController extends Controller
             $query->whereDate('start_at', '<=', $request->date_to);
         }
 
-        // Default to Upcoming (hari ini ke depan) agar event race hari ini tidak hilang dan user hanya melihat event aktif
-        if (!$hasSpecificTimeFilter && $request->get('time') !== 'all') {
+        // Default to Upcoming (hari ini ke depan) saat browsing normal, tapi saat user melakukan pencarian kata kunci tanpa filter waktu, tampilkan semua agar event yang dicari tetap ditemukan
+        $isSearching = $request->filled('search');
+        if (!$hasSpecificTimeFilter && $request->get('time') !== 'all' && (!$isSearching || $request->get('time') === 'upcoming')) {
             $query->whereDate('start_at', '>=', today());
         }
 
@@ -103,15 +104,31 @@ class PublicRunningEventController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('location_name', 'like', "%{$search}%");
+            $rawSearch = trim((string) $request->search);
+            $tokens = array_slice(preg_split('/\s+/', mb_strtolower($rawSearch), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
+            $query->where(function ($outer) use ($tokens) {
+                foreach ($tokens as $token) {
+                    $tokenLike = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $token) . '%';
+                    $outer->where(function ($q) use ($tokenLike) {
+                        $q->where('name', 'like', $tokenLike)
+                            ->orWhere('location_name', 'like', $tokenLike)
+                            ->orWhere('organizer_name', 'like', $tokenLike)
+                            ->orWhereHas('city', function ($cq) use ($tokenLike) {
+                                $cq->where('name', 'like', $tokenLike);
+                            });
+                    });
+                }
             });
         }
 
-        // Sorting
-        $query->orderBy('start_at', 'asc');
+        // Sorting: saat mencari, prioritaskan event mendatang & managed terlebih dahulu
+        if ($request->filled('search')) {
+            $query->orderByRaw('CASE WHEN start_at >= CURDATE() THEN 0 ELSE 1 END ASC')
+                ->orderByRaw("CASE WHEN event_kind = 'managed' THEN 0 ELSE 1 END ASC")
+                ->orderBy('start_at', 'asc');
+        } else {
+            $query->orderBy('start_at', 'asc');
+        }
 
         // Prepare map events for Interactive Explorer Map
         $cityCoordinatesFallback = [

@@ -73,121 +73,127 @@ const resetModal = () => {
 </script>
 
 <template>
-    <div 
-        v-if="isOpen" 
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    <div
+        v-if="isOpen"
+        class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/75"
+        @click.self="$emit('close'); resetModal()"
     >
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col w-full max-w-md max-h-[90vh]">
-            
+        <div class="bg-rl-surface border border-rl-border rounded-lg overflow-hidden flex flex-col w-full max-w-md max-h-[90vh]">
+
             <!-- Header -->
-            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
-                <div class="flex items-center gap-2">
-                    <h3 class="text-lg font-bold text-slate-800 dark:text-white">Match Buddy</h3>
-                </div>
-                <button 
-                    @click="$emit('close'); resetModal()" 
-                    class="text-slate-400 hover:text-slate-800 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            <div class="px-5 py-4 border-b border-rl-border flex justify-between items-center bg-rl-surface-2">
+                <h3 class="text-base font-bold text-rl-text">Match Buddy</h3>
+                <button
+                    type="button"
+                    @click="$emit('close'); resetModal()"
+                    class="text-rl-secondary hover:text-rl-text p-1.5 rounded-md bg-rl-surface border border-rl-border hover:bg-rl-surface-hover transition-colors cursor-pointer"
+                    aria-label="Tutup"
                 >
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
             <!-- Content -->
-            <div class="p-6 overflow-y-auto flex-grow space-y-4 text-slate-800 dark:text-slate-100">
-                
+            <div class="p-5 overflow-y-auto flex-grow space-y-4 text-rl-text">
+
                 <!-- Initial Form -->
                 <div v-if="!searched" class="space-y-4">
-                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Masukkan preferensi lari Anda. Kami akan mencocokkan Anda dengan running thread terdekat yang paling sesuai dengan target lari Anda secara instan.
+                    <p class="text-xs text-rl-secondary leading-relaxed">
+                        Masukkan preferensi lari Anda. Kami akan mencocokkan Anda dengan sesi lari terdekat yang paling sesuai secara instan.
                     </p>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase mb-2">Target Jarak Lari Anda (KM)</label>
-                        <input 
-                            v-model="form.preferred_distance" 
-                            type="number" 
+                        <label for="rc-match-dist" class="block text-xs font-semibold text-rl-secondary mb-1.5">Target Jarak Lari (km)</label>
+                        <input
+                            id="rc-match-dist"
+                            v-model="form.preferred_distance"
+                            type="number"
                             step="0.5"
                             min="1"
-                            class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-850 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-600 dark:focus:ring-[#ccff00]"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-sm font-mono tabular-nums text-rl-text outline-none focus:border-rl-accent"
                         />
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase mb-2">Target Pace Rata-rata</label>
-                        <select 
+                        <label for="rc-match-pace" class="block text-xs font-semibold text-rl-secondary mb-1.5">Target Pace Rata-rata</label>
+                        <select
+                            id="rc-match-pace"
                             v-model="form.preferred_pace"
-                            class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-850 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-600 dark:focus:ring-[#ccff00]"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-sm font-mono text-rl-text outline-none focus:border-rl-accent"
                         >
                             <option v-for="p in paces" :key="p" :value="p">{{ p }}</option>
                         </select>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase mb-2">Tipe Lari yang Diinginkan</label>
-                        <select 
+                        <label for="rc-match-type" class="block text-xs font-semibold text-rl-secondary mb-1.5">Tipe Lari yang Diinginkan</label>
+                        <select
+                            id="rc-match-type"
                             v-model="form.preferred_type"
-                            class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-850 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-600 dark:focus:ring-[#ccff00]"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text outline-none focus:border-rl-accent"
                         >
                             <option v-for="type in runTypes" :key="type" :value="type">{{ type }}</option>
                         </select>
                     </div>
 
-                    <button 
+                    <button
+                        type="button"
                         @click="searchMatches"
-                        class="w-full py-3 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-750 dark:hover:bg-white text-white dark:text-slate-950 font-black rounded-xl transition-all shadow-md cursor-pointer flex items-center justify-center gap-1.5"
+                        class="w-full py-2.5 bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg font-bold rounded-md text-sm transition-colors cursor-pointer"
                     >
-                        Cari Running Thread &rarr;
+                        Cari Sesi Lari &rarr;
                     </button>
                 </div>
 
                 <!-- Searching state -->
-                <div v-else-if="loading" class="py-12 text-center space-y-4">
-                    <div class="w-12 h-12 border-4 border-blue-650 dark:border-[#ccff00] border-t-transparent rounded-full animate-spin mx-auto"></div>
-                    <p class="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider animate-pulse">Menghubungkan & Mencocokkan...</p>
-                    <p class="text-xs text-slate-500">Mencari thread dalam radius 25 km...</p>
+                <div v-else-if="loading" class="py-10 text-center space-y-2">
+                    <p class="text-sm font-bold text-rl-text">Mencocokkan preferensi...</p>
+                    <p class="text-xs text-rl-muted">Mencari thread dalam radius 25 km.</p>
                 </div>
 
                 <!-- Matches results list -->
                 <div v-else class="space-y-4">
                     <div class="flex justify-between items-center">
-                        <h4 class="text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-widest">Rekomendasi Teratas</h4>
-                        <button 
+                        <h4 class="text-xs font-semibold text-rl-muted">Rekomendasi Teratas</h4>
+                        <button
+                            type="button"
                             @click="searched = false"
-                            class="text-xs text-blue-650 dark:text-[#ccff00] hover:underline cursor-pointer"
+                            class="text-xs font-semibold text-rl-text hover:underline cursor-pointer"
                         >
                             Ubah Preferensi
                         </button>
                     </div>
 
                     <div v-if="matches.length > 0" class="space-y-3">
-                        <div 
-                            v-for="match in matches" 
+                        <div
+                            v-for="match in matches"
                             :key="match.thread.id"
-                            class="bg-slate-50 dark:bg-slate-950 p-4 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col justify-between hover:border-blue-500/40 dark:hover:border-[#ccff00]/40 transition-colors"
+                            class="bg-rl-surface-2 p-4 border border-rl-border rounded-lg flex flex-col justify-between hover:border-rl-border-strong transition-colors"
                         >
-                            <div class="flex justify-between items-start gap-2 mb-2">
-                                <div>
-                                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-black uppercase">
+                            <div class="flex justify-between items-start gap-2 mb-2.5">
+                                <div class="min-w-0">
+                                    <span class="px-2 py-0.5 rounded bg-rl-accent text-rl-accent-fg text-xs font-mono font-bold">
                                         {{ match.match_score }}% Match
                                     </span>
-                                    <h5 class="text-sm font-bold text-slate-800 dark:text-white mt-1.5">{{ match.thread.title }}</h5>
+                                    <h5 class="text-sm font-bold text-rl-text mt-2 truncate">{{ match.thread.title }}</h5>
                                 </div>
-                                <span class="text-xs font-mono font-semibold text-blue-600 dark:text-[#ccff00]">
+                                <span class="text-xs font-mono tabular-nums font-semibold text-rl-text shrink-0">
                                     {{ Number(match.distance).toFixed(1) }} km
                                 </span>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-150 dark:border-slate-800/50 mb-3">
-                                <div>Tanggal: <strong class="text-slate-800 dark:text-white">{{ match.thread.start_date.substring(5,10) }}</strong></div>
-                                <div>Mulai: <strong class="text-slate-800 dark:text-white">{{ match.thread.start_time.substring(0,5) }}</strong></div>
-                                <div>Jarak: <strong class="text-slate-800 dark:text-white">{{ Number(match.thread.run_distance_km).toFixed(1) }}K</strong></div>
+                            <div class="grid grid-cols-3 gap-2 text-xs text-rl-muted bg-rl-surface p-2.5 rounded-md border border-rl-border mb-3 font-mono tabular-nums">
+                                <div>Tgl: <strong class="text-rl-text">{{ match.thread.start_date.substring(5,10) }}</strong></div>
+                                <div>Jam: <strong class="text-rl-text">{{ match.thread.start_time.substring(0,5) }}</strong></div>
+                                <div>Jarak: <strong class="text-rl-text">{{ Number(match.thread.run_distance_km).toFixed(1) }}K</strong></div>
                             </div>
 
-                            <button 
+                            <button
+                                type="button"
                                 @click="$emit('select-thread', match.thread); $emit('close'); resetModal()"
-                                class="w-full py-2 bg-slate-200 dark:bg-slate-800 hover:bg-blue-600 dark:hover:bg-[#ccff00] text-slate-700 dark:text-slate-300 hover:text-white dark:hover:text-slate-950 font-bold rounded-xl transition-all text-xs cursor-pointer text-center"
+                                class="w-full py-2 bg-rl-surface hover:bg-rl-accent text-rl-text hover:text-rl-accent-fg border border-rl-border font-semibold rounded-md transition-colors text-xs cursor-pointer text-center"
                             >
                                 Lihat Thread
                             </button>
@@ -195,8 +201,8 @@ const resetModal = () => {
                     </div>
 
                     <div v-else class="text-center py-8">
-                        <p class="text-sm text-slate-650 dark:text-slate-400">Tidak menemukan thread yang cocok.</p>
-                        <p class="text-xs text-slate-500 mt-1">Coba sesuaikan preferensi Anda.</p>
+                        <p class="text-sm font-semibold text-rl-secondary">Tidak menemukan thread yang cocok.</p>
+                        <p class="text-xs text-rl-muted mt-1">Coba sesuaikan preferensi Anda.</p>
                     </div>
                 </div>
 

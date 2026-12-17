@@ -27,10 +27,11 @@ class GlobalSearchController extends Controller
             ]);
         }
 
-        $cacheKey = 'global_quick_search_v1:' . md5($query);
+        $cacheKey = 'global_quick_search_v2:' . md5($query);
 
         $results = Cache::remember($cacheKey, 120, function () use ($query) {
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $query) . '%';
+            $tokens = array_slice(preg_split('/\s+/', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 5);
 
             $tools = collect($this->getStaticTools())
                 ->filter(function (array $tool) use ($query) {
@@ -43,21 +44,34 @@ class GlobalSearchController extends Controller
                 ->all();
 
             $events = Event::published()
-                ->select(['id', 'name', 'slug', 'start_at', 'location_name'])
+                ->with('city:id,name')
+                ->select(['id', 'name', 'slug', 'start_at', 'location_name', 'event_kind', 'external_registration_link', 'city_id'])
                 ->whereNotNull('slug')
                 ->where('slug', '!=', '')
-                ->where(function ($q) use ($like) {
-                    $q->where('name', 'like', $like)
-                        ->orWhere('location_name', 'like', $like);
+                ->where(function ($outer) use ($tokens) {
+                    foreach ($tokens as $token) {
+                        $tokenLike = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $token) . '%';
+                        $outer->where(function ($q) use ($tokenLike) {
+                            $q->where('name', 'like', $tokenLike)
+                                ->orWhere('location_name', 'like', $tokenLike)
+                                ->orWhere('organizer_name', 'like', $tokenLike)
+                                ->orWhere('short_description', 'like', $tokenLike)
+                                ->orWhereHas('city', function ($cq) use ($tokenLike) {
+                                    $cq->where('name', 'like', $tokenLike);
+                                });
+                        });
+                    }
                 })
+                ->orderByRaw("CASE WHEN event_kind = 'managed' THEN 0 ELSE 1 END ASC")
+                ->orderByRaw("CASE WHEN start_at >= CURDATE() THEN 0 ELSE 1 END ASC")
                 ->orderByDesc('start_at')
-                ->limit(4)
+                ->limit(8)
                 ->get()
                 ->map(fn (Event $e) => [
                     'title' => $e->name,
-                    'subtitle' => trim(($e->start_at ? $e->start_at->format('d M Y') : '') . ($e->location_name ? ' · ' . $e->location_name : ''), ' ·'),
-                    'url' => route('events.show', $e->slug),
-                    'badge' => 'Event',
+                    'subtitle' => trim(($e->start_at ? $e->start_at->format('d M Y') : '') . ($e->location_name ? ' · ' . $e->location_name : ($e->city?->name ? ' · ' . $e->city->name : '')), ' ·'),
+                    'url' => $e->public_url,
+                    'badge' => $e->event_kind === 'managed' ? 'Event Resmi' : 'Event',
                 ])
                 ->all();
 

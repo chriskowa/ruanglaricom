@@ -1,6 +1,6 @@
 @extends('layouts.pacerhub', [
     'withSidebar' => false,
-    'lightMode' => true,
+    'supportsLightTheme' => true,
     'skipHeavyAssets' => true,
     'skipLoader' => true,
 ])
@@ -52,32 +52,32 @@
     }
 
     $statusBadgeClass = $isLocked
-        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-        : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        ? 'bg-rl-surface-2 text-rl-secondary border border-rl-border'
+        : 'bg-rl-accent text-rl-accent-fg';
     $statusLabel = $isLocked ? strtoupper($registration->status) : 'Draft';
 @endphp
 
-<div class="rl-community-show min-h-screen bg-slate-50 text-slate-900 pt-8 sm:pt-10 pb-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+<div class="rl-community-show min-h-screen bg-rl-bg text-rl-text pt-0 pb-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
         {{-- Breadcrumb & Header --}}
-        <div class="mb-6">
-            <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-slate-500 mb-2.5">
-                <a href="{{ route('community.register.index') }}" class="hover:text-slate-900 transition duration-150">Registrasi Komunitas</a>
+        <div class="mb-6 pb-5 border-b border-rl-border">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-rl-muted mb-2.5">
+                <a href="{{ route('community.register.index') }}" class="hover:text-rl-text transition duration-150">Registrasi Komunitas</a>
                 <span aria-hidden="true">/</span>
-                <span class="text-slate-700 font-medium truncate">{{ $event->name }}</span>
+                <span class="text-rl-secondary font-medium truncate">{{ $event->name }}</span>
             </nav>
 
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div class="min-w-0">
-                    <h1 class="text-2xl sm:text-3xl text-slate-900 truncate">{{ $registration->community_name }}</h1>
-                    <p class="text-sm text-slate-600 mt-1">{{ $event->name }}</p>
+                    <h1 class="text-2xl sm:text-3xl text-rl-text truncate">{{ $registration->community_name }}</h1>
+                    <p class="text-sm text-rl-secondary mt-1">{{ $event->name }}</p>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                    <span class="inline-flex items-center h-9 px-3 rounded-md text-xs font-semibold {{ $statusBadgeClass }}">
+                    <span class="inline-flex items-center h-9 px-3 rounded-md text-xs font-bold {{ $statusBadgeClass }}">
                         {{ $statusLabel }}
                     </span>
                     <a href="{{ route('community.register.index') }}"
-                       class="inline-flex items-center justify-center h-9 px-4 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 transition duration-150 whitespace-nowrap">
+                       class="inline-flex items-center justify-center h-9 px-4 rounded-md bg-rl-surface hover:bg-rl-surface-2 border border-rl-border text-xs sm:text-sm font-semibold text-rl-text transition duration-150 whitespace-nowrap">
                         Ganti Event
                     </a>
                 </div>

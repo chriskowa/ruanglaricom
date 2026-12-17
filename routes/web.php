@@ -74,6 +74,7 @@ Route::get('/sitemap.xml', [App\Http\Controllers\SitemapController::class, 'inde
 // Community Directory & Landing Pages
 Route::get('/komunitas', [App\Http\Controllers\CommunityProfileController::class, 'index'])->name('community.index');
 Route::get('/komunitas/{slug}', [App\Http\Controllers\CommunityProfileController::class, 'show'])->name('community.profile');
+Route::post('/komunitas/{slug}/join', [App\Http\Controllers\CommunityProfileController::class, 'join'])->middleware('auth')->name('community.join');
 
 Route::get('/card', [App\Http\Controllers\VCardController::class, 'index'])->name('vcard.index');
 
@@ -491,6 +492,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [App\Http\Controllers\Runner\CommunityManageController::class, 'store'])->name('store');
         Route::get('/{community}/edit', [App\Http\Controllers\Runner\CommunityManageController::class, 'edit'])->name('edit');
         Route::put('/{community}', [App\Http\Controllers\Runner\CommunityManageController::class, 'update'])->name('update');
+        Route::post('/{community}/upload-media', [App\Http\Controllers\Runner\CommunityManageController::class, 'uploadMedia'])->name('media.upload');
+        Route::delete('/{community}/gallery-item', [App\Http\Controllers\Runner\CommunityManageController::class, 'destroyGalleryItem'])->name('gallery.destroy');
+        Route::get('/{community}/search-runners', [App\Http\Controllers\Runner\CommunityManageController::class, 'searchRunners'])->name('runners.search');
+        Route::post('/{community}/members', [App\Http\Controllers\Runner\CommunityManageController::class, 'storeMember'])->name('members.store');
+        Route::post('/{community}/members/{member}/approve', [App\Http\Controllers\Runner\CommunityManageController::class, 'approveMember'])->name('members.approve');
+        Route::post('/{community}/members/{member}/reject', [App\Http\Controllers\Runner\CommunityManageController::class, 'rejectMember'])->name('members.reject');
+        Route::delete('/{community}/members/{member}', [App\Http\Controllers\Runner\CommunityManageController::class, 'destroyMember'])->name('members.destroy');
         Route::post('/{community}/schedules', [App\Http\Controllers\Runner\CommunityManageController::class, 'storeSchedule'])->name('schedules.store');
         Route::delete('/{community}/schedules/{thread}', [App\Http\Controllers\Runner\CommunityManageController::class, 'destroySchedule'])->name('schedules.destroy');
     });
@@ -640,6 +648,8 @@ Route::get('/api/run-connect/threads/{id}', [RunConnectController::class, 'showT
 Route::post('/api/run-connect/threads', [RunConnectController::class, 'storeThread'])->name('api.run-connect.store');
 Route::post('/api/run-connect/generate-description', [RunConnectController::class, 'generateAiDescription'])->middleware('throttle:10,1')->name('api.run-connect.generate-description');
 Route::post('/api/run-connect/threads/{id}/join', [RunConnectController::class, 'joinThread'])->name('api.run-connect.join');
+Route::post('/api/run-connect/threads/{id}/snap-payment', [RunConnectController::class, 'createSnapPayment'])->name('api.run-connect.snap-payment');
+Route::post('/api/run-connect/threads/{id}/snap-verify/{topup}', [RunConnectController::class, 'verifySnapPayment'])->name('api.run-connect.snap-verify');
 Route::post('/api/run-connect/threads/{id}/leave', [RunConnectController::class, 'leaveThread'])->name('api.run-connect.leave');
 Route::post('/api/run-connect/threads/{id}/report', [RunConnectController::class, 'reportThread'])->name('api.run-connect.report');
 Route::get('/api/run-connect/random-match', [RunConnectController::class, 'randomMatch'])->name('api.run-connect.random-match');
@@ -655,6 +665,7 @@ Route::put('/api/run-connect/threads/{id}', [RunConnectController::class, 'updat
 Route::delete('/api/run-connect/threads/{id}', [RunConnectController::class, 'destroyThread'])->name('api.run-connect.destroy');
 Route::post('/api/run-connect/threads/{id}/approve/{participantId}', [RunConnectController::class, 'approveParticipant'])->name('api.run-connect.approve');
 Route::post('/api/run-connect/threads/{id}/reject/{participantId}', [RunConnectController::class, 'rejectParticipant'])->name('api.run-connect.reject');
+Route::post('/api/run-connect/threads/{id}/check-in/{participantId}', [RunConnectController::class, 'checkInParticipant'])->name('api.run-connect.check-in');
 Route::get('/api/run-connect/runner/{userId}/profile', [RunConnectController::class, 'getRunnerProfile'])->name('api.run-connect.runner-profile');
 Route::get('/api/run-connect/buddies', [RunConnectController::class, 'getRunningBuddies'])->name('api.run-connect.buddies');
 Route::post('/api/run-connect/threads/{id}/recap', [RunConnectController::class, 'uploadRecap'])->name('api.run-connect.recap');

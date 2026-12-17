@@ -14,10 +14,21 @@ class RunThreadParticipant extends Model
         'user_id',
         'status',
         'joined_at',
+        'paid_amount',
+        'platform_fee',
+        'net_amount',
+        'payment_status',
+        'wallet_transaction_id',
+        'checked_in_at',
+        'checked_in_by',
     ];
 
     protected $casts = [
         'joined_at' => 'datetime',
+        'checked_in_at' => 'datetime',
+        'paid_amount' => 'integer',
+        'platform_fee' => 'integer',
+        'net_amount' => 'integer',
     ];
 
     public function runThread()

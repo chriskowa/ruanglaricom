@@ -9,10 +9,15 @@ use App\Models\RunThreadMessage;
 use App\Models\UserRating;
 use App\Models\UserAchievement;
 use App\Models\Notification;
+use App\Models\Wallet;
+use App\Models\WalletTopup;
+use App\Models\WalletTransaction;
+use App\Services\MidtransService;
 use App\Jobs\SendRunConnectNotification;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -277,6 +282,7 @@ class RunConnectController extends Controller
             'start_longitude' => 'required|numeric|between:-180,180',
             'route_url' => 'nullable|url|max:255',
             'quota' => 'required|integer|min:2|max:100',
+            'entry_fee' => 'nullable|integer|min:0|max:5000000',
             'visibility' => 'required|string|in:public,community',
             'community_id' => 'nullable|integer|exists:communities,id',
             'is_beginner_friendly' => 'boolean',
@@ -312,6 +318,7 @@ class RunConnectController extends Controller
         }
         $data['creator_id'] = Auth::id();
         $data['status'] = 'open';
+        $data['entry_fee'] = (int) ($data['entry_fee'] ?? 0);
 
         // Extract gpx_file from data before creating
         $gpxFile = null;
@@ -401,6 +408,124 @@ class RunConnectController extends Controller
             ->where('user_id', $userId)
             ->first();
 
+        $entryFee = (int) ($thread->entry_fee ?? 0);
+        $paymentErrorResponse = null;
+
+        if ($entryFee > 0) {
+            DB::transaction(function () use ($thread, $id, $userId, $existing, $entryFee, $joinedCount, &$paymentErrorResponse) {
+                $runnerWallet = Wallet::firstOrCreate(
+                    ['user_id' => $userId],
+                    ['balance' => 0, 'locked_balance' => 0]
+                );
+                $runnerWallet = Wallet::where('id', $runnerWallet->id)->lockForUpdate()->first();
+
+                $balanceBefore = (float) $runnerWallet->balance;
+                if ($balanceBefore < $entryFee) {
+                    $paymentErrorResponse = response()->json([
+                        'requires_topup' => true,
+                        'entry_fee' => $entryFee,
+                        'balance' => $balanceBefore,
+                        'shortfall' => $entryFee - $balanceBefore,
+                        'wallet_url' => route('wallet.index'),
+                        'message' => 'Saldo Dompet RuangLari kurang (Rp ' . number_format($balanceBefore, 0, ',', '.') . '). Top-up minimal Rp ' . number_format($entryFee - $balanceBefore, 0, ',', '.') . ' untuk ikut sesi ini.',
+                    ], 402);
+                    return;
+                }
+
+                $balanceAfter = $balanceBefore - $entryFee;
+                $runnerWallet->update(['balance' => $balanceAfter]);
+
+                $debitTx = WalletTransaction::create([
+                    'wallet_id' => $runnerWallet->id,
+                    'type' => 'run_thread_entry',
+                    'amount' => -$entryFee,
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $balanceAfter,
+                    'status' => 'completed',
+                    'reference_type' => RunThread::class,
+                    'reference_id' => $thread->id,
+                    'description' => 'Biaya sesi RunConnect: ' . $thread->title,
+                    'metadata' => ['run_thread_id' => $thread->id, 'entry_fee' => $entryFee],
+                    'processed_at' => now(),
+                ]);
+
+                $platformFee = RunThread::calculatePlatformFee($entryFee);
+                $netAmount = max(0, $entryFee - $platformFee);
+
+                $hostWallet = Wallet::firstOrCreate(
+                    ['user_id' => $thread->creator_id],
+                    ['balance' => 0, 'locked_balance' => 0]
+                );
+                $hostWallet = Wallet::where('id', $hostWallet->id)->lockForUpdate()->first();
+                $hostBefore = (float) $hostWallet->balance;
+                $hostAfter = $hostBefore + $netAmount;
+                $hostWallet->update(['balance' => $hostAfter]);
+
+                WalletTransaction::create([
+                    'wallet_id' => $hostWallet->id,
+                    'type' => 'run_thread_income',
+                    'amount' => $netAmount,
+                    'balance_before' => $hostBefore,
+                    'balance_after' => $hostAfter,
+                    'status' => 'completed',
+                    'reference_type' => RunThread::class,
+                    'reference_id' => $thread->id,
+                    'description' => 'Pemasukan sesi RunConnect (' . Auth::user()->name . '): ' . $thread->title,
+                    'metadata' => [
+                        'run_thread_id' => $thread->id,
+                        'participant_user_id' => $userId,
+                        'gross_amount' => $entryFee,
+                        'platform_fee' => $platformFee,
+                        'net_amount' => $netAmount,
+                    ],
+                    'processed_at' => now(),
+                ]);
+
+                $attrs = [
+                    'status' => 'joined',
+                    'joined_at' => now(),
+                    'paid_amount' => $entryFee,
+                    'platform_fee' => $platformFee,
+                    'net_amount' => $netAmount,
+                    'payment_status' => 'paid',
+                    'wallet_transaction_id' => $debitTx->id,
+                ];
+
+                if ($existing) {
+                    $existing->update($attrs);
+                } else {
+                    RunThreadParticipant::create(array_merge([
+                        'run_thread_id' => $id,
+                        'user_id' => $userId,
+                    ], $attrs));
+                }
+
+                if ($joinedCount + 1 >= $thread->quota) {
+                    $thread->update(['status' => 'full']);
+                }
+            });
+
+            if ($paymentErrorResponse) {
+                return $paymentErrorResponse;
+            }
+
+            SendRunConnectNotification::dispatch(
+                $thread->creator_id,
+                'run_connect_paid_join',
+                'Peserta Baru Terdaftar',
+                Auth::user()->name . ' telah membayar via Dompet RuangLari dan bergabung ke sesi: ' . $thread->title,
+                'RunThread',
+                $thread->id
+            );
+
+            return response()->json([
+                'message' => 'Pembayaran via Dompet RuangLari berhasil! Kamu resmi terdaftar di sesi ini.',
+                'thread' => $thread->fresh()->load(['creator', 'participants' => function($q) {
+                    $q->whereIn('status', ['joined', 'pending'])->with('user');
+                }])
+            ]);
+        }
+
         if ($existing) {
             if ($existing->status === 'joined') {
                 return response()->json(['message' => 'Anda sudah bergabung dengan lari ini.'], 422);
@@ -468,6 +593,10 @@ class RunConnectController extends Controller
             return response()->json(['message' => 'Anda belum bergabung atau meminta bergabung dengan lari ini.'], 422);
         }
 
+        if ($participant->payment_status === 'paid') {
+            return response()->json(['message' => 'Sesi berbayar tidak bisa dibatalkan mandiri setelah pembayaran. Hubungi host/komunitas untuk bantuan.'], 422);
+        }
+
         $oldStatus = $participant->status;
         $participant->update(['status' => 'left']);
 
@@ -505,6 +634,127 @@ class RunConnectController extends Controller
                 $q->whereIn('status', ['joined', 'pending'])->with('user');
             }])
         ]);
+    }
+
+    /**
+     * Toggle check-in status for a participant by session host / community owner.
+     */
+    public function checkInParticipant(Request $request, $id, $participantId)
+    {
+        if (!Auth::check()) {
+            return response()->json(['message' => 'Unauthorized'], 401);
+        }
+
+        $thread = RunThread::with('community:id,owner_user_id')->findOrFail($id);
+        $user = Auth::user();
+        $isAuthorized = (int) $thread->creator_id === (int) $user->id
+            || ($thread->community && (int) $thread->community->owner_user_id === (int) $user->id)
+            || $user->role === 'admin';
+
+        if (!$isAuthorized) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk melakukan check-in sesi ini.'], 403);
+        }
+
+        $participant = RunThreadParticipant::where('run_thread_id', $thread->id)
+            ->where('id', $participantId)
+            ->firstOrFail();
+
+        if ($participant->checked_in_at) {
+            $participant->update([
+                'checked_in_at' => null,
+                'checked_in_by' => null,
+            ]);
+        } else {
+            $participant->update([
+                'status' => 'joined',
+                'joined_at' => $participant->joined_at ?? now(),
+                'checked_in_at' => now(),
+                'checked_in_by' => $user->id,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'checked_in' => (bool) $participant->checked_in_at,
+            'checked_in_at' => $participant->checked_in_at?->format('H:i'),
+        ]);
+    }
+
+    /**
+     * Create Midtrans Snap (QRIS & GoPay only) top-up for RunConnect paid session shortfall.
+     */
+    public function createSnapPayment(Request $request, $id, MidtransService $midtrans)
+    {
+        if (!Auth::check()) {
+            return response()->json(['message' => 'Silakan login terlebih dahulu.'], 401);
+        }
+
+        $user = Auth::user();
+        $thread = RunThread::with('participants')->findOrFail($id);
+        $entryFee = (int) ($thread->entry_fee ?? 0);
+
+        if ($entryFee <= 0 || $thread->status !== 'open') {
+            return response()->json(['success' => false, 'message' => 'Sesi tidak tersedia untuk pembayaran.'], 422);
+        }
+
+        $wallet = Wallet::firstOrCreate(
+            ['user_id' => $user->id],
+            ['balance' => 0, 'locked_balance' => 0]
+        );
+        $shortfall = max(0, $entryFee - (int) floor((float) $wallet->balance));
+
+        if ($shortfall === 0) {
+            return $this->joinThread($id);
+        }
+
+        $payment = $midtrans->createSnapQrisGopayTopup($user, $shortfall, 'Sesi RunConnect: ' . $thread->title);
+
+        if (empty($payment['success'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $payment['message'] ?? 'Gagal membuat transaksi Snap Midtrans.',
+            ], 422);
+        }
+
+        if (!empty($payment['paid'])) {
+            return $this->joinThread($id);
+        }
+
+        $snapJsUrl = config('midtrans.is_production')
+            ? 'https://app.midtrans.com/snap/snap.js'
+            : 'https://app.sandbox.midtrans.com/snap/snap.js';
+
+        return response()->json([
+            'success' => true,
+            'snap_token' => $payment['snap_token'] ?? null,
+            'snap_js_url' => $snapJsUrl,
+            'client_key' => config('midtrans.client_key'),
+            'topup_id' => $payment['topup_id'],
+            'amount' => $payment['amount'],
+            'verify_url' => route('api.run-connect.snap-verify', ['id' => $thread->id, 'topup' => $payment['topup_id']]),
+        ]);
+    }
+
+    /**
+     * Verify Midtrans Snap payment and auto-join RunConnect session upon settlement.
+     */
+    public function verifySnapPayment(Request $request, $id, WalletTopup $topup, MidtransService $midtrans)
+    {
+        if (!Auth::check() || (int) $topup->user_id !== (int) Auth::id()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $sync = $midtrans->syncTopupStatus($topup);
+
+        if (!empty($sync['paid'])) {
+            return $this->joinThread($id);
+        }
+
+        return response()->json([
+            'success' => false,
+            'status' => $sync['status'] ?? 'pending',
+            'message' => 'Pembayaran belum terkonfirmasi. Silakan selesaikan pembayaran QRIS/GoPay Anda.',
+        ], 202);
     }
 
     /**
@@ -927,6 +1177,7 @@ class RunConnectController extends Controller
             'start_longitude' => 'required|numeric|between:-180,180',
             'route_url' => 'nullable|url|max:255',
             'quota' => 'required|integer|min:2|max:100',
+            'entry_fee' => 'nullable|integer|min:0|max:5000000',
             'visibility' => 'required|string|in:public,community',
             'community_id' => 'nullable|integer|exists:communities,id',
             'is_beginner_friendly' => 'boolean',

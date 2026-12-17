@@ -618,10 +618,10 @@ const typeColors = {
     <div 
         v-if="thread"
         ref="sheetContainer"
-        class="fixed inset-x-0 bottom-0 top-16 md:top-auto z-50 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-t-3xl shadow-2xl p-6 transition-transform duration-300 md:max-h-[85vh] overflow-y-auto no-scrollbar md:max-w-xl md:mx-auto md:bottom-4 md:rounded-3xl md:border text-slate-800 dark:text-slate-100"
+        class="fixed inset-x-0 bottom-0 top-16 md:top-auto z-50 bg-rl-surface border-t border-rl-border rounded-t-lg shadow-2xl p-6 transition-transform duration-300 md:max-h-[85vh] overflow-y-auto no-scrollbar md:max-w-xl md:mx-auto md:bottom-4 md:rounded-lg md:border text-rl-text"
     >
         <!-- Pull bar for mobile -->
-        <div class="w-12 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full mx-auto mb-4 md:hidden"></div>
+        <div class="w-12 h-1.5 bg-rl-surface-2 rounded-full mx-auto mb-4 md:hidden"></div>
 
         <!-- Header -->
         <div class="flex justify-between items-start gap-4 mb-4">
@@ -632,13 +632,13 @@ const typeColors = {
                 >
                     {{ thread.type }}
                 </span>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">{{ thread.title }}</h3>
+                <h3 class="text-lg font-bold text-rl-text mt-2">{{ thread.title }}</h3>
             </div>
             
             <div class="flex gap-2">
                 <button 
                     @click="$emit('close')"
-                    class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-850 dark:hover:text-white transition-colors cursor-pointer"
+                    class="p-1.5 hover:bg-rl-surface-hover rounded-lg text-rl-muted hover:text-slate-850 dark:hover:text-white transition-colors cursor-pointer"
                 >
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -649,54 +649,54 @@ const typeColors = {
 
         <div>
         <!-- Tabs -->
-        <div class="flex gap-4 mb-4 border-b border-slate-200 dark:border-slate-800">
-            <button @click="activeTab = 'info'" :class="activeTab === 'info' ? 'text-blue-600 dark:text-[#ccff00] border-b-2 border-blue-600 dark:border-[#ccff00] font-bold' : 'text-slate-500 dark:text-slate-400 border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider">Info Detail</button>
-            <button @click="activeTab = 'chat'" :class="activeTab === 'chat' ? 'text-blue-600 dark:text-[#ccff00] border-b-2 border-blue-600 dark:border-[#ccff00] font-bold' : 'text-slate-500 dark:text-slate-400 border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider">Group Chat</button>
-            <button @click="activeTab = 'gpx'" :class="activeTab === 'gpx' ? 'text-blue-600 dark:text-[#ccff00] border-b-2 border-blue-600 dark:border-[#ccff00] font-bold' : 'text-slate-500 dark:text-slate-400 border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider">Rute GPX</button>
-            <button v-if="thread.status === 'completed'" @click="activeTab = 'recap'" :class="activeTab === 'recap' ? 'text-blue-600 dark:text-[#ccff00] border-b-2 border-blue-600 dark:border-[#ccff00] font-bold' : 'text-slate-500 dark:text-slate-400 border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider text-amber-500">Recap</button>
+        <div class="flex gap-4 mb-4 border-b border-rl-border">
+            <button @click="activeTab = 'info'" :class="activeTab === 'info' ? 'text-rl-text font-bold border-b-2 border-rl-accent font-bold' : 'text-rl-muted border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider">Info Detail</button>
+            <button @click="activeTab = 'chat'" :class="activeTab === 'chat' ? 'text-rl-text font-bold border-b-2 border-rl-accent font-bold' : 'text-rl-muted border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider">Group Chat</button>
+            <button @click="activeTab = 'gpx'" :class="activeTab === 'gpx' ? 'text-rl-text font-bold border-b-2 border-rl-accent font-bold' : 'text-rl-muted border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider">Rute GPX</button>
+            <button v-if="thread.status === 'completed'" @click="activeTab = 'recap'" :class="activeTab === 'recap' ? 'text-rl-text font-bold border-b-2 border-rl-accent font-bold' : 'text-rl-muted border-b-2 border-transparent'" class="pb-2 px-2 text-xs transition-all uppercase tracking-wider text-amber-500">Recap</button>
         </div>
 
         <!-- Countdown Timer Banner -->
-        <div v-if="countdownText" :class="countdownClass" class="text-xs font-bold px-4 py-2.5 rounded-xl border mb-4 text-center tracking-wide">
+        <div v-if="countdownText" :class="countdownClass" class="text-xs font-bold px-4 py-2.5 rounded-md border mb-4 text-center tracking-wide">
             {{ countdownText }}
         </div>
 
         <!-- Info Tab -->
         <div v-show="activeTab === 'info'">
         <!-- Description -->
-        <p v-if="thread.description" class="text-xs text-slate-600 dark:text-slate-300 mb-4 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-150 dark:border-slate-800/80">
+        <p v-if="thread.description" class="text-xs text-rl-secondary mb-4 leading-relaxed whitespace-pre-line bg-rl-surface-2 p-3 rounded-md border border-rl-border/80">
             {{ thread.description }}
         </p>
 
         <!-- Details Grid -->
         <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
-            <div class="bg-slate-50 dark:bg-slate-950/20 p-3 border border-slate-200 dark:border-slate-800/80 rounded-xl">
+            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
                 <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Tanggal</span>
-                <strong class="text-slate-700 dark:text-slate-200">{{ formatDate(thread.start_date) }}</strong>
+                <strong class="text-rl-text">{{ formatDate(thread.start_date) }}</strong>
             </div>
-            <div class="bg-slate-50 dark:bg-slate-950/20 p-3 border border-slate-200 dark:border-slate-800/80 rounded-xl">
+            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
                 <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Waktu Mulai</span>
-                <strong class="text-slate-700 dark:text-slate-200">{{ formatTime(thread.start_time) }} WIB</strong>
+                <strong class="text-rl-text">{{ formatTime(thread.start_time) }} WIB</strong>
             </div>
-            <div class="bg-slate-50 dark:bg-slate-950/20 p-3 border border-slate-200 dark:border-slate-800/80 rounded-xl">
+            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
                 <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Target Jarak</span>
-                <strong class="text-slate-700 dark:text-slate-200">{{ Number(thread.run_distance_km).toFixed(1) }} KM</strong>
+                <strong class="text-rl-text">{{ Number(thread.run_distance_km).toFixed(1) }} KM</strong>
             </div>
-            <div class="bg-slate-50 dark:bg-slate-950/20 p-3 border border-slate-200 dark:border-slate-800/80 rounded-xl">
+            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
                 <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Target Pace</span>
-                <strong class="text-slate-700 dark:text-slate-200">{{ thread.pace_min && thread.pace_max ? `${thread.pace_min} - ${thread.pace_max}` : 'Bebas' }}</strong>
+                <strong class="text-rl-text">{{ thread.pace_min && thread.pace_max ? `${thread.pace_min} - ${thread.pace_max}` : 'Bebas' }}</strong>
             </div>
         </div>
 
         <!-- Location -->
-        <div class="bg-slate-50 dark:bg-slate-950/30 p-3 border border-slate-200 dark:border-slate-800/80 rounded-xl mb-4 text-xs">
+        <div class="bg-rl-surface-2/30 p-3 border border-rl-border/80 rounded-md mb-4 text-xs">
             <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Titik Kumpul</span>
-            <strong class="text-slate-700 dark:text-slate-200 block mb-1">{{ thread.start_location_name }}</strong>
+            <strong class="text-rl-text block mb-1">{{ thread.start_location_name }}</strong>
             <div class="flex items-center gap-2 mt-2">
                 <a 
                     :href="`https://www.google.com/maps/search/?api=1&query=${thread.start_latitude},${thread.start_longitude}`"
                     target="_blank"
-                    class="text-[10px] text-blue-600 dark:text-[#ccff00] hover:underline font-bold"
+                    class="text-[10px] text-rl-text font-bold hover:underline font-bold"
                 >
                     Buka di Google Maps &rarr;
                 </a>
@@ -705,7 +705,7 @@ const typeColors = {
                     v-if="thread.route_url"
                     :href="thread.route_url"
                     target="_blank"
-                    class="text-[10px] text-blue-600 dark:text-[#ccff00] hover:underline font-bold"
+                    class="text-[10px] text-rl-text font-bold hover:underline font-bold"
                 >
                     Tautan Rute Lari &rarr;
                 </a>
@@ -713,28 +713,28 @@ const typeColors = {
         </div>
 
         <!-- Notes -->
-        <div v-if="thread.notes" class="bg-amber-500/5 dark:bg-slate-950/10 p-3 border border-amber-500/10 dark:border-slate-800/80 rounded-xl mb-4 text-xs text-slate-650 dark:text-slate-300">
+        <div v-if="thread.notes" class="bg-amber-500/5 dark:bg-slate-950/10 p-3 border border-amber-500/10 dark:border-slate-800/80 rounded-md mb-4 text-xs text-slate-650 dark:text-slate-300">
             <span class="text-amber-600 dark:text-slate-500 block uppercase tracking-widest text-[9px] font-bold mb-1">Catatan</span>
             {{ thread.notes }}
         </div>
 
         <!-- Pending Requests (Host Only) -->
         <div v-if="isCreator && pendingParticipants.length > 0" id="pending-requests-section" class="mb-6">
-            <h4 class="text-xs font-bold text-amber-600 dark:text-[#ccff00] uppercase tracking-widest mb-3">Permintaan Bergabung ({{ pendingParticipants.length }})</h4>
-            <div class="space-y-2 bg-amber-500/5 dark:bg-slate-950/20 p-3 rounded-xl border border-amber-500/10 dark:border-slate-850">
+            <h4 class="text-xs font-bold text-amber-600 text-rl-text uppercase tracking-widest mb-3">Permintaan Bergabung ({{ pendingParticipants.length }})</h4>
+            <div class="space-y-2 bg-amber-500/5 dark:bg-slate-950/20 p-3 rounded-md border border-amber-500/10 dark:border-slate-850">
                 <div 
                     v-for="p in pendingParticipants" 
                     :key="p.id"
-                    class="flex items-center justify-between bg-white dark:bg-slate-900/60 p-2.5 rounded-lg border border-slate-150 dark:border-slate-800/40"
+                    class="flex items-center justify-between bg-rl-surface/60 p-2.5 rounded-lg border border-rl-border/40"
                 >
                     <div class="flex items-center gap-2 cursor-pointer" @click="openRunnerProfile(p.user)">
                         <img 
                             :src="getAvatarUrl(p.user)" 
-                            class="w-6 h-6 rounded-full border border-slate-200 dark:border-slate-800 object-cover hover:ring-2 hover:ring-blue-500/50 dark:hover:ring-[#ccff00]/50 transition-all"
+                            class="w-6 h-6 rounded-full border border-rl-border object-cover hover:ring-2 hover:ring-blue-500/50 dark:hover:ring-lime-400/50 transition-all"
                         />
                         <div class="truncate">
-                            <p class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate hover:text-blue-600 dark:hover:text-[#ccff00] transition-colors">{{ p.user.name }}</p>
-                            <span class="text-[9px] text-slate-400 dark:text-slate-500">Tap untuk lihat profil</span>
+                            <p class="text-xs font-bold text-rl-text truncate hover:text-blue-600 hover:text-rl-text transition-colors">{{ p.user.name }}</p>
+                            <span class="text-[9px] text-rl-muted">Tap untuk lihat profil</span>
                         </div>
                     </div>
                     <div class="flex gap-1.5">
@@ -761,29 +761,29 @@ const typeColors = {
         <div class="mb-6">
             <div class="flex justify-between items-center mb-3">
                 <h4 class="text-xs font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest">Peserta Joined ({{ joinedCount }} / {{ thread.quota }})</h4>
-                <div class="w-24 bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                <div class="w-24 bg-rl-surface-2 h-1.5 rounded-full overflow-hidden">
                     <div 
                         class="h-full rounded-full transition-all duration-300"
-                        :class="theme === 'light' ? 'bg-blue-600' : 'bg-[#ccff00]'"
+                        :class="'bg-rl-accent'"
                         :style="{ width: `${(joinedCount / thread.quota) * 100}%` }"
                     ></div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto no-scrollbar bg-slate-50 dark:bg-slate-950/20 p-3 rounded-xl border border-slate-200 dark:border-slate-850">
+            <div class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto no-scrollbar bg-rl-surface-2/20 p-3 rounded-md border border-slate-200 dark:border-slate-850">
                 <div 
                     v-for="p in joinedParticipants" 
                     :key="p.id"
                     @click="openRunnerProfile(p.user)"
-                    class="flex items-center gap-2 bg-white dark:bg-slate-900/60 p-2 rounded-lg border border-slate-150 dark:border-slate-800/40 cursor-pointer hover:border-blue-500/40 dark:hover:border-[#ccff00]/40 transition-colors"
+                    class="flex items-center gap-2 bg-rl-surface/60 p-2 rounded-lg border border-rl-border/40 cursor-pointer hover:border-blue-500/40 hover:border-rl-accent/40 transition-colors"
                 >
                     <img 
                         :src="getAvatarUrl(p.user)" 
-                        class="w-6 h-6 rounded-full border border-slate-200 dark:border-slate-800 object-cover"
+                        class="w-6 h-6 rounded-full border border-rl-border object-cover"
                     />
                     <div class="truncate">
-                        <p class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{{ p.user.name }}</p>
-                        <span class="text-[9px] text-slate-400 dark:text-slate-500">{{ p.user_id === thread.creator_id ? 'Host' : 'Runner' }}</span>
+                        <p class="text-xs font-bold text-rl-text truncate">{{ p.user.name }}</p>
+                        <span class="text-[9px] text-rl-muted">{{ p.user_id === thread.creator_id ? 'Host' : 'Runner' }}</span>
                     </div>
                 </div>
             </div>
@@ -793,23 +793,23 @@ const typeColors = {
         <!-- Chat Tab -->
         <div v-if="activeTab === 'chat'" class="mb-4">
             <RunThreadChat v-if="isUserJoined" :thread="thread" :auth="{ user }" />
-            <div v-else class="bg-slate-50 dark:bg-slate-950/20 p-6 rounded-xl border border-slate-200 dark:border-slate-800 text-center flex flex-col items-center gap-3">
+            <div v-else class="bg-rl-surface-2/20 p-6 rounded-md border border-rl-border text-center flex flex-col items-center gap-3">
                 <svg class="w-10 h-10 text-slate-400 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
                 <div>
-                    <h5 class="text-xs font-bold text-slate-700 dark:text-slate-200">Group Chat Terkunci</h5>
-                    <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Fitur chat grup ini hanya dapat diakses oleh runner yang telah resmi bergabung.</p>
+                    <h5 class="text-xs font-bold text-rl-text">Group Chat Terkunci</h5>
+                    <p class="text-[10px] text-rl-muted mt-1">Fitur chat grup ini hanya dapat diakses oleh runner yang telah resmi bergabung.</p>
                 </div>
             </div>
         </div>
 
         <!-- GPX Tab -->
         <div v-show="activeTab === 'gpx'" class="mb-4">
-            <div class="bg-slate-50 dark:bg-slate-950/20 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div class="bg-rl-surface-2/20 p-4 rounded-md border border-rl-border">
                 <template v-if="thread && thread.gpx_file_path">
                     <!-- Mapbox Container for GPX Route -->
-                    <div :id="'gpx-map-container-' + thread.id" class="w-full h-64 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 mb-4"></div>
+                    <div :id="'gpx-map-container-' + thread.id" class="w-full h-64 rounded-md overflow-hidden border border-rl-border mb-4"></div>
                     
                     <p class="text-[10px] text-slate-500 mb-2">Peta rute GPX tersedia. Anda bisa mengunduhnya:</p>
                     <div class="flex gap-2 items-center mb-4">
@@ -817,16 +817,16 @@ const typeColors = {
                         <button v-if="isCreator" @click="deleteGpx" class="px-3 py-1.5 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-800/50 text-red-700 dark:text-red-400 rounded-lg text-xs font-bold transition-colors">Hapus GPX</button>
                     </div>
                     
-                    <div v-if="isCreator" class="mt-4 border-t border-slate-200 dark:border-slate-800 pt-4">
-                        <label class="block mb-2 text-xs font-bold text-slate-700 dark:text-slate-200">Ganti File GPX (Max 5MB)</label>
-                        <input type="file" @change="uploadGpx" accept=".gpx,.xml" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-[#ccff00]/10 dark:file:text-[#ccff00]" />
+                    <div v-if="isCreator" class="mt-4 border-t border-rl-border pt-4">
+                        <label class="block mb-2 text-xs font-bold text-rl-text">Ganti File GPX (Max 5MB)</label>
+                        <input type="file" @change="uploadGpx" accept=".gpx,.xml" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-rl-accent/15 dark:file:text-rl-text" />
                     </div>
                 </template>
                 <template v-else>
                     <p class="text-xs text-slate-500 mb-3">Rute GPX belum diunggah oleh pembuat thread.</p>
                     <div v-if="isCreator">
-                        <label class="block mb-2 text-xs font-bold text-slate-700 dark:text-slate-200">Unggah File GPX (Max 5MB)</label>
-                        <input type="file" @change="uploadGpx" accept=".gpx,.xml" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-[#ccff00]/10 dark:file:text-[#ccff00]" />
+                        <label class="block mb-2 text-xs font-bold text-rl-text">Unggah File GPX (Max 5MB)</label>
+                        <input type="file" @change="uploadGpx" accept=".gpx,.xml" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-rl-accent/15 dark:file:text-rl-text" />
                     </div>
                 </template>
                 <p v-if="uploadStatus" class="mt-2 text-xs text-blue-600">{{ uploadStatus }}</p>
@@ -836,24 +836,24 @@ const typeColors = {
         <!-- Recap Tab -->
         <div v-if="activeTab === 'recap' && thread.status === 'completed'" class="mb-4">
             <template v-if="thread.recap_notes || thread.recap_image_path">
-                <div class="bg-slate-50 dark:bg-slate-950/20 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <h5 class="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Post-Run Recap</h5>
-                    <img v-if="thread.recap_image_path" :src="`/${thread.recap_image_path}`" class="w-full h-auto rounded-xl object-cover mb-3 shadow" />
-                    <p v-if="thread.recap_notes" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">{{ thread.recap_notes }}</p>
+                <div class="bg-rl-surface-2/20 p-4 rounded-md border border-rl-border">
+                    <h5 class="text-xs font-bold text-rl-text mb-3">Post-Run Recap</h5>
+                    <img v-if="thread.recap_image_path" :src="`/${thread.recap_image_path}`" class="w-full h-auto rounded-md object-cover mb-3 shadow" />
+                    <p v-if="thread.recap_notes" class="text-xs text-rl-secondary leading-relaxed whitespace-pre-line">{{ thread.recap_notes }}</p>
                 </div>
             </template>
             <template v-else-if="isCreator">
-                <div class="bg-slate-50 dark:bg-slate-950/20 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <h5 class="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">Unggah Recap (Khusus Host)</h5>
+                <div class="bg-rl-surface-2/20 p-4 rounded-md border border-rl-border">
+                    <h5 class="text-xs font-bold text-rl-text mb-3">Unggah Recap (Khusus Host)</h5>
                     <div class="space-y-3">
                         <div>
                             <label class="block mb-1 text-[10px] font-bold text-slate-500 uppercase">Catatan Keseruan (Opsional)</label>
-                            <textarea v-model="recapForm.notes" rows="3" class="w-full text-xs p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg outline-none focus:ring-1 focus:ring-blue-500" placeholder="Ceritakan keseruan lari hari ini..."></textarea>
+                            <textarea v-model="recapForm.notes" rows="3" class="w-full text-xs p-2.5 bg-rl-surface border border-rl-border rounded-lg outline-none focus:ring-1 focus:ring-blue-500" placeholder="Ceritakan keseruan lari hari ini..."></textarea>
                         </div>
                         <div>
                             <label class="block mb-1 text-[10px] font-bold text-slate-500 uppercase">Foto Bersama (Max 5MB)</label>
                             <input type="file" @change="handleRecapImageChange" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[10px] file:font-bold file:bg-blue-50 file:text-blue-700 dark:file:bg-slate-800 dark:file:text-slate-300 hover:file:bg-blue-100" />
-                            <img v-if="recapPreviewUrl" :src="recapPreviewUrl" class="w-full h-32 object-cover rounded-lg mt-2 border border-slate-200 dark:border-slate-700" />
+                            <img v-if="recapPreviewUrl" :src="recapPreviewUrl" class="w-full h-32 object-cover rounded-lg mt-2 border border-rl-border" />
                         </div>
                         <button @click="submitRecap" :disabled="uploadingRecap" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors disabled:opacity-50">
                             {{ uploadingRecap ? 'Mengunggah...' : 'Simpan Recap' }}
@@ -862,14 +862,14 @@ const typeColors = {
                 </div>
             </template>
             <template v-else>
-                <div class="bg-slate-50 dark:bg-slate-950/20 p-6 rounded-xl border border-slate-200 dark:border-slate-800 text-center flex flex-col items-center gap-3">
+                <div class="bg-rl-surface-2/20 p-6 rounded-md border border-rl-border text-center flex flex-col items-center gap-3">
                     <svg class="w-8 h-8 text-slate-400 dark:text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                     <div>
-                        <h5 class="text-xs font-bold text-slate-700 dark:text-slate-200">Belum ada Recap</h5>
-                        <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Host belum mengunggah catatan atau foto setelah lari ini.</p>
+                        <h5 class="text-xs font-bold text-rl-text">Belum ada Recap</h5>
+                        <p class="text-[10px] text-rl-muted mt-1">Host belum mengunggah catatan atau foto setelah lari ini.</p>
                     </div>
                 </div>
             </template>
@@ -880,7 +880,7 @@ const typeColors = {
             <!-- Share Button -->
             <button 
                 @click="toggleShare"
-                class="p-3 bg-blue-500/10 dark:bg-blue-500/10 hover:bg-blue-500/20 dark:hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 rounded-xl transition-all cursor-pointer text-xs font-semibold border border-blue-500/20"
+                class="p-3 bg-blue-500/10 dark:bg-blue-500/10 hover:bg-blue-500/20 dark:hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 rounded-md transition-all cursor-pointer text-xs font-semibold border border-blue-500/20"
                 title="Bagikan Thread"
             >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -891,7 +891,7 @@ const typeColors = {
             <button 
                 v-if="user && !isCreator"
                 @click="reporting = !reporting"
-                class="p-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-xl transition-all cursor-pointer text-xs"
+                class="p-3 bg-rl-surface-2 hover:bg-rl-surface-hover text-rl-muted hover:text-slate-800 dark:hover:text-white rounded-md transition-all cursor-pointer text-xs"
                 title="Laporkan Thread"
             >
                 Laporkan
@@ -901,14 +901,14 @@ const typeColors = {
                 <button
                     v-if="isUserJoined"
                     @click="$emit('open-rating')"
-                    class="py-3 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-all text-center"
+                    class="py-3 px-4 bg-rl-surface-2 hover:bg-rl-surface-hover text-rl-text text-xs font-semibold rounded-md transition-all text-center"
                 >
                     Beri Ulasan
                 </button>
                 <template v-if="!user">
                     <a 
                         href="/login" 
-                        class="w-full py-3 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-xl transition-all shadow-md text-center block"
+                        class="w-full py-3 bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg text-xs font-black rounded-md transition-all shadow-md text-center block"
                     >
                         Login untuk Gabung
                     </a>
@@ -917,14 +917,14 @@ const typeColors = {
                     <div v-if="isCreator" class="w-full flex gap-2">
                         <button 
                             @click="$emit('edit', thread)"
-                            class="flex-1 py-3 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all shadow-sm text-center cursor-pointer"
+                            class="flex-1 py-3 bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg text-xs font-semibold rounded-md transition-all shadow-sm text-center cursor-pointer"
                         >
                             Edit Thread
                         </button>
                         <button 
                             @click="deleteThread"
                             :disabled="deleting"
-                            class="flex-1 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/20 text-xs font-semibold rounded-xl transition-all text-center cursor-pointer"
+                            class="flex-1 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/20 text-xs font-semibold rounded-md transition-all text-center cursor-pointer"
                         >
                             {{ deleting ? 'Menghapus...' : 'Hapus Thread' }}
                         </button>
@@ -934,7 +934,7 @@ const typeColors = {
                         v-else-if="isUserPending"
                         @click="$emit('leave', thread.id)"
                         :disabled="isJoining"
-                        class="w-full py-3 bg-amber-500/10 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-xs font-bold rounded-xl text-center cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                        class="w-full py-3 bg-amber-500/10 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-xs font-bold rounded-md text-center cursor-pointer transition-all flex items-center justify-center gap-1.5"
                     >
                         <svg class="w-4 h-4 text-amber-500 dark:text-amber-400 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -946,7 +946,7 @@ const typeColors = {
                         v-else-if="isUserJoined"
                         @click="$emit('leave', thread.id)"
                         :disabled="isJoining"
-                        class="w-full py-3 bg-red-500/10 hover:bg-red-500/20 text-red-650 dark:text-red-400 border border-red-500/20 text-xs font-bold rounded-xl transition-all cursor-pointer disabled:opacity-50 text-center"
+                        class="w-full py-3 bg-red-500/10 hover:bg-red-500/20 text-red-650 dark:text-red-400 border border-red-500/20 text-xs font-bold rounded-md transition-all cursor-pointer disabled:opacity-50 text-center"
                     >
                         Keluar dari Thread Lari
                     </button>
@@ -954,7 +954,7 @@ const typeColors = {
                     <button 
                         v-else-if="isFull"
                         disabled
-                        class="w-full py-3 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 cursor-not-allowed text-center"
+                        class="w-full py-3 bg-rl-surface-2 text-rl-muted text-xs font-bold rounded-md border border-rl-border cursor-not-allowed text-center"
                     >
                         Kuota Penuh
                     </button>
@@ -963,7 +963,7 @@ const typeColors = {
                         v-else
                         @click="$emit('join', thread.id)"
                         :disabled="isJoining"
-                        class="w-full py-3 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-750 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-xl transition-all shadow-md cursor-pointer disabled:opacity-50 text-center"
+                        class="w-full py-3 bg-blue-600 bg-rl-accent hover:bg-blue-750 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-md transition-all shadow-md cursor-pointer disabled:opacity-50 text-center"
                     >
                         Gabung Run &rarr;
                     </button>
@@ -972,11 +972,11 @@ const typeColors = {
         </div>
 
         <!-- Reporting Form Expand -->
-        <div v-if="reporting" class="mt-5 p-4 border border-red-500/20 dark:border-red-500/25 bg-red-500/5 rounded-xl space-y-3">
+        <div v-if="reporting" class="mt-5 p-4 border border-red-500/20 dark:border-red-500/25 bg-red-500/5 rounded-md space-y-3">
             <h5 class="text-xs font-bold text-red-500 dark:text-red-400">Laporkan Thread Lari Ini</h5>
             
             <div>
-                <label class="block text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold mb-1">Alasan *</label>
+                <label class="block text-[10px] text-rl-muted uppercase font-bold mb-1">Alasan *</label>
                 <select 
                     v-model="reportReason"
                     class="w-full bg-white dark:bg-slate-950 border border-slate-250 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-red-500"
@@ -991,7 +991,7 @@ const typeColors = {
             </div>
 
             <div>
-                <label class="block text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold mb-1">Keterangan Tambahan</label>
+                <label class="block text-[10px] text-rl-muted uppercase font-bold mb-1">Keterangan Tambahan</label>
                 <textarea 
                     v-model="reportDesc" 
                     rows="2"
@@ -1010,7 +1010,7 @@ const typeColors = {
                 </button>
                 <button 
                     @click="reporting = false"
-                    class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-850 dark:hover:text-white text-xs font-bold rounded-lg cursor-pointer"
+                    class="px-3 py-1.5 bg-rl-surface-2 text-slate-600 dark:text-slate-400 hover:text-slate-850 dark:hover:text-white text-xs font-bold rounded-lg cursor-pointer"
                 >
                     Batal
                 </button>
@@ -1026,7 +1026,7 @@ const typeColors = {
             leave-from-class="opacity-100 translate-y-0"
             leave-to-class="opacity-0 translate-y-4"
         >
-            <div v-if="isShareOpen" ref="shareSection" class="mt-5 p-4 border border-blue-500/20 dark:border-blue-500/25 bg-blue-500/5 dark:bg-blue-500/5 rounded-xl space-y-3">
+            <div v-if="isShareOpen" ref="shareSection" class="mt-5 p-4 border border-blue-500/20 dark:border-blue-500/25 bg-blue-500/5 dark:bg-blue-500/5 rounded-md space-y-3">
                 <h5 class="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -1056,7 +1056,7 @@ const typeColors = {
                         class="w-10 h-10 flex items-center justify-center rounded-full transition-all cursor-pointer shadow-sm hover:scale-110 border"
                         :class="shareCopied 
                             ? 'bg-green-500 text-white border-green-500' 
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'"
+                            : 'bg-rl-surface-2 text-rl-text border-rl-border hover:bg-rl-surface-hover'"
                         :title="shareCopied ? 'Link tersalin!' : 'Salin Link'"
                     >
                         <svg v-if="!shareCopied" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

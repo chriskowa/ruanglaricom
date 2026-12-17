@@ -440,6 +440,98 @@ class MidtransService
     }
 
     /**
+     * Create a Midtrans Snap transaction restricted to QRIS & GoPay only (topup to wallet).
+     */
+    public function createSnapQrisGopayTopup(User $user, int $amount, string $itemName = 'Sesi RunConnect RuangLari'): array
+    {
+        $amount = max(1000, $amount);
+
+        if (! $user->wallet) {
+            $wallet = Wallet::create([
+                'user_id' => $user->id,
+                'balance' => 0,
+                'locked_balance' => 0,
+            ]);
+            $user->update(['wallet_id' => $wallet->id]);
+        }
+
+        $topup = WalletTopup::create([
+            'user_id' => $user->id,
+            'amount' => $amount,
+            'payment_method' => config('midtrans.testing_mode') ? 'testing' : 'midtrans_snap',
+            'status' => 'pending',
+        ]);
+
+        if (config('midtrans.testing_mode')) {
+            $orderId = 'TOPUP-TEST-'.$topup->id.'-'.time();
+            $this->creditTopupIdempotently($topup, $orderId, 'settlement', 'Top up RunConnect (Testing Mode)');
+
+            return [
+                'success' => true,
+                'paid' => true,
+                'channel' => 'testing',
+                'topup_id' => $topup->id,
+                'order_id' => $orderId,
+                'amount' => $amount,
+            ];
+        }
+
+        $snapOrderId = 'TOPUP-'.$topup->id.'-'.time().'R';
+        $cleanItemName = mb_substr(preg_replace('/[^A-Za-z0-9 \-\.\(\)\/]/u', '', $itemName) ?: 'Sesi RunConnect', 0, 50);
+
+        try {
+            $snapResponse = Snap::createTransaction([
+                'transaction_details' => [
+                    'order_id' => $snapOrderId,
+                    'gross_amount' => $amount,
+                ],
+                'customer_details' => [
+                    'first_name' => mb_substr((string) ($user->name ?: 'Runner'), 0, 50),
+                    'email' => (string) $user->email,
+                    'phone' => (string) ($user->phone ?? ''),
+                ],
+                'item_details' => [[
+                    'id' => 'RUNCONNECT-ENTRY',
+                    'price' => $amount,
+                    'quantity' => 1,
+                    'name' => $cleanItemName,
+                ]],
+                'enabled_payments' => ['other_qris', 'gopay'],
+                'expiry' => [
+                    'unit' => 'minute',
+                    'duration' => 30,
+                ],
+            ]);
+
+            $snapToken = is_object($snapResponse) ? ($snapResponse->token ?? null) : ($snapResponse['token'] ?? null);
+            $redirectUrl = is_object($snapResponse) ? ($snapResponse->redirect_url ?? null) : ($snapResponse['redirect_url'] ?? null);
+
+            $topup->update([
+                'midtrans_order_id' => $snapOrderId,
+                'midtrans_transaction_status' => 'pending',
+            ]);
+
+            return [
+                'success' => true,
+                'paid' => false,
+                'channel' => 'snap',
+                'topup_id' => $topup->id,
+                'order_id' => $snapOrderId,
+                'amount' => $amount,
+                'snap_token' => $snapToken,
+                'redirect_url' => $redirectUrl,
+            ];
+        } catch (\Throwable $e) {
+            $topup->markAsFailed();
+
+            return [
+                'success' => false,
+                'message' => 'Gagal membuat pembayaran Snap QRIS/GoPay: '.$e->getMessage(),
+            ];
+        }
+    }
+
+    /**
      * Check WalletTopup status directly against Midtrans Status API and credit idempotently if settled.
      */
     public function syncTopupStatus(WalletTopup $topup): array
