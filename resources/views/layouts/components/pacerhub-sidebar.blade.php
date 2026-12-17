@@ -24,7 +24,7 @@
             @auth
                 @if(auth()->user()->isRunner())
                     @php
-                        $isTrainingActive = request()->routeIs('runner.dashboard', 'runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
+                        $isTrainingActive = request()->routeIs('runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
                         $isActivityActive = request()->routeIs('activities.*', 'runner.analysis-requests.*', 'runner.gpx.*', 'runner.contributions.*', 'runner.strava.*', 'runner.integrations.*') || request()->is('calendar*');
                         $sidebarPacer = auth()->user()->pacer;
                         $isRunnerPacer = (bool) (auth()->user()->is_pacer || $sidebarPacer);
@@ -37,6 +37,13 @@
 
                     <li class="px-3 pb-1 text-[10px] font-extrabold text-rl-muted uppercase tracking-widest">Main</li>
 
+                    <li>
+                        <a href="{{ route('runner.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.dashboard') ? $activeClass : $inactiveClass }}">
+                            <span class="w-5 text-center text-xs"><i class="fas fa-th-large"></i></span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
                     <!-- GRUP: LATIHAN & PERFORMA -->
                     <li class="space-y-1" x-data="{ open: {{ $isTrainingActive ? 'true' : 'false' }} }">
                         <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
@@ -47,12 +54,6 @@
                             <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                         </button>
                         <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
-                            <li>
-                                <a href="{{ route('runner.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.dashboard') ? $activeClass : $inactiveClass }}">
-                                    <span class="w-5 text-center text-xs"><i class="fas fa-th-large"></i></span>
-                                    <span>Dashboard</span>
-                                </a>
-                            </li>
                             <li>
                                 <button type="button" onclick="openGlobalPbModal()" class="{{ $linkBaseClass }} {{ $inactiveClass }} w-full text-left">
                                     <span class="w-5 text-center text-xs"><i class="fas fa-stopwatch"></i></span>

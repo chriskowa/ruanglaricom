@@ -2052,8 +2052,6 @@
         </div>
     </div>
 
-        </div> <!-- closes id="tab-content-overview" -->
-
         <!-- Tab Content Calendar (Vue.js component wrapper) -->
         <div id="tab-content-calendar" class="tab-content mt-6 hidden" x-ignore>
             @include('runner.calendar.html')
@@ -2061,7 +2059,7 @@
 
         <!-- Tab Content Calculator (Iframe loader) -->
         <div id="tab-content-calculator" class="tab-content mt-6 hidden" x-ignore>
-            <iframe id="calculator-iframe" data-src="/tools/calculator?embed=1" src="" class="w-full min-h-[800px] border-0 bg-transparent" scrolling="no"></iframe>
+            <iframe id="calculator-iframe" data-src="/tools/calculator?embed=1" class="w-full min-h-[800px] border-0 bg-transparent" scrolling="no"></iframe>
         </div>
 
         <!-- Tab Content Marketplace (Purchases History & Wishlist) -->
