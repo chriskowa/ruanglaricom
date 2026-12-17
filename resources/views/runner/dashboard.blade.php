@@ -45,12 +45,16 @@
         .runner-command {
             display: flex;
             flex-direction: column;
-            border: 1px solid var(--rd-panel-border);
+            border: 1px solid var(--rd-line-strong);
             background: var(--rd-panel);
             border-radius: 8px;
             overflow: hidden;
             margin-bottom: 1.25rem;
-            box-shadow: var(--rl-shadow-card, none);
+            box-shadow: 0 14px 32px -12px rgba(2, 6, 23, 0.55), 0 4px 10px -2px rgba(2, 6, 23, 0.35);
+        }
+
+        [data-rl-mode="light"] .runner-command {
+            box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.08);
         }
 
         .runner-command__top {
@@ -59,23 +63,40 @@
             align-items: center;
             justify-content: space-between;
             gap: 1.5rem;
-            padding: 1.25rem 1.5rem;
-            background: var(--rd-panel);
+            padding: 1.35rem 1.5rem;
+            background: linear-gradient(135deg, var(--rl-bg, #050a14) 0%, var(--rl-surface-2, #111a2b) 56%, color-mix(in srgb, var(--rl-accent, #c7ff00) 14%, var(--rl-surface-hover, #1e293b)) 100%);
+            border-bottom: 1px solid var(--rd-line-strong);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+        }
+
+        [data-rl-mode="light"] .runner-command__top {
+            background: linear-gradient(135deg, var(--rl-surface-hover, #e2e8f0) 0%, var(--rl-bg-2, #f1f5f9) 48%, color-mix(in srgb, var(--rl-accent, #294d3b) 8%, var(--rl-surface, #ffffff)) 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.08);
         }
 
         .runner-name {
-            color: var(--rd-text);
+            color: #ffffff;
             font-size: clamp(1.5rem, 2.8vw, 2.25rem);
             line-height: 1.15;
             font-weight: 800;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        [data-rl-mode="light"] .runner-name {
+            color: var(--rl-text, #0f172a);
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
         }
 
         .runner-subtitle {
             margin-top: 0.35rem;
             max-width: 40rem;
-            color: var(--rl-text-secondary, #cbd5e1);
+            color: #e2e8f0;
             font-size: 13px;
             line-height: 1.5;
+        }
+
+        [data-rl-mode="light"] .runner-subtitle {
+            color: var(--rl-text-secondary, #334155);
         }
 
         .runner-command__actions {
