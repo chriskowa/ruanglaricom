@@ -615,30 +615,33 @@ const typeColors = {
 </script>
 
 <template>
-    <div 
-        v-if="thread"
-        ref="sheetContainer"
-        class="fixed inset-x-0 bottom-0 top-16 md:top-auto z-50 bg-rl-surface border-t border-rl-border rounded-t-lg shadow-2xl p-6 transition-transform duration-300 md:max-h-[85vh] overflow-y-auto no-scrollbar md:max-w-xl md:mx-auto md:bottom-4 md:rounded-lg md:border text-rl-text"
-    >
+    <div v-if="thread">
+        <!-- Mobile & Desktop Backdrop above Leaflet map (z-400) -->
+        <div @click="$emit('close')" class="fixed inset-0 z-[490] bg-slate-950/70"></div>
+
+        <div
+            ref="sheetContainer"
+            class="fixed inset-x-0 bottom-0 max-h-[88vh] z-[500] bg-rl-surface border-t border-rl-border rounded-t-lg shadow-2xl p-4 sm:p-6 transition-transform duration-300 overflow-y-auto no-scrollbar md:max-w-xl md:mx-auto md:bottom-4 md:rounded-lg md:border text-rl-text"
+        >
         <!-- Pull bar for mobile -->
-        <div class="w-12 h-1.5 bg-rl-surface-2 rounded-full mx-auto mb-4 md:hidden"></div>
+        <div class="w-12 h-1 bg-rl-border rounded-sm mx-auto mb-3 md:hidden"></div>
 
         <!-- Header -->
-        <div class="flex justify-between items-start gap-4 mb-4">
-            <div>
+        <div class="flex justify-between items-start gap-3 mb-4">
+            <div class="min-w-0">
                 <span 
-                    class="px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase tracking-wider"
-                    :class="typeColors[thread.type] || 'bg-slate-500/10 text-slate-400 border-slate-500/20'"
+                    class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold border uppercase tracking-wider bg-rl-surface-2 border-rl-border text-rl-text"
                 >
                     {{ thread.type }}
                 </span>
-                <h3 class="text-lg font-bold text-rl-text mt-2">{{ thread.title }}</h3>
+                <h3 class="text-base sm:text-lg font-bold text-rl-text mt-2 leading-snug">{{ thread.title }}</h3>
             </div>
             
-            <div class="flex gap-2">
+            <div class="flex gap-2 shrink-0">
                 <button 
                     @click="$emit('close')"
-                    class="p-1.5 hover:bg-rl-surface-hover rounded-lg text-rl-muted hover:text-slate-850 dark:hover:text-white transition-colors cursor-pointer"
+                    class="p-1.5 bg-rl-surface-2 border border-rl-border hover:border-rl-accent rounded-md text-rl-secondary hover:text-rl-text transition-colors cursor-pointer"
+                    aria-label="Tutup detail sesi"
                 >
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -669,43 +672,43 @@ const typeColors = {
         </p>
 
         <!-- Details Grid -->
-        <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
-            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
-                <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Tanggal</span>
+        <div class="grid grid-cols-2 gap-2.5 mb-4 text-xs">
+            <div class="bg-rl-surface-2 p-3 border border-rl-border rounded-md">
+                <span class="text-rl-muted block uppercase tracking-wider text-[10px] font-mono font-bold mb-1">Tanggal</span>
                 <strong class="text-rl-text">{{ formatDate(thread.start_date) }}</strong>
             </div>
-            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
-                <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Waktu Mulai</span>
-                <strong class="text-rl-text">{{ formatTime(thread.start_time) }} WIB</strong>
+            <div class="bg-rl-surface-2 p-3 border border-rl-border rounded-md">
+                <span class="text-rl-muted block uppercase tracking-wider text-[10px] font-mono font-bold mb-1">Waktu Mulai</span>
+                <strong class="text-rl-text font-mono">{{ formatTime(thread.start_time) }} WIB</strong>
             </div>
-            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
-                <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Target Jarak</span>
-                <strong class="text-rl-text">{{ Number(thread.run_distance_km).toFixed(1) }} KM</strong>
+            <div class="bg-rl-surface-2 p-3 border border-rl-border rounded-md">
+                <span class="text-rl-muted block uppercase tracking-wider text-[10px] font-mono font-bold mb-1">Target Jarak</span>
+                <strong class="text-rl-text font-mono">{{ Number(thread.run_distance_km).toFixed(1) }} KM</strong>
             </div>
-            <div class="bg-rl-surface-2/20 p-3 border border-rl-border/80 rounded-md">
-                <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Target Pace</span>
-                <strong class="text-rl-text">{{ thread.pace_min && thread.pace_max ? `${thread.pace_min} - ${thread.pace_max}` : 'Bebas' }}</strong>
+            <div class="bg-rl-surface-2 p-3 border border-rl-border rounded-md">
+                <span class="text-rl-muted block uppercase tracking-wider text-[10px] font-mono font-bold mb-1">Target Pace</span>
+                <strong class="text-rl-text font-mono">{{ thread.pace_min && thread.pace_max ? `${thread.pace_min} - ${thread.pace_max}` : 'Bebas' }}</strong>
             </div>
         </div>
 
         <!-- Location -->
-        <div class="bg-rl-surface-2/30 p-3 border border-rl-border/80 rounded-md mb-4 text-xs">
-            <span class="text-slate-400 dark:text-slate-550 block uppercase tracking-widest text-[9px] font-bold mb-1">Titik Kumpul</span>
+        <div class="bg-rl-surface-2 p-3.5 border border-rl-border rounded-md mb-4 text-xs">
+            <span class="text-rl-muted block uppercase tracking-wider text-[10px] font-mono font-bold mb-1">Titik Kumpul</span>
             <strong class="text-rl-text block mb-1">{{ thread.start_location_name }}</strong>
-            <div class="flex items-center gap-2 mt-2">
+            <div class="flex flex-wrap items-center gap-2 mt-2">
                 <a 
                     :href="`https://www.google.com/maps/search/?api=1&query=${thread.start_latitude},${thread.start_longitude}`"
                     target="_blank"
-                    class="text-[10px] text-rl-text font-bold hover:underline font-bold"
+                    class="text-[11px] text-rl-accent font-bold hover:underline"
                 >
                     Buka di Google Maps &rarr;
                 </a>
-                <span class="text-slate-300 dark:text-slate-700">|</span>
+                <span v-if="thread.route_url" class="text-rl-muted">|</span>
                 <a 
                     v-if="thread.route_url"
                     :href="thread.route_url"
                     target="_blank"
-                    class="text-[10px] text-rl-text font-bold hover:underline font-bold"
+                    class="text-[11px] text-rl-accent font-bold hover:underline"
                 >
                     Tautan Rute Lari &rarr;
                 </a>
@@ -713,8 +716,8 @@ const typeColors = {
         </div>
 
         <!-- Notes -->
-        <div v-if="thread.notes" class="bg-amber-500/5 dark:bg-slate-950/10 p-3 border border-amber-500/10 dark:border-slate-800/80 rounded-md mb-4 text-xs text-slate-650 dark:text-slate-300">
-            <span class="text-amber-600 dark:text-slate-500 block uppercase tracking-widest text-[9px] font-bold mb-1">Catatan</span>
+        <div v-if="thread.notes" class="bg-rl-surface-2 p-3.5 border border-rl-border rounded-md mb-4 text-xs text-rl-secondary">
+            <span class="text-rl-muted block uppercase tracking-wider text-[10px] font-mono font-bold mb-1">Catatan</span>
             {{ thread.notes }}
         </div>
 
@@ -758,32 +761,31 @@ const typeColors = {
         </div>
 
         <!-- Participants List -->
-        <div class="mb-6">
-            <div class="flex justify-between items-center mb-3">
-                <h4 class="text-xs font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest">Peserta Joined ({{ joinedCount }} / {{ thread.quota }})</h4>
-                <div class="w-24 bg-rl-surface-2 h-1.5 rounded-full overflow-hidden">
+        <div class="mb-5">
+            <div class="flex justify-between items-center mb-2.5">
+                <h4 class="text-xs font-mono font-bold text-rl-secondary uppercase tracking-wider">Peserta Joined ({{ joinedCount }} / {{ thread.quota }})</h4>
+                <div class="w-24 bg-rl-surface-2 border border-rl-border h-2 rounded-sm overflow-hidden">
                     <div 
-                        class="h-full rounded-full transition-all duration-300"
-                        :class="'bg-rl-accent'"
-                        :style="{ width: `${(joinedCount / thread.quota) * 100}%` }"
+                        class="h-full rounded-sm transition-all duration-300 bg-rl-accent"
+                        :style="{ width: `${Math.min(100, (joinedCount / thread.quota) * 100)}%` }"
                     ></div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto no-scrollbar bg-rl-surface-2/20 p-3 rounded-md border border-slate-200 dark:border-slate-850">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto no-scrollbar bg-rl-surface-2 p-2.5 rounded-md border border-rl-border">
                 <div 
                     v-for="p in joinedParticipants" 
                     :key="p.id"
                     @click="openRunnerProfile(p.user)"
-                    class="flex items-center gap-2 bg-rl-surface/60 p-2 rounded-lg border border-rl-border/40 cursor-pointer hover:border-blue-500/40 hover:border-rl-accent/40 transition-colors"
+                    class="flex items-center gap-2 bg-rl-surface p-2 rounded-md border border-rl-border cursor-pointer hover:border-rl-accent transition-colors"
                 >
                     <img 
                         :src="getAvatarUrl(p.user)" 
-                        class="w-6 h-6 rounded-full border border-rl-border object-cover"
+                        class="w-7 h-7 rounded-full border border-rl-border object-cover shrink-0"
                     />
                     <div class="truncate">
                         <p class="text-xs font-bold text-rl-text truncate">{{ p.user.name }}</p>
-                        <span class="text-[9px] text-rl-muted">{{ p.user_id === thread.creator_id ? 'Host' : 'Runner' }}</span>
+                        <span class="text-[10px] font-mono text-rl-muted">{{ p.user_id === thread.creator_id ? 'Host' : 'Runner' }}</span>
                     </div>
                 </div>
             </div>
@@ -876,12 +878,13 @@ const typeColors = {
         </div>
 
         <!-- Actions -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 pt-2 border-t border-rl-border">
             <!-- Share Button -->
             <button 
                 @click="toggleShare"
-                class="p-3 bg-blue-500/10 dark:bg-blue-500/10 hover:bg-blue-500/20 dark:hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 rounded-md transition-all cursor-pointer text-xs font-semibold border border-blue-500/20"
+                class="p-2.5 bg-rl-surface-2 hover:border-rl-accent text-rl-text rounded-md transition-all cursor-pointer text-xs font-semibold border border-rl-border shrink-0"
                 title="Bagikan Thread"
+                aria-label="Bagikan Thread"
             >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -979,7 +982,7 @@ const typeColors = {
                 <label class="block text-[10px] text-rl-muted uppercase font-bold mb-1">Alasan *</label>
                 <select 
                     v-model="reportReason"
-                    class="w-full bg-white dark:bg-slate-950 border border-slate-250 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-red-500"
+                    class="w-full bg-rl-surface border border-rl-border text-rl-text rounded-md p-2 text-xs outline-none focus:border-red-500"
                 >
                     <option value="">Pilih Alasan...</option>
                     <option value="Spam / Thread Duplikat">Spam / Thread Duplikat</option>
@@ -996,7 +999,7 @@ const typeColors = {
                     v-model="reportDesc" 
                     rows="2"
                     placeholder="Berikan info tambahan untuk admin..."
-                    class="w-full bg-white dark:bg-slate-950 border border-slate-250 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg p-2 text-xs outline-none focus:ring-1 focus:ring-red-500"
+                    class="w-full bg-rl-surface border border-rl-border text-rl-text placeholder:text-rl-muted rounded-md p-2 text-xs outline-none focus:border-red-500"
                 ></textarea>
             </div>
 
@@ -1077,7 +1080,7 @@ const typeColors = {
             :user="selectedRunner" 
             @close="closeMiniProfile" 
         />
-
+        </div>
     </div>
 </template>
 

@@ -425,7 +425,7 @@ const typeColors = {
 <template>
     <div 
         v-if="isOpen" 
-        class="fixed top-16 bottom-0 inset-x-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/75"
+        class="fixed inset-0 z-[500] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/75"
     >
         <div class="bg-rl-surface border-t sm:border border-rl-border rounded-t-lg sm:rounded-lg overflow-hidden shadow-2xl flex flex-col w-full sm:max-w-lg max-h-full sm:max-h-[85vh]">
             

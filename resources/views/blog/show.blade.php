@@ -177,11 +177,27 @@
                 $hasTocHeadings = preg_match('/<h[23]\b/i', (string) $article->localized_content) === 1;
             @endphp
             <div id="rl27-article-layout" class="rl27-article-layout {{ $hasTocHeadings ? '' : 'no-toc' }}">
-                {{-- Left Column: Auto-Generated Table of Contents --}}
-                <aside class="rl27-toc {{ $hasTocHeadings ? '' : 'hidden' }}" id="rl27-toc-aside" aria-label="Daftar isi artikel">
-                    <div class="rl27-mono text-[10px] font-bold mb-3" style="color: var(--rl27-accent-text);">Daftar Isi</div>
-                    <nav id="rl27-toc-nav"></nav>
+                {{-- Left Column: Auto-Generated Collapsible Table of Contents --}}
+                <aside class="rl27-toc {{ $hasTocHeadings ? '' : 'hidden' }}" id="rl27-toc-aside" data-open="true" aria-label="Daftar isi artikel">
+                    <button type="button"
+                            id="rl27-toc-toggle"
+                            aria-expanded="true"
+                            aria-controls="rl27-toc-nav"
+                            class="w-full flex items-center justify-between gap-2 text-left cursor-pointer bg-transparent border-0 p-0">
+                        <span class="rl27-mono text-[10px] font-bold flex items-center gap-1.5" style="color: var(--rl27-accent-text);">
+                            <span>Daftar Isi</span>
+                            <span id="rl27-toc-count" class="opacity-80"></span>
+                        </span>
+                        <svg id="rl27-toc-chevron" class="w-4 h-4 transition-transform duration-200 shrink-0" style="color: var(--rl27-secondary);" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                    <nav id="rl27-toc-nav" class="mt-3"></nav>
                 </aside>
+                <style>
+                    #rl27-toc-aside[data-open="false"] #rl27-toc-nav { display: none; }
+                    #rl27-toc-aside[data-open="false"] #rl27-toc-chevron { transform: rotate(-90deg); }
+                </style>
 
                 {{-- Center Column: Main Article Body + Share + Author Card --}}
                 <div class="min-w-0">
@@ -336,11 +352,26 @@
         updateBar();
     }
 
-    // Auto-build Sticky TOC from H2/H3 + Scroll Spy
+    // Auto-build Sticky TOC from H2/H3 + Scroll Spy + Mobile Collapsible Toggle
     const articleLayout = document.getElementById('rl27-article-layout');
     const tocAside = document.getElementById('rl27-toc-aside');
+    const tocToggle = document.getElementById('rl27-toc-toggle');
+    const tocCount = document.getElementById('rl27-toc-count');
     const tocNav = document.getElementById('rl27-toc-nav');
     if (bodyEl && tocAside && tocNav) {
+        const setTocOpen = (open) => {
+            tocAside.setAttribute('data-open', open ? 'true' : 'false');
+            if (tocToggle) tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        setTocOpen(window.innerWidth >= 1024);
+
+        if (tocToggle) {
+            tocToggle.addEventListener('click', () => {
+                const isOpen = tocAside.getAttribute('data-open') === 'true';
+                setTocOpen(!isOpen);
+            });
+        }
+
         const headings = [...bodyEl.querySelectorAll('h2, h3')];
         if (headings.length === 0) {
             tocAside.classList.add('hidden');
@@ -348,6 +379,7 @@
         } else {
             tocAside.classList.remove('hidden');
             articleLayout?.classList.remove('no-toc');
+            if (tocCount) tocCount.textContent = `(${headings.length})`;
             const links = [];
             headings.forEach((h, idx) => {
                 if (!h.id) h.id = 'bagian-' + (idx + 1);
@@ -355,6 +387,9 @@
                 a.href = '#' + h.id;
                 a.textContent = h.textContent.trim();
                 if (h.tagName === 'H3') a.style.paddingLeft = '10px';
+                a.addEventListener('click', () => {
+                    if (window.innerWidth < 1024) setTocOpen(false);
+                });
                 tocNav.appendChild(a);
                 links.push({ id: h.id, el: a });
             });
