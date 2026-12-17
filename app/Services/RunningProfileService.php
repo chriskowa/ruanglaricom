@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\StravaActivity;
 use App\Models\User;
+use Carbon\Carbon;
 
 class RunningProfileService
 {
@@ -69,6 +71,7 @@ class RunningProfileService
 
         $equivalent = $bestVdot ? $daniels->calculateEquivalentRaceTimes($bestVdot) : null;
         $trackTimes = $paces ? $daniels->calculateTrackTimesFromPaces($paces) : ($bestVdot ? $daniels->calculateTrackTimes($bestVdot) : null);
+        $zonePaces = $paces ?: $daniels->calculateTrainingPaces($bestVdot ?: ($user->vdot ?: 35.0));
 
         return [
             'name' => $user->name,
@@ -87,6 +90,68 @@ class RunningProfileService
             'custom_paces_raw' => $customPacesRaw,
             'equivalent_race_times' => $equivalent,
             'track_times' => $trackTimes,
+            'weekly_strava_zones' => $this->calculateWeeklyStravaZones($user, $zonePaces),
+        ];
+    }
+
+    public function calculateWeeklyStravaZones(User $user, array $paces): array
+    {
+        $startOfWeek = Carbon::now()->startOfWeek()->startOfDay();
+        $endOfWeek = Carbon::now()->endOfWeek()->endOfDay();
+
+        $activities = StravaActivity::query()
+            ->where('user_id', $user->id)
+            ->whereNotNull('start_date')
+            ->whereBetween('start_date', [$startOfWeek, $endOfWeek])
+            ->select(['distance_m', 'moving_time_s', 'type'])
+            ->get();
+
+        $runTypes = ['run', 'virtualrun', 'trailrun', 'treadmill'];
+        $tPace = (float) ($paces['T'] ?? $paces['LT2'] ?? 5.0);
+        $iPace = (float) ($paces['I'] ?? ($tPace * 0.92));
+
+        $easyKm = 0.0;
+        $tempoKm = 0.0;
+        $speedKm = 0.0;
+        $runsCount = 0;
+
+        foreach ($activities as $act) {
+            $type = strtolower((string) ($act->type ?? ''));
+            if (! in_array($type, $runTypes, true)) {
+                continue;
+            }
+            $distKm = ((float) $act->distance_m) / 1000;
+            $movingMin = ((float) $act->moving_time_s) / 60;
+            if ($distKm <= 0) {
+                continue;
+            }
+
+            $runsCount++;
+            $pace = $movingMin / $distKm;
+
+            if ($pace > 0 && $pace <= ($iPace + 0.15)) {
+                $speedKm += $distKm;
+            } elseif ($pace > 0 && $pace <= ($tPace + 0.15)) {
+                $tempoKm += $distKm;
+            } else {
+                $easyKm += $distKm;
+            }
+        }
+
+        $totalKm = $easyKm + $tempoKm + $speedKm;
+        $easyPct = $totalKm > 0 ? (int) round(($easyKm / $totalKm) * 100) : 0;
+        $tempoPct = $totalKm > 0 ? (int) round(($tempoKm / $totalKm) * 100) : 0;
+        $speedPct = $totalKm > 0 ? max(0, 100 - $easyPct - $tempoPct) : 0;
+
+        return [
+            'runs_count' => $runsCount,
+            'total_km' => round($totalKm, 1),
+            'easy_km' => round($easyKm, 1),
+            'tempo_km' => round($tempoKm, 1),
+            'speed_km' => round($speedKm, 1),
+            'easy_pct' => $easyPct,
+            'tempo_pct' => $tempoPct,
+            'speed_pct' => $speedPct,
         ];
     }
 }

@@ -720,13 +720,13 @@
                         <!-- 1. Training Paces Tab -->
                         <div v-if="profileTab === 'training'" class="space-y-2">
                             <!-- Easy Pace -->
-                            <div class="p-3 sm:p-3.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
+                            <div class="p-3 sm:p-3.5 rounded-lg bg-rl-surface-2 border border-rl-border flex items-center justify-between gap-3">
                                 <div>
-                                    <div class="text-white font-bold text-xs sm:text-sm" id="pace-easy-label">Easy (E) Pace</div>
-                                    <div class="text-[10px] text-slate-400 mt-0.5">Recovery, Long Run & Aerobic Base (&lt; LT1)</div>
+                                    <div class="text-rl-text font-bold text-xs sm:text-sm" id="pace-easy-label">Easy (E) Pace</div>
+                                    <div class="text-[11px] text-rl-muted mt-0.5">Recovery, Long Run &amp; Aerobic Base (&lt; LT1)</div>
                                 </div>
                                 <div class="text-right">
-                                    <div class="text-white font-mono font-bold text-sm sm:text-base whitespace-nowrap" id="pace-easy-value">
+                                    <div class="text-rl-text font-mono font-bold text-sm sm:text-base whitespace-nowrap" id="pace-easy-value">
                                         <template v-if="trainingProfile?.paces?.E_high && trainingProfile?.paces?.E_low">
                                             @{{ formatPace(trainingProfile.paces.E_high) }} - @{{ formatPace(trainingProfile.paces.E_low) }}
                                         </template>
@@ -734,7 +734,7 @@
                                             @{{ formatPace(trainingProfile.paces?.E) }}
                                         </template>
                                     </div>
-                                    <div class="text-[9px] text-slate-400 font-mono">per km</div>
+                                    <div class="text-[10px] text-rl-muted font-mono">per km</div>
                                 </div>
                             </div>
 
@@ -813,57 +813,57 @@
                         <div v-if="profileTab === 'equivalent'">
                             <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                                 <!-- 5K -->
-                                <div class="p-3 sm:p-4 rounded-lg bg-slate-950/70 border border-slate-800">
+                                <div class="p-3 sm:p-4 rounded-lg bg-rl-surface-2 border border-rl-border">
                                     <div class="flex items-center justify-between mb-1">
-                                        <span class="text-[10px] font-mono font-bold text-neon bg-neon/10 border border-neon/30 px-1.5 py-0.5 rounded-[3px]">5K</span>
-                                        <span class="text-[9px] font-mono text-slate-400">Pace</span>
+                                        <span class="text-[10px] font-mono font-bold bg-rl-accent text-rl-accent-fg px-1.5 py-0.5 rounded">5K</span>
+                                        <span class="text-[10px] font-mono text-rl-muted">Pace</span>
                                     </div>
-                                    <div class="text-base sm:text-xl font-mono font-black text-white mt-1" id="equiv-5k">
+                                    <div class="text-base sm:text-xl font-mono font-extrabold text-rl-text mt-1 tabular-nums" id="equiv-5k">
                                         @{{ trainingProfile.equivalent_race_times?.['5k']?.time || '-' }}
                                     </div>
-                                    <div class="text-[11px] text-slate-300 font-mono mt-0.5">
+                                    <div class="text-[11px] text-rl-secondary font-mono mt-0.5 tabular-nums">
                                         @{{ trainingProfile.equivalent_race_times?.['5k']?.pace || '-' }}
                                     </div>
                                 </div>
 
                                 <!-- 10K -->
-                                <div class="p-3 sm:p-4 rounded-lg bg-slate-950/70 border border-slate-800">
+                                <div class="p-3 sm:p-4 rounded-lg bg-rl-surface-2 border border-rl-border">
                                     <div class="flex items-center justify-between mb-1">
-                                        <span class="text-[10px] font-mono font-bold text-neon bg-neon/10 border border-neon/30 px-1.5 py-0.5 rounded-[3px]">10K</span>
-                                        <span class="text-[9px] font-mono text-slate-400">Pace</span>
+                                        <span class="text-[10px] font-mono font-bold bg-rl-accent text-rl-accent-fg px-1.5 py-0.5 rounded">10K</span>
+                                        <span class="text-[10px] font-mono text-rl-muted">Pace</span>
                                     </div>
-                                    <div class="text-base sm:text-xl font-mono font-black text-white mt-1" id="equiv-10k">
+                                    <div class="text-base sm:text-xl font-mono font-extrabold text-rl-text mt-1 tabular-nums" id="equiv-10k">
                                         @{{ trainingProfile.equivalent_race_times?.['10k']?.time || '-' }}
                                     </div>
-                                    <div class="text-[11px] text-slate-300 font-mono mt-0.5">
+                                    <div class="text-[11px] text-rl-secondary font-mono mt-0.5 tabular-nums">
                                         @{{ trainingProfile.equivalent_race_times?.['10k']?.pace || '-' }}
                                     </div>
                                 </div>
 
                                 <!-- Half Marathon -->
-                                <div class="p-3 sm:p-4 rounded-lg bg-slate-950/70 border border-slate-800">
+                                <div class="p-3 sm:p-4 rounded-lg bg-rl-surface-2 border border-rl-border">
                                     <div class="flex items-center justify-between mb-1">
-                                        <span class="text-[10px] font-mono font-bold text-sky-400 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 rounded-[3px]">21.1K (HM)</span>
-                                        <span class="text-[9px] font-mono text-slate-400">Pace</span>
+                                        <span class="text-[10px] font-mono font-bold text-rl-text bg-rl-surface border border-rl-border px-1.5 py-0.5 rounded">21.1K (HM)</span>
+                                        <span class="text-[10px] font-mono text-rl-muted">Pace</span>
                                     </div>
-                                    <div class="text-base sm:text-xl font-mono font-black text-white mt-1" id="equiv-hm">
+                                    <div class="text-base sm:text-xl font-mono font-extrabold text-rl-text mt-1 tabular-nums" id="equiv-hm">
                                         @{{ trainingProfile.equivalent_race_times?.['21k']?.time || '-' }}
                                     </div>
-                                    <div class="text-[11px] text-slate-300 font-mono mt-0.5">
+                                    <div class="text-[11px] text-rl-secondary font-mono mt-0.5 tabular-nums">
                                         @{{ trainingProfile.equivalent_race_times?.['21k']?.pace || '-' }}
                                     </div>
                                 </div>
 
                                 <!-- Full Marathon -->
-                                <div class="p-3 sm:p-4 rounded-lg bg-slate-950/70 border border-slate-800">
+                                <div class="p-3 sm:p-4 rounded-lg bg-rl-surface-2 border border-rl-border">
                                     <div class="flex items-center justify-between mb-1">
-                                        <span class="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 rounded-[3px]">42.2K (FM)</span>
-                                        <span class="text-[9px] font-mono text-slate-400">Pace</span>
+                                        <span class="text-[10px] font-mono font-bold text-rl-text bg-rl-surface border border-rl-border px-1.5 py-0.5 rounded">42.2K (FM)</span>
+                                        <span class="text-[10px] font-mono text-rl-muted">Pace</span>
                                     </div>
-                                    <div class="text-base sm:text-xl font-mono font-black text-white mt-1" id="equiv-fm">
+                                    <div class="text-base sm:text-xl font-mono font-extrabold text-rl-text mt-1 tabular-nums" id="equiv-fm">
                                         @{{ trainingProfile.equivalent_race_times?.['42k']?.time || '-' }}
                                     </div>
-                                    <div class="text-[11px] text-slate-300 font-mono mt-0.5">
+                                    <div class="text-[11px] text-rl-secondary font-mono mt-0.5 tabular-nums">
                                         @{{ trainingProfile.equivalent_race_times?.['42k']?.pace || '-' }}
                                     </div>
                                 </div>
@@ -872,34 +872,98 @@
 
                         <!-- 3. Track Intervals Tab -->
                         <div v-if="profileTab === 'track'">
-                            <div class="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/70">
+                            <div class="overflow-x-auto rounded-lg border border-rl-border bg-rl-surface-2">
                                 <table class="w-full text-xs text-left">
                                     <thead>
-                                        <tr class="text-[10px] font-mono uppercase bg-slate-900 border-b border-slate-800">
-                                            <th class="py-2.5 px-3 text-slate-300 font-bold">Jarak</th>
-                                            <th class="py-2.5 px-2 text-right text-rose-400 font-bold">Rep (R)</th>
-                                            <th class="py-2.5 px-2 text-right text-orange-400 font-bold">Int (I)</th>
-                                            <th class="py-2.5 px-3 text-right text-amber-400 font-bold">Thr (T)</th>
+                                        <tr class="text-[10px] font-mono uppercase bg-rl-surface border-b border-rl-border">
+                                            <th class="py-2.5 px-3 text-rl-secondary font-bold">Jarak</th>
+                                            <th class="py-2.5 px-2 text-right text-rl-text font-bold">Rep (R)</th>
+                                            <th class="py-2.5 px-2 text-right text-rl-text font-bold">Int (I)</th>
+                                            <th class="py-2.5 px-3 text-right text-rl-text font-bold">Thr (T)</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-800/60">
-                                        <tr v-for="(times, dist) in trainingProfile.track_times" :key="dist" class="hover:bg-slate-900/40 transition">
-                                            <td class="py-2.5 px-3 font-bold text-white font-mono">@{{ dist }}</td>
-                                            <td class="py-2.5 px-2 text-right font-mono">
-                                                <div class="text-white font-bold">@{{ times.R }}</div>
-                                                <div class="text-[9px] text-slate-400">@{{ times.pace_R }}/km</div>
+                                    <tbody class="divide-y divide-rl-border">
+                                        <tr v-for="(times, dist) in trainingProfile.track_times" :key="dist" class="hover:bg-rl-surface transition">
+                                            <td class="py-2.5 px-3 font-bold text-rl-text font-mono">@{{ dist }}</td>
+                                            <td class="py-2.5 px-2 text-right font-mono tabular-nums">
+                                                <div class="text-rl-text font-bold">@{{ times.R }}</div>
+                                                <div class="text-[10px] text-rl-muted">@{{ times.pace_R }}/km</div>
                                             </td>
-                                            <td class="py-2.5 px-2 text-right font-mono">
-                                                <div class="text-white font-bold">@{{ times.I }}</div>
-                                                <div class="text-[9px] text-slate-400">@{{ times.pace_I }}/km</div>
+                                            <td class="py-2.5 px-2 text-right font-mono tabular-nums">
+                                                <div class="text-rl-text font-bold">@{{ times.I }}</div>
+                                                <div class="text-[10px] text-rl-muted">@{{ times.pace_I }}/km</div>
                                             </td>
-                                            <td class="py-2.5 px-3 text-right font-mono">
-                                                <div class="text-white font-bold">@{{ times.T }}</div>
-                                                <div class="text-[9px] text-slate-400">@{{ times.pace_T }}/km</div>
+                                            <td class="py-2.5 px-3 text-right font-mono tabular-nums">
+                                                <div class="text-rl-text font-bold">@{{ times.T }}</div>
+                                                <div class="text-[10px] text-rl-muted">@{{ times.pace_T }}/km</div>
                                             </td>
                                         </tr>
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weekly Strava Intensity Distribution Bar Chart -->
+                <div class="glass-panel rounded-lg p-4 sm:p-5" :class="activeMobileTab === 'profile' ? 'block' : 'hidden lg:block'">
+                    <div class="flex items-center justify-between gap-2 mb-3.5">
+                        <div>
+                            <h3 class="text-sm font-bold text-rl-text font-display">Distribusi Zona Pekan Ini</h3>
+                            <p class="text-[11px] text-rl-muted mt-0.5">Otomatis dari aktivitas Strava pekan berjalan</p>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-rl-text bg-rl-surface-2 border border-rl-border px-2 py-1 rounded tabular-nums">
+                            @{{ (trainingProfile.weekly_strava_zones?.total_km ?? 0) }} km
+                        </span>
+                    </div>
+
+                    <div v-if="(trainingProfile.weekly_strava_zones?.runs_count ?? 0) === 0" class="p-3.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs text-rl-muted">
+                        Belum ada aktivitas lari Strava pekan ini. Klik <strong>Sync Strava</strong> di atas untuk memuat data intensitas.
+                    </div>
+
+                    <div v-else class="space-y-3">
+                        <!-- Easy / Base -->
+                        <div>
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-semibold text-rl-text">Easy / Base (&lt; LT1)</span>
+                                <span class="font-mono font-bold text-rl-text tabular-nums">
+                                    @{{ trainingProfile.weekly_strava_zones.easy_pct }}%
+                                    <span class="text-rl-muted font-normal">(@{{ trainingProfile.weekly_strava_zones.easy_km }} km)</span>
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-rl-surface-2 border border-rl-border rounded-sm overflow-hidden">
+                                <div class="h-full bg-rl-accent rounded-sm transition-all duration-300"
+                                     :style="{ width: (trainingProfile.weekly_strava_zones.easy_pct || 0) + '%' }"></div>
+                            </div>
+                        </div>
+
+                        <!-- Tempo / Threshold -->
+                        <div>
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-semibold text-rl-text">Tempo / Threshold</span>
+                                <span class="font-mono font-bold text-rl-text tabular-nums">
+                                    @{{ trainingProfile.weekly_strava_zones.tempo_pct }}%
+                                    <span class="text-rl-muted font-normal">(@{{ trainingProfile.weekly_strava_zones.tempo_km }} km)</span>
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-rl-surface-2 border border-rl-border rounded-sm overflow-hidden">
+                                <div class="h-full bg-amber-500 rounded-sm transition-all duration-300"
+                                     :style="{ width: (trainingProfile.weekly_strava_zones.tempo_pct || 0) + '%' }"></div>
+                            </div>
+                        </div>
+
+                        <!-- Speed / Interval -->
+                        <div>
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-semibold text-rl-text">Speed / Interval</span>
+                                <span class="font-mono font-bold text-rl-text tabular-nums">
+                                    @{{ trainingProfile.weekly_strava_zones.speed_pct }}%
+                                    <span class="text-rl-muted font-normal">(@{{ trainingProfile.weekly_strava_zones.speed_km }} km)</span>
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-rl-surface-2 border border-rl-border rounded-sm overflow-hidden">
+                                <div class="h-full bg-rose-500 rounded-sm transition-all duration-300"
+                                     :style="{ width: (trainingProfile.weekly_strava_zones.speed_pct || 0) + '%' }"></div>
                             </div>
                         </div>
                     </div>

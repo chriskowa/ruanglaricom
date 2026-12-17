@@ -629,11 +629,19 @@ const typeColors = {
         <!-- Header -->
         <div class="flex justify-between items-start gap-3 mb-4">
             <div class="min-w-0">
-                <span 
-                    class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold border uppercase tracking-wider bg-rl-surface-2 border-rl-border text-rl-text"
-                >
-                    {{ thread.type }}
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span 
+                        class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold border uppercase tracking-wider bg-rl-surface-2 border-rl-border text-rl-text"
+                    >
+                        {{ thread.type }}
+                    </span>
+                    <span 
+                        v-if="Number(thread.entry_fee || 0) > 0"
+                        class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rl-accent text-rl-accent-fg"
+                    >
+                        Rp {{ Number(thread.entry_fee).toLocaleString('id-ID') }} &middot; Dompet / QRIS
+                    </span>
+                </div>
                 <h3 class="text-base sm:text-lg font-bold text-rl-text mt-2 leading-snug">{{ thread.title }}</h3>
             </div>
             
@@ -946,10 +954,18 @@ const typeColors = {
                     </button>
 
                     <button 
+                        v-else-if="isUserJoined && Number(thread.entry_fee || 0) > 0"
+                        disabled
+                        class="w-full py-3 bg-rl-surface-2 text-rl-accent border border-rl-border text-xs font-bold rounded-md text-center cursor-default"
+                    >
+                        Terdaftar (Lunas)
+                    </button>
+
+                    <button 
                         v-else-if="isUserJoined"
                         @click="$emit('leave', thread.id)"
                         :disabled="isJoining"
-                        class="w-full py-3 bg-red-500/10 hover:bg-red-500/20 text-red-650 dark:text-red-400 border border-red-500/20 text-xs font-bold rounded-md transition-all cursor-pointer disabled:opacity-50 text-center"
+                        class="w-full py-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 text-xs font-bold rounded-md transition-all cursor-pointer disabled:opacity-50 text-center"
                     >
                         Keluar dari Thread Lari
                     </button>
@@ -966,9 +982,9 @@ const typeColors = {
                         v-else
                         @click="$emit('join', thread.id)"
                         :disabled="isJoining"
-                        class="w-full py-3 bg-blue-600 bg-rl-accent hover:bg-blue-750 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-md transition-all shadow-md cursor-pointer disabled:opacity-50 text-center"
+                        class="w-full py-3 bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold rounded-md transition-all shadow-sm cursor-pointer disabled:opacity-50 text-center"
                     >
-                        Gabung Run &rarr;
+                        {{ Number(thread.entry_fee || 0) > 0 ? 'Bayar Rp ' + Number(thread.entry_fee).toLocaleString('id-ID') + ' & Gabung' : 'Gabung Run \u2192' }}
                     </button>
                 </template>
             </div>

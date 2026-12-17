@@ -243,6 +243,72 @@ const handleInviteBuddy = (buddy) => {
     showToast(`Undangan dikirim ke ${buddy.name}! (Simulasi)`, 'success');
 };
 
+const loadMidtransSnapJs = (snapJsUrl, clientKey) => {
+    return new Promise((resolve, reject) => {
+        if (window.snap) return resolve(window.snap);
+        const existing = document.querySelector('script[data-rl-midtrans-snap="1"]');
+        if (existing) {
+            existing.addEventListener('load', () => resolve(window.snap));
+            existing.addEventListener('error', reject);
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = snapJsUrl;
+        s.setAttribute('data-client-key', clientKey);
+        s.setAttribute('data-rl-midtrans-snap', '1');
+        s.onload = () => resolve(window.snap);
+        s.onerror = () => reject(new Error('Gagal memuat Midtrans Snap.js'));
+        document.head.appendChild(s);
+    });
+};
+
+const syncThreadState = (threadId, updated) => {
+    if (!updated) return;
+    threads.value = threads.value.map(t => t.id === threadId ? { ...t, ...updated } : t);
+    if (selectedThread.value && selectedThread.value.id === threadId) {
+        selectedThread.value = { ...selectedThread.value, ...updated };
+    }
+};
+
+const openRunConnectSnap = async (threadId) => {
+    const snapRes = await axios.post(`/api/run-connect/threads/${threadId}/snap-payment`);
+    const snapData = snapRes.data;
+
+    if (!snapData.snap_token) {
+        syncThreadState(threadId, snapData.thread);
+        showToast(snapData.message || 'Pembayaran berhasil! Kamu resmi terdaftar.', 'success');
+        return;
+    }
+
+    await loadMidtransSnapJs(snapData.snap_js_url, snapData.client_key);
+
+    await new Promise((resolve) => {
+        const verifyPayment = async () => {
+            try {
+                const vRes = await axios.post(snapData.verify_url);
+                syncThreadState(threadId, vRes.data.thread);
+                showToast(vRes.data.message || 'Pembayaran QRIS/GoPay berhasil! Kamu resmi terdaftar.', 'success');
+            } catch (vErr) {
+                showToast(vErr.response?.data?.message || 'Pembayaran masih menunggu konfirmasi.', 'error');
+            } finally {
+                resolve();
+            }
+        };
+
+        window.snap.pay(snapData.snap_token, {
+            onSuccess: verifyPayment,
+            onPending: verifyPayment,
+            onError: () => {
+                showToast('Pembayaran QRIS / GoPay gagal atau dibatalkan.', 'error');
+                resolve();
+            },
+            onClose: () => {
+                resolve();
+            }
+        });
+    });
+};
+
 const handleJoinThread = async (threadId) => {
     if (!props.auth.user) {
         isLoginOpen.value = true;
@@ -252,16 +318,18 @@ const handleJoinThread = async (threadId) => {
     isJoining.value = true;
     try {
         const res = await axios.post(`/api/run-connect/threads/${threadId}/join`);
-        
-        // Update local state
-        const updated = res.data.thread;
-        threads.value = threads.value.map(t => t.id === threadId ? { ...t, ...updated } : t);
-        if (selectedThread.value && selectedThread.value.id === threadId) {
-            selectedThread.value = { ...selectedThread.value, ...updated };
-        }
+        syncThreadState(threadId, res.data.thread);
         showToast(res.data.message || 'Permintaan bergabung berhasil dikirim ke host!', 'success');
     } catch (err) {
-        showToast(err.response?.data?.message || 'Gagal bergabung dengan running thread.', 'error');
+        if (err.response?.status === 402 && err.response?.data?.requires_topup) {
+            try {
+                await openRunConnectSnap(threadId);
+            } catch (snapErr) {
+                showToast(snapErr.response?.data?.message || 'Gagal menyiapkan pembayaran Snap Midtrans.', 'error');
+            }
+        } else {
+            showToast(err.response?.data?.message || 'Gagal bergabung dengan running thread.', 'error');
+        }
     } finally {
         isJoining.value = false;
     }

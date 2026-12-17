@@ -262,6 +262,13 @@ const avatarUrl = computed(() => {
                         Host
                     </button>
                     <button
+                        v-else-if="isUserJoined && Number(thread.entry_fee || 0) > 0"
+                        disabled
+                        class="px-3 py-1.5 bg-rl-surface-2 text-rl-accent border border-rl-border text-xs font-bold rounded-md cursor-default"
+                    >
+                        Lunas
+                    </button>
+                    <button
                         v-else-if="isUserJoined"
                         @click="$emit('leave', thread.id)"
                         :disabled="isJoining"
@@ -289,7 +296,7 @@ const avatarUrl = computed(() => {
                         :disabled="isJoining"
                         class="px-4 py-1.5 bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold rounded-md transition cursor-pointer disabled:opacity-50"
                     >
-                        Gabung
+                        {{ Number(thread.entry_fee || 0) > 0 ? 'Bayar Rp ' + Number(thread.entry_fee).toLocaleString('id-ID') : 'Gabung' }}
                     </button>
                 </template>
             </div>

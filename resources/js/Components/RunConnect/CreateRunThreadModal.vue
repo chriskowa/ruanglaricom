@@ -58,6 +58,7 @@ const initialForm = {
     start_longitude: '',
     route_url: '',
     quota: 10,
+    entry_fee: 0,
     visibility: 'public',
     is_beginner_friendly: false,
     is_women_friendly: false,
@@ -650,6 +651,20 @@ const typeColors = {
                             />
                             <p v-if="errors.quota" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.quota) ? errors.quota[0] : errors.quota }}</p>
                         </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Biaya Sesi / Entry Fee (Rp) &mdash; Opsional</label>
+                        <input 
+                            v-model="form.entry_fee" 
+                            type="number" 
+                            min="0" 
+                            max="5000000" 
+                            step="1000"
+                            placeholder="0"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm font-mono text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
+                        />
+                        <p class="text-[11px] text-rl-muted mt-1">Isi 0 jika gratis. Biaya platform RuangLari 10% (maks. Rp10.000/peserta) otomatis dipotong saat peserta membayar.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">

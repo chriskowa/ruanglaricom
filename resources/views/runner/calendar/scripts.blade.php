@@ -686,14 +686,62 @@ const runnerCalendarApp = createApp({
                     badge.innerHTML = `
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border transition ${
                             isAllDone 
-                                ? 'bg-slate-800 text-brand-lime border-brand-lime/40 shadow-sm' 
-                                : 'bg-slate-800/95 text-slate-200 border-slate-700'
+                                ? 'bg-rl-accent text-rl-accent-fg border-transparent shadow-sm' 
+                                : 'bg-rl-surface-2 text-rl-text border-rl-border shadow-sm'
                         }" title="Total Jarak Pekan Ini: ${kmDisplay} km (${bucket.sessionCount} sesi)">
-                            <span class="text-[8px] ${isAllDone ? 'text-brand-lime' : 'text-slate-400'}">${isAllDone ? '✓' : 'Σ'}</span>
+                            <span class="text-[8px] opacity-80">${isAllDone ? '✓' : 'Σ'}</span>
                             <span>${kmDisplay} km</span>
                         </span>
                     `;
                 });
+
+                // Recompute weekly Strava intensity breakdown when calendar has current-week Strava events
+                const curStravaEvents = events.filter(ev => {
+                    const props = ev.extendedProps || {};
+                    if (props.type !== 'strava_activity') return false;
+                    const actType = String(props.activity_type || '').toLowerCase();
+                    if (!['run', 'virtualrun', 'trailrun', 'treadmill'].includes(actType)) return false;
+                    const dateStr = (ev.startStr || (ev.start ? formatIsoDate(new Date(ev.start)) : '')).slice(0, 10);
+                    if (!dateStr) return false;
+                    const evDate = new Date(dateStr + 'T00:00:00');
+                    const { sunday } = getWeekRange(evDate);
+                    return formatIsoDate(sunday) === curSunStr;
+                });
+
+                if (curStravaEvents.length > 0 && trainingProfile.value) {
+                    const p = trainingProfile.value.paces || {};
+                    const tPace = Number(p.T || p.LT2 || 5.0);
+                    const iPace = Number(p.I || (tPace * 0.92));
+                    let easyKm = 0, tempoKm = 0, speedKm = 0;
+
+                    curStravaEvents.forEach(ev => {
+                        const props = ev.extendedProps || {};
+                        const distKm = parseFloat(props.distance_km || 0);
+                        const movingMin = (parseFloat(props.moving_time_s || 0)) / 60;
+                        if (distKm <= 0) return;
+                        const pace = movingMin / distKm;
+                        if (pace > 0 && pace <= (iPace + 0.15)) speedKm += distKm;
+                        else if (pace > 0 && pace <= (tPace + 0.15)) tempoKm += distKm;
+                        else easyKm += distKm;
+                    });
+
+                    const totalKm = easyKm + tempoKm + speedKm;
+                    if (totalKm > 0) {
+                        const easyPct = Math.round((easyKm / totalKm) * 100);
+                        const tempoPct = Math.round((tempoKm / totalKm) * 100);
+                        const speedPct = Math.max(0, 100 - easyPct - tempoPct);
+                        trainingProfile.value.weekly_strava_zones = {
+                            runs_count: curStravaEvents.length,
+                            total_km: Number(totalKm.toFixed(1)),
+                            easy_km: Number(easyKm.toFixed(1)),
+                            tempo_km: Number(tempoKm.toFixed(1)),
+                            speed_km: Number(speedKm.toFixed(1)),
+                            easy_pct: easyPct,
+                            tempo_pct: tempoPct,
+                            speed_pct: speedPct
+                        };
+                    }
+                }
             });
         };
 
