@@ -389,12 +389,29 @@ watch(() => props.theme, (newTheme) => {
     }
 });
 
+let mapResizeObserver = null;
+
 onMounted(() => {
     initMap();
     window.addEventListener('click', handleSearchOutsideClick);
+    if (typeof ResizeObserver !== 'undefined' && mapContainer.value) {
+        mapResizeObserver = new ResizeObserver(() => {
+            if (!map.value) return;
+            if (typeof map.value.invalidateSize === 'function') {
+                map.value.invalidateSize({ animate: false });
+            } else if (typeof map.value.resize === 'function') {
+                map.value.resize();
+            }
+        });
+        mapResizeObserver.observe(mapContainer.value);
+    }
 });
 
 onUnmounted(() => {
+    if (mapResizeObserver) {
+        mapResizeObserver.disconnect();
+        mapResizeObserver = null;
+    }
     if (map.value) {
         map.value.remove();
     }
@@ -403,7 +420,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="relative w-full h-[440px] md:h-[580px] rounded-lg overflow-hidden border border-rl-border bg-rl-surface-2">
+    <div class="relative w-full h-[65vh] min-h-[480px] lg:h-[calc(100vh-220px)] lg:min-h-[580px] rounded-lg overflow-hidden border border-rl-border bg-rl-surface-2">
         <div ref="mapContainer" class="w-full h-full"></div>
 
         <!-- Location Search Bar -->

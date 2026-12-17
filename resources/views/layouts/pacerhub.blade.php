@@ -356,34 +356,34 @@
 
     @auth
     @if((!isset($hideChat) || !$hideChat) && auth()->user()->role !== 'eo' && !request()->routeIs('chat.*', 'programs.realistic'))
-    <button id="chatbox-toggle" class="fixed bottom-5 right-6 z-50 w-14 h-14 rounded-full bg-rl-accent text-rl-accent-fg font-black shadow-lg flex items-center justify-center hover:bg-rl-accent-hover transition cursor-pointer">
+    <button id="chatbox-toggle" aria-label="Buka Chat" class="fixed bottom-5 right-6 z-50 w-13 h-13 rounded-full bg-rl-accent text-rl-accent-fg border border-rl-border shadow-md flex items-center justify-center hover:opacity-90 transition cursor-pointer">
         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h6m-7 8l4-4h8a4 4 0 004-4V6a4 4 0 00-4-4H7a4 4 0 00-4 4v10a4 4 0 004 4z"/></svg>
-        <span id="ph-chat-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
+        <span id="ph-chat-badge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-600 text-white text-[10px] font-mono font-bold rounded-full flex items-center justify-center">0</span>
     </button>
-    <div id="ph-chatbox" class="fixed bottom-20 right-6 z-50 w-80 md:w-96 bg-rl-surface border border-rl-border rounded-lg shadow-xl hidden">
-        <div class="flex items-center justify-between p-3 border-b border-rl-border">
-            <div class="flex items-center gap-2">
-                <div id="ph-chat-avatar" class="w-8 h-8 rounded-full bg-rl-surface-2 overflow-hidden"></div>
-                <div>
-                    <div id="ph-chat-title" class="text-sm font-bold text-rl-text">Chat</div>
-                    <div id="ph-chat-status" class="text-[10px] text-green-500">Online</div>
+    <div id="ph-chatbox" class="fixed bottom-20 right-6 z-50 w-80 sm:w-96 bg-rl-surface border border-rl-border rounded-lg shadow-lg overflow-hidden hidden">
+        <div class="flex items-center justify-between px-4 py-3 bg-rl-surface-2 border-b border-rl-border">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="ph-chat-avatar" class="w-8 h-8 rounded-full bg-rl-surface border border-rl-border overflow-hidden shrink-0"></div>
+                <div class="min-w-0">
+                    <div id="ph-chat-title" class="text-sm font-bold text-rl-text truncate">Pesan RuangLari</div>
+                    <div id="ph-chat-status" class="text-[11px] font-mono text-rl-muted">Online</div>
                 </div>
             </div>
-            <div class="flex items-center gap-2">
-                <button id="ph-chat-back" class="px-2 py-1 rounded bg-rl-surface-2 text-rl-secondary text-xs hidden">Back</button>
-                <button id="ph-chat-close" class="px-2 py-1 rounded bg-rl-surface-2 text-rl-secondary text-xs">Close</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="ph-chat-back" type="button" class="px-2.5 py-1 rounded-md bg-rl-surface border border-rl-border text-rl-text text-xs font-semibold hover:border-rl-accent transition cursor-pointer hidden">Kembali</button>
+                <button id="ph-chat-close" type="button" class="px-2.5 py-1 rounded-md bg-rl-surface border border-rl-border text-rl-secondary hover:text-rl-text text-xs font-semibold transition cursor-pointer">Tutup</button>
             </div>
         </div>
-        <div class="p-0">
-            <div id="ph-chat-conv" class="max-h-80 overflow-y-auto divide-y divide-rl-border">
-                <div class="p-4 text-center text-rl-muted text-sm">Memuat percakapan...</div>
+        <div>
+            <div id="ph-chat-conv" class="max-h-80 overflow-y-auto divide-y divide-rl-border bg-rl-surface">
+                <div class="p-4 text-center text-rl-muted text-xs">Memuat percakapan...</div>
             </div>
-            <div id="ph-chat-msg" class="hidden">
-                <div id="ph-chat-msg-body" class="max-h-64 overflow-y-auto p-3 space-y-3"></div>
-                <div class="border-t border-rl-border p-2">
+            <div id="ph-chat-msg" class="hidden bg-rl-surface">
+                <div id="ph-chat-msg-body" class="max-h-64 overflow-y-auto p-3.5 space-y-2.5 bg-rl-bg"></div>
+                <div class="border-t border-rl-border p-3 bg-rl-surface-2">
                     <div class="flex items-end gap-2">
-                        <textarea id="ph-chat-input" class="flex-1 bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2 text-rl-text text-sm" rows="2" placeholder="Tulis pesan..."></textarea>
-                        <button id="ph-chat-send" class="px-3 py-2 rounded-md bg-rl-accent text-rl-accent-fg font-bold text-sm">Kirim</button>
+                        <textarea id="ph-chat-input" class="flex-1 bg-rl-surface border border-rl-border rounded-md px-3 py-2 text-rl-text placeholder:text-rl-muted text-xs leading-relaxed focus:outline-none focus:border-rl-accent resize-none" rows="2" placeholder="Tulis pesan..."></textarea>
+                        <button id="ph-chat-send" type="button" class="px-3.5 py-2 rounded-md bg-rl-accent text-rl-accent-fg font-bold text-xs hover:opacity-90 transition cursor-pointer shrink-0">Kirim</button>
                     </div>
                 </div>
             </div>
@@ -534,19 +534,19 @@
                     var unread = 0;
                     for(var i=0;i<list.length;i++){ if(list[i] && list[i].unread_count) unread += Number(list[i].unread_count)||0; }
                     if(badge){ if(unread>0){ badge.textContent = unread>99 ? '99+' : String(unread); badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); } }
-                    if(!list.length){ convList.innerHTML = '<div class="p-4 text-center text-slate-400 text-sm">Belum ada percakapan</div>'; return; }
+                    if(!list.length){ convList.innerHTML = '<div class="p-4 text-center text-rl-muted text-xs">Belum ada percakapan</div>'; return; }
                     list.forEach(function(conv){
                         var li = document.createElement('div');
-                        li.className = 'p-3 hover:bg-slate-800 cursor-pointer flex items-center gap-1';
+                        li.className = 'p-3 hover:bg-rl-surface-2 cursor-pointer flex items-center gap-2.5 transition-colors';
                         var avatar = getAvatarUrl(conv.user_avatar);
                         var last = String(conv.last_message || '').replace(/\s+/g, ' ').trim();
-                        var preview = last.length > 30 ? (last.substring(0, 30) + '...') : last;
-                        li.innerHTML = '<img src="'+avatar+'" class="w-8 h-8 rounded-full border border-slate-700"><div class="flex-1 min-w-0"><div class="text-sm text-white font-bold">'+conv.user_name+'</div><div class="text-[11px] text-slate-400 truncate">'+preview+'</div></div>'+(conv.unread_count>0?'<span class="text-[10px] px-2 py-0.5 rounded bg-red-500 text-white">'+conv.unread_count+'</span>':'');
+                        var preview = last.length > 36 ? (last.substring(0, 36) + '...') : last;
+                        li.innerHTML = '<img src="'+avatar+'" class="w-9 h-9 rounded-full object-cover border border-rl-border shrink-0"><div class="flex-1 min-w-0"><div class="text-xs text-rl-text font-bold truncate">'+conv.user_name+'</div><div class="text-[11px] text-rl-muted truncate mt-0.5">'+preview+'</div></div>'+(conv.unread_count>0?'<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-600 text-white shrink-0">'+conv.unread_count+'</span>':'');
                         li.addEventListener('click', function(){ openChat(conv.user_id, conv.user_name, conv.user_avatar); });
                         convList.appendChild(li);
                     });
                 })
-                .catch(function(){ convList.innerHTML = '<div class="p-4 text-center text-red-400 text-sm">Gagal memuat percakapan</div>'; });
+                .catch(function(){ convList.innerHTML = '<div class="p-4 text-center text-red-500 text-xs">Gagal memuat percakapan</div>'; });
             }
             function loadMessages(userId, silent){
                 if(!isAuthenticated) return;
@@ -560,8 +560,8 @@
                         var row = document.createElement('div');
                         row.className = 'flex '+(own?'justify-end':'justify-start');
                         var bubble = document.createElement('div');
-                        bubble.className = 'max-w-[70%] px-3 py-2 rounded-xl text-sm font-bold '+(own?'bg-neon text-slate-950':'bg-slate-800 text-white');
-                        bubble.innerHTML = m.message.replace(/\n/g,'<br>')+'<div class="text-[10px] mt-1 '+(own?'text-slate-950/70':'text-slate-400')+'">'+formatTime(m.created_at)+'</div>';
+                        bubble.className = 'max-w-[78%] px-3 py-2 rounded-md text-xs leading-relaxed '+(own?'bg-rl-accent text-rl-accent-fg font-medium':'bg-rl-surface border border-rl-border text-rl-text');
+                        bubble.innerHTML = m.message.replace(/\n/g,'<br>')+'<div class="text-[10px] font-mono mt-1 opacity-75">'+formatTime(m.created_at)+'</div>';
                         row.appendChild(bubble);
                         msgBody.appendChild(row);
                     });
@@ -584,7 +584,7 @@
                     loadingEl = document.createElement('div');
                     loadingEl.id = 'ph-chat-loading';
                     loadingEl.className = 'flex justify-start';
-                    loadingEl.innerHTML = '<div class="max-w-[70%] px-3 py-2 rounded-xl text-sm bg-slate-800 text-white flex items-center gap-2"><div class="loader w-4 h-4"></div><span class="text-xs text-slate-400 italic">Coach sedang mengetik...</span></div>';
+                    loadingEl.innerHTML = '<div class="max-w-[78%] px-3 py-2 rounded-md text-xs bg-rl-surface border border-rl-border text-rl-secondary flex items-center gap-2"><div class="loader w-3.5 h-3.5"></div><span class="italic">Coach sedang mengetik...</span></div>';
                     msgBody.appendChild(loadingEl);
                     msgBody.scrollTop = msgBody.scrollHeight;
                 }

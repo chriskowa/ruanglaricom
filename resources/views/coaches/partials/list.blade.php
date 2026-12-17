@@ -16,8 +16,8 @@
                     $specialties = collect(['Running Technique', 'Beginner Running', 'Endurance']);
                 }
 
-                $yearsExp = max(2, (int) now()->diffInYears($coach->created_at ?? now()->subYears(2)) + 2);
                 $availability = $coach->city_id ? 'Offline & Online' : 'Online Coaching';
+                $programCount = $coach->programs->count();
                 $isVerified = !empty($coach->bank_verified_at) || !empty($coach->email_verified_at) || ($coach->membership_status === 'active');
 
                 $programList = $coach->programs->map(function($p) {
@@ -35,7 +35,7 @@
                      data-coach-id="{{ $coach->id }}"
                      data-coach-name="{{ e($coach->name) }}"
                      data-coach-city="{{ e($coach->city->name ?? 'Indonesia') }}"
-                     data-coach-experience="{{ $yearsExp }} tahun"
+                     data-coach-program-count="{{ $programCount }} program"
                      data-coach-availability="{{ $availability }}"
                      data-coach-bio="{{ e($coach->bio ?? 'Pelatih lari terstruktur berfokus pada efisiensi gerak, manajemen pace, dan pencegahan cedera.') }}"
                      data-coach-avatar="{{ $coach->avatar_url }}"
@@ -96,11 +96,11 @@
                         </button>
                     </div>
 
-                    {{-- Telemetry Strip (Experience & Availability) --}}
+                    {{-- Telemetry Strip (Program Count & Availability) --}}
                     <div class="rl27-surface-sub py-2.5 px-3 flex items-center justify-between text-xs mb-3.5">
                         <div class="flex items-center gap-1.5" style="color: var(--rl27-secondary);">
-                            <span class="font-mono font-bold" style="color: var(--rl27-text);">{{ $yearsExp }}</span>
-                            <span>th pengalaman</span>
+                            <span class="font-mono font-bold" style="color: var(--rl27-text);">{{ $programCount }}</span>
+                            <span>program aktif</span>
                         </div>
                         <span class="rl27-tag-status {{ $coach->city_id ? 'rl27-tag-status--accent' : '' }}">
                             {{ $availability }}

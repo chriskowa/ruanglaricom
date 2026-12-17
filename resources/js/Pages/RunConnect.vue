@@ -826,7 +826,7 @@ onUnmounted(() => {
             </section>
 
             <!-- Active Discovery Workspace -->
-            <main v-else class="flex-grow rl27-container pt-6 pb-14 flex flex-col">
+            <main v-else class="flex-grow w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-14 flex flex-col">
                 <!-- Workspace Header Strip -->
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 mb-5 border-b border-rl-border">
                     <div>
@@ -905,7 +905,7 @@ onUnmounted(() => {
                     <!-- LEFT COLUMN: Thread List -->
                     <div
                         :class="{'hidden lg:flex': viewMode === 'map', 'flex': viewMode === 'list'}"
-                        class="lg:col-span-5 xl:col-span-4 flex-col space-y-3 h-full"
+                        class="lg:col-span-4 xl:col-span-3 flex-col space-y-3 h-full"
                     >
                         <div class="flex items-center justify-between">
                             <h2 class="text-xs font-mono font-bold text-rl-muted uppercase tracking-widest">
@@ -933,7 +933,7 @@ onUnmounted(() => {
                     <!-- RIGHT COLUMN: OpenFreeMap Bright + Horizontal Strip -->
                     <div
                         :class="{'hidden lg:block': viewMode === 'list', 'block': viewMode === 'map'}"
-                        class="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-24 flex flex-col"
+                        class="lg:col-span-8 xl:col-span-9 lg:sticky lg:top-20 flex flex-col"
                     >
                         <RunConnectMap
                             :mapbox-token="mapboxToken"

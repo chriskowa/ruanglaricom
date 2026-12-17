@@ -593,8 +593,8 @@
 
             <div class="grid grid-cols-2 gap-2 py-3 px-4 rl27-surface-sub text-xs mb-4">
                 <div>
-                    <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Pengalaman</span>
-                    <span id="modalCoachExp" class="font-mono font-bold mt-0.5 block" style="color: var(--rl27-text);"></span>
+                    <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Program Aktif</span>
+                    <span id="modalCoachProgramCount" class="font-mono font-bold mt-0.5 block" style="color: var(--rl27-text);"></span>
                 </div>
                 <div>
                     <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Ketersediaan</span>
@@ -772,7 +772,7 @@
 
         const name = card.getAttribute('data-coach-name');
         const city = card.getAttribute('data-coach-city');
-        const exp = card.getAttribute('data-coach-experience');
+        const programCount = card.getAttribute('data-coach-program-count');
         const avail = card.getAttribute('data-coach-availability');
         const bio = card.getAttribute('data-coach-bio');
         const avatar = card.getAttribute('data-coach-avatar');
@@ -782,7 +782,7 @@
 
         document.getElementById('modalCoachName').textContent = name;
         document.getElementById('modalCoachCity').textContent = city;
-        document.getElementById('modalCoachExp').textContent = exp;
+        document.getElementById('modalCoachProgramCount').textContent = programCount;
         document.getElementById('modalCoachAvailability').textContent = avail;
         document.getElementById('modalCoachBio').textContent = bio;
         const avatarEl = document.getElementById('modalCoachAvatar');

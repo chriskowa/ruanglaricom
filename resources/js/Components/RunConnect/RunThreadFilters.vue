@@ -78,37 +78,76 @@ const paces = [
 </script>
 
 <template>
-    <div class="bg-rl-surface border border-rl-border rounded-lg p-4 mb-4 transition-colors duration-200">
-        <!-- Collapsible Header -->
-        <div
-            @click="toggleCollapse"
-            role="button"
-            tabindex="0"
-            @keydown.enter.prevent="toggleCollapse"
-            @keydown.space.prevent="toggleCollapse"
-            class="flex items-center justify-between cursor-pointer select-none"
-        >
-            <div class="flex items-center gap-2.5">
-                <svg class="w-4 h-4 text-rl-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                </svg>
-                <span class="text-sm font-semibold text-rl-text">Filter Pencarian</span>
-                <span class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-rl-surface-2 text-rl-secondary">
-                    Radius {{ filters.radius }} km
-                </span>
+    <div class="bg-rl-surface border border-rl-border rounded-lg p-3.5 sm:p-4 mb-4 transition-colors duration-200 space-y-3">
+        <!-- Always-Visible Quick Filter Strip -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 flex-1">
+                <select
+                    :value="filters.radius"
+                    @change="updateFilter('radius', Number($event.target.value))"
+                    aria-label="Filter Radius"
+                    class="h-9 px-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-medium text-rl-text focus:outline-none focus:border-rl-accent"
+                >
+                    <option v-for="r in radiuses" :key="r" :value="r">Radius {{ r }} km</option>
+                </select>
+
+                <select
+                    :value="filters.type"
+                    @change="updateFilter('type', $event.target.value)"
+                    aria-label="Filter Jenis Lari"
+                    class="h-9 px-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-medium text-rl-text focus:outline-none focus:border-rl-accent"
+                >
+                    <option value="">Semua Jenis Lari</option>
+                    <option v-for="t in runTypes" :key="t" :value="t">{{ t }}</option>
+                </select>
+
+                <select
+                    :value="filters.distance_filter"
+                    @change="updateFilter('distance_filter', $event.target.value)"
+                    aria-label="Filter Jarak"
+                    class="h-9 px-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-medium text-rl-text focus:outline-none focus:border-rl-accent"
+                >
+                    <option value="">Semua Jarak</option>
+                    <option v-for="d in distances" :key="d.value" :value="d.value">{{ d.label }}</option>
+                </select>
+
+                <select
+                    :value="filters.pace_filter"
+                    @change="updateFilter('pace_filter', $event.target.value)"
+                    aria-label="Filter Pace"
+                    class="h-9 px-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-medium text-rl-text focus:outline-none focus:border-rl-accent"
+                >
+                    <option value="">Semua Pace</option>
+                    <option v-for="p in paces" :key="p.value" :value="p.value">{{ p.label }}</option>
+                </select>
+
+                <select
+                    :value="filters.start_time_filter"
+                    @change="updateFilter('start_time_filter', $event.target.value)"
+                    aria-label="Filter Waktu"
+                    class="h-9 px-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-medium text-rl-text focus:outline-none focus:border-rl-accent col-span-2 sm:col-span-1"
+                >
+                    <option value="">Semua Waktu</option>
+                    <option v-for="tm in times" :key="tm.value" :value="tm.value">{{ tm.label }}</option>
+                </select>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center justify-end gap-2 shrink-0">
                 <button
                     type="button"
-                    @click.stop="resetAll"
-                    class="text-xs text-rl-muted hover:text-rl-text transition-colors cursor-pointer mr-1 font-medium px-2 py-1 rounded-md hover:bg-rl-surface-2"
+                    @click="resetAll"
+                    class="h-9 px-3 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-semibold text-rl-muted hover:text-rl-text transition cursor-pointer"
                 >
                     Reset
                 </button>
-                <div class="p-1.5 rounded-md text-rl-muted transition-colors">
+                <button
+                    type="button"
+                    @click="toggleCollapse"
+                    class="h-9 px-3 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-semibold text-rl-text hover:border-rl-accent transition cursor-pointer inline-flex items-center gap-1.5"
+                >
+                    <span>{{ isCollapsed ? 'Filter Lainnya' : 'Tutup Filter' }}</span>
                     <svg
-                        class="w-4 h-4 transform transition-transform duration-200"
+                        class="w-3.5 h-3.5 transform transition-transform duration-200"
                         :class="{ 'rotate-180': !isCollapsed }"
                         fill="none"
                         viewBox="0 0 24 24"
@@ -117,12 +156,12 @@ const paces = [
                     >
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                     </svg>
-                </div>
+                </button>
             </div>
         </div>
 
-        <!-- Filter Fields -->
-        <div v-show="!isCollapsed" class="mt-4 pt-4 border-t border-rl-border space-y-4">
+        <!-- Advanced Filter Fields -->
+        <div v-show="!isCollapsed" class="pt-3 border-t border-rl-border space-y-4">
             <!-- Radius -->
             <div>
                 <label class="block text-xs font-medium text-rl-muted mb-2">Radius Jarak (km)</label>
