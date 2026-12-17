@@ -225,6 +225,8 @@ Route::get('/database-gpx', [App\Http\Controllers\PublicGpxController::class, 'i
 Route::get('/api/gpx/published', [App\Http\Controllers\PublicGpxController::class, 'publishedJson'])->name('gpx.published.json');
 Route::get('/api/cities/autocomplete', [App\Http\Controllers\PublicGpxController::class, 'searchCities'])->name('gpx.cities.autocomplete');
 Route::get('/gpx/my', [App\Http\Controllers\PublicGpxController::class, 'myGpx'])->middleware('auth')->name('gpx.my');
+Route::post('/gpx/{master_gpx}/like', [App\Http\Controllers\PublicGpxController::class, 'toggleLike'])->middleware('auth')->name('gpx.like');
+Route::post('/gpx/{master_gpx}/save', [App\Http\Controllers\PublicGpxController::class, 'toggleSave'])->middleware('auth')->name('gpx.save');
 Route::post('/gpx/{master_gpx}/suggest-title', [App\Http\Controllers\PublicGpxController::class, 'suggestTitle'])->middleware('auth')->name('gpx.suggest-title');
 Route::get('/gpx/{identifier}/download', [App\Http\Controllers\PublicGpxController::class, 'download'])->name('gpx.download');
 Route::get('/gpx/{identifier}', [App\Http\Controllers\PublicGpxController::class, 'show'])->name('gpx.show');

@@ -93,8 +93,20 @@ class PublicGpxController extends Controller
         }
 
         // Sort: Default is Titik Start Terdekat -> Kota -> Abjad Judul / Font (A-Z)
+        $query->withCount(['likes', 'saves']);
+        if (auth()->check()) {
+            $uid = auth()->id();
+            $query->withExists([
+                'likes as is_liked' => fn ($q) => $q->where('user_id', $uid),
+                'saves as is_saved' => fn ($q) => $q->where('user_id', $uid),
+            ]);
+        }
+
         $sort = $request->input('sort', 'default');
         switch ($sort) {
+            case 'popular':
+                $query->orderByDesc('likes_count')->orderByDesc('created_at');
+                break;
             case 'nearest':
             case 'default':
                 if ($hasCoordinates) {
@@ -280,9 +292,15 @@ class PublicGpxController extends Controller
             $related = $related->concat($fallback);
         }
 
+        $item->loadCount(['likes', 'saves']);
+        $isLiked = auth()->check() ? $item->likes()->where('user_id', auth()->id())->exists() : false;
+        $isSaved = auth()->check() ? $item->saves()->where('user_id', auth()->id())->exists() : false;
+
         return view('gpx.show', [
             'item' => $item,
             'related' => $related,
+            'isLiked' => $isLiked,
+            'isSaved' => $isSaved,
         ]);
     }
 
@@ -745,15 +763,30 @@ class PublicGpxController extends Controller
      */
     public function myGpx(Request $request)
     {
-        $query = MasterGpx::query()
-            ->where('user_id', auth()->id())
-            ->orderByDesc('created_at');
+        $user = auth()->user();
+        $tab = $request->query('tab') === 'saved' ? 'saved' : 'uploaded';
+        $search = trim((string) $request->input('q', ''));
 
-        if ($request->filled('q')) {
-            $search = $request->input('q');
+        $uploadedCount = MasterGpx::where('user_id', $user->id)->count();
+        $savedCount = $user->savedGpxRoutes()->where('is_published', true)->count();
+
+        if ($tab === 'saved') {
+            $query = $user->savedGpxRoutes()
+                ->with('user:id,name')
+                ->withCount(['likes', 'saves'])
+                ->where('is_published', true)
+                ->orderByDesc('master_gpx_saves.created_at');
+        } else {
+            $query = MasterGpx::query()
+                ->where('user_id', $user->id)
+                ->withCount(['likes', 'saves'])
+                ->orderByDesc('created_at');
+        }
+
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('city', 'like', "%{$search}%");
+                    ->orWhere('city', 'like', "%{$search}%");
             });
         }
 
@@ -762,7 +795,10 @@ class PublicGpxController extends Controller
         return view('runner.gpx.index', [
             'withSidebar' => true,
             'items' => $items,
-            'search' => $request->input('q'),
+            'search' => $search,
+            'tab' => $tab,
+            'uploadedCount' => $uploadedCount,
+            'savedCount' => $savedCount,
         ]);
     }
 
@@ -908,5 +944,59 @@ class PublicGpxController extends Controller
             'message' => $msg,
             'suggestion_id' => $suggestion->id,
         ]);
+    }
+
+    public function toggleLike(Request $request, MasterGpx $masterGpx)
+    {
+        return $this->toggleGpxRelation(
+            $request,
+            $masterGpx,
+            'likes',
+            'liked',
+            'Rute ditambahkan ke Favorit.',
+            'Favorit rute dihapus.'
+        );
+    }
+
+    public function toggleSave(Request $request, MasterGpx $masterGpx)
+    {
+        return $this->toggleGpxRelation(
+            $request,
+            $masterGpx,
+            'saves',
+            'saved',
+            'Rute berhasil disimpan ke Saved Routes.',
+            'Rute dihapus dari Saved Routes.'
+        );
+    }
+
+    private function toggleGpxRelation(
+        Request $request,
+        MasterGpx $masterGpx,
+        string $relation,
+        string $stateKey,
+        string $addedMsg,
+        string $removedMsg
+    ) {
+        if (! $masterGpx->is_published && (! auth()->user()->isAdmin() && auth()->id() !== $masterGpx->user_id)) {
+            abort(404);
+        }
+
+        $changes = $masterGpx->{$relation}()->toggle(auth()->id());
+        $isActive = count($changes['attached'] ?? []) > 0;
+        $masterGpx->loadCount(['likes', 'saves']);
+        $message = $isActive ? $addedMsg : $removedMsg;
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                $stateKey => $isActive,
+                'likes_count' => (int) ($masterGpx->likes_count ?? 0),
+                'saves_count' => (int) ($masterGpx->saves_count ?? 0),
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 }

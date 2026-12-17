@@ -152,9 +152,21 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="{{ route('runner.gpx.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.gpx.*') ? $activeClass : $inactiveClass }}">
+                                <a href="{{ route('runner.gpx.index') }}" class="{{ $linkBaseClass }} {{ (request()->routeIs('runner.gpx.*') && request()->query('tab') !== 'saved') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs"><i class="fas fa-map-marked-alt"></i></span>
                                     <span>My GPX</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.gpx.index', ['tab' => 'saved']) }}" class="{{ $linkBaseClass }} {{ (request()->routeIs('runner.gpx.index') && request()->query('tab') === 'saved') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-bookmark"></i></span>
+                                    <span class="flex-1">Saved Routes</span>
+                                    @php
+                                        $sidebarSavedGpxCount = auth()->user()->savedGpxRoutes()->where('is_published', true)->count();
+                                    @endphp
+                                    @if($sidebarSavedGpxCount > 0)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-rl-surface-2 text-rl-text">{{ $sidebarSavedGpxCount }}</span>
+                                    @endif
                                 </a>
                             </li>
                             <li>

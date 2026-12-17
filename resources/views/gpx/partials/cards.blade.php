@@ -35,7 +35,15 @@
                     <!-- Meta: City & Contributor -->
                     <div class="flex items-center justify-between gap-2 text-xs text-rl-muted mb-1.5">
                         <span class="truncate font-medium text-rl-secondary">{{ $item->city ?: 'Indonesia' }}</span>
-                        <span class="truncate shrink-0 max-w-[45%]">oleh {{ $item->user?->name ?? 'RuangLari' }}</span>
+                        <div class="flex items-center gap-2 shrink-0 max-w-[58%]">
+                            <span class="truncate">oleh {{ $item->user?->name ?? 'RuangLari' }}</span>
+                            <button type="button"
+                                    onclick="openSuggestTitleModal({{ $item->id }}, '{{ addslashes($item->title) }}', '{{ addslashes($item->city ?? 'Indonesia') }}')"
+                                    class="hover:underline text-rl-muted hover:text-rl-text transition cursor-pointer shrink-0"
+                                    title="Sarankan Nama Rute">
+                                &middot; Saran Nama
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Title -->
@@ -75,19 +83,41 @@
                 </div>
 
                 <!-- Footer Card Actions -->
+                @php
+                    $isLiked = (bool) ($item->is_liked ?? false);
+                    $isSaved = (bool) ($item->is_saved ?? false);
+                    $likesCount = (int) ($item->likes_count ?? 0);
+                @endphp
                 <div class="pt-3 border-t border-rl-border flex items-center justify-between gap-2">
-                    <button type="button"
-                            onclick="openSuggestTitleModal({{ $item->id }}, '{{ addslashes($item->title) }}', '{{ addslashes($item->city ?? 'Indonesia') }}')"
-                            class="px-2.5 py-1.5 rounded-md bg-rl-surface-2 hover:bg-rl-surface-hover border border-rl-border text-rl-secondary hover:text-rl-text text-xs font-medium transition cursor-pointer shrink-0"
-                            title="Sarankan Nama Rute">
-                        Saran Nama
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button"
+                                data-gpx-like-btn="{{ $item->id }}"
+                                data-url="{{ route('gpx.like', $item->id) }}"
+                                data-active="{{ $isLiked ? '1' : '0' }}"
+                                aria-pressed="{{ $isLiked ? 'true' : 'false' }}"
+                                title="{{ $isLiked ? 'Hapus dari Favorit' : 'Favoritkan Rute' }}"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition cursor-pointer {{ $isLiked ? 'bg-rose-950 border-rose-800 text-rose-200' : 'bg-rl-surface-2 border-rl-border text-rl-secondary hover:text-rl-text hover:border-rl-accent' }}">
+                            <i class="{{ $isLiked ? 'fa-solid text-rose-400' : 'fa-regular' }} fa-heart text-[11px]" data-like-icon></i>
+                            <span class="font-mono tabular-nums" data-like-count>{{ $likesCount }}</span>
+                        </button>
 
-                    <div class="flex items-center gap-2 shrink-0">
-                        <a href="{{ route('gpx.show', $item->slug ?: $item->id) }}" class="rl27-btn rl27-btn-outline !min-h-[34px] !px-3 !text-xs">
+                        <button type="button"
+                                data-gpx-save-btn="{{ $item->id }}"
+                                data-url="{{ route('gpx.save', $item->id) }}"
+                                data-active="{{ $isSaved ? '1' : '0' }}"
+                                aria-pressed="{{ $isSaved ? 'true' : 'false' }}"
+                                title="{{ $isSaved ? 'Tersimpan di Saved Routes' : 'Simpan ke Saved Routes' }}"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition cursor-pointer {{ $isSaved ? 'bg-rl-accent border-rl-accent text-rl-accent-fg' : 'bg-rl-surface-2 border-rl-border text-rl-secondary hover:text-rl-text hover:border-rl-accent' }}">
+                            <i class="{{ $isSaved ? 'fa-solid' : 'fa-regular' }} fa-bookmark text-[11px]" data-save-icon></i>
+                            <span data-save-label>{{ $isSaved ? 'Tersimpan' : 'Simpan' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <a href="{{ route('gpx.show', $item->slug ?: $item->id) }}" class="rl27-btn rl27-btn-outline !min-h-[34px] !px-2.5 !text-xs">
                             Detail
                         </a>
-                        <a href="{{ route('gpx.download', $item) }}" class="rl27-btn rl27-btn-primary !min-h-[34px] !px-3.5 !text-xs">
+                        <a href="{{ route('gpx.download', $item) }}" class="rl27-btn rl27-btn-primary !min-h-[34px] !px-3 !text-xs">
                             Unduh
                         </a>
                     </div>

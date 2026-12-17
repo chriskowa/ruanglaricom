@@ -160,17 +160,21 @@
 
         /* Route Type Segment Buttons */
         .route-type-btn {
-            background-color: #020617 !important;
-            border-color: #334155 !important;
-            color: #cbd5e1 !important;
+            background-color: var(--rl-surface-2, #12161d) !important;
+            border-color: var(--rl-border, #1e293b) !important;
+            color: var(--rl-secondary, #cbd5e1) !important;
             transition: all 0.15s ease-in-out;
+        }
+        .route-type-btn:hover {
+            color: var(--rl-text, #ffffff) !important;
+            border-color: var(--rl-accent, #ccff00) !important;
         }
         .route-type-btn.is-active,
         .route-type-btn:has(input:checked) {
-            background-color: #1e293b !important;
-            border-color: #475569 !important;
-            color: #ffffff !important;
-            font-weight: 600 !important;
+            background-color: var(--rl-accent, #ccff00) !important;
+            border-color: var(--rl-accent, #ccff00) !important;
+            color: var(--rl-accent-fg, #090d16) !important;
+            font-weight: 700 !important;
         }
 
         /* Mobile Filter Sheet */
@@ -247,6 +251,11 @@
                 </div>
 
                 <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
+                    @auth
+                        <a href="{{ route('runner.gpx.index', ['tab' => 'saved']) }}" class="rl27-btn rl27-btn-outline w-full sm:w-auto !min-h-[42px] !text-xs">
+                            Saved Routes
+                        </a>
+                    @endauth
                     <a href="{{ route('tools.buat-rute-lari') }}" class="rl27-btn rl27-btn-outline w-full sm:w-auto !min-h-[42px] !text-xs">
                         + Buat Rute Baru
                     </a>
@@ -345,53 +354,33 @@
             </div>
         </div>
 
-        <!-- Docked Bottom Mobile Filter Trigger -->
-        <div id="mobile-filter-btn-wrap" class="md:hidden">
-            <button id="btn-open-mobile-filter"
-                type="button"
-                class="flex items-center gap-2 px-5 py-2.5 rounded-t-lg bg-slate-900 border border-b-0 border-slate-700 text-white shadow-2xl text-xs font-semibold">
-                <span>Filter Rute</span>
-                <span id="mobile-filter-active-dot" class="hidden w-2 h-2 bg-neon rounded-full"></span>
-            </button>
-        </div>
-
-        <!-- Search & Filter Section -->
-        <div id="mobile-filter-backdrop" class="fixed inset-0 bg-black/70 z-[99990] hidden transition-opacity"></div>
-
-        <div id="filter-wrapper-container" class="hidden md:block fixed md:static inset-x-3 top-20 z-[99999] md:z-auto bg-slate-900 border border-slate-800 rounded-lg max-h-[85vh] md:max-h-none overflow-y-auto md:overflow-visible shadow-2xl md:shadow-none p-5 md:p-0 transition-all">
-            <form id="form-gpx-filter" method="GET" action="{{ route('gpx.index') }}" class="bg-slate-900 md:border md:border-slate-800 p-0 md:p-5 md:rounded-lg space-y-4">
+        <!-- Search & Filter Section (Always Visible Desktop & Mobile) -->
+        <div id="filter-wrapper-container" class="block bg-rl-surface border border-rl-border rounded-lg p-5">
+            <form id="form-gpx-filter" method="GET" action="{{ route('gpx.index') }}" class="space-y-4">
                 <!-- GPS Coordinates Hidden Inputs -->
                 <input type="hidden" name="user_lat" id="filter-user-lat" value="{{ request('user_lat', request('lat')) }}">
                 <input type="hidden" name="user_lng" id="filter-user-lng" value="{{ request('user_lng', request('lng')) }}">
 
-                <!-- Mobile Header -->
-                <div class="flex items-center justify-between pb-3 border-b border-slate-800 md:hidden">
-                    <h3 class="text-sm font-semibold text-white">Filter & Pencarian Rute</h3>
-                    <button id="btn-close-mobile-filter" type="button" class="text-slate-400 hover:text-white text-lg leading-none">
-                        &times;
-                    </button>
-                </div>
-
                 <div class="space-y-4">
                     <!-- Top Row: Tipe Rute & Search Input -->
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
                         <!-- Tipe Rute -->
-                        <div class="space-y-1 flex-1 max-w-xl">
-                            <label class="block text-xs font-medium text-slate-300">Tipe Rute</label>
-                            <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-md border border-slate-800 select-none text-xs">
-                                <label class="route-type-filter-btn {{ (!request('route_type') || request('route_type') == '') ? 'is-active bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white' }} flex items-center justify-center py-1.5 px-2 rounded-md cursor-pointer text-center transition">
+                        <div class="space-y-1.5 flex-1 max-w-xl">
+                            <label class="block text-xs font-semibold text-rl-text">Tipe Rute</label>
+                            <div class="grid grid-cols-4 gap-1 bg-rl-surface-2 p-1 rounded-md border border-rl-border select-none text-xs">
+                                <label class="route-type-filter-btn {{ (!request('route_type') || request('route_type') == '') ? 'is-active bg-rl-accent text-rl-accent-fg font-bold' : 'text-rl-secondary hover:text-rl-text' }} flex items-center justify-center py-2 px-2 rounded-md cursor-pointer text-center transition">
                                     <input type="radio" name="route_type" value="" class="hidden" {{ (!request('route_type') || request('route_type') == '') ? 'checked' : '' }}>
                                     <span>Semua</span>
                                 </label>
-                                <label class="route-type-filter-btn {{ request('route_type') == 'road' ? 'is-active bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white' }} flex items-center justify-center py-1.5 px-2 rounded-md cursor-pointer text-center transition">
+                                <label class="route-type-filter-btn {{ request('route_type') == 'road' ? 'is-active bg-rl-accent text-rl-accent-fg font-bold' : 'text-rl-secondary hover:text-rl-text' }} flex items-center justify-center py-2 px-2 rounded-md cursor-pointer text-center transition">
                                     <input type="radio" name="route_type" value="road" class="hidden" {{ request('route_type') == 'road' ? 'checked' : '' }}>
                                     <span>Road</span>
                                 </label>
-                                <label class="route-type-filter-btn {{ request('route_type') == 'trail' ? 'is-active bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white' }} flex items-center justify-center py-1.5 px-2 rounded-md cursor-pointer text-center transition">
+                                <label class="route-type-filter-btn {{ request('route_type') == 'trail' ? 'is-active bg-rl-accent text-rl-accent-fg font-bold' : 'text-rl-secondary hover:text-rl-text' }} flex items-center justify-center py-2 px-2 rounded-md cursor-pointer text-center transition">
                                     <input type="radio" name="route_type" value="trail" class="hidden" {{ request('route_type') == 'trail' ? 'checked' : '' }}>
                                     <span>Trail</span>
                                 </label>
-                                <label class="route-type-filter-btn {{ request('route_type') == 'track' ? 'is-active bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white' }} flex items-center justify-center py-1.5 px-2 rounded-md cursor-pointer text-center transition">
+                                <label class="route-type-filter-btn {{ request('route_type') == 'track' ? 'is-active bg-rl-accent text-rl-accent-fg font-bold' : 'text-rl-secondary hover:text-rl-text' }} flex items-center justify-center py-2 px-2 rounded-md cursor-pointer text-center transition">
                                     <input type="radio" name="route_type" value="track" class="hidden" {{ request('route_type') == 'track' ? 'checked' : '' }}>
                                     <span>Track</span>
                                 </label>
@@ -400,10 +389,10 @@
 
                         <!-- Search Input -->
                         <div class="flex-1">
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Cari Nama Rute</label>
-                            <input type="text" name="q" value="{{ request('q') }}" 
+                            <label for="gpx-search-input" class="block text-xs font-semibold text-rl-text mb-1.5">Cari Nama Rute</label>
+                            <input id="gpx-search-input" type="text" name="q" value="{{ request('q') }}" 
                                 placeholder="Ketik kata kunci rute (e.g. GBK, Sudirman, Tahura)..."
-                                class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition">
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition">
                         </div>
                     </div>
 
@@ -411,27 +400,27 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <!-- Kota / Wilayah (Combobox) -->
                         <div class="relative" id="filter-city-combobox-wrap">
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Kota / Wilayah</label>
+                            <label for="select-filter-city" class="block text-xs font-semibold text-rl-text mb-1.5">Kota / Wilayah</label>
                             <div class="relative">
                                 <input type="text" id="select-filter-city" name="city" value="{{ request('city') }}" autocomplete="off"
                                     placeholder="Semua kota..."
-                                    class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition pr-14">
+                                    class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition pr-14">
                                 <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                                    <button type="button" id="btn-clear-filter-city" class="{{ request('city') ? '' : 'hidden' }} text-slate-400 hover:text-white text-xs p-1" title="Hapus Filter Kota">
+                                    <button type="button" id="btn-clear-filter-city" class="{{ request('city') ? '' : 'hidden' }} text-rl-muted hover:text-rl-text text-xs p-1 cursor-pointer" title="Hapus Filter Kota">
                                         &times;
                                     </button>
-                                    <button type="button" id="btn-toggle-filter-city" class="text-slate-400 hover:text-white text-xs p-1" title="Lihat Pilihan Kota">
+                                    <button type="button" id="btn-toggle-filter-city" class="text-rl-muted hover:text-rl-text text-xs p-1 cursor-pointer" title="Lihat Pilihan Kota">
                                         <i class="fas fa-chevron-down text-[10px]"></i>
                                     </button>
                                 </div>
                             </div>
-                            <div id="filter-city-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-800 rounded-md shadow-2xl z-50 max-h-56 overflow-y-auto"></div>
+                            <div id="filter-city-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-rl-surface border border-rl-border rounded-md shadow-2xl z-50 max-h-56 overflow-y-auto"></div>
                         </div>
 
                         <!-- Jarak Rute -->
                         <div>
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Kategori Jarak</label>
-                            <select name="distance" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:ring-1 focus:ring-slate-500 outline-none transition">
+                            <label class="block text-xs font-semibold text-rl-text mb-1.5">Kategori Jarak</label>
+                            <select name="distance" class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text focus:border-rl-accent outline-none transition">
                                 <option value="">Semua jarak</option>
                                 <option value="under_5k" {{ request('distance') == 'under_5k' ? 'selected' : '' }}>&lt; 5 km (Short Run)</option>
                                 <option value="5k_10k" {{ request('distance') == '5k_10k' ? 'selected' : '' }}>5 – 10 km (Medium Run)</option>
@@ -442,8 +431,8 @@
 
                         <!-- Elevasi -->
                         <div>
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Karakter Elevasi</label>
-                            <select name="elevation" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:ring-1 focus:ring-slate-500 outline-none transition">
+                            <label class="block text-xs font-semibold text-rl-text mb-1.5">Karakter Elevasi</label>
+                            <select name="elevation" class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text focus:border-rl-accent outline-none transition">
                                 <option value="">Semua elevasi</option>
                                 <option value="flat" {{ request('elevation') == 'flat' ? 'selected' : '' }}>Datar (&lt; 100 m)</option>
                                 <option value="hilly" {{ request('elevation') == 'hilly' ? 'selected' : '' }}>Berbukit (100 – 300 m)</option>
@@ -453,9 +442,10 @@
 
                         <!-- Urutan -->
                         <div>
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Urutan</label>
-                            <select name="sort" id="select-filter-sort" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:ring-1 focus:ring-slate-500 outline-none transition">
+                            <label for="select-filter-sort" class="block text-xs font-semibold text-rl-text mb-1.5">Urutan</label>
+                            <select name="sort" id="select-filter-sort" class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text focus:border-rl-accent outline-none transition">
                                 <option value="nearest" {{ (request('sort') == 'nearest' || (!request('sort') && $hasCoordinates)) ? 'selected' : '' }}>Lokasi Terdekat (GPS)</option>
+                                <option value="popular" {{ request('sort') == 'popular' ? 'selected' : '' }}>Terpopuler (Favorit)</option>
                                 <option value="latest" {{ (request('sort') == 'latest' || (!request('sort') && !$hasCoordinates)) ? 'selected' : '' }}>Rute Terbaru</option>
                                 <option value="distance_asc" {{ request('sort') == 'distance_asc' ? 'selected' : '' }}>Jarak Terpendek</option>
                                 <option value="distance_desc" {{ request('sort') == 'distance_desc' ? 'selected' : '' }}>Jarak Terpanjang</option>
@@ -468,15 +458,15 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-                    <div class="text-xs text-slate-300">
-                        Menampilkan <strong id="gpx-total-count" class="text-white font-mono font-semibold">{{ $items->total() }}</strong> rute
+                <div class="flex items-center justify-between pt-3 border-t border-rl-border">
+                    <div class="text-xs text-rl-secondary">
+                        Menampilkan <strong id="gpx-total-count" class="text-rl-text font-mono font-bold">{{ $items->total() }}</strong> rute
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="button" id="btn-reset-filters" class="px-3 py-1.5 rounded-md border border-slate-700 bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-medium transition">
+                        <button type="button" id="btn-reset-filters" class="px-3.5 py-2 rounded-md border border-rl-border bg-rl-surface-2 hover:border-rl-accent text-rl-text text-xs font-semibold transition cursor-pointer">
                             Reset
                         </button>
-                        <button type="submit" class="px-3.5 py-1.5 rounded-md bg-neon text-dark hover:bg-white text-xs font-semibold transition">
+                        <button type="submit" class="px-4 py-2 rounded-md bg-rl-accent text-rl-accent-fg hover:opacity-90 text-xs font-bold transition cursor-pointer">
                             Terapkan Filter
                         </button>
                     </div>
@@ -531,15 +521,15 @@
 </div>
 
 <!-- Submit GPX Modal -->
-<div id="modal-submit-gpx" class="fixed inset-0 z-[99999] bg-black/70 hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-lg max-w-xl w-full p-5 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto text-slate-200">
+<div id="modal-submit-gpx" role="dialog" aria-modal="true" aria-labelledby="submit-gpx-modal-title" class="fixed inset-0 z-[99999] bg-slate-950/85 hidden items-center justify-center p-4">
+    <div class="bg-rl-surface border border-rl-border rounded-lg max-w-xl w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto text-rl-text">
         
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-start justify-between gap-3 border-b border-rl-border pb-3.5">
             <div>
-                <h3 class="text-base font-semibold text-white">Bagikan Rute GPX</h3>
-                <p class="text-xs text-slate-400 mt-0.5">Unggah berkas GPX rute lari untuk komunitas.</p>
+                <h3 id="submit-gpx-modal-title" class="text-base font-bold text-rl-text" style="font-family: var(--rl27-display);">Bagikan Rute GPX</h3>
+                <p class="text-xs text-rl-secondary mt-0.5">Unggah berkas GPX rute lari untuk komunitas dan dapatkan +10 Poin setelah disetujui.</p>
             </div>
-            <button id="btn-close-submit-gpx-modal" type="button" class="text-slate-400 hover:text-white text-lg leading-none" title="Tutup Modal">
+            <button id="btn-close-submit-gpx-modal" type="button" class="w-8 h-8 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text hover:border-rl-accent text-base font-bold leading-none flex items-center justify-center cursor-pointer transition" title="Tutup Modal">
                 &times;
             </button>
         </div>
@@ -551,80 +541,80 @@
             <input type="text" name="website_url" class="hidden" style="display:none !important;" tabindex="-1" autocomplete="off">
 
             <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1">
-                    Berkas GPX <span class="text-rose-400">*</span>
+                <label class="block text-xs font-semibold text-rl-text mb-1.5">
+                    Berkas GPX <span class="text-rose-500">*</span>
                 </label>
                 
                 <!-- Interactive Dropzone -->
-                <div id="modal-gpx-dropzone" class="relative border border-dashed border-slate-700 hover:border-slate-500 rounded-md p-5 transition bg-slate-950 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px] select-none">
+                <div id="modal-gpx-dropzone" class="relative border border-dashed border-rl-border hover:border-rl-accent rounded-md p-5 transition bg-rl-surface-2 text-center cursor-pointer flex flex-col items-center justify-center min-h-[120px] select-none">
                     <input id="input-modal-gpx-file" name="gpx_file" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" required>
                     
                     <!-- Empty State -->
                     <div id="dropzone-empty-state" class="flex flex-col items-center space-y-1.5 pointer-events-none">
-                        <p class="text-xs font-medium text-slate-300">
-                            Tarik berkas <span class="text-white font-semibold">.gpx</span> ke sini atau <span class="text-neon underline underline-offset-2">pilih berkas</span>
+                        <p class="text-xs font-medium text-rl-text">
+                            Tarik berkas <span class="font-bold font-mono">.gpx</span> ke sini atau <span class="font-bold underline underline-offset-2" style="color: var(--rl27-accent-text, var(--rl-accent));">pilih berkas</span>
                         </p>
-                        <p class="text-xs text-slate-400 font-mono">Format .gpx (maksimal 10 MB)</p>
+                        <p class="text-xs text-rl-secondary font-mono">Format .gpx (maksimal 10 MB)</p>
                     </div>
 
                     <!-- Loaded File State -->
-                    <div id="dropzone-file-state" class="hidden w-full flex items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-md p-3 text-left">
+                    <div id="dropzone-file-state" class="hidden w-full flex items-center justify-between gap-3 bg-rl-surface border border-rl-border rounded-md p-3 text-left">
                         <div class="min-w-0">
-                            <div id="dropzone-filename" class="text-xs font-semibold text-white truncate">route.gpx</div>
-                            <div id="dropzone-filesize" class="text-xs text-slate-400 font-mono mt-0.5">0 KB • Siap diproses</div>
+                            <div id="dropzone-filename" class="text-xs font-semibold text-rl-text truncate">route.gpx</div>
+                            <div id="dropzone-filesize" class="text-xs text-rl-secondary font-mono mt-0.5">0 KB • Siap diproses</div>
                         </div>
-                        <button type="button" id="btn-dropzone-remove" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium transition shrink-0">
+                        <button type="button" id="btn-dropzone-remove" class="px-2.5 py-1 rounded-md bg-rl-surface-2 hover:border-rl-accent border border-rl-border text-rl-text text-xs font-semibold transition shrink-0 cursor-pointer">
                             Ganti
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div id="modal-gpx-preview-container" class="hidden space-y-3 p-3.5 rounded-md bg-slate-950 border border-slate-800">
+            <div id="modal-gpx-preview-container" class="hidden space-y-3 p-3.5 rounded-md bg-rl-surface-2 border border-rl-border">
                 <div class="flex items-center justify-between text-xs">
-                    <span class="text-slate-300 font-medium">Pratinjau Rute</span>
-                    <span id="modal-gpx-point-count" class="text-neon font-semibold font-mono">0 pts</span>
+                    <span class="text-rl-text font-semibold">Pratinjau Rute</span>
+                    <span id="modal-gpx-point-count" class="font-bold font-mono" style="color: var(--rl27-accent-text, var(--rl-accent));">0 pts</span>
                 </div>
-                <div id="modal-gpx-preview-map" class="h-44 w-full rounded-md overflow-hidden border border-slate-800 bg-slate-900"></div>
+                <div id="modal-gpx-preview-map" class="h-44 w-full rounded-md overflow-hidden border border-rl-border bg-rl-surface"></div>
                 <div class="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div class="bg-slate-900 p-2 rounded-md border border-slate-800">
-                        <span class="text-[11px] text-slate-400 block">Jarak</span>
-                        <strong id="modal-stat-distance" class="text-white font-mono font-semibold">-</strong>
+                    <div class="bg-rl-surface p-2 rounded-md border border-rl-border">
+                        <span class="text-[11px] text-rl-secondary block">Jarak</span>
+                        <strong id="modal-stat-distance" class="text-rl-text font-mono font-bold">-</strong>
                     </div>
-                    <div class="bg-slate-900 p-2 rounded-md border border-slate-800">
-                        <span class="text-[11px] text-slate-400 block">Elev Gain</span>
-                        <strong id="modal-stat-gain" class="text-white font-mono font-semibold">-</strong>
+                    <div class="bg-rl-surface p-2 rounded-md border border-rl-border">
+                        <span class="text-[11px] text-rl-secondary block">Elev Gain</span>
+                        <strong id="modal-stat-gain" class="text-rl-text font-mono font-bold">-</strong>
                     </div>
-                    <div class="bg-slate-900 p-2 rounded-md border border-slate-800">
-                        <span class="text-[11px] text-slate-400 block">Elev Loss</span>
-                        <strong id="modal-stat-loss" class="text-white font-mono font-semibold">-</strong>
+                    <div class="bg-rl-surface p-2 rounded-md border border-rl-border">
+                        <span class="text-[11px] text-rl-secondary block">Elev Loss</span>
+                        <strong id="modal-stat-loss" class="text-rl-text font-mono font-bold">-</strong>
                     </div>
                 </div>
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1">
-                    Judul Rute <span class="text-rose-400">*</span>
+                <label for="input-modal-title" class="block text-xs font-semibold text-rl-text mb-1.5">
+                    Judul Rute <span class="text-rose-500">*</span>
                 </label>
                 <input id="input-modal-title" type="text" name="title" required
-                    class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition"
-                    placeholder="Contoh: Rute CFD Sudirman – GBK Loop">
+                    class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition"
+                    placeholder="Contoh: Rute CFD Sudirman - GBK Loop">
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1">
+                <label class="block text-xs font-semibold text-rl-text mb-1.5">
                     Tipe Rute
                 </label>
                 <div class="grid grid-cols-3 gap-2" id="modal-route-type-group">
-                    <label class="route-type-btn is-active flex items-center justify-center p-2 rounded-md border border-slate-800 bg-slate-950 cursor-pointer text-xs font-medium text-center select-none transition">
+                    <label class="route-type-btn is-active flex items-center justify-center p-2.5 rounded-md border cursor-pointer text-xs font-semibold text-center select-none transition">
                         <input type="radio" name="route_type" value="road" class="hidden" checked>
                         <span>Road</span>
                     </label>
-                    <label class="route-type-btn flex items-center justify-center p-2 rounded-md border border-slate-800 bg-slate-950 cursor-pointer text-xs font-medium text-center select-none transition">
+                    <label class="route-type-btn flex items-center justify-center p-2.5 rounded-md border cursor-pointer text-xs font-semibold text-center select-none transition">
                         <input type="radio" name="route_type" value="trail" class="hidden">
                         <span>Trail</span>
                     </label>
-                    <label class="route-type-btn flex items-center justify-center p-2 rounded-md border border-slate-800 bg-slate-950 cursor-pointer text-xs font-medium text-center select-none transition">
+                    <label class="route-type-btn flex items-center justify-center p-2.5 rounded-md border cursor-pointer text-xs font-semibold text-center select-none transition">
                         <input type="radio" name="route_type" value="track" class="hidden">
                         <span>Track</span>
                     </label>
@@ -632,26 +622,26 @@
             </div>
 
             <div>
-                <div class="flex items-center justify-between mb-1">
-                    <label class="block text-xs font-medium text-slate-300">
-                        Kota / Kabupaten <span class="text-rose-400">*</span>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="input-modal-city" class="block text-xs font-semibold text-rl-text">
+                        Kota / Kabupaten <span class="text-rose-500">*</span>
                     </label>
-                    <button id="btn-modal-detect-location" type="button" class="text-xs text-neon hover:underline font-medium">
+                    <button id="btn-modal-detect-location" type="button" class="text-xs font-semibold underline cursor-pointer" style="color: var(--rl27-accent-text, var(--rl-accent));">
                         Deteksi Lokasi
                     </button>
                 </div>
                 <div class="relative" id="modal-city-autocomplete-wrapper">
                     <input id="input-modal-city" type="text" name="city" required autocomplete="off"
-                        class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition"
+                        class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition"
                         placeholder="Nama kota atau kabupaten...">
-                    <div id="modal-city-autocomplete-list" class="hidden absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-800 rounded-md shadow-2xl z-[99999] max-h-48 overflow-y-auto divide-y divide-slate-800"></div>
+                    <div id="modal-city-autocomplete-list" class="hidden absolute left-0 right-0 top-full mt-1 bg-rl-surface border border-rl-border rounded-md shadow-2xl z-[99999] max-h-48 overflow-y-auto divide-y divide-rl-border text-rl-text"></div>
                 </div>
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1">Catatan Tambahan (opsional)</label>
+                <label class="block text-xs font-semibold text-rl-text mb-1.5">Catatan Tambahan (opsional)</label>
                 <textarea name="notes" rows="2"
-                    class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition resize-none leading-relaxed"
+                    class="w-full bg-rl-surface-2 border border-rl-border rounded-md px-3 py-2.5 text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition resize-none leading-relaxed"
                     placeholder="Contoh: Aspal mulus, cocok long run pagi. Ada water station di km 5."></textarea>
             </div>
 
@@ -660,13 +650,13 @@
             <input type="hidden" id="input-modal-loss" name="client_elevation_loss">
             <input type="hidden" id="input-modal-coords" name="coordinates_json">
 
-            <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+            <div class="pt-3.5 border-t border-rl-border flex items-center justify-end gap-2.5">
                 <button type="button" onclick="document.getElementById('btn-close-submit-gpx-modal').click()"
-                    class="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium transition">
+                    class="px-4 py-2 rounded-md bg-rl-surface-2 hover:border-rl-accent border border-rl-border text-rl-text text-xs font-semibold transition cursor-pointer">
                     Batal
                 </button>
                 <button id="btn-submit-gpx-form" type="submit"
-                    class="px-4 py-2 rounded-md bg-neon text-dark hover:bg-white text-xs font-semibold transition">
+                    class="px-4 py-2 rounded-md bg-rl-accent text-rl-accent-fg hover:opacity-90 text-xs font-bold transition cursor-pointer">
                     Kirim Rute
                 </button>
             </div>
@@ -688,8 +678,8 @@
                 const toast = document.createElement('div');
                 toast.className = `fixed bottom-5 right-5 z-[99999] px-4 py-2.5 rounded-md border text-xs font-medium transition-all duration-300 shadow-2xl ${
                     type === 'success' 
-                        ? 'bg-emerald-950 border-emerald-800 text-emerald-200' 
-                        : 'bg-rose-950 border-rose-800 text-rose-200'
+                        ? 'bg-rl-surface border-rl-accent text-rl-text' 
+                        : 'bg-rose-950 border-rose-800 text-rose-100'
                 }`;
                 toast.textContent = msg;
                 document.body.appendChild(toast);
@@ -713,7 +703,7 @@
 
             function showAlert(msg, isSuccess = false) {
                 if (!alertBox) return;
-                alertBox.className = `p-3 rounded-md text-xs font-medium border ${isSuccess ? 'bg-emerald-950 border-emerald-800 text-emerald-200' : 'bg-rose-950 border-rose-800 text-rose-200'}`;
+                alertBox.className = `p-3 rounded-md text-xs font-medium border ${isSuccess ? 'bg-rl-surface-2 border-rl-accent text-rl-text' : 'bg-rose-950 border-rose-800 text-rose-100'}`;
                 alertBox.textContent = msg;
                 alertBox.classList.remove('hidden');
             }
@@ -1047,12 +1037,12 @@
                 let matches = catalogCities.filter(c => c && c.toLowerCase().includes(cleanQuery));
 
                 let html = `
-                    <div class="p-2 border-b border-slate-800 bg-slate-950 text-[10px] text-slate-400 font-medium flex items-center justify-between">
+                    <div class="p-2 border-b border-rl-border bg-rl-surface-2 text-[10px] text-rl-secondary font-medium flex items-center justify-between">
                         <span>Pilihan Kota</span>
                         <span>${matches.length} kota</span>
                     </div>
-                    <div class="py-1 divide-y divide-slate-800 bg-slate-900">
-                        <button type="button" data-city="" class="city-filter-option w-full text-left px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 flex items-center transition">
+                    <div class="py-1 divide-y divide-rl-border bg-rl-surface">
+                        <button type="button" data-city="" class="city-filter-option w-full text-left px-3 py-2 text-xs font-semibold text-rl-text hover:bg-rl-surface-2 flex items-center transition cursor-pointer">
                             Semua Kota (Reset)
                         </button>
                 `;
@@ -1061,15 +1051,15 @@
                     matches.forEach(city => {
                         const isSelected = selectCity?.value?.trim().toLowerCase() === city.toLowerCase();
                         html += `
-                            <button type="button" data-city="${city}" class="city-filter-option w-full text-left px-3 py-2 text-xs text-white hover:bg-slate-800 flex items-center justify-between transition ${isSelected ? 'bg-slate-800 font-semibold' : ''}">
+                            <button type="button" data-city="${city}" class="city-filter-option w-full text-left px-3 py-2 text-xs text-rl-text hover:bg-rl-surface-2 flex items-center justify-between transition cursor-pointer ${isSelected ? 'bg-rl-surface-2 font-bold' : ''}">
                                 <span class="truncate">${city}</span>
-                                ${isSelected ? '<span class="text-xs text-neon">&#10003;</span>' : ''}
+                                ${isSelected ? '<span class="text-xs font-bold">&#10003;</span>' : ''}
                             </button>
                         `;
                     });
                 } else {
                     html += `
-                        <div class="px-3 py-2.5 text-xs text-slate-400 text-center">
+                        <div class="px-3 py-2.5 text-xs text-rl-secondary text-center">
                             Tidak ditemukan kota "${cleanQuery}".
                         </div>
                     `;
@@ -1333,9 +1323,9 @@
                 document.querySelectorAll('.route-type-filter-btn').forEach(btn => {
                     const r = btn.querySelector('input[name="route_type"]');
                     if (r && r.value === type) {
-                        btn.className = 'route-type-filter-btn is-active bg-slate-800 text-white font-medium flex items-center justify-center py-1.5 px-2 rounded-md cursor-pointer text-center transition';
+                        btn.className = 'route-type-filter-btn is-active bg-rl-accent text-rl-accent-fg font-bold flex items-center justify-center py-2 px-2 rounded-md cursor-pointer text-center transition';
                     } else {
-                        btn.className = 'route-type-filter-btn text-slate-400 hover:text-white flex items-center justify-center py-1.5 px-2 rounded-md cursor-pointer text-center transition';
+                        btn.className = 'route-type-filter-btn text-rl-secondary hover:text-rl-text flex items-center justify-center py-2 px-2 rounded-md cursor-pointer text-center transition';
                     }
                 });
 
@@ -1402,27 +1392,10 @@
                 }
             });
 
-            // Mobile Filter Controls
-            const mobileFilterWrap = document.getElementById('filter-wrapper-container');
-            const mobileBackdrop = document.getElementById('mobile-filter-backdrop');
-            const btnOpenMobileFilter = document.getElementById('btn-open-mobile-filter');
-            const btnCloseMobileFilter = document.getElementById('btn-close-mobile-filter');
-
-            function openMobileFilter() {
-                if (mobileFilterWrap) mobileFilterWrap.classList.remove('hidden');
-                if (mobileBackdrop) mobileBackdrop.classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-            }
-
+            // Filter panel is always visible inline on both desktop and mobile
             function closeMobileFilter() {
-                if (mobileFilterWrap && window.innerWidth < 768) mobileFilterWrap.classList.add('hidden');
-                if (mobileBackdrop) mobileBackdrop.classList.add('hidden');
                 document.body.style.overflow = '';
             }
-
-            if (btnOpenMobileFilter) btnOpenMobileFilter.addEventListener('click', openMobileFilter);
-            if (btnCloseMobileFilter) btnCloseMobileFilter.addEventListener('click', closeMobileFilter);
-            if (mobileBackdrop) mobileBackdrop.addEventListener('click', closeMobileFilter);
 
             // ==========================================
             // GPS LOKASI DETECTION ENGINE
@@ -1773,6 +1746,81 @@
                     });
                 });
             }
+
+            // ==========================================
+            // LIKE / FAVORIT & SAVE ROUTE HANDLER (AUTH USER ONLY)
+            // ==========================================
+            const isUserAuthenticated = @json(auth()->check());
+            const loginRedirectUrl = @json(route('login'));
+
+            async function handleGpxToggle(btn, mode) {
+                if (!isUserAuthenticated) {
+                    if (confirm('Silakan login sebagai user terlebih dahulu untuk menyukai atau menyimpan rute GPX. Lanjutkan ke halaman login?')) {
+                        window.location.href = loginRedirectUrl;
+                    }
+                    return;
+                }
+                const url = btn.getAttribute('data-url');
+                if (!url || btn.dataset.busy === '1') return;
+                btn.dataset.busy = '1';
+
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+                    if (res.status === 401) {
+                        window.location.href = loginRedirectUrl;
+                        return;
+                    }
+                    const data = await res.json();
+                    if (!res.ok || !data.success) return;
+
+                    if (mode === 'like') {
+                        const active = !!data.liked;
+                        btn.setAttribute('data-active', active ? '1' : '0');
+                        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition cursor-pointer ' +
+                            (active ? 'bg-rose-950 border-rose-800 text-rose-200' : 'bg-rl-surface-2 border-rl-border text-rl-secondary hover:text-rl-text hover:border-rl-accent');
+                        const icon = btn.querySelector('[data-like-icon]');
+                        if (icon) icon.className = (active ? 'fa-solid text-rose-400' : 'fa-regular') + ' fa-heart text-[11px]';
+                        const cnt = btn.querySelector('[data-like-count]');
+                        if (cnt) cnt.textContent = String(data.likes_count ?? 0);
+                    } else {
+                        const active = !!data.saved;
+                        btn.setAttribute('data-active', active ? '1' : '0');
+                        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition cursor-pointer ' +
+                            (active ? 'bg-rl-accent border-rl-accent text-rl-accent-fg' : 'bg-rl-surface-2 border-rl-border text-rl-secondary hover:text-rl-text hover:border-rl-accent');
+                        const icon = btn.querySelector('[data-save-icon]');
+                        if (icon) icon.className = (active ? 'fa-solid' : 'fa-regular') + ' fa-bookmark text-[11px]';
+                        const lbl = btn.querySelector('[data-save-label]');
+                        if (lbl) lbl.textContent = active ? 'Tersimpan' : 'Simpan';
+                    }
+                } catch (e) {
+                    console.error('GPX toggle error:', e);
+                } finally {
+                    btn.dataset.busy = '0';
+                }
+            }
+
+            document.addEventListener('click', function (e) {
+                const likeBtn = e.target.closest('[data-gpx-like-btn]');
+                if (likeBtn) {
+                    e.preventDefault();
+                    handleGpxToggle(likeBtn, 'like');
+                    return;
+                }
+                const saveBtn = e.target.closest('[data-gpx-save-btn]');
+                if (saveBtn) {
+                    e.preventDefault();
+                    handleGpxToggle(saveBtn, 'save');
+                }
+            });
         });
     </script>
 @endpush

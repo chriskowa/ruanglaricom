@@ -165,7 +165,25 @@
                 <span class="text-white font-semibold truncate">{{ $item->title }}</span>
             </nav>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button type="button"
+                        id="detail-gpx-like-btn"
+                        data-url="{{ route('gpx.like', $item->id) }}"
+                        data-active="{{ ($isLiked ?? false) ? '1' : '0' }}"
+                        class="px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer flex items-center gap-1.5 {{ ($isLiked ?? false) ? 'bg-rose-950 border-rose-800 text-rose-200' : 'border-slate-700/80 hover:border-slate-600 text-slate-300 hover:text-white' }}"
+                        title="{{ ($isLiked ?? false) ? 'Hapus dari Favorit' : 'Favoritkan Rute' }}">
+                    <i class="{{ ($isLiked ?? false) ? 'fa-solid text-rose-400' : 'fa-regular' }} fa-heart text-[11px]" id="detail-gpx-like-icon"></i>
+                    <span class="font-mono tabular-nums" id="detail-gpx-like-count">{{ (int) ($item->likes_count ?? 0) }}</span>
+                </button>
+                <button type="button"
+                        id="detail-gpx-save-btn"
+                        data-url="{{ route('gpx.save', $item->id) }}"
+                        data-active="{{ ($isSaved ?? false) ? '1' : '0' }}"
+                        class="px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer flex items-center gap-1.5 {{ ($isSaved ?? false) ? 'bg-lime-400 border-lime-400 text-slate-950 font-semibold' : 'border-slate-700/80 hover:border-slate-600 text-slate-300 hover:text-white' }}"
+                        title="{{ ($isSaved ?? false) ? 'Tersimpan di Saved Routes' : 'Simpan ke Saved Routes' }}">
+                    <i class="{{ ($isSaved ?? false) ? 'fa-solid' : 'fa-regular' }} fa-bookmark text-[11px]" id="detail-gpx-save-icon"></i>
+                    <span id="detail-gpx-save-label">{{ ($isSaved ?? false) ? 'Tersimpan' : 'Simpan' }}</span>
+                </button>
                 <button type="button" 
                         onclick="openSuggestTitleModal({{ $item->id }}, '{{ addslashes($item->title) }}', '{{ addslashes($cityName) }}')" 
                         class="px-2.5 py-1.5 rounded-md border border-slate-700/80 hover:border-accent/40 text-slate-300 hover:text-accent text-xs font-medium transition cursor-pointer flex items-center gap-1.5"
@@ -1623,6 +1641,59 @@
                 navigator.clipboard.writeText(window.location.href).then(() => alert('Link berhasil disalin!'));
             }
         }
+
+        (function () {
+            const isAuth = @json(auth()->check());
+            const loginUrl = @json(route('login'));
+
+            async function toggleDetailGpx(btn, mode) {
+                if (!isAuth) {
+                    if (confirm('Silakan login sebagai user terlebih dahulu untuk menyukai atau menyimpan rute GPX. Lanjutkan ke halaman login?')) {
+                        window.location.href = loginUrl;
+                    }
+                    return;
+                }
+                const url = btn.getAttribute('data-url');
+                if (!url || btn.dataset.busy === '1') return;
+                btn.dataset.busy = '1';
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+                    if (res.status === 401) { window.location.href = loginUrl; return; }
+                    const data = await res.json();
+                    if (!res.ok || !data.success) return;
+
+                    if (mode === 'like') {
+                        const active = !!data.liked;
+                        btn.className = 'px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ' +
+                            (active ? 'bg-rose-950 border-rose-800 text-rose-200' : 'border-slate-700/80 hover:border-slate-600 text-slate-300 hover:text-white');
+                        const icon = document.getElementById('detail-gpx-like-icon');
+                        if (icon) icon.className = (active ? 'fa-solid text-rose-400' : 'fa-regular') + ' fa-heart text-[11px]';
+                        const cnt = document.getElementById('detail-gpx-like-count');
+                        if (cnt) cnt.textContent = String(data.likes_count ?? 0);
+                    } else {
+                        const active = !!data.saved;
+                        btn.className = 'px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ' +
+                            (active ? 'bg-lime-400 border-lime-400 text-slate-950 font-semibold' : 'border-slate-700/80 hover:border-slate-600 text-slate-300 hover:text-white');
+                        const icon = document.getElementById('detail-gpx-save-icon');
+                        if (icon) icon.className = (active ? 'fa-solid' : 'fa-regular') + ' fa-bookmark text-[11px]';
+                        const lbl = document.getElementById('detail-gpx-save-label');
+                        if (lbl) lbl.textContent = active ? 'Tersimpan' : 'Simpan';
+                    }
+                } finally {
+                    btn.dataset.busy = '0';
+                }
+            }
+
+            document.getElementById('detail-gpx-like-btn')?.addEventListener('click', function () { toggleDetailGpx(this, 'like'); });
+            document.getElementById('detail-gpx-save-btn')?.addEventListener('click', function () { toggleDetailGpx(this, 'save'); });
+        })();
 
         function locateMeOnDetailMap() {
             if (!navigator.geolocation) {

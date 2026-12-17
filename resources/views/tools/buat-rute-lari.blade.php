@@ -347,6 +347,11 @@
             border-bottom: 1px solid var(--route-line);
         }
 
+        .route-builder-sidebar > div.rl-panel-collapsed > .flex:first-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
         /* AI generator: product feature, not neon novelty. */
         #route-builder-workspace .rl-ai-dist-btn,
         #route-builder-workspace .rl-shape-btn {
@@ -467,7 +472,8 @@
         }
 
         #rl-elev-svg {
-            background:
+            background-color: var(--rl-surface-2);
+            background-image:
                 linear-gradient(var(--rl-border) 1px, transparent 1px);
             background-size: 100% 44px;
         }
@@ -707,18 +713,22 @@
                         </div>
                     </div>
 
-                    <!-- AI Route Generator Panel -->
-                    <div class="bg-slate-900/60 backdrop-blur-md border border-slate-800 rounded-2xl p-4 md:p-5 relative overflow-hidden group">
-                        <div class="flex items-center justify-between">
-                            <div class="text-xs font-black tracking-wider text-slate-200 uppercase flex items-center gap-2">
-                                AI Route Generator
-                            </div>
-                            <span class="text-[9px] font-bold text-amber-400/90 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/30 uppercase tracking-wider">BETA</span>
-                        </div>
+                    <!-- AI Route Generator Panel (Minimized by Default) -->
+                    <div id="rl-ai-panel" class="rl-panel-collapsed bg-rl-surface border border-rl-border rounded-lg p-4 md:p-5 relative overflow-hidden">
+                        <button id="rl-ai-panel-toggle" type="button" aria-expanded="false" aria-controls="rl-ai-panel-body" class="flex items-center justify-between w-full text-left cursor-pointer gap-2">
+                            <span class="text-xs font-bold tracking-wider text-rl-text uppercase flex items-center gap-2">
+                                <span>AI Route Generator</span>
+                                <span class="text-[9px] font-bold text-amber-300 bg-amber-950 px-1.5 py-0.5 rounded border border-amber-800 uppercase tracking-wider">BETA</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-rl-secondary">
+                                <span id="rl-ai-panel-toggle-label">Buka</span>
+                                <i id="rl-ai-panel-chevron" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"></i>
+                            </span>
+                        </button>
 
-                        <div class="mt-3.5 space-y-3">
-                            <div class="text-[11px] text-slate-300 bg-slate-950/40 border border-slate-800 rounded-xl p-2.5 leading-relaxed">
-                                <strong class="text-white">Tips:</strong> Klik peta 1x untuk lokasi Start. Jika belum, AI pakai titik tengah peta.
+                        <div id="rl-ai-panel-body" class="hidden mt-3.5 space-y-3">
+                            <div class="text-xs text-rl-secondary bg-rl-surface-2 border border-rl-border rounded-md p-2.5 leading-relaxed">
+                                <strong class="text-rl-text">Tips:</strong> Klik peta 1x untuk lokasi Start. Jika belum, AI pakai titik tengah peta.
                             </div>
                             
                             <div>
@@ -848,11 +858,11 @@
                             </div>
 
                             <div class="grid grid-cols-2 gap-2 pt-1">
-                                <button id="rl-ai-generate-btn" type="button" class="py-2 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                                <button id="rl-ai-generate-btn" type="button" class="py-2 px-3 rounded-md bg-rl-accent hover:opacity-90 text-rl-accent-fg font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-route text-[10px]"></i>
                                     Gambar Rute
                                 </button>
-                                <button id="rl-ai-regenerate-btn" type="button" class="py-2 px-3 rounded-lg bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                                <button id="rl-ai-regenerate-btn" type="button" class="py-2 px-3 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text hover:border-rl-accent font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-rotate-left text-[10px]"></i>
                                     Reset
                                 </button>
@@ -1282,15 +1292,15 @@
                         <div id="rl-route-map"></div>
                     </div>
 
-                    <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-4 md:p-5">
+                    <div class="bg-rl-surface border border-rl-border rounded-lg p-4 md:p-5">
                         <div class="flex items-start justify-between gap-3 flex-wrap">
                             <div>
-                                <div class="text-sm font-black tracking-wider text-slate-200 uppercase">Profil Elevasi</div>
-                                <div id="rl-elev-sub" class="text-xs text-slate-400 font-semibold mt-1">Buat rute dulu untuk lihat grafik.</div>
+                                <div class="text-sm font-bold tracking-wider text-rl-text uppercase">Profil Elevasi</div>
+                                <div id="rl-elev-sub" class="text-xs text-rl-secondary font-medium mt-1">Buat rute dulu untuk lihat grafik.</div>
                             </div>
-                            <div id="rl-elev-meta" class="text-xs text-slate-400 font-bold"></div>
+                            <div id="rl-elev-meta" class="text-xs text-rl-text font-mono font-bold"></div>
                         </div>
-                        <div class="mt-3 bg-slate-950/40 border border-slate-800 rounded-2xl overflow-hidden">
+                        <div class="mt-3 bg-rl-surface-2 border border-rl-border rounded-md overflow-hidden">
                             <svg id="rl-elev-svg" viewBox="0 0 1000 220" preserveAspectRatio="none" class="w-full h-[220px] block"></svg>
                         </div>
                     </div>
@@ -4151,20 +4161,28 @@
                 var line = 'M ' + pts.map(function (p) { return p.x.toFixed(2) + ' ' + p.y.toFixed(2); }).join(' L ');
                 var area = line + ' L ' + (pad + innerW).toFixed(2) + ' ' + (pad + innerH).toFixed(2) + ' L ' + pad.toFixed(2) + ' ' + (pad + innerH).toFixed(2) + ' Z';
 
+                var isLightMode = document.documentElement.getAttribute('data-rl-mode') === 'light';
+                var strokeColor = isLightMode ? '#1b4332' : '#ccff00';
+                var fillOpacityTop = isLightMode ? '0.28' : '0.35';
+                var fillOpacityBot = isLightMode ? '0.06' : '0.05';
+                var gridColor = isLightMode ? '#64748b' : '#94a3b8';
+                var dotStrokeColor = isLightMode ? '#ffffff' : '#0b1220';
+                var tipFillColor = isLightMode ? '#0f172a' : '#f8fafc';
+
                 els.elevMeta.textContent = 'Min ' + Math.round(minE) + ' m • Max ' + Math.round(maxE) + ' m • ' + fmt2(totalDist) + ' km';
                 els.elevSvg.innerHTML = ''
                     + '<defs>'
                     + '<linearGradient id="rlElevFill" x1="0" x2="0" y1="0" y2="1">'
-                    + '<stop offset="0%" stop-color="#ccff00" stop-opacity="0.35"></stop>'
-                    + '<stop offset="100%" stop-color="#ccff00" stop-opacity="0.05"></stop>'
+                    + '<stop offset="0%" stop-color="' + strokeColor + '" stop-opacity="' + fillOpacityTop + '"></stop>'
+                    + '<stop offset="100%" stop-color="' + strokeColor + '" stop-opacity="' + fillOpacityBot + '"></stop>'
                     + '</linearGradient>'
                     + '</defs>'
                     + '<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="transparent"></rect>'
                     + '<path d="' + area + '" fill="url(#rlElevFill)"></path>'
-                    + '<path d="' + line + '" fill="none" stroke="#ccff00" stroke-width="2"></path>'
-                    + '<line id="rlElevX" x1="0" y1="' + pad + '" x2="0" y2="' + (pad + innerH) + '" stroke="#94a3b8" stroke-width="1" opacity="0.6" style="display:none"></line>'
-                    + '<circle id="rlElevDot" cx="0" cy="0" r="4" fill="#ccff00" stroke="#0b1220" stroke-width="2" style="display:none"></circle>'
-                    + '<text id="rlElevTip" x="' + pad + '" y="' + (pad + 14) + '" fill="#e2e8f0" font-size="12" font-weight="700" style="display:none"></text>';
+                    + '<path d="' + line + '" fill="none" stroke="' + strokeColor + '" stroke-width="2.5"></path>'
+                    + '<line id="rlElevX" x1="0" y1="' + pad + '" x2="0" y2="' + (pad + innerH) + '" stroke="' + gridColor + '" stroke-width="1.25" opacity="0.75" style="display:none"></line>'
+                    + '<circle id="rlElevDot" cx="0" cy="0" r="4.5" fill="' + strokeColor + '" stroke="' + dotStrokeColor + '" stroke-width="2" style="display:none"></circle>'
+                    + '<text id="rlElevTip" x="' + pad + '" y="' + (pad + 14) + '" fill="' + tipFillColor + '" font-size="12" font-weight="700" style="display:none"></text>';
 
                 var elX = els.elevSvg.querySelector('#rlElevX');
                 var elDot = els.elevSvg.querySelector('#rlElevDot');
@@ -5070,6 +5088,31 @@
                     customMarkers.splice(idx, 1);
                     pushState();
                 }
+            }
+
+            // --- AI Route Generator Panel Collapse/Expand ---
+            var aiPanel = document.getElementById('rl-ai-panel');
+            var aiPanelToggle = document.getElementById('rl-ai-panel-toggle');
+            var aiPanelBody = document.getElementById('rl-ai-panel-body');
+            var aiPanelLabel = document.getElementById('rl-ai-panel-toggle-label');
+            var aiPanelChevron = document.getElementById('rl-ai-panel-chevron');
+            if (aiPanelToggle && aiPanelBody && aiPanel) {
+                aiPanelToggle.addEventListener('click', function () {
+                    var isHidden = aiPanelBody.classList.contains('hidden');
+                    if (isHidden) {
+                        aiPanelBody.classList.remove('hidden');
+                        aiPanel.classList.remove('rl-panel-collapsed');
+                        aiPanelToggle.setAttribute('aria-expanded', 'true');
+                        if (aiPanelLabel) aiPanelLabel.textContent = 'Tutup';
+                        if (aiPanelChevron) aiPanelChevron.style.transform = 'rotate(180deg)';
+                    } else {
+                        aiPanelBody.classList.add('hidden');
+                        aiPanel.classList.add('rl-panel-collapsed');
+                        aiPanelToggle.setAttribute('aria-expanded', 'false');
+                        if (aiPanelLabel) aiPanelLabel.textContent = 'Buka';
+                        if (aiPanelChevron) aiPanelChevron.style.transform = 'rotate(0deg)';
+                    }
+                });
             }
 
             // --- AI Route Generator Logic ---

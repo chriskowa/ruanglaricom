@@ -251,4 +251,16 @@ class MasterGpx extends Model
     {
         return $this->hasMany(GpxTitleSuggestion::class, 'master_gpx_id');
     }
+
+    public function likes()
+    {
+        return $this->belongsToMany(User::class, 'master_gpx_likes', 'master_gpx_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function saves()
+    {
+        return $this->belongsToMany(User::class, 'master_gpx_saves', 'master_gpx_id', 'user_id')
+            ->withTimestamps();
+    }
 }

@@ -90,7 +90,7 @@
 
 /* Core Primitives */
 .rl27-page [hidden],
-.rl27-page .hidden {
+.rl27-page .hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) {
     display: none !important;
 }
 .rl27-container {

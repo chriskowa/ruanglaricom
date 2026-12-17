@@ -1,14 +1,14 @@
 <!-- Modal: Sarankan Nama Rute GPX -->
-<div id="modal-gpx-suggest-title" class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 hidden">
-    <div class="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-lg p-5 shadow-2xl text-slate-200">
+<div id="modal-gpx-suggest-title" role="dialog" aria-modal="true" aria-labelledby="suggest-title-heading" class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/85 hidden">
+    <div class="relative w-full max-w-lg bg-rl-surface border border-rl-border rounded-lg p-6 shadow-2xl text-rl-text">
         
         <!-- Header -->
-        <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+        <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-rl-border">
             <div>
-                <h3 class="text-base font-semibold text-white">Sarankan Nama Rute</h3>
-                <p class="text-xs text-slate-400 mt-0.5">Bantu komunitas dengan nama rute yang lebih akurat atau populer.</p>
+                <h3 id="suggest-title-heading" class="text-base font-bold text-rl-text" style="font-family: var(--rl27-display);">Sarankan Nama Rute</h3>
+                <p class="text-xs text-rl-secondary mt-0.5">Bantu komunitas dengan nama rute yang lebih akurat atau populer.</p>
             </div>
-            <button type="button" onclick="closeSuggestTitleModal()" class="text-slate-400 hover:text-white transition text-lg leading-none" title="Tutup Modal">
+            <button type="button" onclick="closeSuggestTitleModal()" class="w-8 h-8 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text hover:border-rl-accent transition text-base font-bold leading-none flex items-center justify-center cursor-pointer" title="Tutup Modal">
                 &times;
             </button>
         </div>
@@ -19,16 +19,16 @@
 
             <!-- Current Title (Read Only) -->
             <div>
-                <label class="block text-xs font-medium text-slate-300 mb-1">Nama Rute Saat Ini</label>
-                <div id="suggest-current-title" class="px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-medium text-white break-words">
+                <label class="block text-xs font-semibold text-rl-text mb-1.5">Nama Rute Saat Ini</label>
+                <div id="suggest-current-title" class="px-3 py-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs font-semibold text-rl-text break-words">
                     -
                 </div>
             </div>
 
             <!-- Proposed Title Input -->
             <div>
-                <label for="suggest-proposed-title" class="block text-xs font-medium text-slate-300 mb-1">
-                    Usulan Nama Rute Baru <span class="text-rose-400">*</span>
+                <label for="suggest-proposed-title" class="block text-xs font-semibold text-rl-text mb-1.5">
+                    Usulan Nama Rute Baru <span class="text-rose-500">*</span>
                 </label>
                 <input type="text" 
                        id="suggest-proposed-title" 
@@ -37,37 +37,37 @@
                        minlength="3" 
                        maxlength="255" 
                        placeholder="Contoh: Loop Senayan - Sudirman 10K" 
-                       class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition">
-                <p class="text-xs text-slate-400 mt-1">Gunakan nama yang jelas, mudah dikenali, atau mencakup rute utama.</p>
+                       class="w-full px-3 py-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition">
+                <p class="text-xs text-rl-secondary mt-1">Gunakan nama yang jelas, mudah dikenali, atau mencakup rute utama.</p>
             </div>
 
             <!-- Reason / Notes -->
             <div>
-                <label for="suggest-reason" class="block text-xs font-medium text-slate-300 mb-1">
-                    Alasan / Catatan Tambahan <span class="text-slate-400">(opsional)</span>
+                <label for="suggest-reason" class="block text-xs font-semibold text-rl-text mb-1.5">
+                    Alasan / Catatan Tambahan <span class="text-rl-muted">(opsional)</span>
                 </label>
                 <textarea id="suggest-reason" 
                           name="reason" 
                           rows="3" 
                           maxlength="500" 
                           placeholder="Contoh: Rute ini lebih populer disebut Loop Senayan oleh komunitas lari setempat." 
-                          class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-400 focus:ring-1 focus:ring-slate-500 outline-none transition resize-none leading-relaxed"></textarea>
+                          class="w-full px-3 py-2.5 rounded-md bg-rl-surface-2 border border-rl-border text-xs text-rl-text placeholder:text-rl-muted focus:border-rl-accent outline-none transition resize-none leading-relaxed"></textarea>
             </div>
 
             <!-- Notice -->
-            <div class="p-3 rounded-md bg-slate-950 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+            <div class="p-3 rounded-md bg-rl-surface-2 border border-rl-border text-xs text-rl-secondary leading-relaxed">
                 Saran penamaan akan ditinjau oleh Admin RuangLari sebelum diterapkan secara resmi pada katalog rute GPX.
             </div>
 
             <!-- Error Message Box -->
-            <div id="suggest-error-box" class="hidden p-3 rounded-md bg-rose-950 border border-rose-800 text-rose-300 text-xs font-medium"></div>
+            <div id="suggest-error-box" class="hidden p-3 rounded-md bg-rose-950 border border-rose-800 text-rose-100 text-xs font-medium"></div>
 
             <!-- Footer Buttons -->
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
-                <button type="button" onclick="closeSuggestTitleModal()" class="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium transition">
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-rl-border">
+                <button type="button" onclick="closeSuggestTitleModal()" class="px-4 py-2 rounded-md bg-rl-surface-2 hover:border-rl-accent border border-rl-border text-rl-text text-xs font-semibold transition cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" id="btn-submit-suggest-title" class="px-4 py-2 rounded-md bg-neon text-dark hover:bg-white text-xs font-semibold transition">
+                <button type="submit" id="btn-submit-suggest-title" class="px-4 py-2 rounded-md bg-rl-accent text-rl-accent-fg hover:opacity-90 text-xs font-bold transition cursor-pointer">
                     <span id="btn-submit-suggest-text">Kirim Saran</span>
                 </button>
             </div>

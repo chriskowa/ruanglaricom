@@ -604,4 +604,16 @@ class User extends Authenticatable
     {
         return $this->hasMany(CoachInvoice::class, 'coach_id');
     }
+
+    public function likedGpxRoutes()
+    {
+        return $this->belongsToMany(MasterGpx::class, 'master_gpx_likes', 'user_id', 'master_gpx_id')
+            ->withTimestamps();
+    }
+
+    public function savedGpxRoutes()
+    {
+        return $this->belongsToMany(MasterGpx::class, 'master_gpx_saves', 'user_id', 'master_gpx_id')
+            ->withTimestamps();
+    }
 }
