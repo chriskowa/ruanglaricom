@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventSubmission;
+use App\Models\Notification;
+use App\Models\User;
+use App\Models\UserAchievement;
 use App\Mail\EventSubmissionRejectedMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -95,8 +98,45 @@ class EventSubmissionController extends Controller
             $event->raceDistances()->sync($distanceIds);
         }
 
+        $awardedPoints = 0;
+        $submitter = $submission->user_id
+            ? User::find($submission->user_id)
+            : ($submission->contributor_email ? User::where('email', $submission->contributor_email)->first() : null);
+
+        if ($submitter && (int) ($submission->points_awarded ?? 0) === 0) {
+            $todayRewardCount = UserAchievement::where('user_id', $submitter->id)
+                ->where('activity_type', 'submit_event')
+                ->whereDate('created_at', now()->toDateString())
+                ->count();
+
+            if ($todayRewardCount < 3) {
+                $awardedPoints = 100;
+                $submitter->addPoints($awardedPoints);
+                UserAchievement::create([
+                    'user_id' => $submitter->id,
+                    'activity_type' => 'submit_event',
+                    'points' => $awardedPoints,
+                    'reference_id' => (string) $submission->id,
+                ]);
+            }
+
+            Notification::create([
+                'user_id' => $submitter->id,
+                'type' => 'event_submission',
+                'title' => 'Event Disetujui!',
+                'message' => $awardedPoints > 0
+                    ? 'Event "'.$submission->event_name.'" telah disetujui dan tampil di Jadwal Lari. Anda mendapatkan +'.$awardedPoints.' poin runner (Rp '.number_format($awardedPoints * 10, 0, ',', '.').').'
+                    : 'Event "'.$submission->event_name.'" telah disetujui dan tampil di Jadwal Lari.',
+                'reference_type' => EventSubmission::class,
+                'reference_id' => $submission->id,
+                'is_read' => false,
+            ]);
+        }
+
         $submission->update([
             'status' => 'approved',
+            'user_id' => $submission->user_id ?? $submitter?->id,
+            'points_awarded' => (int) ($submission->points_awarded ?: $awardedPoints),
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
             'review_note' => $request->input('review_note'),
@@ -115,8 +155,24 @@ class EventSubmissionController extends Controller
             'review_note' => 'required|string|max:2000',
         ]);
 
+        $deductPoints = (int) ($submission->points_awarded ?? 0);
+        if ($submission->user_id && $deductPoints > 0) {
+            $submitter = \App\Models\User::find($submission->user_id);
+            if ($submitter) {
+                $actualDeduct = min((int) $submitter->run_points, $deductPoints);
+                if ($actualDeduct > 0) {
+                    $submitter->decrement('run_points', $actualDeduct);
+                }
+            }
+            \App\Models\UserAchievement::where('user_id', $submission->user_id)
+                ->where('activity_type', 'submit_event')
+                ->where('reference_id', (string) $submission->id)
+                ->delete();
+        }
+
         $submission->update([
             'status' => 'rejected',
+            'points_awarded' => 0,
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
             'review_note' => $request->input('review_note'),

@@ -536,19 +536,15 @@ class PublicGpxController extends Controller
             'notes' => $request->input('notes'),
         ]);
 
-        // Daily Point Cap Anti-Farming: Max 30 points (3 routes) per day per user
-        $todaySubmissions = MasterGpx::where('user_id', $user->id)
+        $rewardPoints = 0;
+        $todayApprovedCount = \App\Models\UserAchievement::where('user_id', $user->id)
+            ->where('activity_type', 'submit_gpx')
             ->whereDate('created_at', now()->toDateString())
             ->count();
 
-        $rewardPoints = 0;
-        if ($todaySubmissions <= 3) {
-            $rewardPoints = 10;
-            $user->addPoints($rewardPoints);
-            $message = 'Rute GPX berhasil dikirim! Status saat ini menunggu peninjauan admin. Anda mendapatkan +' . $rewardPoints . ' poin runner!';
-        } else {
-            $message = 'Rute GPX berhasil dikirim dan menunggu peninjauan admin. (Batas bonus 30 poin/hari untuk submit rute telah tercapai hari ini).';
-        }
+        $message = $todayApprovedCount < 3
+            ? 'Rute GPX berhasil dikirim dan menunggu peninjauan admin. Kamu akan mendapatkan +10 poin runner setelah rute disetujui (maks. 3 rute/hari).'
+            : 'Rute GPX berhasil dikirim dan menunggu peninjauan admin.';
 
         // Send Notification to Admins and Submitter
         try {

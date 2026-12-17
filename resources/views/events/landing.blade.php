@@ -441,15 +441,18 @@
 </div>
 
 {{-- =========================================================
-    REAL ORGANIZER SUBMIT EVENT MODAL (OTP VERIFIED)
+    REAL ORGANIZER SUBMIT EVENT MODAL (NO OTP, +10 POINTS)
 ========================================================== --}}
 <div id="submit-event-modal" role="dialog" aria-modal="true" aria-labelledby="submit-event-title" class="hidden fixed inset-0 z-[1950] flex items-center justify-center p-4 bg-slate-950/85">
     <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-lg bg-rl-surface border border-rl-border-strong p-6 space-y-5 shadow-xl">
         <div class="flex items-start justify-between gap-4 border-b border-rl-border pb-4">
             <div>
-                <div class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">ORGANIZER SUBMISSION</div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rl27-mono text-[10px]" style="color: var(--rl27-accent-text);">ORGANIZER SUBMISSION</span>
+                    <span class="px-2 py-0.5 rounded bg-rl-accent text-rl-accent-fg rl27-mono text-[10px] font-bold">+100 POIN (RP 1.000)</span>
+                </div>
                 <h2 id="submit-event-title" class="text-xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">Submit Event Lari Gratis</h2>
-                <p class="text-xs text-rl-secondary mt-1">Verifikasi email via OTP, lalu kirim detail event untuk ditinjau tim RuangLari.</p>
+                <p class="text-xs text-rl-secondary mt-1">Kirim detail event langsung tanpa OTP untuk ditinjau tim RuangLari. Runner yang login mendapat +100 Poin (senilai Rp 1.000) setelah event disetujui admin (maks. 3x/hari).</p>
             </div>
             <button type="button" id="close-submit-event-modal" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-rl-surface-2 text-rl-text font-bold text-lg cursor-pointer">&times;</button>
         </div>
@@ -457,31 +460,27 @@
         <div id="submit-event-alert" class="hidden rounded-md px-4 py-3 text-xs font-medium border"></div>
 
         <form id="submit-event-form" class="space-y-4" enctype="multipart/form-data">
-            <input type="hidden" name="otp_id" id="sub-otp-id">
             <input type="hidden" name="started_at" id="sub-started-at">
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
 
-            {{-- Step 1: Email OTP Verification --}}
+            {{-- Step 1: Contributor Info (No OTP) --}}
             <div class="rounded-md bg-rl-surface-2 border border-rl-border p-4 space-y-3">
-                <div class="text-xs font-bold text-rl-text">1. Verifikasi Email Kontributor (OTP)</div>
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <div class="sm:col-span-8">
-                        <label for="sub-email" class="sr-only">Email Kontributor</label>
-                        <input id="sub-email" name="contributor_email" type="email" required placeholder="email@penyelenggara.com" class="rl-input !min-h-[42px] !text-xs">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <button type="button" id="sub-request-otp-btn" class="rl27-btn rl27-btn-primary w-full !min-h-[42px] !text-xs">
-                            Kirim OTP
-                        </button>
-                    </div>
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="text-xs font-bold text-rl-text">1. Informasi Kontributor / PIC</div>
+                    @auth
+                        <a href="{{ route('runner.contributions.index') }}" class="text-[11px] font-semibold underline" style="color: var(--rl27-accent-text);">Kelola Event &amp; Poin Saya</a>
+                    @else
+                        <a href="{{ route('login') }}" class="text-[11px] font-semibold underline" style="color: var(--rl27-accent-text);">Login untuk kumpulkan +10 Poin</a>
+                    @endauth
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                        <label for="sub-otp-code" class="block text-[11px] text-rl-muted mb-1">Kode OTP (6 digit) *</label>
-                        <input id="sub-otp-code" name="otp_code" type="text" maxlength="6" required placeholder="123456" class="rl-input !min-h-[40px] !text-xs font-mono">
+                        <label for="sub-email" class="block text-[11px] text-rl-muted mb-1">Email Kontributor *</label>
+                        <input id="sub-email" name="contributor_email" type="email" required value="{{ auth()->user()?->email }}" placeholder="email@penyelenggara.com" class="rl-input !min-h-[40px] !text-xs">
                     </div>
                     <div>
                         <label for="sub-contributor-name" class="block text-[11px] text-rl-muted mb-1">Nama Kontributor / PIC</label>
-                        <input id="sub-contributor-name" name="contributor_name" type="text" placeholder="Nama lengkap" class="rl-input !min-h-[40px] !text-xs">
+                        <input id="sub-contributor-name" name="contributor_name" type="text" value="{{ auth()->user()?->name }}" placeholder="Nama lengkap" class="rl-input !min-h-[40px] !text-xs">
                     </div>
                 </div>
             </div>
@@ -789,10 +788,12 @@
     document.getElementById('rl27-cal-prev')?.addEventListener('click', () => { calDate = new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1); renderCalendar(); });
     document.getElementById('rl27-cal-next')?.addEventListener('click', () => { calDate = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1); renderCalendar(); });
 
-    // Submit Event Modal + OTP
+    // Submit Event Modal (Direct without OTP)
     const modal = document.getElementById('submit-event-modal');
     const startedInput = document.getElementById('sub-started-at');
     const alertBox = document.getElementById('submit-event-alert');
+    const authUserEmail = @json(auth()->user()?->email ?? '');
+    const authUserName = @json(auth()->user()?->name ?? '');
 
     function showSubAlert(ok, text) {
         if (!alertBox) return;
@@ -804,6 +805,7 @@
     function openModal() {
         if (!modal) return;
         if (startedInput) startedInput.value = String(Date.now());
+        if (alertBox) alertBox.classList.add('hidden');
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
     }
@@ -816,38 +818,9 @@
     document.querySelectorAll('[data-open-submit-modal]').forEach((b) => b.addEventListener('click', openModal));
     document.getElementById('close-submit-event-modal')?.addEventListener('click', closeModal);
     document.getElementById('cancel-submit-event-modal')?.addEventListener('click', closeModal);
-
-    document.getElementById('sub-request-otp-btn')?.addEventListener('click', async () => {
-        const email = document.getElementById('sub-email')?.value.trim();
-        if (!email) { showSubAlert(false, 'Masukkan alamat email terlebih dahulu.'); return; }
-        const btn = document.getElementById('sub-request-otp-btn');
-        btn.disabled = true;
-        btn.textContent = 'Mengirim…';
-        try {
-            const token = window.loadRecaptcha ? await window.loadRecaptcha('event_submit_otp') : '';
-            const res = await fetch(@json(route('events.submissions.request-otp')), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
-                },
-                body: JSON.stringify({ email, 'g-recaptcha-response': token })
-            });
-            const data = await res.json();
-            if (res.ok && data.success) {
-                if (data.otp_id) document.getElementById('sub-otp-id').value = data.otp_id;
-                showSubAlert(true, data.message || 'Kode OTP terkirim ke email Anda.');
-            } else {
-                showSubAlert(false, data.message || 'Gagal mengirim OTP.');
-            }
-        } catch (err) {
-            showSubAlert(false, 'Terjadi gangguan jaringan saat meminta OTP.');
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Kirim OTP';
-        }
-    });
+    if (new URLSearchParams(window.location.search).get('submit') === '1' || window.location.hash === '#submit-event') {
+        openModal();
+    }
 
     document.getElementById('submit-event-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -871,6 +844,11 @@
             if (res.ok && data.success) {
                 showSubAlert(true, data.message || 'Event berhasil dikirim dan masuk antrean peninjauan admin.');
                 form.reset();
+                if (startedInput) startedInput.value = String(Date.now());
+                const emailEl = document.getElementById('sub-email');
+                const nameEl = document.getElementById('sub-contributor-name');
+                if (emailEl && authUserEmail) emailEl.value = authUserEmail;
+                if (nameEl && authUserName) nameEl.value = authUserName;
             } else {
                 const firstErr = data.errors ? Object.values(data.errors)[0]?.[0] : null;
                 showSubAlert(false, firstErr || data.message || 'Gagal mengirim event.');

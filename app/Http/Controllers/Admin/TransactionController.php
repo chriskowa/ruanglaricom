@@ -140,6 +140,15 @@ class TransactionController extends Controller
                 ->withQueryString();
         }
 
+        $wdUserIds = $withdrawals ? $withdrawals->pluck('user_id')->filter()->unique()->all() : [];
+        $pointRedemptionSummary = ! empty($wdUserIds)
+            ? \App\Models\PointRedemption::whereIn('user_id', $wdUserIds)
+                ->selectRaw('user_id, SUM(points_used) as total_points, SUM(amount_idr) as total_idr')
+                ->groupBy('user_id')
+                ->get()
+                ->keyBy('user_id')
+            : collect();
+
         $counts = [
             'withdrawals_pending' => WalletWithdrawal::where('status', 'pending')->count(),
             'topups_pending' => WalletTopup::where('status', 'pending')->count(),
@@ -157,6 +166,7 @@ class TransactionController extends Controller
             'marketplaceOrders' => $marketplaceOrders,
             'eventTransactions' => $eventTransactions,
             'counts' => $counts,
+            'pointRedemptionSummary' => $pointRedemptionSummary,
         ]);
     }
 

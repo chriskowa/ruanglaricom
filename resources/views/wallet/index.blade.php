@@ -36,6 +36,16 @@
                             <svg class="w-8 h-8 text-neon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h10M5 7h14a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2z" /></svg>
                         </div>
                     </div>
+                    <div class="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-xs text-slate-300">
+                            Poin Runner Aktif:
+                            <span class="font-mono font-bold text-white">{{ number_format((int) (auth()->user()->run_points ?? 0)) }} PTS</span>
+                            <span class="text-slate-400">(1 PTS = Rp 10 · Setara Rp {{ number_format((int) (auth()->user()->run_points ?? 0) * 10, 0, ',', '.') }})</span>
+                        </div>
+                        <a href="{{ route('runner.contributions.index') }}" class="inline-block px-3.5 py-2 rounded-md bg-slate-800 border border-slate-700 text-xs font-semibold text-white hover:border-neon transition">
+                            Tukar Poin ke Saldo Wallet
+                        </a>
+                    </div>
                 </div>
 
                 <div class="glass rounded-2xl p-6 md:p-8">

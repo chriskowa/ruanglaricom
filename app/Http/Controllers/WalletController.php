@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\WhatsApp;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\Wallet;
@@ -12,6 +13,8 @@ use App\Services\MidtransService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class WalletController extends Controller
 {
@@ -178,9 +181,9 @@ class WalletController extends Controller
             }
 
             $amount = (float) $validated['amount'];
-            $withdrawalId = null;
+            $createdWithdrawal = null;
 
-            DB::transaction(function () use ($user, $amount, &$withdrawalId) {
+            DB::transaction(function () use ($user, $amount, &$createdWithdrawal) {
                 $wallet = Wallet::query()->whereKey($user->wallet->id)->lockForUpdate()->firstOrFail();
                 $wallet->refresh();
 
@@ -201,7 +204,7 @@ class WalletController extends Controller
                     'bank_account_number' => $user->bank_account_number,
                     'status' => 'pending',
                 ]);
-                $withdrawalId = $withdrawal->id;
+                $createdWithdrawal = $withdrawal;
 
                 WalletTransaction::create([
                     'wallet_id' => $wallet->id,
@@ -233,8 +236,8 @@ class WalletController extends Controller
                     Notification::create([
                         'user_id' => $adminId,
                         'type' => 'wallet_withdrawal',
-                        'title' => 'Withdraw Baru',
-                        'message' => ($user->name ?? 'User').' mengajukan withdraw Rp '.number_format($amount, 0, ',', '.').'.',
+                        'title' => 'Permintaan Withdraw Baru',
+                        'message' => ($user->name ?? 'User').' mengajukan withdraw Rp '.number_format($amount, 0, ',', '.').' ke '.$user->bank_name.' ('.$user->bank_account_number.').',
                         'reference_type' => WalletWithdrawal::class,
                         'reference_id' => $withdrawal->id,
                         'is_read' => false,
@@ -242,9 +245,13 @@ class WalletController extends Controller
                 }
             });
 
+            if ($createdWithdrawal) {
+                $this->notifyAdminsWithdrawal($user, $createdWithdrawal);
+            }
+
             return response()->json([
                 'success' => true,
-                'message' => 'Withdraw berhasil dibuat dan menunggu proses.',
+                'message' => 'Withdraw berhasil dibuat dan menunggu persetujuan admin.',
             ]);
         } catch (\RuntimeException $e) {
             return response()->json([
@@ -262,6 +269,51 @@ class WalletController extends Controller
                 'success' => false,
                 'message' => $e->getMessage(),
             ], 500);
+        }
+    }
+
+    private function notifyAdminsWithdrawal(User $requester, WalletWithdrawal $withdrawal): void
+    {
+        $admins = User::query()->where('role', 'admin')->get();
+        if ($admins->isEmpty()) {
+            return;
+        }
+
+        $formattedAmount = 'Rp '.number_format((float) $withdrawal->amount, 0, ',', '.');
+        $adminUrl = route('admin.transactions.index', ['tab' => 'withdrawals', 'status' => 'pending']);
+
+        foreach ($admins as $admin) {
+            if (! empty($admin->email)) {
+                try {
+                    $body = "Halo Admin,\n\n"
+                        ."Ada permintaan withdraw saldo dompet baru:\n"
+                        ."- ID Withdraw: #{$withdrawal->id}\n"
+                        ."- User: ".($requester->name ?? '-')." (".($requester->email ?? '-').")\n"
+                        ."- Nominal: {$formattedAmount}\n"
+                        ."- Bank Tujuan: {$withdrawal->bank_name} - {$withdrawal->bank_account_number} a.n. {$withdrawal->bank_account_name}\n\n"
+                        ."Review & proses di dashboard admin:\n{$adminUrl}";
+
+                    Mail::raw($body, function ($message) use ($admin, $formattedAmount) {
+                        $message->to($admin->email)
+                            ->subject("[RuangLari] Permintaan Withdraw Baru ({$formattedAmount})");
+                    });
+                } catch (\Throwable $e) {
+                    Log::error('Failed to send withdrawal email to admin: '.$e->getMessage());
+                }
+            }
+
+            if (! empty($admin->phone)) {
+                try {
+                    $waMsg = "*[RuangLari] Permintaan Withdraw Baru*\n\n"
+                        ."User: *".($requester->name ?? '-')."* (".($requester->email ?? '-').")\n"
+                        ."Nominal: *{$formattedAmount}*\n"
+                        ."Rekening: {$withdrawal->bank_name} - {$withdrawal->bank_account_number} a.n. {$withdrawal->bank_account_name}\n\n"
+                        ."Proses pengajuan di:\n{$adminUrl}";
+                    WhatsApp::send($admin->phone, $waMsg);
+                } catch (\Throwable $e) {
+                    Log::error('Failed to send withdrawal WhatsApp to admin: '.$e->getMessage());
+                }
+            }
         }
     }
 }

@@ -548,7 +548,7 @@ Route::post('/pacer-bookings/webhook', [App\Http\Controllers\PacerBookingWebhook
 
 // Runner Profile (Public) - avoid conflicts with runner dashboard/calendar routes
 Route::get('/runner/{username}', [App\Http\Controllers\RunnerProfileController::class, 'show'])
-    ->where('username', '^(?!(dashboard|calendar|programs|analysis-requests|running-analysis|profile|strava|gpx|invoices|integrations|wa-subscription)$)[A-Za-z0-9._-]+$')
+    ->where('username', '^(?!(dashboard|calendar|programs|analysis-requests|running-analysis|profile|strava|gpx|event-poin|invoices|integrations|wa-subscription)$)[A-Za-z0-9._-]+$')
     ->name('runner.profile.show');
 
 // Coach Registration Routes
@@ -1423,6 +1423,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/gpx/{masterGpx}/edit', [App\Http\Controllers\PublicGpxController::class, 'editMyGpx'])->name('gpx.edit');
         Route::put('/gpx/{masterGpx}', [App\Http\Controllers\PublicGpxController::class, 'updateMyGpx'])->name('gpx.update');
         Route::delete('/gpx/{masterGpx}', [App\Http\Controllers\PublicGpxController::class, 'destroyMyGpx'])->name('gpx.destroy');
+
+        // Event & Points Contribution Management (Runner)
+        Route::get('/event-poin', [App\Http\Controllers\Runner\EventContributionController::class, 'index'])->name('contributions.index');
+        Route::post('/event-poin/redeem', [App\Http\Controllers\Runner\EventContributionController::class, 'redeem'])->name('contributions.redeem');
+        Route::delete('/event-poin/submissions/{submission}', [App\Http\Controllers\Runner\EventContributionController::class, 'destroy'])->name('contributions.destroy');
+
         Route::get('/calendar/weekly-volume', [CalendarController::class, 'weeklyVolume'])->name('calendar.weekly-volume');
 
         // Program purchase & enrollment

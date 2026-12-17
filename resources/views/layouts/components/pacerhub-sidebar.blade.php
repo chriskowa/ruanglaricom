@@ -25,7 +25,7 @@
                 @if(auth()->user()->isRunner())
                     @php
                         $isTrainingActive = request()->routeIs('runner.dashboard', 'runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
-                        $isActivityActive = request()->routeIs('activities.*', 'runner.analysis-requests.*', 'runner.gpx.*', 'runner.strava.*', 'runner.integrations.*') || request()->is('calendar*');
+                        $isActivityActive = request()->routeIs('activities.*', 'runner.analysis-requests.*', 'runner.gpx.*', 'runner.contributions.*', 'runner.strava.*', 'runner.integrations.*') || request()->is('calendar*');
                         $sidebarPacer = auth()->user()->pacer;
                         $isRunnerPacer = (bool) (auth()->user()->is_pacer || $sidebarPacer);
                         $pacerInboxPendingCount = $sidebarPacer
@@ -155,6 +155,13 @@
                                 <a href="{{ route('runner.gpx.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.gpx.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs"><i class="fas fa-map-marked-alt"></i></span>
                                     <span>My GPX</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('runner.contributions.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.contributions.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-trophy"></i></span>
+                                    <span class="flex-1">Event &amp; Poin</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-rl-surface-2 text-rl-text">{{ (int) (auth()->user()->run_points ?? 0) }}</span>
                                 </a>
                             </li>
                             <li>

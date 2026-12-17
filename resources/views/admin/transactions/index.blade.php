@@ -377,6 +377,12 @@
                                 <td class="px-5 py-4">
                                     <div class="font-semibold text-white">{{ $wd->user?->name ?? '-' }}</div>
                                     <div class="text-xs text-slate-400">{{ $wd->user?->email ?? '' }}</div>
+                                    @if(isset($pointRedemptionSummary) && $pointRedemptionSummary->has($wd->user_id))
+                                        @php($ptSum = $pointRedemptionSummary->get($wd->user_id))
+                                        <div class="mt-1 inline-block px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200">
+                                            Riwayat Tukar Poin: {{ number_format((int) $ptSum->total_points) }} PTS (Rp {{ number_format((float) $ptSum->total_idr, 0, ',', '.') }})
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4 font-semibold">Rp {{ number_format((float) $wd->amount, 0, ',', '.') }}</td>
                                 <td class="px-5 py-4 text-slate-300">

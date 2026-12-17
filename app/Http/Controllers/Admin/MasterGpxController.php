@@ -197,21 +197,8 @@ class MasterGpxController extends Controller
 
         $masterGpx->update($update);
 
-        // Notify submitter if published status changed from false to true
-        if (!$wasPublished && $masterGpx->is_published && $masterGpx->user_id) {
-            try {
-                \App\Models\Notification::create([
-                    'user_id' => $masterGpx->user_id,
-                    'type' => 'gpx_published',
-                    'title' => 'Rute GPX Disetujui & Tayang!',
-                    'message' => 'Kabar gembira! Rute GPX "' . $masterGpx->title . '" (' . ($masterGpx->distance_km ? number_format((float) $masterGpx->distance_km, 1) . ' km, ' : '') . ($masterGpx->city ?? 'Indonesia') . ') yang Anda kirimkan telah disetujui admin dan kini tayang di Katalog Rute RuangLari.',
-                    'reference_type' => 'MasterGpx',
-                    'reference_id' => $masterGpx->id,
-                    'is_read' => false,
-                ]);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Failed to notify user on GPX publish update: ' . $e->getMessage());
-            }
+        if (! $wasPublished && $masterGpx->is_published && $masterGpx->user_id) {
+            $this->notifyAndRewardOnPublish($masterGpx);
         }
 
         return redirect()->route('admin.master-gpx.edit', $masterGpx)->with('success', 'Master GPX berhasil diupdate.');
@@ -224,26 +211,58 @@ class MasterGpxController extends Controller
             'is_published' => $newStatus,
         ]);
 
-        // Notify submitter if published status became true
         if ($newStatus && $masterGpx->user_id) {
-            try {
-                \App\Models\Notification::create([
-                    'user_id' => $masterGpx->user_id,
-                    'type' => 'gpx_published',
-                    'title' => 'Rute GPX Disetujui & Tayang!',
-                    'message' => 'Kabar gembira! Rute GPX "' . $masterGpx->title . '" (' . ($masterGpx->distance_km ? number_format((float) $masterGpx->distance_km, 1) . ' km, ' : '') . ($masterGpx->city ?? 'Indonesia') . ') yang Anda kirimkan telah disetujui admin dan kini tayang di Katalog Rute RuangLari.',
-                    'reference_type' => 'MasterGpx',
-                    'reference_id' => $masterGpx->id,
-                    'is_read' => false,
-                ]);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Failed to notify user on GPX togglePublish: ' . $e->getMessage());
-            }
+            $this->notifyAndRewardOnPublish($masterGpx);
         }
 
         $statusText = $masterGpx->is_published ? 'dipublish' : 'dijadikan draft (belum publish)';
 
         return back()->with('success', "Master GPX '{$masterGpx->title}' berhasil {$statusText}.");
+    }
+
+    private function notifyAndRewardOnPublish(MasterGpx $masterGpx): void
+    {
+        try {
+            $awarded = 0;
+            $alreadyRewarded = \App\Models\UserAchievement::where('user_id', $masterGpx->user_id)
+                ->where('activity_type', 'submit_gpx')
+                ->where('reference_id', (string) $masterGpx->id)
+                ->exists();
+
+            if (! $alreadyRewarded) {
+                $todayGpxCount = \App\Models\UserAchievement::where('user_id', $masterGpx->user_id)
+                    ->where('activity_type', 'submit_gpx')
+                    ->whereDate('created_at', now()->toDateString())
+                    ->count();
+
+                if ($todayGpxCount < 3) {
+                    $owner = \App\Models\User::find($masterGpx->user_id);
+                    if ($owner) {
+                        $awarded = 10;
+                        $owner->addPoints($awarded);
+                        \App\Models\UserAchievement::create([
+                            'user_id' => $owner->id,
+                            'activity_type' => 'submit_gpx',
+                            'points' => $awarded,
+                            'reference_id' => (string) $masterGpx->id,
+                        ]);
+                    }
+                }
+            }
+
+            $pointsNote = $awarded > 0 ? ' Anda mendapatkan +'.$awarded.' poin runner.' : '';
+            \App\Models\Notification::create([
+                'user_id' => $masterGpx->user_id,
+                'type' => 'gpx_published',
+                'title' => 'Rute GPX Disetujui & Tayang!',
+                'message' => 'Kabar gembira! Rute GPX "'.$masterGpx->title.'" ('.($masterGpx->distance_km ? number_format((float) $masterGpx->distance_km, 1).' km, ' : '').($masterGpx->city ?? 'Indonesia').') yang Anda kirimkan telah disetujui admin dan kini tayang di Katalog Rute RuangLari.'.$pointsNote,
+                'reference_type' => 'MasterGpx',
+                'reference_id' => $masterGpx->id,
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to notify/reward user on GPX publish: '.$e->getMessage());
+        }
     }
 
     public function destroy(MasterGpx $masterGpx)

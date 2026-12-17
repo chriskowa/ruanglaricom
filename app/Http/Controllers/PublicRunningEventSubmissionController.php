@@ -6,6 +6,7 @@ use App\Models\EventSubmission;
 use App\Models\EventSubmissionOtp;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\UserAchievement;
 use App\Models\RaceDistance;
 use App\Helpers\WhatsApp;
 use App\Mail\AdminEventSubmissionAlertMail;
@@ -118,9 +119,6 @@ class PublicRunningEventSubmissionController extends Controller
         ]);
 
         $validated = $request->validate([
-            'otp_id' => 'required|uuid|exists:event_submission_otps,id',
-            'otp_code' => 'required|string|size:6',
-
             'event_name' => 'required|string|max:255',
             'banner' => 'nullable|image|max:2048|mimes:jpeg,png,jpg,webp',
             'event_date' => 'required|date',
@@ -196,46 +194,8 @@ class PublicRunningEventSubmissionController extends Controller
         }
 
         $email = Str::lower(trim((string) $validated['contributor_email']));
-
-        $otp = EventSubmissionOtp::whereKey($validated['otp_id'])
-            ->where('email', $email)
-            ->first();
-
-        if (! $otp || $otp->used_at || $otp->expires_at->isPast()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'OTP tidak valid atau kedaluwarsa.',
-            ], 422);
-        }
-
-        if ($otp->attempts >= $otp->max_attempts) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Terlalu banyak percobaan OTP. Silakan minta OTP baru.',
-            ], 429);
-        }
-
         $ipHash = $this->hashIp($request->ip());
         $uaHash = $this->hashUa((string) $request->userAgent());
-        if ($otp->ip_hash && $otp->ip_hash !== $ipHash) {
-            return response()->json([
-                'success' => false,
-                'message' => 'OTP tidak valid atau kedaluwarsa.',
-            ], 422);
-        }
-
-        if (! Hash::check($validated['otp_code'], $otp->code_hash)) {
-            $otp->increment('attempts');
-
-            return response()->json([
-                'success' => false,
-                'message' => 'OTP tidak valid atau kedaluwarsa.',
-            ], 422);
-        }
-
-        $otp->update([
-            'used_at' => now(),
-        ]);
 
         $fingerprint = hash('sha256', implode('|', [
             Str::lower(trim((string) $validated['event_name'])),
@@ -280,8 +240,13 @@ class PublicRunningEventSubmissionController extends Controller
         }
         $distanceIds = array_values(array_unique($distanceIds));
 
+        $authUser = auth()->user();
+        $rewardPoints = 0;
+
         $submission = EventSubmission::create([
             'status' => 'pending',
+            'user_id' => $authUser?->id,
+            'points_awarded' => 0,
             'event_name' => $validated['event_name'],
             'banner' => $bannerPath,
             'event_date' => $validated['event_date'],
@@ -296,9 +261,9 @@ class PublicRunningEventSubmissionController extends Controller
             'social_media_link' => $validated['social_media_link'] ?? null,
             'organizer_name' => $validated['organizer_name'] ?? null,
             'organizer_contact' => $validated['organizer_contact'] ?? null,
-            'contributor_name' => $validated['contributor_name'] ?? null,
+            'contributor_name' => $validated['contributor_name'] ?? $authUser?->name,
             'contributor_email' => $email,
-            'contributor_phone' => $validated['contributor_phone'] ?? null,
+            'contributor_phone' => $validated['contributor_phone'] ?? $authUser?->phone,
             'notes' => $validated['notes'] ?? null,
             'fingerprint' => $fingerprint,
             'ip_hash' => $ipHash,
@@ -358,9 +323,16 @@ class PublicRunningEventSubmissionController extends Controller
             }
         }
 
+        $successMsg = $authUser
+            ? 'Submit berhasil! Event sedang ditinjau admin. Kamu akan memperoleh +100 poin runner (senilai Rp 1.000) setelah event disetujui.'
+            : 'Submit kamu berhasil. Tim kami akan review sebelum tampil di jadwal lari.';
+
         return response()->json([
             'success' => true,
-            'message' => 'Submit kamu berhasil. Tim kami akan review sebelum tampil di jadwal lari.',
+            'message' => $successMsg,
+            'points_earned' => $rewardPoints,
+            'pending_points' => $authUser ? 100 : 0,
+            'total_points' => $authUser ? (int) $authUser->fresh()->run_points : null,
         ]);
     }
 

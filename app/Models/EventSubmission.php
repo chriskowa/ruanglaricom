@@ -9,6 +9,8 @@ class EventSubmission extends Model
 {
     protected $fillable = [
         'status',
+        'user_id',
+        'points_awarded',
         'event_name',
         'banner',
         'event_date',
@@ -40,6 +42,11 @@ class EventSubmission extends Model
         'race_distance_ids' => 'array',
         'reviewed_at' => 'datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function city(): BelongsTo
     {
