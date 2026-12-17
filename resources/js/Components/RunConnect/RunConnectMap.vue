@@ -403,29 +403,30 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="relative w-full h-[450px] md:h-[600px] rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl">
+    <div class="relative w-full h-[440px] md:h-[580px] rounded-lg overflow-hidden border border-rl-border bg-rl-surface-2">
         <div ref="mapContainer" class="w-full h-full"></div>
 
         <!-- Location Search Bar -->
-        <div id="map-search-container" class="absolute top-4 left-4 z-10 w-64 sm:w-72 md:w-80">
-            <div class="relative flex items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden focus-within:ring-1 focus-within:ring-blue-600 dark:focus-within:ring-[#ccff00] transition-all">
-                <div class="pl-3.5 text-slate-400 dark:text-slate-500">
+        <div id="map-search-container" class="absolute top-3 left-3 z-[400] w-64 sm:w-72 md:w-80">
+            <div class="relative flex items-center bg-rl-surface rounded-md border border-rl-border shadow-md overflow-hidden focus-within:border-rl-accent transition-colors">
+                <div class="pl-3 text-rl-muted">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
-                <input 
-                    type="text" 
-                    v-model="searchQuery" 
+                <input
+                    type="text"
+                    v-model="searchQuery"
                     @input="onSearchInput"
                     @keydown.enter="triggerSearch"
-                    placeholder="Cari lokasi lari..." 
-                    class="w-full bg-transparent border-none py-2.5 px-3 text-xs outline-none text-slate-800 dark:text-white"
+                    placeholder="Cari lokasi atau titik kumpul..."
+                    class="w-full bg-transparent border-none py-2 px-2.5 text-xs outline-none text-rl-text"
                 />
-                <button 
+                <button
                     v-if="searchQuery"
                     @click="clearSearch"
-                    class="pr-3 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer flex items-center"
+                    class="pr-2.5 text-rl-muted hover:text-rl-text cursor-pointer flex items-center"
+                    aria-label="Hapus pencarian"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -434,44 +435,45 @@ onUnmounted(() => {
             </div>
 
             <!-- Suggestions Dropdown -->
-            <div 
-                v-if="showSuggestions && suggestions.length > 0" 
-                class="absolute left-0 right-0 mt-1.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden z-20 max-h-56 overflow-y-auto scroll-thin"
+            <div
+                v-if="showSuggestions && suggestions.length > 0"
+                class="absolute left-0 right-0 mt-1 bg-rl-surface rounded-md border border-rl-border shadow-xl overflow-hidden z-20 max-h-56 overflow-y-auto scroll-thin"
             >
-                <button 
-                    v-for="place in suggestions" 
+                <button
+                    v-for="place in suggestions"
                     :key="place.id"
                     @click="selectSuggestion(place)"
-                    class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-xs text-slate-700 dark:text-slate-300 border-b border-slate-100 dark:border-slate-850/50 last:border-b-0 cursor-pointer transition-colors"
+                    class="w-full text-left px-3.5 py-2.5 hover:bg-rl-surface-2 text-xs text-rl-secondary border-b border-rl-border last:border-b-0 cursor-pointer transition-colors"
                 >
-                    <p class="font-bold truncate text-slate-800 dark:text-white">{{ place.text }}</p>
-                    <p class="text-[10px] text-slate-400 dark:text-slate-550 truncate mt-0.5">{{ place.place_name }}</p>
+                    <p class="font-bold truncate text-rl-text">{{ place.text }}</p>
+                    <p class="text-[11px] text-rl-muted truncate mt-0.5">{{ place.place_name }}</p>
                 </button>
             </div>
         </div>
-        
+
         <!-- Lokasi Terkini Button -->
-        <button 
+        <button
             @click="detectCurrentLocation"
             :disabled="detectingLocation"
-            class="absolute top-[76px] right-[10px] p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-700 dark:text-slate-350 shadow-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors z-10 cursor-pointer flex items-center justify-center disabled:opacity-50"
+            class="absolute top-[76px] right-[10px] w-8 h-8 bg-rl-surface border border-rl-border rounded-md text-rl-text shadow-md hover:border-rl-accent transition-colors z-[400] cursor-pointer flex items-center justify-center disabled:opacity-50"
             title="Lokasi Terkini"
+            aria-label="Deteksi lokasi terkini"
         >
             <svg v-if="!detectingLocation" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v3m0 14v3M2 12h3m14 0h3M12 8a4 4 0 100 8 4 4 0 000-8z" />
             </svg>
-            <span v-else class="w-4 h-4 border-2 border-slate-700 dark:border-slate-300 border-t-transparent rounded-full animate-spin"></span>
+            <span v-else class="w-4 h-4 border-2 border-rl-text border-t-transparent rounded-full animate-spin"></span>
         </button>
 
         <!-- Legend Overlay -->
-        <div class="absolute bottom-4 left-4 bg-white/95 dark:bg-slate-950/85 backdrop-blur-md px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-350 space-y-1.5 shadow-lg">
+        <div class="absolute bottom-3 left-3 z-[400] bg-rl-surface px-3 py-2 rounded-md border border-rl-border text-[11px] font-mono font-semibold text-rl-text flex items-center gap-3 shadow-md">
             <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-[#ccff00] inline-block shadow-sm"></span>
-                <span>Open / Tersedia</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-rl-accent inline-block"></span>
+                <span>Tersedia</span>
             </div>
             <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block shadow-sm"></span>
-                <span>Full / Penuh</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+                <span>Penuh</span>
             </div>
         </div>
     </div>
@@ -483,27 +485,28 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #0f172a;
-    border: 2px solid #ccff00;
-    color: #ffffff;
-    padding: 3px 6px 3px 3px;
-    border-radius: 9999px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    background: #101713;
+    border: 2px solid var(--rl-accent, #ccff00);
+    color: #f6f4ef;
+    padding: 3px 8px 3px 3px;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(16, 23, 19, 0.28);
     cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
     white-space: nowrap;
 }
 
 .custom-run-marker:hover {
-    transform: scale(1.1);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(16, 23, 19, 0.35);
     z-index: 9999;
 }
 
 .marker-avatar {
     width: 22px;
     height: 22px;
-    border-radius: 50%;
+    border-radius: 9999px;
     object-fit: cover;
     border: 1px solid rgba(255, 255, 255, 0.2);
 }
@@ -511,50 +514,52 @@ onUnmounted(() => {
 .marker-content {
     display: flex;
     flex-direction: column;
-    line-height: 1;
+    line-height: 1.05;
 }
 
 .marker-distance {
+    font-family: 'DM Mono', 'JetBrains Mono', ui-monospace, monospace;
     font-size: 10px;
-    font-weight: 900;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 .marker-type {
-    font-size: 7px;
-    color: #94a3b8;
+    font-size: 8px;
+    color: #b7c2b9;
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 600;
     margin-top: 1px;
 }
 
-/* Light theme overrides */
+/* Light theme overrides (OpenFreeMap Bright high-contrast ink pill) */
 .light .custom-run-marker {
-    background: #ffffff;
-    color: #0f172a;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    background: #101713;
+    color: #f6f4ef;
+    box-shadow: 0 3px 10px rgba(16, 23, 19, 0.25);
 }
 
 .light .marker-type {
-    color: #64748b;
+    color: #d2d9d3;
 }
 
 .light .user-pulse-marker {
-    background-color: #c11e09;
-    box-shadow: 0 0 10px #c11e09;
+    background-color: #d94c1a;
+    box-shadow: 0 0 8px rgba(217, 76, 26, 0.55);
 }
 
 .light .user-pulse-marker::after {
-    border-color: #c11e09;
+    border-color: #d94c1a;
 }
 
-/* User marker pulsing */
+/* User marker */
 .user-pulse-marker {
-    width: 18px;
-    height: 18px;
-    background-color: #3b82f6;
+    width: 16px;
+    height: 16px;
+    background-color: #d94c1a;
     border: 3px solid #ffffff;
     border-radius: 50%;
-    box-shadow: 0 0 10px #3b82f6;
+    box-shadow: 0 2px 8px rgba(217, 76, 26, 0.5);
     cursor: pointer;
     position: relative;
 }
@@ -562,23 +567,23 @@ onUnmounted(() => {
 .user-pulse-marker::after {
     content: '';
     position: absolute;
-    width: 36px;
-    height: 36px;
-    border: 2px solid #3b82f6;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #d94c1a;
     border-radius: 50%;
-    top: -12px;
-    left: -12px;
-    animation: markerPulse 1.8s infinite ease-out;
+    top: -11px;
+    left: -11px;
+    animation: markerPulse 2s infinite ease-out;
     opacity: 0;
 }
 
 @keyframes markerPulse {
     0% {
         transform: scale(0.5);
-        opacity: 0.8;
+        opacity: 0.75;
     }
     100% {
-        transform: scale(1.5);
+        transform: scale(1.45);
         opacity: 0;
     }
 }

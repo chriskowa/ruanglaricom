@@ -14,40 +14,33 @@ const emit = defineEmits(['reset-filters', 'create-click']);
 </script>
 
 <template>
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none rounded-2xl p-8 text-center space-y-4 transition-colors duration-300">
-        <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-            <svg class="w-6 h-6 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-        </div>
-        
-        <div class="space-y-1">
-            <h4 class="text-sm font-semibold text-slate-800 dark:text-white">Tidak Ada Running Thread Terdekat</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+    <div class="bg-rl-surface border border-rl-border rounded-lg p-7 text-center space-y-4">
+        <div class="space-y-1.5">
+            <h4 class="text-sm font-bold text-rl-text">Belum Ada Sesi Lari di Area Ini</h4>
+            <p class="text-xs text-rl-muted max-w-xs mx-auto leading-relaxed">
                 <span v-if="hasFilters">
-                    Tidak menemukan kecocokan dengan filter aktif Anda. Coba reset filter untuk melihat semua rute.
+                    Tidak ada sesi yang cocok dengan filter aktif. Reset filter untuk melihat semua sesi terdekat.
                 </span>
                 <span v-else>
-                    Belum ada runner yang membuat thread di area ini. Jadilah yang pertama membuat rute lari!
+                    Belum ada pelari atau komunitas yang menjadwalkan lari di radius ini. Jadilah yang pertama membuat sesi lari.
                 </span>
             </p>
         </div>
 
-        <div class="pt-2">
+        <div class="pt-1">
             <button 
                 v-if="hasFilters"
                 @click="$emit('reset-filters')"
-                class="px-5 py-2 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-semibold rounded-xl transition-all cursor-pointer shadow-sm"
+                class="px-4 py-2 bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold rounded-md transition cursor-pointer"
             >
                 Reset Semua Filter
             </button>
             <button 
                 v-else
                 @click="$emit('create-click')"
-                class="px-5 py-2 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-750 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-xl transition-all cursor-pointer shadow-sm"
+                class="px-4 py-2 bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold rounded-md transition cursor-pointer"
             >
-                Buat Thread Lari +
+                + Buat Sesi Lari
             </button>
         </div>
     </div>

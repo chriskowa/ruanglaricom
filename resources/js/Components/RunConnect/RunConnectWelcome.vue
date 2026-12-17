@@ -125,119 +125,74 @@ const handleStartExploration = () => {
 </script>
 
 <template>
-    <div class="backdrop-blur-xl bg-white/95 dark:bg-slate-900/95 border border-white/40 dark:border-slate-800/85 shadow-2xl rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-6 transition-all duration-300 relative overflow-hidden">
-        
-        <!-- Slider Carousel -->
-        <div class="relative h-[220px] flex flex-col items-center justify-center z-10 mb-4">
-            <transition
-                mode="out-in"
-                enter-active-class="transition duration-300 ease-out"
-                enter-from-class="opacity-0 translate-y-4"
-                enter-to-class="opacity-100 translate-y-0"
-                leave-active-class="transition duration-200 ease-in"
-                leave-from-class="opacity-100 translate-y-0"
-                leave-to-class="opacity-0 -translate-y-4"
-            >
-                <div :key="activeSlide" class="flex flex-col items-center w-full">
-                    <!-- Icon -->
-                    <div class="relative w-16 h-16 mx-auto flex items-center justify-center bg-blue-50 dark:bg-slate-950 rounded-full border border-blue-100 dark:border-slate-800 mb-6 shadow-inner">
-                        <svg class="w-8 h-8 text-blue-600 dark:text-[#ccff00]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="slides[activeSlide].icon" />
-                        </svg>
-                    </div>
-
-                    <!-- Texts -->
-                    <h2 class="text-xl font-black text-slate-800 dark:text-white uppercase tracking-wider italic mb-2 px-2">
-                        {{ slides[activeSlide].title }}
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed px-6 min-h-[40px]">
-                        {{ slides[activeSlide].desc }}
-                    </p>
-                </div>
-            </transition>
-
-            <!-- Dots Indicator -->
-            <div class="absolute bottom-0 left-0 right-0 flex justify-center gap-1.5 translate-y-2">
-                <button 
-                    v-for="(_, index) in slides" 
-                    :key="index"
-                    @click="activeSlide = index"
-                    class="h-1.5 rounded-full transition-all duration-300"
-                    :class="activeSlide === index ? 'bg-blue-600 dark:bg-[#ccff00] w-5' : 'bg-slate-300 dark:bg-slate-700 w-1.5 hover:bg-slate-400 dark:hover:bg-slate-600'"
-                ></button>
+    <div class="bg-rl-surface border border-rl-border shadow-xl rounded-lg p-6 sm:p-7 w-full space-y-5 text-rl-text">
+        <div class="border-b border-rl-border pb-4">
+            <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-rl-accent">
+                {{ auth.user ? 'Aktifkan Radar Lokasi' : 'Akses Run Connect' }}
             </div>
+            <h2 class="text-lg sm:text-xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">
+                {{ slides[activeSlide].title }}
+            </h2>
+            <p class="text-xs sm:text-sm text-rl-muted mt-1 leading-relaxed">
+                {{ slides[activeSlide].desc }}
+            </p>
         </div>
 
         <!-- Call to Action Area -->
-        <div class="pt-2 z-10 relative space-y-4">
-            
+        <div class="space-y-3">
             <template v-if="!auth.user">
                 <div class="grid grid-cols-2 gap-3">
-                    <button 
+                    <button
                         @click="emit('open-login')"
-                        class="w-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white text-xs font-bold py-3 px-4 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        class="w-full bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold py-3 px-4 rounded-md transition cursor-pointer"
                     >
-                        Login
+                        Masuk
                     </button>
-                    <a 
+                    <a
                         href="/register"
-                        class="w-full bg-blue-650 dark:bg-indigo-600 hover:bg-blue-700 dark:hover:bg-indigo-500 text-white text-xs font-bold py-3 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        class="w-full bg-rl-surface-2 hover:border-rl-accent border border-rl-border text-rl-text text-xs font-bold py-3 px-4 rounded-md transition text-center block"
                     >
-                        Register
+                        Daftar Akun
                     </a>
                 </div>
-                
-                <div class="mt-4 flex flex-col gap-2">
-                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium px-4">
-                        Silakan login untuk mencari teman lari dan mengeksplorasi peta di sekitar Anda.
-                    </p>
-                </div>
+                <p class="text-xs text-rl-muted leading-relaxed">
+                    Masuk untuk membuka peta sesi lari di sekitar Anda, gabung lari komunitas, atau buat jadwal lari sendiri.
+                </p>
             </template>
 
             <template v-else>
-                <button 
-                    @click="handleStartExploration" 
+                <button
+                    @click="handleStartExploration"
                     :disabled="loading"
-                    class="w-full bg-blue-650 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-[#b3e600] text-white dark:text-slate-900 text-sm font-black italic tracking-wide py-3.5 px-4 rounded-xl shadow-lg transition-all transform hover:-translate-y-0.5 hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+                    class="w-full bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs sm:text-sm font-bold uppercase tracking-wider py-3 px-4 rounded-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
-                    <svg v-if="loading" class="animate-spin -ml-1 mr-2 h-5 w-5 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg v-if="loading" class="animate-spin h-4 w-4 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
-                    <span v-else>MULAI EKSPLORASI SEKARANG</span>
+                    <span v-else>{{ cachedLocation ? 'Lanjutkan di ' + cachedLocation.name : 'Deteksi Lokasi & Mulai' }}</span>
                 </button>
             </template>
         </div>
 
-        <!-- Preset Cities Divider (Only for logged in) -->
+        <!-- Preset Cities (Always quick-accessible for logged in users) -->
         <template v-if="auth.user">
-            <div class="relative flex py-1 items-center mt-4">
-                <div class="flex-grow border-t border-slate-150 dark:border-slate-800/80"></div>
-                <span class="flex-shrink mx-4 text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">Atau Pilih Kota</span>
-                <div class="flex-grow border-t border-slate-150 dark:border-slate-800/80"></div>
-            </div>
-
-            <!-- Presets Grid -->
-            <div class="grid grid-cols-2 gap-2.5">
-                <button 
-                    v-for="city in cities" 
-                    :key="city.name"
-                    @click="selectCity(city)"
-                    class="p-2 bg-white/40 dark:bg-slate-950/40 border border-slate-205/30 dark:border-slate-800/50 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-950/80 hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer text-center"
-                >
-                    {{ city.name }}
-                </button>
+            <div class="pt-2 border-t border-rl-border space-y-2.5">
+                <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-rl-muted">Atau Pilih Kota</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button
+                        v-for="city in cities"
+                        :key="city.name"
+                        @click="selectCity(city)"
+                        class="px-3 py-2 bg-rl-surface-2 border border-rl-border hover:border-rl-accent rounded-md text-xs font-semibold text-rl-text transition cursor-pointer text-left truncate"
+                    >
+                        {{ city.name }}
+                    </button>
+                </div>
             </div>
         </template>
-
     </div>
 </template>
 
 <style scoped>
-.text-neon {
-    color: #ccff00;
-}
-.bg-neon {
-    background-color: #ccff00;
-}
 </style>

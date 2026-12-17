@@ -30,6 +30,8 @@ class RunThread extends Model
         'status',
         'visibility',
         'is_recurring',
+        'recurrence_type',
+        'recurrence_days',
         'parent_thread_id',
         'recap_notes',
         'recap_image_path',
@@ -46,6 +48,7 @@ class RunThread extends Model
         'is_beginner_friendly' => 'boolean',
         'is_women_friendly' => 'boolean',
         'is_recurring' => 'boolean',
+        'recurrence_days' => 'array',
         'start_date' => 'date:Y-m-d',
     ];
 

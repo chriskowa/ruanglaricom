@@ -86,9 +86,13 @@ class RunConnectController extends Controller
             }
         }
 
-        $query = RunThread::with(['creator', 'participants' => function($q) {
+        $query = RunThread::with(['creator', 'community:id,name,slug,logo', 'participants' => function($q) {
             $q->whereIn('status', ['joined', 'pending'])->with('user');
         }]);
+
+        if ($request->filled('community_id')) {
+            $query->where('community_id', (int) $request->community_id);
+        }
 
         // Base criteria: exclude cancelled and completed threads, only future or current date threads
         $query->where('status', '!=', 'cancelled')
@@ -236,7 +240,7 @@ class RunConnectController extends Controller
      */
     public function showThread($id)
     {
-        $thread = RunThread::with(['creator', 'participants' => function($q) {
+        $thread = RunThread::with(['creator', 'community:id,name,slug,logo', 'participants' => function($q) {
             $q->whereIn('status', ['joined', 'pending'])->with('user');
         }])->findOrFail($id);
 
@@ -274,6 +278,7 @@ class RunConnectController extends Controller
             'route_url' => 'nullable|url|max:255',
             'quota' => 'required|integer|min:2|max:100',
             'visibility' => 'required|string|in:public,community',
+            'community_id' => 'nullable|integer|exists:communities,id',
             'is_beginner_friendly' => 'boolean',
             'is_women_friendly' => 'boolean',            'is_recurring' => 'boolean',
             'notes' => 'nullable|string|max:500',
@@ -297,6 +302,14 @@ class RunConnectController extends Controller
         }
 
         $data = $validator->validated();
+        if (!empty($data['community_id'])) {
+            $ownsCommunity = \App\Models\Community::where('id', $data['community_id'])
+                ->where('owner_user_id', Auth::id())
+                ->exists();
+            if (!$ownsCommunity && Auth::user()->role !== 'admin') {
+                unset($data['community_id']);
+            }
+        }
         $data['creator_id'] = Auth::id();
         $data['status'] = 'open';
 
@@ -915,6 +928,7 @@ class RunConnectController extends Controller
             'route_url' => 'nullable|url|max:255',
             'quota' => 'required|integer|min:2|max:100',
             'visibility' => 'required|string|in:public,community',
+            'community_id' => 'nullable|integer|exists:communities,id',
             'is_beginner_friendly' => 'boolean',
             'is_women_friendly' => 'boolean',            'is_recurring' => 'boolean',
             'notes' => 'nullable|string|max:500',

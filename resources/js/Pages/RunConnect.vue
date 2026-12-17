@@ -41,14 +41,17 @@ const props = defineProps({
     }
 });
 
-// Theme Management
-const theme = ref('dark'); // default
+// Theme Management — syncs with RuangLari Centralized Theme System
+const initialMode = typeof document !== 'undefined'
+    ? (document.documentElement.getAttribute('data-rl-mode') || 'dark')
+    : 'dark';
+const theme = ref(initialMode);
 
-const logoSrc = computed(() => {
-    return theme.value === 'light' ? '/images/logo-red.png' : '/images/logo saja ruang lari.png';
-});
+const logoSrc = computed(() => '/images/logo saja ruang lari.png');
 
 const updateHtmlClass = (newTheme) => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-rl-mode', newTheme);
     if (newTheme === 'dark') {
         document.documentElement.classList.add('dark');
         document.documentElement.classList.remove('light');
@@ -59,20 +62,13 @@ const updateHtmlClass = (newTheme) => {
 };
 
 const initTheme = () => {
-    const savedTheme = localStorage.getItem('run-connect-theme');
-    if (savedTheme) {
-        theme.value = savedTheme;
-    } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-        theme.value = 'light';
-    } else {
-        theme.value = 'dark';
-    }
+    const htmlMode = document.documentElement.getAttribute('data-rl-mode');
+    theme.value = htmlMode === 'light' || htmlMode === 'dark' ? htmlMode : 'dark';
     updateHtmlClass(theme.value);
 };
 
 const toggleTheme = () => {
     theme.value = theme.value === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('run-connect-theme', theme.value);
     updateHtmlClass(theme.value);
 };
 
@@ -625,64 +621,81 @@ onUnmounted(() => {
         <meta property="og:type" content="website" />
     </Head>
     
-    <div :class="theme" class="min-h-screen transition-colors duration-300">
-        <div class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col">
-            <!-- Header -->
-            <header class="border-b border-slate-200 dark:border-slate-850 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md sticky top-0 z-[100] transition-colors duration-300">
-                <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <a href="/" class="flex items-center gap-2 cursor-pointer">
-                            <img :src="logoSrc" alt="RuangLari" class="h-6 sm:h-8 w-auto">
-                            <div class="text-sm sm:text-lg md:text-xl flex items-center text-slate-900 dark:text-white" style="font-family: 'Inter', sans-serif; font-weight: 800; font-style: italic; letter-spacing: -0.05em;">
-                                RUANG<span class="pl-0.5 text-slate-900 dark:text-[#ccff00]" style="font-family: 'Inter', sans-serif; font-weight: 800;">LARI</span>
+    <div :class="theme" class="rl27-page min-h-screen transition-colors duration-200">
+        <div class="min-h-screen bg-rl-bg text-rl-text flex flex-col">
+            <!-- Unified Dark RuangLari 2027 Topbar -->
+            <header id="pacerhub-nav" class="border-b sticky top-0 z-[100]" style="background-color: var(--rl-nav-bg, #101713); border-color: #25332a; color: #d2dcd5;">
+                <div class="rl27-container h-16 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-5 min-w-0">
+                        <a href="/" class="flex items-center gap-2 shrink-0">
+                            <img :src="logoSrc" alt="RuangLari" class="h-7 w-auto">
+                            <div class="text-base sm:text-lg flex items-center text-white font-black italic tracking-tighter">
+                                RUANG<span class="pl-0.5" style="color: var(--rl27-hero-accent, #d5ff58);">LARI</span>
                             </div>
-                        </a>    
-                        <span class="w-1.5 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full hidden md:inline"></span>
-                        <span class="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 hidden md:inline">Run Connect</span>
+                        </a>
+
+                        <nav class="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-300 border-l border-slate-700/80 pl-5">
+                            <a href="/cari-teman-lari" class="text-white font-bold">Run Connect</a>
+                            <a href="/komunitas" class="hover:text-white transition-colors">Komunitas</a>
+                            <a href="/pacers" class="hover:text-white transition-colors">Pacer</a>
+                            <a href="/jadwal-lari" class="hover:text-white transition-colors">Jadwal Lari</a>
+                            <a href="/tools/buat-rute-lari" class="hover:text-white transition-colors">Buat Rute</a>
+                        </nav>
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <!-- Gamification Info -->
-                        <div v-if="auth.user" class="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 font-semibold text-xs">
-                            {{ auth.user.run_points }} pts
-                            <span v-if="auth.user.buddy_rating" class="ml-1.5 pl-1.5 border-l border-slate-300 dark:border-slate-600">{{ Number(auth.user.buddy_rating).toFixed(1) }} rating</span>
+                        <!-- Desktop RunConnect Quick Links -->
+                        <nav v-if="auth.user" class="hidden md:flex items-center gap-1 mr-1">
+                            <button @click="handleHistoryClick" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer">
+                                Sesi Saya
+                            </button>
+                            <button @click="isApprovalOpen = true" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer">
+                                Approval
+                            </button>
+                        </nav>
+
+                        <!-- Points Pill -->
+                        <div v-if="auth.user" class="hidden xl:flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 px-2.5 py-1 rounded text-slate-200 font-mono font-semibold text-[11px] tabular-nums">
+                            <span>{{ auth.user.run_points }} pts</span>
+                            <span v-if="auth.user.buddy_rating" class="pl-1.5 border-l border-slate-700">{{ Number(auth.user.buddy_rating).toFixed(1) }}/5</span>
                         </div>
 
                         <!-- Notifications Dropdown -->
                         <div v-if="auth.user" class="relative notifications-dropdown-container">
-                            <button 
-                                @click="isNotificationsOpen = !isNotificationsOpen" 
-                                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 transition-colors cursor-pointer relative notifications-dropdown-btn"
+                            <button
+                                @click="isNotificationsOpen = !isNotificationsOpen"
+                                class="w-9 h-9 rounded-md bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white transition-colors cursor-pointer relative flex items-center justify-center notifications-dropdown-btn"
                                 title="Notifikasi"
+                                aria-label="Notifikasi"
                             >
-                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                                 </svg>
-                                <span v-if="unreadNotificationsCount > 0" class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                                <span v-if="unreadNotificationsCount > 0" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
                             </button>
 
                             <!-- Notifications Panel -->
-                            <div v-if="isNotificationsOpen" class="fixed top-16 inset-x-4 sm:absolute sm:top-auto sm:right-0 sm:left-auto sm:w-80 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 py-2">
-                                <div class="px-4 py-2 border-b border-slate-150 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
-                                    <span class="font-bold text-xs text-slate-800 dark:text-white">Notifikasi</span>
-                                    <button @click="markAllNotificationsRead" class="text-[10px] text-blue-650 dark:text-[#ccff00] hover:underline font-bold cursor-pointer">Tandai semua dibaca</button>
+                            <div v-if="isNotificationsOpen" class="fixed top-16 inset-x-4 sm:absolute sm:top-auto sm:right-0 sm:left-auto sm:w-80 mt-2 bg-rl-surface border border-rl-border rounded-lg shadow-xl z-50 overflow-hidden text-rl-text">
+                                <div class="px-4 py-2.5 border-b border-rl-border flex justify-between items-center bg-rl-surface-2">
+                                    <span class="font-bold text-xs text-rl-text">Notifikasi</span>
+                                    <button @click="markAllNotificationsRead" class="text-[11px] text-rl-accent hover:underline font-semibold cursor-pointer">Tandai dibaca</button>
                                 </div>
                                 <div class="max-h-64 overflow-y-auto scroll-thin">
-                                    <div v-if="notifications.length === 0" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada notifikasi.</div>
-                                    <div 
-                                        v-for="n in notifications" 
+                                    <div v-if="notifications.length === 0" class="px-4 py-8 text-center text-xs text-rl-muted">Belum ada notifikasi.</div>
+                                    <div
+                                        v-for="n in notifications"
                                         :key="n.id"
                                         @click="markNotificationRead(n)"
-                                        class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer flex flex-col gap-1 transition-colors duration-150"
-                                        :class="!n.is_read ? 'bg-blue-50/20 dark:bg-blue-500/5' : ''"
+                                        class="px-4 py-3 border-b border-rl-border hover:bg-rl-surface-2 cursor-pointer flex flex-col gap-1 transition-colors"
+                                        :class="!n.is_read ? 'bg-rl-surface-2/60' : ''"
                                     >
                                         <div class="flex justify-between items-start gap-2">
-                                            <span class="font-semibold text-xs leading-none" :class="!n.is_read ? 'text-slate-800 dark:text-white' : 'text-slate-500 dark:text-slate-450'">
+                                            <span class="font-semibold text-xs leading-snug" :class="!n.is_read ? 'text-rl-text' : 'text-rl-muted'">
                                                 {{ n.title }}
                                             </span>
-                                            <span class="text-[9px] text-slate-400 shrink-0">{{ new Date(n.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }}</span>
+                                            <span class="text-[10px] font-mono text-rl-muted shrink-0">{{ new Date(n.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }}</span>
                                         </div>
-                                        <p class="text-[11px] leading-relaxed" :class="!n.is_read ? 'text-slate-700 dark:text-slate-305 font-medium' : 'text-slate-500 dark:text-slate-450'">
+                                        <p class="text-[11px] leading-relaxed" :class="!n.is_read ? 'text-rl-secondary' : 'text-rl-muted'">
                                             {{ n.message }}
                                         </p>
                                     </div>
@@ -690,100 +703,66 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- Theme Toggle Button -->
-                        <button 
-                            @click="toggleTheme" 
-                            class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-350 hover:bg-slate-200 dark:hover:bg-slate-750 transition-colors cursor-pointer mr-1"
-                            title="Toggle Light/Dark Mode"
-                        >
-                            <svg v-if="theme === 'dark'" class="w-5 h-5 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M14 12a2 2 0 11-4 0 2 2 0 014 0z" />
-                            </svg>
-                            <svg v-else class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                            </svg>
-                        </button>
-
-                        <!-- Desktop Links -->
-                        <nav v-if="auth.user" class="hidden md:flex items-center gap-3 mr-2">
-                            <button @click="handleHistoryClick" class="text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-350 dark:hover:text-white transition-colors cursor-pointer px-2">My Threads</button>
-                            <button @click="isApprovalOpen = true" class="text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-350 dark:hover:text-white transition-colors cursor-pointer px-2">Approval</button>
-                        </nav>
-
-                        <!-- Hamburger Menu for Mobile -->
-                        <div v-if="auth.user" class="md:hidden relative">
-                            <button 
-                                @click.stop="isUserMenuOpen = !isUserMenuOpen" 
-                                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-350 hover:bg-slate-200 dark:hover:bg-slate-750 transition-colors cursor-pointer"
-                            >
-                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                                </svg>
-                            </button>
-                        </div>
-
                         <!-- Auth Actions -->
                         <div class="flex items-center gap-2">
-                            <button 
+                            <button
                                 v-if="!auth.user"
                                 @click="isLoginOpen = true"
-                                class="px-4 py-2 bg-slate-900 dark:bg-slate-800 text-white dark:text-slate-200 text-[11px] font-black uppercase tracking-widest rounded-full hover:bg-blue-650 dark:hover:bg-[#ccff00] dark:hover:text-slate-950 transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer shadow-lg hover:shadow-blue-500/20"
+                                class="px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-md transition cursor-pointer"
+                                style="background-color: var(--rl27-hero-accent, #d5ff58); color: var(--rl27-hero-accent-fg, #101713);"
                             >
                                 Login
                             </button>
 
                             <!-- User Profile Dropdown -->
                             <div v-else class="relative" id="user-menu-container">
-                                <button 
-                                    @click="isUserMenuOpen = !isUserMenuOpen" 
-                                    class="flex items-center gap-1.5 p-1 pr-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer"
+                                <button
+                                    @click="isUserMenuOpen = !isUserMenuOpen"
+                                    class="flex items-center gap-2 p-1 pr-2.5 rounded-md bg-slate-900 border border-slate-700/80 hover:border-slate-500 transition-colors cursor-pointer"
                                 >
-                                    <img 
-                                        class="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700" 
-                                        :src="getUserAvatar(auth.user)" 
+                                    <img
+                                        class="w-7 h-7 rounded-full object-cover border border-slate-600"
+                                        :src="getUserAvatar(auth.user)"
                                         :alt="auth.user.name"
                                     >
-                                    <span class="hidden md:block text-xs font-semibold text-slate-700 dark:text-slate-200 mr-0.5">
+                                    <span class="hidden md:block text-xs font-semibold text-white">
                                         {{ getUserInitials(auth.user) }}
                                     </span>
-                                    <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                                     </svg>
                                 </button>
-                                
-                                <div 
-                                    v-if="isUserMenuOpen" 
-                                    class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 py-1.5"
+
+                                <div
+                                    v-if="isUserMenuOpen"
+                                    class="absolute right-0 mt-2 w-52 bg-rl-surface border border-rl-border rounded-lg shadow-xl z-50 py-1.5 text-rl-text"
                                 >
-                                    <div class="px-4 py-2 border-b border-slate-150 dark:border-slate-850">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ auth.user.name }}</p>
-                                        <p class="text-[10px] text-blue-650 dark:text-[#ccff00] font-bold uppercase tracking-wider mt-0.5">{{ auth.user.role }}</p>
+                                    <div class="px-4 py-2.5 border-b border-rl-border">
+                                        <p class="text-xs font-bold text-rl-text truncate">{{ auth.user.name }}</p>
+                                        <p class="text-[10px] text-rl-accent font-mono font-bold uppercase tracking-wider mt-0.5">{{ auth.user.role }}</p>
                                     </div>
                                     <div class="p-1.5 space-y-0.5">
-                                        <a :href="`/${auth.user.role}/dashboard`" class="flex items-center gap-2.5 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white rounded-lg transition-colors">
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                                        <a :href="`/${auth.user.role}/dashboard`" class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
                                             Dashboard
                                         </a>
-                                        <a href="/profile" class="flex items-center gap-2.5 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white rounded-lg transition-colors">
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                                            Profile
+                                        <a href="/dashboard/komunitas" class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
+                                            Kelola Komunitas
                                         </a>
-                                        <!-- Mobile only links -->
-                                        <button @click="handleHistoryClick(); isUserMenuOpen = false" class="md:hidden w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white rounded-lg transition-colors text-left">
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                            My Threads
+                                        <a href="/profile" class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
+                                            Profil Saya
+                                        </a>
+                                        <button @click="handleHistoryClick(); isUserMenuOpen = false" class="md:hidden w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors text-left">
+                                            Sesi Saya
                                         </button>
-                                        <button @click="isApprovalOpen = true; isUserMenuOpen = false" class="md:hidden w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white rounded-lg transition-colors text-left">
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                            Approval Runners
+                                        <button @click="isApprovalOpen = true; isUserMenuOpen = false" class="md:hidden w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors text-left">
+                                            Approval Peserta
                                         </button>
-                                        <div class="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-                                        <button 
+                                        <div class="h-px bg-rl-border my-1"></div>
+                                        <button
                                             @click="handleLogout"
-                                            class="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10 hover:text-red-650 dark:hover:bg-red-500/10 dark:hover:text-red-400 rounded-lg transition-colors cursor-pointer text-left font-medium"
+                                            class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer text-left font-semibold"
                                         >
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                                            Logout
+                                            Keluar
                                         </button>
                                     </div>
                                 </div>
@@ -793,234 +772,253 @@ onUnmounted(() => {
                 </div>
             </header>
 
-            <!-- Main Body Area -->
-            <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 flex flex-col">
-                
-                <!-- Location Permission / Setup Phase -->
-                <div v-if="showWelcomeScreen" class="flex-grow relative flex items-center justify-center overflow-hidden rounded-3xl min-h-[520px] md:min-h-[600px] border border-slate-200 dark:border-slate-800 shadow-2xl transition-colors duration-300">
-                    <!-- Full Cover Parallax Slider Background (Ken Burns Crossfade Zoom Out) -->
-                    <div class="absolute inset-0 overflow-hidden z-0">
-                        <div 
-                            v-for="(img, idx) in backgroundImages" 
-                            :key="img"
-                            class="absolute inset-0 bg-cover bg-center transition-all duration-[2500ms] ease-in-out transform"
-                            :class="{
-                                'opacity-100 scale-100 z-10': currentBgIndex === idx,
-                                'opacity-0 scale-110 z-0': currentBgIndex !== idx
-                            }"
-                            :style="{ backgroundImage: `url(${img})` }"
-                        ></div>
-                        <div class="absolute inset-0 bg-slate-950/45 dark:bg-slate-950/60 backdrop-blur-[2.5px] z-20"></div>
+            <!-- Welcome / Location Setup Phase (RuangLari 2027 Editorial Hero) -->
+            <section v-if="showWelcomeScreen" class="rl-keep-dark relative flex-grow flex items-center py-12 md:py-16 overflow-hidden" style="background-color: var(--rl27-ink, #101713);">
+                <div class="absolute inset-0 overflow-hidden z-0">
+                    <div
+                        v-for="(img, idx) in backgroundImages"
+                        :key="img"
+                        class="absolute inset-0 bg-cover bg-center transition-opacity duration-1000"
+                        :class="currentBgIndex === idx ? 'opacity-30 z-10' : 'opacity-0 z-0'"
+                        :style="{ backgroundImage: `url(${img})` }"
+                    ></div>
+                    <div class="absolute inset-0 z-20" style="background: linear-gradient(105deg, rgba(16, 23, 19, 0.96) 0%, rgba(16, 23, 19, 0.85) 55%, rgba(41, 77, 59, 0.58) 100%);"></div>
+                </div>
+
+                <div class="rl27-container relative z-30">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                        <div class="lg:col-span-7 space-y-5">
+                            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.08]" style="font-family: var(--rl27-display);">
+                                Temukan Teman Lari &amp; Jadwal Sesi Komunitas Terdekat.
+                            </h1>
+                            <p class="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
+                                Run Connect mempertemukan pelari berdasarkan lokasi, jarak, dan target pace. Gabung sesi lari komunitas, cek titik kumpul di peta OpenStreetMap, dan koordinasi langsung dalam satu ruang.
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 max-w-xl">
+                                <div class="p-3.5 rounded-lg border border-slate-700/80" style="background-color: rgba(16, 23, 19, 0.82);">
+                                    <div class="text-xs font-mono font-bold uppercase" style="color: var(--rl27-hero-accent, #d5ff58);">01 / Radar</div>
+                                    <div class="text-xs font-semibold text-white mt-1">Peta Sesi Real-Time</div>
+                                </div>
+                                <div class="p-3.5 rounded-lg border border-slate-700/80" style="background-color: rgba(16, 23, 19, 0.82);">
+                                    <div class="text-xs font-mono font-bold uppercase" style="color: var(--rl27-hero-accent, #d5ff58);">02 / Komunitas</div>
+                                    <div class="text-xs font-semibold text-white mt-1">Jadwal Harian &amp; Mingguan</div>
+                                </div>
+                                <div class="p-3.5 rounded-lg border border-slate-700/80" style="background-color: rgba(16, 23, 19, 0.82);">
+                                    <div class="text-xs font-mono font-bold uppercase" style="color: var(--rl27-hero-accent, #d5ff58);">03 / Rute GPX</div>
+                                    <div class="text-xs font-semibold text-white mt-1">Preview Rute &amp; Chat</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                            <RunConnectWelcome
+                                :theme="theme"
+                                :auth="auth"
+                                :cached-location="cachedLocation"
+                                class="w-full max-w-md"
+                                @location-selected="handleLocationSelected"
+                                @permission-denied="handlePermissionDenied"
+                                @open-login="isLoginOpen = true"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Active Discovery Workspace -->
+            <main v-else class="flex-grow rl27-container pt-6 pb-14 flex flex-col">
+                <!-- Workspace Header Strip -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 mb-5 border-b border-rl-border">
+                    <div>
+                        <div class="rl27-eyebrow mb-1">Run Connect Live Radar</div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-rl-text tracking-tight" style="font-family: var(--rl27-display);">
+                            Cari Teman Lari Terdekat
+                        </h1>
+                        <p class="text-xs sm:text-sm text-rl-muted mt-1 font-mono">
+                            {{ userLocation?.name || 'Area Terdeteksi' }} &middot; Radius {{ filters.radius }} km &middot; {{ threads.length }} sesi aktif
+                        </p>
                     </div>
 
-                    <RunConnectWelcome 
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            @click="auth.user ? (isCreateOpen = true) : (isLoginOpen = true)"
+                            class="px-4 py-2 rounded-md bg-rl-accent text-rl-accent-fg text-xs font-bold hover:opacity-90 transition cursor-pointer"
+                        >
+                            + Buat Sesi Lari
+                        </button>
+                        <button
+                            @click="auth.user ? (isMatchOpen = true) : (isLoginOpen = true)"
+                            class="px-3.5 py-2 rounded-md bg-rl-surface border border-rl-border text-xs font-semibold text-rl-text hover:border-rl-accent transition cursor-pointer"
+                        >
+                            Match Buddy
+                        </button>
+                        <button
+                            @click="isLeaderboardOpen = true"
+                            class="px-3.5 py-2 rounded-md bg-rl-surface border border-rl-border text-xs font-semibold text-rl-secondary hover:text-rl-text hover:border-rl-accent transition cursor-pointer"
+                        >
+                            Leaderboard
+                        </button>
+                        <button
+                            @click="handleBuddiesClick"
+                            class="px-3.5 py-2 rounded-md bg-rl-surface border border-rl-border text-xs font-semibold text-rl-secondary hover:text-rl-text hover:border-rl-accent transition cursor-pointer"
+                        >
+                            Teman Lari
+                        </button>
+                        <a
+                            href="/komunitas"
+                            class="px-3.5 py-2 rounded-md bg-rl-surface border border-rl-border text-xs font-semibold text-rl-secondary hover:text-rl-text hover:border-rl-accent transition"
+                        >
+                            Direktori Komunitas
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Search Filters -->
+                <div class="mb-5">
+                    <RunThreadFilters
+                        v-model:filters="filters"
                         :theme="theme"
-                        :auth="auth"
-                        :cached-location="cachedLocation"
-                        class="relative z-30 my-8 shadow-2xl backdrop-blur-md max-w-md w-full mx-4"
-                        @location-selected="handleLocationSelected"
-                        @permission-denied="handlePermissionDenied"
-                        @open-login="isLoginOpen = true"
+                        @change="fetchThreads"
                     />
                 </div>
 
-                <!-- Active Discovery Interface -->
-                <template v-else>
-                    <!-- Space Iklan (2 Kolom) -->
-                    <div class="grid grid-cols-2 gap-4 mb-4">
-                        <a 
-                            href="https://api.whatsapp.com/send/?phone=6287866950667&text=hai+saya+tertarik+untuk+memasang+iklan+di+cari-teman-lari&type=phone_number&app_absent=0" 
-                            target="_blank" 
-                            class="relative h-20 sm:h-24 bg-gradient-to-r from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center p-4 group overflow-hidden shadow-sm hover:shadow-md hover:border-blue-500/40 dark:hover:border-[#ccff00]/40 transition-all text-center"
-                        >
-                            <div class="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                            <span class="text-[9px] uppercase tracking-widest font-black text-slate-400 dark:text-slate-500 mb-0.5">Iklan Sponsor</span>
-                            <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-[#ccff00] transition-colors">Space Iklan Tersedia</span>
-                            <span class="text-[9px] text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1 font-medium justify-center">Hubungi Kami via WhatsApp <svg class="w-2.5 h-2.5 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg></span>
-                        </a>
-                        <a 
-                            href="https://api.whatsapp.com/send/?phone=6287866950667&text=hai+saya+tertarik+untuk+memasang+iklan+di+cari-teman-lari&type=phone_number&app_absent=0" 
-                            target="_blank" 
-                            class="relative h-20 sm:h-24 bg-gradient-to-r from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center p-4 group overflow-hidden shadow-sm hover:shadow-md hover:border-blue-500/40 dark:hover:border-[#ccff00]/40 transition-all text-center"
-                        >
-                            <div class="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                            <span class="text-[9px] uppercase tracking-widest font-black text-slate-400 dark:text-slate-500 mb-0.5">Iklan Sponsor</span>
-                            <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-[#ccff00] transition-colors">Space Iklan Tersedia</span>
-                            <span class="text-[9px] text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1 font-medium justify-center">Hubungi Kami via WhatsApp <svg class="w-2.5 h-2.5 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg></span>
-                        </a>
-                    </div>
+                <!-- Mobile View Mode Toggle -->
+                <div class="flex items-center bg-rl-surface p-1 rounded-lg border border-rl-border mb-4 lg:hidden gap-1">
+                    <button
+                        @click="viewMode = 'map'"
+                        :class="viewMode === 'map' ? 'bg-rl-accent text-rl-accent-fg font-bold shadow-sm' : 'text-rl-muted hover:text-rl-text'"
+                        class="flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer"
+                    >
+                        Peta Sesi
+                    </button>
+                    <button
+                        @click="viewMode = 'list'"
+                        :class="viewMode === 'list' ? 'bg-rl-accent text-rl-accent-fg font-bold shadow-sm' : 'text-rl-muted hover:text-rl-text'"
+                        class="flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer"
+                    >
+                        Daftar Sesi ({{ threads.length }})
+                    </button>
+                </div>
 
-                    <!-- Search Filters at the top (Collapsible, visible in both views) -->
-                    <div class="mb-4 flex items-center gap-2">
-                        <button 
-                            @click="isLeaderboardOpen = true"
-                            class="hidden md:flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer border border-red-500/20"
-                        >
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                            </svg>
-                            Leaderboard
-                        </button>
-
-                        <button 
-                            @click="handleBuddiesClick"
-                            class="hidden md:flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer border border-red-500/20"
-                        >
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                            </svg>
-                            Teman Lari
-                        </button>
-                        
-                        <div class="flex-grow">
-                            <RunThreadFilters 
-                                v-model:filters="filters"
+                <!-- Split-Screen Discovery Layout -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-grow">
+                    <!-- LEFT COLUMN: Thread List -->
+                    <div
+                        :class="{'hidden lg:flex': viewMode === 'map', 'flex': viewMode === 'list'}"
+                        class="lg:col-span-5 xl:col-span-4 flex-col space-y-3 h-full"
+                    >
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xs font-mono font-bold text-rl-muted uppercase tracking-widest">
+                                Sesi Lari Terdekat
+                            </h2>
+                            <span class="text-xs font-mono text-rl-muted tabular-nums">{{ threads.length }} hasil</span>
+                        </div>
+                        <div class="flex-grow overflow-y-auto max-h-[72vh] pr-1 scroll-thin">
+                            <RunThreadList
+                                :threads="threads"
+                                :user="auth.user"
+                                :is-loading="isLoading"
+                                :is-joining="isJoining"
+                                :has-filters="hasActiveFilters"
                                 :theme="theme"
-                                @change="fetchThreads"
+                                @select-thread="handleSelectThread"
+                                @join-thread="handleJoinThread"
+                                @leave-thread="handleLeaveThread"
+                                @reset-filters="resetFilters"
+                                @create-click="isCreateOpen = true"
                             />
                         </div>
                     </div>
 
-                    <!-- Mobile Toggle View Bar (Only visible on mobile) -->
-                    <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 mb-4 lg:hidden transition-colors duration-300">
-                        <div class="flex bg-slate-100 dark:bg-slate-950 rounded-xl p-1 w-full">
-                            <button 
-                                @click="viewMode = 'map'"
-                                :class="viewMode === 'map' ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
-                                class="flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                            >
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                                </svg>
-                                Map View
-                            </button>
-                            <button 
-                                @click="viewMode = 'list'"
-                                :class="viewMode === 'list' ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
-                                class="flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                            >
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                                </svg>
-                                List View
-                            </button>
-                        </div>
-                    </div>
+                    <!-- RIGHT COLUMN: OpenFreeMap Bright + Horizontal Strip -->
+                    <div
+                        :class="{'hidden lg:block': viewMode === 'list', 'block': viewMode === 'map'}"
+                        class="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-24 flex flex-col"
+                    >
+                        <RunConnectMap
+                            :mapbox-token="mapboxToken"
+                            :map-osm-style="mapOsmStyle"
+                            :user-location="userLocation"
+                            :threads="threads"
+                            :theme="theme"
+                            :selected-thread="selectedThread"
+                            @select-thread="handleSelectThread"
+                            @map-moved="handleMapMoved"
+                            @location-selected="handleLocationSelected"
+                        />
 
-                    <!-- Split-Screen Grid Layout -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-grow">
-                        
-                        <!-- LEFT COLUMN: List only (Hidden on mobile if viewMode is 'map') -->
-                        <div 
-                            :class="{'hidden lg:flex': viewMode === 'map', 'flex': viewMode === 'list'}"
-                            class="lg:col-span-5 xl:col-span-4 flex-col space-y-4 h-full"
-                        >
-                            <div class="flex-grow overflow-y-auto max-h-[70vh] pr-1 scroll-thin">
-                                <h3 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Running Threads Terdekat</h3>
-                                <RunThreadList 
-                                    :threads="threads"
-                                    :user="auth.user"
-                                    :is-loading="isLoading"
-                                    :is-joining="isJoining"
-                                    :has-filters="hasActiveFilters"
-                                    :theme="theme"
-                                    @select-thread="handleSelectThread"
-                                    @join-thread="handleJoinThread"
-                                    @leave-thread="handleLeaveThread"
-                                    @reset-filters="resetFilters"
-                                    @create-click="isCreateOpen = true"
-                                />
+                        <!-- Horizontal Strip of Nearby Threads -->
+                        <div v-if="threads.length > 0" class="mt-5 relative z-10 w-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xs font-mono font-bold text-rl-muted uppercase tracking-wider">Rute &amp; Sesi di Peta</h3>
+                                <a href="/tools/buat-rute-lari" class="text-xs font-semibold text-rl-accent hover:underline">Buat Rute GPX</a>
+                            </div>
+                            <div
+                                @mouseenter="stopCarouselAutoSlide"
+                                @mouseleave="startCarouselAutoSlide"
+                                class="flex gap-3.5 overflow-x-auto scroll-smooth snap-x snap-mandatory py-1.5 scroll-thin"
+                                id="map-threads-slider"
+                            >
+                                <div
+                                    v-for="thread in threads"
+                                    :key="thread.id"
+                                    class="flex-shrink-0 w-[275px] sm:w-[300px] snap-start"
+                                >
+                                    <div
+                                        @click="handleSelectThread(thread)"
+                                        class="bg-rl-surface border rounded-lg p-4 transition-colors cursor-pointer flex flex-col justify-between h-36"
+                                        :class="selectedThread && selectedThread.id === thread.id ? 'border-rl-accent' : 'border-rl-border hover:border-rl-border-strong'"
+                                    >
+                                        <div>
+                                            <div class="flex justify-between items-center gap-2">
+                                                <span class="px-2 py-0.5 rounded bg-rl-surface-2 border border-rl-border text-[10px] font-mono font-bold uppercase text-rl-text">
+                                                    {{ thread.type }}
+                                                </span>
+                                                <span class="text-[11px] text-rl-muted font-mono tabular-nums">
+                                                    {{ thread.start_date.substring(5,10) }} &middot; {{ thread.start_time.substring(0,5) }}
+                                                </span>
+                                            </div>
+                                            <h4 class="text-sm font-bold text-rl-text truncate mt-2">{{ thread.title }}</h4>
+                                            <p class="text-xs text-rl-muted truncate mt-0.5">{{ thread.start_location_name }}</p>
+                                        </div>
+
+                                        <div class="flex justify-between items-center pt-2.5 border-t border-rl-border">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <img :src="getUserAvatar(thread.creator)" class="w-5 h-5 rounded-full object-cover border border-rl-border" :alt="thread.creator?.name || 'Host'" />
+                                                <span class="text-[11px] font-semibold text-rl-secondary truncate max-w-[125px]">
+                                                    {{ thread.community ? thread.community.name : thread.creator?.name }}
+                                                </span>
+                                            </div>
+                                            <span class="text-[11px] font-mono font-bold text-rl-text tabular-nums shrink-0">
+                                                {{ thread.participants?.length || 1 }}/{{ thread.quota }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- RIGHT COLUMN: Mapbox (Hidden on mobile if viewMode is 'list') -->
-                        <div 
-                            :class="{'hidden lg:block': viewMode === 'list', 'block': viewMode === 'map'}"
-                            class="lg:col-span-7 xl:col-span-8 sticky top-24 flex flex-col"
-                        >
-                             <RunConnectMap 
-                                 :mapbox-token="mapboxToken"
-                                 :map-osm-style="mapOsmStyle"
-                                 :user-location="userLocation"
-                                 :threads="threads"
-                                 :theme="theme"
-                                 :selected-thread="selectedThread"
-                                 @select-thread="handleSelectThread"
-                                 @map-moved="handleMapMoved"
-                                 @location-selected="handleLocationSelected"
-                             />
-
-                             <!-- Horizontal Auto-Sliding List / Slider of Threads under the map -->
-                             <div v-if="threads.length > 0" class="mt-4 relative z-10 w-full">
-                                 <h4 class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 pl-1">Rute Terdekat</h4>
-                                 <div 
-                                     @mouseenter="stopCarouselAutoSlide"
-                                     @mouseleave="startCarouselAutoSlide"
-                                     class="flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory py-2 scroll-thin" 
-                                     id="map-threads-slider"
-                                 >
-                                     <div 
-                                         v-for="thread in threads" 
-                                         :key="thread.id"
-                                         class="flex-shrink-0 w-[280px] sm:w-[320px] snap-center"
-                                     >
-                                         <div 
-                                             @click="handleSelectThread(thread)"
-                                             class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between h-36 border-l-4"
-                                             :class="[
-                                                 selectedThread && selectedThread.id === thread.id ? 'ring-2 ring-blue-650 dark:ring-[#ccff00]' : '',
-                                                 thread.type === 'Casual Run' ? 'border-l-green-500' :
-                                                 thread.type === 'Long Run' ? 'border-l-blue-500' :
-                                                 thread.type === 'Speed Session' ? 'border-l-red-500' :
-                                                 thread.type === 'Recovery Run' ? 'border-l-amber-500' :
-                                                 thread.type === 'Race Prep' ? 'border-l-purple-500' :
-                                                 'border-l-indigo-500'
-                                             ]"
-                                         >
-                                             <div>
-                                                 <div class="flex justify-between items-center">
-                                                     <span 
-                                                         class="px-2 py-0.5 rounded text-[8px] font-black uppercase"
-                                                         :class="[
-                                                             thread.type === 'Casual Run' ? 'bg-green-500/10 text-green-600 dark:text-green-400' :
-                                                             thread.type === 'Long Run' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' :
-                                                             thread.type === 'Speed Session' ? 'bg-red-500/10 text-red-600 dark:text-red-400' :
-                                                             thread.type === 'Recovery Run' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' :
-                                                             thread.type === 'Race Prep' ? 'bg-purple-500/10 text-purple-650 dark:text-purple-400' :
-                                                             'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-                                                         ]"
-                                                     >
-                                                         {{ thread.type }}
-                                                     </span>
-                                                     <span class="text-[9px] text-slate-400 dark:text-slate-500 font-mono font-semibold">
-                                                         {{ thread.start_date.substring(5,10) }} • {{ thread.start_time.substring(0,5) }}
-                                                     </span>
-                                                 </div>
-                                                 <h4 class="text-xs font-black text-slate-800 dark:text-white truncate mt-2">{{ thread.title }}</h4>
-                                                 <p class="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">{{ thread.start_location_name }}</p>
-                                             </div>
-                                             
-                                             <div class="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                                                 <div class="flex items-center gap-1.5 min-w-0">
-                                                     <img :src="getUserAvatar(thread.creator)" class="w-5 h-5 rounded-full object-cover border border-slate-150 dark:border-slate-700" />
-                                                     <span class="text-[9px] font-bold text-slate-600 dark:text-slate-350 truncate max-w-[90px]">{{ thread.creator?.name }}</span>
-                                                 </div>
-                                                 <span class="text-[9px] bg-slate-100 dark:bg-slate-850 px-2 py-0.5 border border-slate-150 dark:border-slate-800 rounded-lg font-bold text-slate-500 dark:text-slate-400 shrink-0">
-                                                     👥 {{ thread.participants?.length || 1 }}/{{ thread.quota }}
-                                                 </span>
-                                             </div>
-                                         </div>
-                                     </div>
-                                 </div>
-                             </div>
+                        <!-- Clean Sponsor Slot -->
+                        <div class="mt-5">
+                            <a
+                                href="https://api.whatsapp.com/send/?phone=6287866950667&text=hai+saya+tertarik+untuk+memasang+iklan+di+cari-teman-lari&type=phone_number&app_absent=0"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="flex items-center justify-between gap-4 px-4 py-3 rounded-lg bg-rl-surface border border-rl-border hover:border-rl-accent transition-colors"
+                            >
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-rl-muted">Mitra &amp; Sponsor Run Connect</div>
+                                    <div class="text-xs sm:text-sm font-bold text-rl-text truncate mt-0.5">Ingin tampilkan brand atau komunitasmu di halaman Run Connect?</div>
+                                </div>
+                                <span class="text-xs font-bold text-rl-accent shrink-0">Hubungi Kami &rarr;</span>
+                            </a>
                         </div>
-
                     </div>
-                </template>
+                </div>
             </main>
 
             <!-- Selected Thread Bottom Sheet Details -->
-            <RunThreadBottomSheet 
+            <RunThreadBottomSheet
                 :thread="selectedThread"
                 :user="auth.user"
                 :is-joining="isJoining"
@@ -1038,7 +1036,7 @@ onUnmounted(() => {
             />
 
             <!-- Multi-step Creation Modal -->
-            <CreateRunThreadModal 
+            <CreateRunThreadModal
                 :is-open="isCreateOpen"
                 :user-location="userLocation"
                 :theme="theme"
@@ -1051,7 +1049,7 @@ onUnmounted(() => {
             />
 
             <!-- Random Match Modal -->
-            <RandomMatchModal 
+            <RandomMatchModal
                 v-if="isMatchOpen && userLocation"
                 :is-open="isMatchOpen"
                 :user-location="userLocation"
@@ -1069,74 +1067,56 @@ onUnmounted(() => {
                 @rated="fetchThreads"
             />
 
-            <!-- Floating Action Button (FAB) Menu (Only visible after userLocation selected) -->
-            <div 
-                v-if="userLocation"
-                class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3 select-none"
+            <!-- Mobile Floating Quick Action Menu (Calm, solid, no idle bounce) -->
+            <div
+                v-if="userLocation && !showWelcomeScreen"
+                class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5 select-none lg:hidden"
             >
-                <!-- Sub-actions (reveal upward) -->
                 <transition
-                    enter-active-class="transition duration-200 ease-out"
-                    enter-from-class="transform translate-y-4 opacity-0 scale-95"
-                    enter-to-class="transform translate-y-0 opacity-100 scale-100"
-                    leave-active-class="transition duration-150 ease-in"
-                    leave-from-class="transform translate-y-0 opacity-100 scale-100"
-                    leave-to-class="transform translate-y-4 opacity-0 scale-95"
+                    enter-active-class="transition duration-150 ease-out"
+                    enter-from-class="translate-y-2 opacity-0"
+                    enter-to-class="translate-y-0 opacity-100"
+                    leave-active-class="transition duration-100 ease-in"
+                    leave-from-class="translate-y-0 opacity-100"
+                    leave-to-class="translate-y-2 opacity-0"
                 >
-                    <div 
-                        v-if="isFabOpen" 
-                        class="flex flex-col items-end gap-3 mb-1"
-                    >
-                        <!-- Buat Rute Lari Button -->
-                        <a 
+                    <div v-if="isFabOpen" class="flex flex-col items-end gap-2 mb-1">
+                        <a
                             href="/tools/buat-rute-lari"
-                            class="flex items-center gap-2 px-4.5 py-2.5 bg-blue-650 dark:bg-emerald-600 hover:bg-blue-700 dark:hover:bg-emerald-500 text-white text-xs font-bold rounded-full shadow-lg cursor-pointer transform transition hover:scale-105"
+                            class="px-4 py-2 bg-rl-surface border border-rl-border text-rl-text text-xs font-bold rounded-md shadow-lg"
                         >
-                            <span>Buat Rute Lari</span>
-                            <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                            </svg>
+                            Buat Rute GPX
                         </a>
-
-                        <!-- Match Buddy Button -->
-                        <button 
+                        <button
                             @click="auth.user ? (isMatchOpen = true) : (isLoginOpen = true); isFabOpen = false"
-                            class="flex items-center gap-2 px-4.5 py-2.5 bg-blue-650 dark:bg-indigo-650 hover:bg-blue-700 dark:hover:bg-indigo-600 text-white text-xs font-bold rounded-full shadow-lg cursor-pointer transform transition hover:scale-105"
+                            class="px-4 py-2 bg-rl-surface border border-rl-border text-rl-text text-xs font-bold rounded-md shadow-lg cursor-pointer"
                         >
-                            <span>Match Buddy</span>
-                            <svg class="w-4 h-4 text-white dark:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                            </svg>
+                            Match Buddy
                         </button>
-
-                        <!-- Buat Thread Button -->
-                        <button 
+                        <button
                             @click="auth.user ? (isCreateOpen = true) : (isLoginOpen = true); isFabOpen = false"
-                            class="flex items-center gap-2 px-4.5 py-2.5 bg-blue-650 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-bold rounded-full shadow-lg cursor-pointer transform transition hover:scale-105"
+                            class="px-4 py-2 bg-rl-accent text-rl-accent-fg text-xs font-bold rounded-md shadow-lg cursor-pointer"
                         >
-                            <span>Buat Thread Lari</span>
-                            <svg class="w-4 h-4 text-white dark:text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                            </svg>
+                            + Buat Sesi Lari
                         </button>
                     </div>
                 </transition>
 
-                <!-- Main Action FAB -->
-                <button 
+                <button
                     @click="isFabOpen = !isFabOpen"
-                    class="w-14 h-14 bg-blue-650 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-white text-white dark:text-slate-950 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 transform cursor-pointer animate-fab-breath"
+                    class="w-12 h-12 bg-rl-accent text-rl-accent-fg rounded-lg flex items-center justify-center shadow-lg transition-transform duration-150 cursor-pointer"
                     :class="{ 'rotate-45': isFabOpen }"
                     title="Menu Aksi Lari"
+                    aria-label="Menu Aksi Lari"
                 >
-                    <svg class="w-6 h-6 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                     </svg>
                 </button>
             </div>
 
             <!-- Login Modal -->
-            <LoginModal 
+            <LoginModal
                 :is-open="isLoginOpen"
                 :theme="theme"
                 :recaptcha-site-key="recaptchaSiteKey"
@@ -1144,7 +1124,7 @@ onUnmounted(() => {
                 @success="handleLoginSuccess"
             />
 
-            <HistoryModal 
+            <HistoryModal
                 :is-open="isHistoryOpen"
                 :user="auth.user"
                 @close="isHistoryOpen = false"
@@ -1163,37 +1143,31 @@ onUnmounted(() => {
                 @close="isLeaderboardOpen = false"
             />
 
-            <ApprovalModal 
+            <ApprovalModal
                 :is-open="isApprovalOpen"
                 @close="isApprovalOpen = false"
                 @updated="handleThreadUpdated"
             />
         </div>
 
-        <!-- Toast Notification -->
+        <!-- Solid Opaque Toast Notification -->
         <transition
-            enter-active-class="transition-all duration-300 ease-out"
-            enter-from-class="opacity-0 -translate-y-4"
+            enter-active-class="transition-all duration-200 ease-out"
+            enter-from-class="opacity-0 -translate-y-3"
             enter-to-class="opacity-100 translate-y-0"
-            leave-active-class="transition-all duration-200 ease-in"
+            leave-active-class="transition-all duration-150 ease-in"
             leave-from-class="opacity-100 translate-y-0"
-            leave-to-class="opacity-0 -translate-y-4"
+            leave-to-class="opacity-0 -translate-y-3"
         >
-            <div 
-                v-if="toast.show" 
-                class="fixed top-20 left-1/2 -translate-x-1/2 z-[200] px-5 py-3 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-2 max-w-sm border backdrop-blur-md"
-                :class="toast.type === 'success' 
-                    ? 'bg-green-500/90 dark:bg-green-600/90 text-white border-green-400/30' 
-                    : 'bg-red-500/90 dark:bg-red-600/90 text-white border-red-400/30'"
+            <div
+                v-if="toast.show"
+                class="fixed top-20 left-1/2 -translate-x-1/2 z-[200] px-4 py-3 rounded-md shadow-xl text-xs font-bold flex items-center gap-2 max-w-sm border"
+                :class="toast.type === 'success'
+                    ? 'bg-rl-surface text-rl-text border-rl-accent'
+                    : 'bg-red-600 text-white border-red-500'"
             >
-                <svg v-if="toast.type === 'success'" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                </svg>
-                <svg v-else class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
                 <span>{{ toast.message }}</span>
-                <button @click="toast.show = false" class="ml-2 opacity-70 hover:opacity-100 cursor-pointer">
+                <button @click="toast.show = false" class="ml-2 opacity-75 hover:opacity-100 cursor-pointer" aria-label="Tutup">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1205,44 +1179,14 @@ onUnmounted(() => {
 
 <style scoped>
 .scroll-thin::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
+    height: 5px;
 }
 .scroll-thin::-webkit-scrollbar-track {
     background: transparent;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.2);
-    border-radius: 2px;
-}
-.dark .scroll-thin::-webkit-scrollbar-thumb {
-    background: #1e293b;
-}
-
-@keyframes fab-breath {
-    0%, 100% {
-        transform: scale(1);
-        box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.35);
-    }
-    50% {
-        transform: scale(1.06);
-        box-shadow: 0 4px 22px 0 rgba(37, 99, 235, 0.65);
-    }
-}
-.animate-fab-breath {
-    animation: fab-breath 2s infinite ease-in-out;
-}
-
-@keyframes fab-breath-dark {
-    0%, 100% {
-        transform: scale(1);
-        box-shadow: 0 4px 14px 0 rgba(204, 255, 0, 0.35);
-    }
-    50% {
-        transform: scale(1.06);
-        box-shadow: 0 4px 22px 0 rgba(204, 255, 0, 0.75);
-    }
-}
-.dark .animate-fab-breath {
-    animation: fab-breath-dark 2s infinite ease-in-out;
+    background: var(--rl-border-strong, #334155);
+    border-radius: 3px;
 }
 </style>

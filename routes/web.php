@@ -71,8 +71,8 @@ Route::get('/challenge/40-days-challenge', function () {
 })->name('challenge.40days');
 
 Route::get('/sitemap.xml', [App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
-// Community
-Route::get('/komunitas', [App\Http\Controllers\CommunityRegistrationController::class, 'index'])->name('community.index');
+// Community Directory & Landing Pages
+Route::get('/komunitas', [App\Http\Controllers\CommunityProfileController::class, 'index'])->name('community.index');
 Route::get('/komunitas/{slug}', [App\Http\Controllers\CommunityProfileController::class, 'show'])->name('community.profile');
 
 Route::get('/card', [App\Http\Controllers\VCardController::class, 'index'])->name('vcard.index');
@@ -483,6 +483,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/pacer/rates', [App\Http\Controllers\PacerRateController::class, 'store'])->name('pacer.rates.store');
     Route::put('/pacer/rates/{rate}', [App\Http\Controllers\PacerRateController::class, 'update'])->name('pacer.rates.update');
     Route::delete('/pacer/rates/{rate}', [App\Http\Controllers\PacerRateController::class, 'destroy'])->name('pacer.rates.destroy');
+
+    // Runner Community Management & RunConnect Community Schedules
+    Route::prefix('dashboard/komunitas')->name('runner.communities.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Runner\CommunityManageController::class, 'index'])->name('index');
+        Route::get('/daftar', [App\Http\Controllers\Runner\CommunityManageController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\Runner\CommunityManageController::class, 'store'])->name('store');
+        Route::get('/{community}/edit', [App\Http\Controllers\Runner\CommunityManageController::class, 'edit'])->name('edit');
+        Route::put('/{community}', [App\Http\Controllers\Runner\CommunityManageController::class, 'update'])->name('update');
+        Route::post('/{community}/schedules', [App\Http\Controllers\Runner\CommunityManageController::class, 'storeSchedule'])->name('schedules.store');
+        Route::delete('/{community}/schedules/{thread}', [App\Http\Controllers\Runner\CommunityManageController::class, 'destroySchedule'])->name('schedules.destroy');
+    });
     Route::post('/pacer/addons', [App\Http\Controllers\PacerRateController::class, 'storeAddon'])->name('pacer.addons.store');
     Route::put('/pacer/addons/{addon}', [App\Http\Controllers\PacerRateController::class, 'updateAddon'])->name('pacer.addons.update');
     Route::post('/pacer/rates/{rate}/addons', [App\Http\Controllers\PacerRateController::class, 'storeAddon'])->name('pacer.rates.addons.store');

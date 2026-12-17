@@ -777,7 +777,8 @@
 
                 <!-- SECTION: COMMUNITY -->
                 @php
-                    $isCommunityActive = request()->routeIs('feed.*', 'chat.*', 'notifications.*');
+                    $isCommunityActive = request()->routeIs('feed.*', 'chat.*', 'notifications.*', 'runner.communities.*', 'community.index', 'community.profile');
+                    $ownedCommunityCount = auth()->user()->ownedCommunities()->count();
                 @endphp
                 <li class="space-y-1" x-data="{ open: {{ $isCommunityActive ? 'true' : 'false' }} }">
                     <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
@@ -788,6 +789,21 @@
                         <i class="fas fa-chevron-down text-[10px] text-rl-muted group-hover:text-rl-text transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                     </button>
                     <ul x-show="open" x-transition.opacity.duration.150ms class="space-y-1 pl-2 border-l border-rl-border ml-3.5 my-1">
+                        <li>
+                            <a href="{{ route('runner.communities.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.communities.*') ? $activeClass : $inactiveClass }}">
+                                <span class="w-5 text-center text-xs"><i class="fas fa-flag"></i></span>
+                                <span class="flex-1">{{ $ownedCommunityCount > 0 ? 'Kelola Komunitas' : 'Daftar Komunitas' }}</span>
+                                @if($ownedCommunityCount > 0)
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-rl-surface-2 border border-rl-border text-rl-accent">{{ $ownedCommunityCount }}</span>
+                                @endif
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('community.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('community.index', 'community.profile') ? $activeClass : $inactiveClass }}">
+                                <span class="w-5 text-center text-xs"><i class="fas fa-compass"></i></span>
+                                <span>Direktori Komunitas</span>
+                            </a>
+                        </li>
                         <li>
                             <a href="{{ route('feed.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('feed.index') ? $activeClass : $inactiveClass }}">
                                 <span class="w-5 text-center text-xs"><i class="fas fa-hashtag"></i></span>

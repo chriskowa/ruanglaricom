@@ -160,6 +160,11 @@ class User extends Authenticatable
         return $this->hasOne(Pacer::class);
     }
 
+    public function ownedCommunities()
+    {
+        return $this->hasMany(Community::class, 'owner_user_id');
+    }
+
     public function otpTokens()
     {
         return $this->hasMany(OtpToken::class);

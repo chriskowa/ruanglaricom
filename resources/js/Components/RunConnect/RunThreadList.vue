@@ -35,33 +35,33 @@ const emit = defineEmits(['select-thread', 'join-thread', 'leave-thread', 'reset
 <template>
     <div>
         <!-- Loading State Skeletons -->
-        <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+        <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
             <div 
                 v-for="i in 3" 
                 :key="i"
-                class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 animate-pulse space-y-4"
+                class="p-5 rounded-lg border border-rl-border bg-rl-surface animate-pulse space-y-4"
             >
                 <div class="flex justify-between items-center">
-                    <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/4"></div>
-                    <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-12"></div>
+                    <div class="h-4 bg-rl-surface-2 rounded w-1/4"></div>
+                    <div class="h-4 bg-rl-surface-2 rounded w-12"></div>
                 </div>
-                <div class="h-6 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
+                <div class="h-5 bg-rl-surface-2 rounded w-3/4"></div>
                 <div class="space-y-2">
-                    <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-5/6"></div>
-                    <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-2/3"></div>
+                    <div class="h-3 bg-rl-surface-2 rounded w-5/6"></div>
+                    <div class="h-3 bg-rl-surface-2 rounded w-2/3"></div>
                 </div>
-                <div class="pt-4 border-t border-slate-100 dark:border-slate-800/80 flex justify-between items-center">
+                <div class="pt-4 border-t border-rl-border flex justify-between items-center">
                     <div class="flex items-center gap-2">
-                        <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800"></div>
-                        <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-16"></div>
+                        <div class="w-8 h-8 rounded-full bg-rl-surface-2"></div>
+                        <div class="h-3 bg-rl-surface-2 rounded w-16"></div>
                     </div>
-                    <div class="h-8 bg-slate-200 dark:bg-slate-800 rounded w-14"></div>
+                    <div class="h-8 bg-rl-surface-2 rounded-md w-16"></div>
                 </div>
             </div>
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="threads.length === 0" class="py-4">
+        <div v-else-if="threads.length === 0" class="py-2">
             <EmptyNearbyState 
                 :has-filters="hasFilters"
                 :theme="theme"
@@ -71,7 +71,7 @@ const emit = defineEmits(['select-thread', 'join-thread', 'leave-thread', 'reset
         </div>
 
         <!-- Threads Listing Grid -->
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
             <RunThreadCard 
                 v-for="thread in threads" 
                 :key="thread.id"

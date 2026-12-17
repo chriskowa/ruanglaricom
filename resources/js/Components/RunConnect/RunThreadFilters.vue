@@ -78,32 +78,42 @@ const paces = [
 </script>
 
 <template>
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl p-4 mb-4 transition-colors duration-300">
+    <div class="bg-rl-surface border border-rl-border rounded-lg p-4 mb-4 transition-colors duration-200">
         <!-- Collapsible Header -->
-        <div @click="toggleCollapse" class="flex items-center justify-between cursor-pointer select-none">
-            <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-blue-600 dark:text-[#ccff00]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div
+            @click="toggleCollapse"
+            role="button"
+            tabindex="0"
+            @keydown.enter.prevent="toggleCollapse"
+            @keydown.space.prevent="toggleCollapse"
+            class="flex items-center justify-between cursor-pointer select-none"
+        >
+            <div class="flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-rl-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                 </svg>
-                <span class="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider">Filter Pencarian</span>
+                <span class="text-sm font-semibold text-rl-text">Filter Pencarian</span>
+                <span class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-rl-surface-2 text-rl-secondary">
+                    Radius {{ filters.radius }} km
+                </span>
             </div>
 
             <div class="flex items-center gap-2">
-                <button 
+                <button
+                    type="button"
                     @click.stop="resetAll"
-                    class="text-xs text-slate-400 dark:text-slate-555 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer mr-1.5 font-medium"
+                    class="text-xs text-rl-muted hover:text-rl-text transition-colors cursor-pointer mr-1 font-medium px-2 py-1 rounded-md hover:bg-rl-surface-2"
                 >
                     Reset
                 </button>
-                <div 
-                    class="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 transition-colors"
-                >
-                    <svg 
-                        class="w-4 h-4 transform transition-transform duration-300"
+                <div class="p-1.5 rounded-md text-rl-muted transition-colors">
+                    <svg
+                        class="w-4 h-4 transform transition-transform duration-200"
                         :class="{ 'rotate-180': !isCollapsed }"
-                        fill="none" 
-                        viewBox="0 0 24 24" 
+                        fill="none"
+                        viewBox="0 0 24 24"
                         stroke="currentColor"
+                        aria-hidden="true"
                     >
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -112,20 +122,20 @@ const paces = [
         </div>
 
         <!-- Filter Fields -->
-        <div v-show="!isCollapsed" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
-            
+        <div v-show="!isCollapsed" class="mt-4 pt-4 border-t border-rl-border space-y-4">
             <!-- Radius -->
             <div>
-                <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Radius Jarak (KM)</label>
+                <label class="block text-xs font-medium text-rl-muted mb-2">Radius Jarak (km)</label>
                 <div class="flex gap-2 flex-wrap">
-                    <button 
-                        v-for="r in radiuses" 
+                    <button
+                        v-for="r in radiuses"
                         :key="r"
+                        type="button"
                         @click="updateFilter('radius', r)"
-                        :class="filters.radius === r 
-                            ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black' 
-                            : 'bg-slate-50 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800'"
-                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                        :class="filters.radius === r
+                            ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold'
+                            : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border-rl-border font-medium'"
+                        class="px-3 py-1.5 rounded-md border text-xs font-mono tabular-nums transition-colors duration-150 cursor-pointer"
                     >
                         {{ r }} km
                     </button>
@@ -134,16 +144,17 @@ const paces = [
 
             <!-- Start Time -->
             <div>
-                <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Waktu Start</label>
+                <label class="block text-xs font-medium text-rl-muted mb-2">Waktu Start</label>
                 <div class="flex gap-2 flex-wrap">
-                    <button 
-                        v-for="t in times" 
+                    <button
+                        v-for="t in times"
                         :key="t.value"
+                        type="button"
                         @click="updateFilter('start_time_filter', filters.start_time_filter === t.value ? '' : t.value)"
-                        :class="filters.start_time_filter === t.value 
-                            ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black' 
-                            : 'bg-slate-50 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800'"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                        :class="filters.start_time_filter === t.value
+                            ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold'
+                            : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border-rl-border font-medium'"
+                        class="px-3 py-1.5 rounded-md border text-xs transition-colors duration-150 cursor-pointer"
                     >
                         {{ t.label }}
                     </button>
@@ -153,16 +164,17 @@ const paces = [
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Distance Target -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Jarak Lari</label>
+                    <label class="block text-xs font-medium text-rl-muted mb-2">Jarak Lari</label>
                     <div class="flex gap-2 flex-wrap">
-                        <button 
-                            v-for="d in distances" 
+                        <button
+                            v-for="d in distances"
                             :key="d.value"
+                            type="button"
                             @click="updateFilter('distance_filter', filters.distance_filter === d.value ? '' : d.value)"
-                            :class="filters.distance_filter === d.value 
-                                ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black' 
-                                : 'bg-slate-50 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800'"
-                            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                            :class="filters.distance_filter === d.value
+                                ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold'
+                                : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border-rl-border font-medium'"
+                            class="px-3 py-1.5 rounded-md border text-xs font-mono tabular-nums transition-colors duration-150 cursor-pointer"
                         >
                             {{ d.label }}
                         </button>
@@ -171,16 +183,17 @@ const paces = [
 
                 <!-- Pace Target -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Pace Target</label>
+                    <label class="block text-xs font-medium text-rl-muted mb-2">Pace Target</label>
                     <div class="flex gap-2 flex-wrap">
-                        <button 
-                            v-for="p in paces" 
+                        <button
+                            v-for="p in paces"
                             :key="p.value"
+                            type="button"
                             @click="updateFilter('pace_filter', filters.pace_filter === p.value ? '' : p.value)"
-                            :class="filters.pace_filter === p.value 
-                                ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black' 
-                                : 'bg-slate-50 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800'"
-                            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                            :class="filters.pace_filter === p.value
+                                ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold'
+                                : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border-rl-border font-medium'"
+                            class="px-3 py-1.5 rounded-md border text-xs font-mono tabular-nums transition-colors duration-150 cursor-pointer"
                         >
                             {{ p.label }}
                         </button>
@@ -190,34 +203,36 @@ const paces = [
 
             <!-- Run Type -->
             <div>
-                <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Tipe Lari</label>
-                <select 
+                <label for="rc-filter-type" class="block text-xs font-medium text-rl-muted mb-2">Tipe Lari</label>
+                <select
+                    id="rc-filter-type"
                     :value="filters.type"
                     @change="updateFilter('type', $event.target.value)"
-                    class="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-300 rounded-xl p-2.5 text-xs outline-none focus:ring-1 focus:ring-blue-600 dark:focus:ring-[#ccff00]"
+                    class="w-full bg-rl-surface-2 border border-rl-border text-rl-text rounded-md px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-rl-accent"
                 >
                     <option value="">Semua Tipe Lari</option>
                     <option v-for="type in runTypes" :key="type" :value="type">{{ type }}</option>
                 </select>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-2">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-1">
                 <!-- Gender Host -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Gender Host</label>
+                    <label class="block text-xs font-medium text-rl-muted mb-2">Gender Host</label>
                     <div class="flex gap-2 flex-wrap">
-                        <button 
+                        <button
                             v-for="g in [
                                 { label: 'Semua', value: '' },
                                 { label: 'Pria', value: 'male' },
                                 { label: 'Wanita', value: 'female' }
-                            ]" 
+                            ]"
                             :key="g.value"
+                            type="button"
                             @click="updateFilter('host_gender', g.value)"
-                            :class="filters.host_gender === g.value 
-                                ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black' 
-                                : 'bg-slate-50 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800'"
-                            class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                            :class="filters.host_gender === g.value
+                                ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold'
+                                : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border-rl-border font-medium'"
+                            class="px-3 py-1.5 rounded-md border text-xs transition-colors duration-150 cursor-pointer"
                         >
                             {{ g.label }}
                         </button>
@@ -226,22 +241,23 @@ const paces = [
 
                 <!-- Rentang Umur Host -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-2">Umur Host</label>
+                    <label class="block text-xs font-medium text-rl-muted mb-2">Umur Host</label>
                     <div class="flex gap-2 flex-wrap">
-                        <button 
+                        <button
                             v-for="age in [
                                 { label: 'Semua', value: '' },
                                 { label: '< 20', value: 'under_20' },
                                 { label: '20-30', value: '20_30' },
                                 { label: '30-40', value: '30_40' },
                                 { label: '40+', value: 'above_40' }
-                            ]" 
+                            ]"
                             :key="age.value"
+                            type="button"
                             @click="updateFilter('host_age_range', age.value)"
-                            :class="filters.host_age_range === age.value 
-                                ? 'bg-blue-600 dark:bg-[#ccff00] text-white dark:text-slate-950 font-black' 
-                                : 'bg-slate-50 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-850 border border-slate-200 dark:border-slate-800'"
-                            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                            :class="filters.host_age_range === age.value
+                                ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold'
+                                : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border-rl-border font-medium'"
+                            class="px-3 py-1.5 rounded-md border text-xs font-mono tabular-nums transition-colors duration-150 cursor-pointer"
                         >
                             {{ age.label }}
                         </button>
@@ -250,33 +266,33 @@ const paces = [
             </div>
 
             <!-- Custom switches/toggles -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    <input 
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-rl-border">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-rl-secondary hover:text-rl-text">
+                    <input
                         type="checkbox"
                         :checked="filters.slot_available"
                         @change="updateFilter('slot_available', !filters.slot_available)"
-                        class="w-4 h-4 rounded text-blue-600 dark:text-[#ccff00] focus:ring-0 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 accent-blue-600 dark:accent-[#ccff00]"
+                        class="w-4 h-4 rounded bg-rl-surface-2 border-rl-border accent-lime-400 focus:ring-0"
                     />
                     <span>Hanya Kuota Tersedia</span>
                 </label>
 
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    <input 
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-rl-secondary hover:text-rl-text">
+                    <input
                         type="checkbox"
                         :checked="filters.beginner_friendly"
                         @change="updateFilter('beginner_friendly', !filters.beginner_friendly)"
-                        class="w-4 h-4 rounded text-blue-600 dark:text-[#ccff00] focus:ring-0 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 accent-blue-600 dark:accent-[#ccff00]"
+                        class="w-4 h-4 rounded bg-rl-surface-2 border-rl-border accent-lime-400 focus:ring-0"
                     />
                     <span>Ramah Pemula</span>
                 </label>
 
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    <input 
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-rl-secondary hover:text-rl-text">
+                    <input
                         type="checkbox"
                         :checked="filters.women_friendly"
                         @change="updateFilter('women_friendly', !filters.women_friendly)"
-                        class="w-4 h-4 rounded text-blue-600 dark:text-[#ccff00] focus:ring-0 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 accent-blue-600 dark:accent-[#ccff00]"
+                        class="w-4 h-4 rounded bg-rl-surface-2 border-rl-border accent-lime-400 focus:ring-0"
                     />
                     <span>Ramah Pelari Wanita</span>
                 </label>

@@ -46,12 +46,12 @@ const isFull = computed(() => {
 });
 
 const typeColors = {
-    'Casual Run': 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    'Long Run': 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-    'Speed Session': 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-    'Recovery Run': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-    'Race Prep': 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    'Community Run': 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20'
+    'Casual Run': 'bg-rl-surface-2 text-rl-text border-rl-border',
+    'Long Run': 'bg-rl-surface-2 text-rl-text border-rl-border',
+    'Speed Session': 'bg-rl-surface-2 text-rl-text border-rl-border',
+    'Recovery Run': 'bg-rl-surface-2 text-rl-text border-rl-border',
+    'Race Prep': 'bg-rl-surface-2 text-rl-text border-rl-border',
+    'Community Run': 'bg-rl-surface-2 text-rl-accent border-rl-border'
 };
 
 const formatDate = (dateString) => {
@@ -84,8 +84,8 @@ const updateCountdown = () => {
     if (diff <= 0) {
         const hoursAgo = Math.floor(Math.abs(diff) / (1000 * 60 * 60));
         if (hoursAgo < 1) {
-            countdownLabel.value = '🏃 Berlangsung';
-            countdownBadgeClass.value = 'bg-green-500/15 text-green-600 dark:text-green-400 border-green-500/25';
+            countdownLabel.value = 'Berlangsung';
+            countdownBadgeClass.value = 'bg-rl-accent text-rl-accent-fg border-transparent';
         } else {
             countdownLabel.value = '';
         }
@@ -98,16 +98,16 @@ const updateCountdown = () => {
 
     if (days > 0) {
         countdownLabel.value = `${days}h ${hours}j lagi`;
-        countdownBadgeClass.value = 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20';
+        countdownBadgeClass.value = 'bg-rl-surface-2 text-rl-muted border-rl-border';
     } else if (hours > 0) {
         countdownLabel.value = `${hours}j ${minutes}m lagi`;
-        countdownBadgeClass.value = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+        countdownBadgeClass.value = 'bg-rl-surface-2 text-rl-text border-rl-border';
     } else if (minutes > 0) {
-        countdownLabel.value = `🔥 ${minutes}m lagi`;
-        countdownBadgeClass.value = 'bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/20 animate-pulse';
+        countdownLabel.value = `${minutes}m lagi`;
+        countdownBadgeClass.value = 'bg-red-500/10 text-red-500 border-red-500/30';
     } else {
-        countdownLabel.value = '🏃 Sekarang!';
-        countdownBadgeClass.value = 'bg-green-500/15 text-green-600 dark:text-green-400 border-green-500/25 animate-pulse';
+        countdownLabel.value = 'Sekarang';
+        countdownBadgeClass.value = 'bg-rl-accent text-rl-accent-fg border-transparent';
     }
 };
 
@@ -141,145 +141,155 @@ const avatarUrl = computed(() => {
 </script>
 
 <template>
-    <div 
+    <div
         @click="$emit('select', thread)"
-        class="p-5 rounded-2xl border bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-blue-500/40 dark:hover:border-[#ccff00]/40 shadow-sm hover:shadow-md dark:shadow-none hover:bg-slate-50 dark:hover:bg-slate-900/90 transition-all duration-300 flex flex-col justify-between cursor-pointer group"
+        class="p-4 sm:p-5 rounded-lg border bg-rl-surface border-rl-border hover:border-rl-border-strong transition-colors flex flex-col justify-between cursor-pointer group"
     >
         <div>
             <!-- Header Badges -->
             <div class="flex items-center justify-between gap-2 mb-3">
-                <span 
-                    class="px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase tracking-wider"
-                    :class="typeColors[thread.type] || 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20'"
+                <span
+                    class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border uppercase tracking-wider"
+                    :class="typeColors[thread.type] || 'bg-rl-surface-2 text-rl-secondary border-rl-border'"
                 >
                     {{ thread.type }}
                 </span>
-                
-                <div class="flex items-center gap-1">
-                    <span v-if="countdownLabel" 
-                        :class="countdownBadgeClass" 
-                        class="px-1.5 py-0.5 rounded border text-[8px] font-bold"
+
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <span v-if="countdownLabel"
+                        :class="countdownBadgeClass"
+                        class="px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold"
                     >
                         {{ countdownLabel }}
                     </span>
-                    <span v-if="thread.distance !== undefined" class="text-xs font-mono font-bold text-blue-600 dark:text-[#ccff00]">
+                    <span v-if="thread.distance !== undefined" class="text-xs font-mono font-bold text-rl-accent tabular-nums">
                         {{ Number(thread.distance).toFixed(1) }} km
                     </span>
-                    <span v-if="thread.is_beginner_friendly" class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-bold">
+                    <span v-if="thread.is_beginner_friendly" class="px-1.5 py-0.5 rounded bg-rl-surface-2 text-rl-secondary border border-rl-border text-[10px] font-semibold">
                         Pemula OK
                     </span>
                 </div>
             </div>
 
-            <!-- Title & Location -->
-            <h4 class="text-base font-black text-slate-800 dark:text-white leading-snug group-hover:text-blue-600 dark:group-hover:text-[#ccff00] transition-colors mb-1">
+            <!-- Community & Title -->
+            <div v-if="thread.community" class="mb-1">
+                <a
+                    :href="`/komunitas/${thread.community.slug}`"
+                    @click.stop
+                    class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-rl-accent hover:underline"
+                >
+                    <span>{{ thread.community.name }}</span>
+                </a>
+            </div>
+            <h4 class="text-base font-bold text-rl-text leading-snug group-hover:text-rl-accent transition-colors mb-1" style="font-family: var(--rl27-display);">
                 {{ thread.title }}
             </h4>
-            <p class="text-xs text-slate-400 dark:text-slate-500 mb-4 flex items-center gap-1">
-                <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <p class="text-xs text-rl-muted mb-3.5 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-rl-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                <span class="truncate max-w-[220px]">{{ thread.start_location_name }}</span>
+                <span class="truncate">{{ thread.start_location_name }}</span>
             </p>
 
             <!-- Specs Grid -->
-            <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 mb-4 text-center">
+            <div class="grid grid-cols-3 gap-2 bg-rl-surface-2 p-2.5 rounded-md border border-rl-border mb-3.5 text-center">
                 <div>
-                    <p class="text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-bold">Waktu</p>
-                    <p class="text-[11px] font-bold text-slate-700 dark:text-white mt-0.5">
+                    <p class="text-[10px] font-mono text-rl-muted uppercase tracking-wider">Waktu</p>
+                    <p class="text-xs font-bold font-mono text-rl-text mt-0.5 tabular-nums">
                         {{ formatDate(thread.start_date) }} {{ formatTime(thread.start_time) }}
                     </p>
                 </div>
                 <div>
-                    <p class="text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-bold">Jarak</p>
-                    <p class="text-[11px] font-bold text-slate-700 dark:text-white mt-0.5">
+                    <p class="text-[10px] font-mono text-rl-muted uppercase tracking-wider">Jarak</p>
+                    <p class="text-xs font-bold font-mono text-rl-text mt-0.5 tabular-nums">
                         {{ Number(thread.run_distance_km).toFixed(1) }}K
                     </p>
                 </div>
                 <div>
-                    <p class="text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-bold">Pace</p>
-                    <p class="text-[11px] font-bold text-slate-700 dark:text-white mt-0.5">
+                    <p class="text-[10px] font-mono text-rl-muted uppercase tracking-wider">Pace</p>
+                    <p class="text-xs font-bold font-mono text-rl-text mt-0.5 tabular-nums">
                         {{ thread.pace_min && thread.pace_max ? `${thread.pace_min}-${thread.pace_max}` : 'Bebas' }}
                     </p>
                 </div>
             </div>
 
             <!-- Quota Bar -->
-            <div class="mb-4">
+            <div class="mb-3.5">
                 <div class="flex items-center justify-between text-xs mb-1">
-                    <span class="text-slate-400 dark:text-slate-500">Kuota Terisi</span>
-                    <span class="font-bold text-slate-700 dark:text-white font-mono">{{ joinedCount }} / {{ thread.quota }}</span>
+                    <span class="text-rl-muted">Kuota Terisi</span>
+                    <span class="font-bold text-rl-text font-mono tabular-nums">{{ joinedCount }} / {{ thread.quota }}</span>
                 </div>
-                <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                    <div 
-                        class="h-full rounded-full transition-all duration-500"
-                        :class="isFull ? 'bg-red-500' : 'bg-blue-600 dark:bg-[#ccff00]'"
-                        :style="{ width: `${(joinedCount / thread.quota) * 100}%` }"
+                <div class="w-full bg-rl-surface-2 h-1.5 rounded-sm overflow-hidden">
+                    <div
+                        class="h-full rounded-sm transition-all duration-300"
+                        :class="isFull ? 'bg-red-500' : 'bg-rl-accent'"
+                        :style="{ width: `${Math.min(100, (joinedCount / thread.quota) * 100)}%` }"
                     ></div>
                 </div>
             </div>
         </div>
 
         <!-- Footer / Action Area -->
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/50 mt-auto">
-            <div class="flex items-center gap-2">
-                <img 
-                    :src="avatarUrl" 
-                    class="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 object-cover"
+        <div class="flex items-center justify-between pt-3 border-t border-rl-border mt-auto">
+            <div class="flex items-center gap-2 min-w-0">
+                <img
+                    :src="avatarUrl"
+                    :alt="thread.creator?.name || 'Host'"
+                    class="w-7 h-7 rounded-full border border-rl-border object-cover shrink-0"
                 />
-                <div>
-                    <p class="text-[10px] text-slate-400">Host</p>
-                    <p class="text-xs font-bold text-slate-650 dark:text-slate-300 truncate max-w-[100px]">{{ thread.creator.name }}</p>
+                <div class="min-w-0">
+                    <p class="text-[10px] text-rl-muted leading-none">Host</p>
+                    <p class="text-xs font-semibold text-rl-text truncate max-w-[120px] mt-0.5">{{ thread.creator?.name }}</p>
                 </div>
             </div>
 
             <div @click.stop>
                 <template v-if="!user">
-                    <a 
-                        href="/login" 
-                        class="px-4 py-1.5 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-700 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-lg transition-all shadow-sm block text-center"
+                    <a
+                        href="/login"
+                        class="px-4 py-1.5 bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold rounded-md transition block text-center"
                     >
-                        Join
+                        Gabung
                     </a>
                 </template>
                 <template v-else>
-                    <button 
+                    <button
                         v-if="isCreator"
                         disabled
-                        class="px-3 py-1.5 bg-slate-105 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                        class="px-3 py-1.5 bg-rl-surface-2 text-rl-muted text-xs font-bold rounded-md border border-rl-border cursor-not-allowed"
                     >
                         Host
                     </button>
-                    <button 
+                    <button
                         v-else-if="isUserJoined"
                         @click="$emit('leave', thread.id)"
                         :disabled="isJoining"
-                        class="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/20 hover:border-red-500/30 text-xs font-bold rounded-lg transition-all cursor-pointer disabled:opacity-50"
+                        class="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 text-xs font-bold rounded-md transition cursor-pointer disabled:opacity-50"
                     >
-                        Joined
+                        Terdaftar
                     </button>
-                    <button 
+                    <button
                         v-else-if="isUserPending"
                         disabled
-                        class="px-3 py-1.5 bg-slate-105 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                        class="px-3 py-1.5 bg-rl-surface-2 text-rl-muted text-xs font-bold rounded-md border border-rl-border cursor-not-allowed"
                     >
                         Pending
                     </button>
-                    <button 
+                    <button
                         v-else-if="isFull"
                         disabled
-                        class="px-3 py-1.5 bg-slate-105 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                        class="px-3 py-1.5 bg-rl-surface-2 text-rl-muted text-xs font-bold rounded-md border border-rl-border cursor-not-allowed"
                     >
-                        Full
+                        Penuh
                     </button>
-                    <button 
+                    <button
                         v-else
                         @click="$emit('join', thread.id)"
                         :disabled="isJoining"
-                        class="px-4 py-1.5 bg-blue-600 dark:bg-[#ccff00] hover:bg-blue-750 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-black rounded-lg transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                        class="px-4 py-1.5 bg-rl-accent hover:opacity-90 text-rl-accent-fg text-xs font-bold rounded-md transition cursor-pointer disabled:opacity-50"
                     >
-                        Join
+                        Gabung
                     </button>
                 </template>
             </div>

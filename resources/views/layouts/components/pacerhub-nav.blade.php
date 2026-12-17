@@ -718,6 +718,7 @@ document.addEventListener('DOMContentLoaded', function() {
             { title: 'Kalender Pelari Studio (Cetak PDF)', subtitle: 'Desain kalender meja/dinding dengan foto lari 300 DPI', url: @json(\Illuminate\Support\Facades\Route::has('kalender-pelari.landing') ? route('kalender-pelari.landing') : url('/kalender-pelari')), badge: 'Tool' },
             { title: 'Pace Pro Strategy', subtitle: 'Rencana strategi pace per kilometer & elevasi GPX', url: @json(route('tools.pace-pro')), badge: 'Tool' },
             { title: 'Buat Rute Lari & GPX', subtitle: 'Gambar rute lari dan ekspor file GPX', url: @json(route('tools.buat-rute-lari')), badge: 'Tool' },
+            { title: 'Direktori Komunitas Lari', subtitle: 'Temukan & daftarkan komunitas lari + jadwal Run Connect', url: @json(route('community.index')), badge: 'Komunitas' },
             { title: 'Kalender Event Lari', subtitle: 'Jadwal lomba lari nasional & komunitas', url: @json(route('calendar.public')), badge: 'Tool' }
         ];
 

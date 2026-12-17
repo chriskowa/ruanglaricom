@@ -55,15 +55,9 @@ export function ensureLeafletLoaded() {
     return leafletLoadPromise;
 }
 
-export function createOsmLayer(L, theme = 'dark', osmStyle = 'liberty') {
-    const normalized = String(osmStyle || 'liberty').toLowerCase();
-    let styleId = OPENFREEMAP_STYLES[normalized] ? normalized : 'liberty';
-
-    if (theme === 'dark' && normalized !== 'fiord' && normalized !== 'osm') {
-        styleId = 'dark';
-    } else if (theme === 'light' && (normalized === 'dark' || normalized === 'fiord')) {
-        styleId = 'liberty';
-    }
+export function createOsmLayer(L, theme = 'light', osmStyle = 'bright') {
+    const normalized = String(osmStyle || 'bright').toLowerCase();
+    const styleId = OPENFREEMAP_STYLES[normalized] ? normalized : 'bright';
 
     if (normalized !== 'osm' && L && typeof L.maplibreGL === 'function' && OPENFREEMAP_STYLES[styleId]) {
         return L.maplibreGL({

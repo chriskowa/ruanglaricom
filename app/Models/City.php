@@ -33,4 +33,9 @@ class City extends Model
     {
         return $this->hasMany(Event::class);
     }
+
+    public function communities(): HasMany
+    {
+        return $this->hasMany(Community::class);
+    }
 }
