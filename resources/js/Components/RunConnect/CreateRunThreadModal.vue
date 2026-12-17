@@ -437,7 +437,8 @@ const typeColors = {
                 </div>
                 <button 
                     @click="$emit('close')" 
-                    class="text-slate-400 hover:text-slate-800 dark:hover:text-white p-1 rounded-lg hover:bg-rl-surface-hover transition-colors cursor-pointer"
+                    class="text-rl-muted hover:text-rl-text p-1.5 rounded-md hover:bg-rl-surface-2 transition-colors cursor-pointer"
+                    aria-label="Tutup modal"
                 >
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -462,20 +463,20 @@ const typeColors = {
                     <h4 class="text-sm font-bold text-rl-text uppercase tracking-wider mb-2">Detail Acara Lari</h4>
                     
                     <div>
-                        <label class="block text-xs font-bold text-rl-muted uppercase mb-2">Nama Running Thread *</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Nama Running Thread *</label>
                         <input 
                             v-model="form.title" 
                             type="text" 
                             placeholder="Contoh: Morning Run GBK Slow Pace"
-                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                         />
                         <p v-if="errors.title" class="text-xs text-red-500 mt-1">{{ errors.title }}</p>
                     </div>
 
                     <div>
                         <div class="flex justify-between items-end mb-2">
-                            <label class="block text-xs font-bold text-rl-muted uppercase">Deskripsi Singkat (Opsional)</label>
-                            <button type="button" @click="generateDescription" :disabled="isGeneratingAi || !form.title" class="text-[10px] flex items-center gap-1 font-bold bg-purple-100 text-purple-600 hover:bg-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:hover:bg-purple-900/50 px-2 py-1 rounded-full transition-colors disabled:opacity-50">
+                            <label class="block text-xs font-bold text-rl-secondary uppercase">Deskripsi Singkat (Opsional)</label>
+                            <button type="button" @click="generateDescription" :disabled="isGeneratingAi || !form.title" class="text-[11px] flex items-center gap-1 font-bold bg-rl-surface-2 border border-rl-border text-rl-text hover:border-rl-accent px-2.5 py-1 rounded-md transition-colors disabled:opacity-50 cursor-pointer">
                                 <svg v-if="isGeneratingAi" class="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>                                
                                 Generate Deskripsi
                             </button>
@@ -485,13 +486,13 @@ const typeColors = {
                             rows="3"
                             maxlength="500"
                             placeholder="Jelaskan detail rute, meeting point spesifik, atau info penting lainnya..."
-                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                         ></textarea>
                         <p v-if="errors.description" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.description) ? errors.description[0] : errors.description }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-rl-muted uppercase mb-2">Tipe Running Thread *</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Tipe Running Thread *</label>
                         <div class="grid grid-cols-2 gap-2 sm:gap-3">
                             <button 
                                 v-for="type in runTypes" 
@@ -499,8 +500,8 @@ const typeColors = {
                                 @click="form.type = type"
                                 type="button"
                                 :class="form.type === type 
-                                    ? (theme === 'light' ? 'border-blue-600 bg-blue-50 text-blue-600 font-bold' : 'border-rl-accent bg-rl-accent/5 text-rl-text font-black') 
-                                    : 'border-rl-border hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-650 dark:text-slate-300'"
+                                    ? 'border-transparent bg-rl-accent text-rl-accent-fg font-bold' 
+                                    : 'border-rl-border bg-rl-surface-2 hover:border-rl-accent text-rl-secondary hover:text-rl-text'"
                                 class="p-2 sm:p-2.5 rounded-md border text-[11px] sm:text-xs text-center transition-all cursor-pointer font-semibold leading-tight flex items-center justify-center min-h-[44px]"
                             >
                                 {{ type }}
@@ -515,43 +516,43 @@ const typeColors = {
                     
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-550 uppercase mb-2">Tanggal *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Tanggal *</label>
                             <input 
                                 v-model="form.start_date" 
                                 type="date"
-                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
                             />
                             <p v-if="errors.start_date" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.start_date) ? errors.start_date[0] : errors.start_date }}</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase mb-2">Jam Mulai *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Jam Mulai *</label>
                             <input 
                                 v-model="form.start_time" 
                                 type="time"
-                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
                             />
                             <p v-if="errors.start_time" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.start_time) ? errors.start_time[0] : errors.start_time }}</p>
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase mb-2">Nama Tempat Berkumpul *</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Nama Tempat Berkumpul *</label>
                         <input 
                             v-model="form.start_location_name" 
                             type="text" 
                             placeholder="Contoh: Depan Starbucks Plaza Senayan"
-                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                         />
                         <p v-if="errors.start_location_name" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.start_location_name) ? errors.start_location_name[0] : errors.start_location_name }}</p>
                     </div>
 
                     <div>
                         <div class="flex justify-between items-center mb-2">
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase">Koordinat Lokasi Start *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase">Koordinat Lokasi Start *</label>
                             <button 
                                 type="button"
                                 @click="useCurrentLocation"
-                                class="text-xs text-rl-text font-bold hover:underline cursor-pointer"
+                                class="text-xs text-rl-accent font-bold hover:underline cursor-pointer"
                             >
                                 Gunakan Lokasi Saat Ini
                             </button>
@@ -563,7 +564,7 @@ const typeColors = {
                                 type="number" 
                                 step="any"
                                 placeholder="Latitude"
-                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-xs text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-xs font-mono text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                             />
                             <input 
                                 v-model="form.start_longitude" 
@@ -571,7 +572,7 @@ const typeColors = {
                                 type="number" 
                                 step="any"
                                 placeholder="Longitude"
-                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-xs text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-xs font-mono text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                             />
                         </div>
                         
@@ -579,7 +580,7 @@ const typeColors = {
                         <div class="relative w-full h-56 rounded-md overflow-hidden mt-3 border border-rl-border">
                             <!-- Search Bar Overlay -->
                             <div class="absolute top-2 left-2 right-12 z-10">
-                                <div class="relative flex items-center bg-white/95 dark:bg-slate-900/95  rounded-md border border-rl-border shadow-sm overflow-hidden focus-within:ring-1 focus-within:ring-blue-600 dark:focus-within:ring-lime-400">
+                                <div class="relative flex items-center bg-rl-surface rounded-md border border-rl-border shadow-sm overflow-hidden focus-within:border-rl-accent">
                                     <div class="pl-3 text-rl-muted">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -590,9 +591,9 @@ const typeColors = {
                                         v-model="searchQuery" 
                                         @input="onSearchInput"
                                         placeholder="Cari lokasi map..." 
-                                        class="w-full bg-transparent border-none text-xs text-slate-800 dark:text-slate-200 py-2 px-2 focus:ring-0 outline-none"
+                                        class="w-full bg-transparent border-none text-xs text-rl-text placeholder:text-rl-muted py-2 px-2 focus:ring-0 outline-none"
                                     />
-                                    <button v-if="searchQuery" @click="clearSearch" class="px-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+                                    <button v-if="searchQuery" @click="clearSearch" class="px-2 text-rl-muted hover:text-rl-text cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                         </svg>
@@ -604,9 +605,9 @@ const typeColors = {
                                         v-for="place in suggestions" 
                                         :key="place.id"
                                         @click="selectSuggestion(place)"
-                                        class="px-3 py-2 text-xs border-b border-rl-border last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer text-rl-secondary flex items-start gap-2"
+                                        class="px-3 py-2 text-xs border-b border-rl-border last:border-0 hover:bg-rl-surface-2 cursor-pointer text-rl-text flex items-start gap-2"
                                     >
-                                        <svg class="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                        <svg class="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-rl-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                         <span class="truncate">{{ place.place_name }}</span>
                                     </li>
                                 </ul>
@@ -628,24 +629,24 @@ const typeColors = {
                     
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-550 uppercase mb-2">Jarak Lari (KM) *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Jarak Lari (KM) *</label>
                             <input 
                                 v-model="form.run_distance_km" 
                                 type="number" 
                                 step="0.1" 
                                 min="0.5"
-                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm font-mono text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
                             />
                             <p v-if="errors.run_distance_km" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.run_distance_km) ? errors.run_distance_km[0] : errors.run_distance_km }}</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase mb-2">Kuota Peserta *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Kuota Peserta *</label>
                             <input 
                                 v-model="form.quota" 
                                 type="number" 
                                 min="2" 
                                 max="100"
-                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm font-mono text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
                             />
                             <p v-if="errors.quota" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.quota) ? errors.quota[0] : errors.quota }}</p>
                         </div>
@@ -653,20 +654,20 @@ const typeColors = {
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase mb-2">Pace Minimal *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Pace Minimal *</label>
                             <select 
                                 v-model="form.pace_min"
-                                class="w-full bg-slate-55 dark:bg-slate-950 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm font-mono text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
                             >
                                 <option v-for="p in paces" :key="p" :value="p">{{ p }}</option>
                             </select>
                             <p v-if="errors.pace_min" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.pace_min) ? errors.pace_min[0] : errors.pace_min }}</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase mb-2">Pace Maksimal *</label>
+                            <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Pace Maksimal *</label>
                             <select 
                                 v-model="form.pace_max"
-                                class="w-full bg-slate-55 dark:bg-slate-950 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                                class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm font-mono text-rl-text outline-none focus:ring-1 focus:border-rl-accent"
                             >
                                 <option v-for="p in paces" :key="p" :value="p">{{ p }}</option>
                             </select>
@@ -675,21 +676,21 @@ const typeColors = {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 dark:text-slate-550 uppercase mb-2">Preferensi Lingkungan</label>
-                        <div class="space-y-2 bg-rl-surface-2 p-4 rounded-md border border-slate-200 dark:border-slate-850">
-                            <label class="flex items-center gap-3 cursor-pointer text-xs text-slate-750 dark:text-slate-300 font-semibold">
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Preferensi Lingkungan</label>
+                        <div class="space-y-2.5 bg-rl-surface-2 p-4 rounded-md border border-rl-border">
+                            <label class="flex items-center gap-3 cursor-pointer text-xs text-rl-text font-semibold">
                                 <input 
                                     v-model="form.is_beginner_friendly" 
                                     type="checkbox"
-                                    class="w-4 h-4 rounded text-rl-text font-bold bg-rl-surface border-rl-border accent-blue-600 accent-lime-400"
+                                    class="w-4 h-4 rounded border-rl-border"
                                 />
                                 <span>Ramah Pemula</span>
                             </label>
-                            <label class="flex items-center gap-3 cursor-pointer text-xs text-slate-750 dark:text-slate-300 font-semibold">
+                            <label class="flex items-center gap-3 cursor-pointer text-xs text-rl-text font-semibold">
                                 <input 
                                     v-model="form.is_women_friendly" 
                                     type="checkbox"
-                                    class="w-4 h-4 rounded text-rl-text font-bold bg-rl-surface border-rl-border accent-blue-600 accent-lime-400"
+                                    class="w-4 h-4 rounded border-rl-border"
                                 />
                                 <span>Ramah Pelari Wanita (Women Friendly)</span>
                             </label>
@@ -697,14 +698,14 @@ const typeColors = {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 dark:text-slate-550 uppercase mb-2">Visibility *</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Visibility *</label>
                         <div class="flex gap-2">
                             <button 
                                 type="button"
                                 @click="form.visibility = 'public'"
                                 :class="form.visibility === 'public' 
-                                    ? 'bg-rl-accent text-rl-accent-fg font-black' 
-                                    : 'bg-rl-surface-2 text-slate-650 dark:text-slate-400 border border-rl-border'"
+                                    ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold' 
+                                    : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border border-rl-border'"
                                 class="flex-grow p-2.5 rounded-md text-xs font-bold transition-all cursor-pointer"
                             >
                                 Public
@@ -713,8 +714,8 @@ const typeColors = {
                                 type="button"
                                 @click="form.visibility = 'community'"
                                 :class="form.visibility === 'community' 
-                                    ? 'bg-rl-accent text-rl-accent-fg font-black' 
-                                    : 'bg-rl-surface-2 text-slate-650 dark:text-slate-400 border border-rl-border'"
+                                    ? 'bg-rl-accent text-rl-accent-fg border-transparent font-bold' 
+                                    : 'bg-rl-surface-2 text-rl-secondary hover:text-rl-text border border-rl-border'"
                                 class="flex-grow p-2.5 rounded-md text-xs font-bold transition-all cursor-pointer"
                             >
                                 Community Only
@@ -730,34 +731,34 @@ const typeColors = {
                     
                     
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 dark:text-slate-555 uppercase mb-2">Upload Rute (GPX / FIT)</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Upload Rute (GPX / FIT)</label>
                         <input 
                             type="file" 
                             accept=".gpx,.fit"
                             @change="e => form.gpx_file = e.target.files[0]"
-                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-2 text-sm text-slate-800 dark:text-slate-200 outline-none file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-rl-accent/15 dark:file:text-rl-text dark:hover:file:bg-rl-accent/20"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-2 text-sm text-rl-text outline-none file:mr-4 file:py-1.5 file:px-3 file:rounded-md file:border file:border-rl-border file:text-xs file:font-semibold file:bg-rl-surface file:text-rl-text hover:file:border-rl-accent"
                         />
-                        <p class="text-[10px] text-slate-400 mt-1">Opsional: Upload file rute agar peserta bisa melihat rute di peta atau mendownloadnya ke smartwatch mereka.</p>
+                        <p class="text-[11px] text-rl-muted mt-1">Opsional: Upload file rute agar peserta bisa melihat rute di peta atau mendownloadnya ke smartwatch mereka.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 dark:text-slate-550 uppercase mb-2">Tautan Rute (Opsional)</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Tautan Rute (Opsional)</label>
                         <input 
                             v-model="form.route_url" 
                             type="url" 
                             placeholder="Tautan Strava Route, Komoot, atau Google Maps"
-                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                         />
                         <p v-if="errors.route_url" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.route_url) ? errors.route_url[0] : errors.route_url }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 dark:text-slate-550 uppercase mb-2">Catatan Tambahan</label>
+                        <label class="block text-xs font-bold text-rl-secondary uppercase mb-2">Catatan Tambahan</label>
                         <input 
                             v-model="form.notes" 
                             type="text" 
                             placeholder="Contoh: Bawa botol hidrasi sendiri."
-                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:border-rl-accent"
+                            class="w-full bg-rl-surface-2 border border-rl-border rounded-md p-3 text-sm text-rl-text placeholder:text-rl-muted outline-none focus:ring-1 focus:border-rl-accent"
                         />
                         <p v-if="errors.notes" class="text-xs text-red-500 mt-1">{{ Array.isArray(errors.notes) ? errors.notes[0] : errors.notes }}</p>
                     </div>
@@ -768,31 +769,31 @@ const typeColors = {
                             type="checkbox" 
                             id="is_recurring" 
                             v-model="form.is_recurring"
-                            class="w-4 h-4 text-blue-600 bg-white border-slate-300 rounded focus:ring-blue-500 focus:border-rl-accent dark:ring-offset-slate-900 focus:ring-2 dark:bg-slate-900 dark:border-slate-700"
+                            class="w-4 h-4 rounded border-rl-border"
                         />
-                        <label for="is_recurring" class="text-xs font-bold text-rl-secondary cursor-pointer flex-1">
+                        <label for="is_recurring" class="text-xs font-bold text-rl-text cursor-pointer flex-1">
                             Ulangi thread ini setiap minggu
-                            <span class="block text-[10px] text-slate-500 font-normal mt-0.5">Thread baru akan otomatis dibuat untuk 7 hari ke depan setelah thread ini berlalu.</span>
+                            <span class="block text-[11px] text-rl-muted font-normal mt-0.5">Thread baru akan otomatis dibuat untuk 7 hari ke depan setelah thread ini berlalu.</span>
                         </label>
                     </div>
 
                     <!-- Thread Preview Card -->
-                    <div class="border border-rl-border/80 rounded-lg bg-rl-surface-2/60 p-4">
-                        <h5 class="text-[10px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-widest mb-3">Preview Thread Lari</h5>
+                    <div class="border border-rl-border rounded-lg bg-rl-surface-2 p-4">
+                        <h5 class="text-[10px] font-bold text-rl-muted uppercase tracking-widest mb-3">Preview Thread Lari</h5>
                         
                         <div class="bg-rl-surface p-4 rounded-md border border-rl-border space-y-3 shadow-sm">
                             <div class="flex justify-between items-center">
-                                <span class="px-2 py-0.5 rounded bg-blue-600/10 bg-rl-accent/10 text-blue-650 text-rl-text border border-blue-500/20 border-rl-accent/25 text-[9px] font-black uppercase tracking-wider">
+                                <span class="px-2 py-0.5 rounded bg-rl-accent text-rl-accent-fg text-[10px] font-bold uppercase tracking-wider">
                                     {{ form.type }}
                                 </span>
-                                <span class="text-xs font-mono font-bold text-slate-450 dark:text-slate-400">
+                                <span class="text-xs font-mono font-bold text-rl-secondary">
                                     Target: {{ form.run_distance_km }} KM
                                 </span>
                             </div>
                             <h4 class="text-sm font-bold text-rl-text">{{ form.title || 'Judul Thread' }}</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-450 flex items-center gap-1">
+                            <p class="text-xs text-rl-muted flex items-center gap-1">
                                 <span>Meeting Point:</span>
-                                <span class="font-bold text-slate-700 dark:text-white truncate max-w-[200px]">{{ form.start_location_name || 'Belum diisi' }}</span>
+                                <span class="font-bold text-rl-text truncate max-w-[200px]">{{ form.start_location_name || 'Belum diisi' }}</span>
                             </p>
                         </div>
                     </div>
@@ -806,7 +807,7 @@ const typeColors = {
                     v-if="step > 1" 
                     type="button" 
                     @click="prevStep"
-                    class="px-5 py-2.5 bg-slate-100 hover:bg-rl-surface-2 dark:hover:bg-slate-700 text-rl-secondary font-bold rounded-md border border-rl-border transition-colors cursor-pointer text-xs"
+                    class="px-5 py-2.5 bg-rl-surface-2 hover:border-rl-accent text-rl-text font-bold rounded-md border border-rl-border transition-colors cursor-pointer text-xs"
                 >
                     Kembali
                 </button>

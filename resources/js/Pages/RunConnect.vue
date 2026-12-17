@@ -904,7 +904,7 @@ onUnmounted(() => {
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-grow">
                     <!-- LEFT COLUMN: Thread List -->
                     <div
-                        :class="{'hidden lg:flex': viewMode === 'map', 'flex': viewMode === 'list'}"
+                        :class="viewMode === 'map' ? 'max-lg:hidden lg:flex' : 'flex'"
                         class="lg:col-span-4 xl:col-span-3 flex-col space-y-3 h-full"
                     >
                         <div class="flex items-center justify-between">
@@ -932,7 +932,7 @@ onUnmounted(() => {
 
                     <!-- RIGHT COLUMN: OpenFreeMap Bright + Horizontal Strip -->
                     <div
-                        :class="{'hidden lg:block': viewMode === 'list', 'block': viewMode === 'map'}"
+                        :class="viewMode === 'list' ? 'max-lg:hidden lg:block' : 'block'"
                         class="lg:col-span-8 xl:col-span-9 lg:sticky lg:top-20 flex flex-col"
                     >
                         <RunConnectMap
