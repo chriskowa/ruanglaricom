@@ -1335,6 +1335,66 @@
     color: var(--rl27-text) !important;
 }
 
+/* Inline dark callout boxes inside article HTML (e.g. Ringkasan Inti / Key Takeaways) */
+.rl27-article-body div[style*="background"] strong,
+.rl27-article-body div[style*="background"] b {
+    color: #f8fafc;
+}
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #12161F"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background:#12161F"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0f172a"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #131722"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0b0e14"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #1e293b"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #111827"] {
+    background: var(--rl27-card-2) !important;
+    border-color: var(--rl27-line-strong) !important;
+    color: var(--rl27-secondary) !important;
+}
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #12161F"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background:#12161F"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0f172a"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #131722"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0b0e14"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #1e293b"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #111827"] ul,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #12161F"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background:#12161F"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0f172a"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #131722"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0b0e14"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #1e293b"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #111827"] li,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #12161F"] p,
+[data-rl-mode="light"] .rl27-article-body div[style*="background:#12161F"] p,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0f172a"] p,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #131722"] p,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0b0e14"] p,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #1e293b"] p,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #111827"] p {
+    color: var(--rl27-secondary) !important;
+}
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #12161F"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background:#12161F"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0f172a"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #131722"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0b0e14"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #1e293b"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #111827"] strong,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #12161F"] b,
+[data-rl-mode="light"] .rl27-article-body div[style*="background:#12161F"] b,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0f172a"] b,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #131722"] b,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #0b0e14"] b,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #1e293b"] b,
+[data-rl-mode="light"] .rl27-article-body div[style*="background: #111827"] b {
+    color: var(--rl27-text) !important;
+}
+[data-rl-mode="light"] .rl27-article-body div[style*="background"] strong[style*="ccff00"],
+[data-rl-mode="light"] .rl27-article-body div[style*="background"] strong[style*="CCFF00"] {
+    color: var(--rl27-accent-text) !important;
+}
+
 /* Structured Pricing & Category Table (Event Detail) */
 .rl27-price-table-wrap {
     width: 100%;

@@ -611,7 +611,8 @@ const runnerCalendarApp = createApp({
                     weekBuckets[sunKey].weekNumber = props.session.week;
                 }
 
-                if (!isRest) {
+                const isPlannedSession = props.type === 'program_session' || props.type === 'custom_workout';
+                if (isPlannedSession && !isRest) {
                     weekBuckets[sunKey].plannedKm += dist;
                     if (dist > 0 || (props.session && props.session.duration)) {
                         weekBuckets[sunKey].sessionCount++;
