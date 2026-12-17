@@ -205,10 +205,10 @@ class BlogController extends Controller
                 ->get();
         })->where('id', '!=', $article->id)->take(5)->values();
 
-        $upcomingEvents = Cache::remember('blog.sidebar_upcoming_events_v1', 600, function () {
+        $upcomingEvents = Cache::remember('blog.sidebar_upcoming_events_v2', 600, function () {
             $events = \App\Models\Event::query()
-                ->select(['id', 'name', 'slug', 'start_at', 'city_id', 'location_name'])
-                ->where('is_active', true)
+                ->published()
+                ->select(['id', 'user_id', 'name', 'slug', 'start_at', 'city_id', 'location_name', 'event_kind', 'external_registration_link'])
                 ->where('start_at', '>=', now()->startOfDay())
                 ->orderBy('start_at', 'asc')
                 ->with(['city:id,name'])
@@ -217,8 +217,8 @@ class BlogController extends Controller
 
             if ($events->isEmpty()) {
                 $events = \App\Models\Event::query()
-                    ->select(['id', 'name', 'slug', 'start_at', 'city_id', 'location_name'])
-                    ->where('is_active', true)
+                    ->published()
+                    ->select(['id', 'user_id', 'name', 'slug', 'start_at', 'city_id', 'location_name', 'event_kind', 'external_registration_link'])
                     ->orderBy('start_at', 'desc')
                     ->with(['city:id,name'])
                     ->limit(4)

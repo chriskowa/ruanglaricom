@@ -267,7 +267,7 @@
                             <div class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">Race Terdekat</div>
                             <div class="divide-y divide-rl-border">
                                 @foreach($upcomingEvents->take(3) as $ue)
-                                    <a href="{{ route('running-event.detail', $ue->slug) }}" class="block py-2.5 first:pt-0 last:pb-0 group">
+                                    <a href="{{ $ue->public_url }}" class="block py-2.5 first:pt-0 last:pb-0 group">
                                         <div class="text-xs font-bold text-rl-text group-hover:text-rl-accent transition-colors line-clamp-2">{{ $ue->name }}</div>
                                         <div class="text-[10px] rl27-mono text-rl-muted mt-1">
                                             {{ optional($ue->start_at)->translatedFormat('d M Y') }} &middot; {{ $ue->city?->name ?? $ue->location_name ?? 'Indonesia' }}
