@@ -555,8 +555,52 @@ class UserController extends Controller
             return back()->with('error', 'You cannot disable your own account.');
         }
 
+        $wasInactive = ! $user->is_active;
         $user->is_active = ! $user->is_active;
         $user->save();
+
+        if ($wasInactive && $user->is_active && $user->role === 'eo') {
+            $loginUrl = route('login');
+            try {
+                \App\Models\Notification::create([
+                    'user_id' => $user->id,
+                    'type' => 'eo_approved',
+                    'title' => 'Akun Event Organizer Disetujui',
+                    'message' => 'Selamat! Akun Event Organizer Anda telah diverifikasi dan diaktifkan oleh tim Admin RuangLari.',
+                    'reference_type' => User::class,
+                    'reference_id' => $user->id,
+                    'is_read' => false,
+                ]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Failed creating EO approval notification: '.$e->getMessage());
+            }
+
+            if (! empty($user->email)) {
+                try {
+                    $body = "Halo {$user->name},\n\n"
+                        ."Kabar baik! Pendaftaran akun Event Organizer Anda di RuangLari telah diverifikasi dan disetujui oleh tim Admin.\n\n"
+                        ."Anda kini dapat masuk ke Dashboard EO untuk mulai membuat dan mengelola event lari:\n{$loginUrl}\n\n"
+                        ."Salam hangat,\nTim RuangLari";
+                    \Illuminate\Support\Facades\Mail::raw($body, function ($message) use ($user) {
+                        $message->to($user->email)
+                            ->subject('[RuangLari] Akun Event Organizer Anda Telah Disetujui');
+                    });
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Failed sending EO approval email: '.$e->getMessage());
+                }
+            }
+
+            if (! empty($user->phone)) {
+                try {
+                    $waMsg = "*[RuangLari] Akun Event Organizer Disetujui*\n\n"
+                        ."Halo *{$user->name}*, pendaftaran akun Event Organizer Anda telah diverifikasi dan aktif.\n\n"
+                        ."Silakan login ke Dashboard EO di:\n{$loginUrl}";
+                    \App\Helpers\WhatsApp::send($user->phone, $waMsg);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Failed sending EO approval WhatsApp: '.$e->getMessage());
+                }
+            }
+        }
 
         $status = $user->is_active ? 'activated' : 'deactivated';
 

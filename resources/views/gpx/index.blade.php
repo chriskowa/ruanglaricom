@@ -650,6 +650,10 @@
             <input type="hidden" id="input-modal-loss" name="client_elevation_loss">
             <input type="hidden" id="input-modal-coords" name="coordinates_json">
 
+            <div class="rounded-md bg-rl-surface-2 border border-rl-border p-3 text-xs text-rl-secondary leading-relaxed">
+                <strong class="text-rl-text">Info Moderasi:</strong> Untuk menjaga kualitas katalog serta mencegah duplikasi dan spam, setiap berkas GPX akan ditinjau tim Admin terlebih dahulu. Bonus <strong class="text-rl-text">+10 Poin Runner</strong> masuk otomatis setelah rute disetujui.
+            </div>
+
             <div class="pt-3.5 border-t border-rl-border flex items-center justify-end gap-2.5">
                 <button type="button" onclick="document.getElementById('btn-close-submit-gpx-modal').click()"
                     class="px-4 py-2 rounded-md bg-rl-surface-2 hover:border-rl-accent border border-rl-border text-rl-text text-xs font-semibold transition cursor-pointer">
@@ -661,6 +665,60 @@
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- GPX Submission Pending Approval Popup Modal -->
+<div id="modal-gpx-approval-notice" role="dialog" aria-modal="true" aria-labelledby="gpx-approval-title" class="fixed inset-0 z-[100000] bg-slate-950/85 hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-lg bg-rl-surface border border-rl-border p-6 space-y-5 shadow-2xl text-rl-text">
+        <div class="flex items-start justify-between gap-4 border-b border-rl-border pb-4">
+            <div>
+                <span class="inline-block px-2 py-0.5 rounded bg-amber-950 border border-amber-800 text-amber-200 text-[11px] font-mono font-bold uppercase tracking-wider">
+                    Menunggu Verifikasi Admin
+                </span>
+                <h3 id="gpx-approval-title" class="text-lg font-bold text-rl-text mt-2" style="font-family: var(--rl27-display);">
+                    Pengajuan Rute GPX Diterima
+                </h3>
+            </div>
+            <button type="button" id="btn-close-gpx-approval-x" aria-label="Tutup pemberitahuan" class="w-8 h-8 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text hover:border-rl-accent flex items-center justify-center text-base font-bold cursor-pointer">
+                &times;
+            </button>
+        </div>
+
+        <div class="space-y-4 text-xs sm:text-sm leading-relaxed">
+            <p class="text-rl-secondary">
+                Terima kasih telah berkontribusi di Database GPX RuangLari. Untuk menjaga akurasi data lintasan serta mencegah duplikasi dan spam rute, setiap berkas GPX melalui tahap peninjauan tim Admin sebelum tampil di katalog publik.
+            </p>
+
+            <div class="rounded-md bg-rl-surface-2 border border-rl-border p-4 space-y-2 text-xs">
+                <div class="font-semibold text-rl-text">Ringkasan Rute yang Dikirim</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-rl-secondary">
+                    <div class="sm:col-span-2"><span class="text-rl-muted">Nama Rute:</span> <strong id="gpx-approval-route-title" class="text-rl-text">-</strong></div>
+                    <div><span class="text-rl-muted">Kota:</span> <strong id="gpx-approval-route-city" class="text-rl-text">-</strong></div>
+                    <div><span class="text-rl-muted">Jarak:</span> <strong id="gpx-approval-route-dist" class="text-rl-text font-mono">-</strong></div>
+                </div>
+            </div>
+
+            <div class="space-y-2 text-xs text-rl-secondary">
+                <div class="font-semibold text-rl-text">Tahapan Selanjutnya:</div>
+                <ol class="list-decimal pl-4 space-y-1.5">
+                    <li><strong class="text-rl-text">Pengecekan Duplikasi &amp; Kualitas:</strong> Tim Admin memeriksa validitas jalur GPS, data elevasi, serta memastikan rute belum terdaftar sebelumnya.</li>
+                    <li><strong class="text-rl-text">Publikasi &amp; Poin Runner:</strong> Setelah disetujui, rute langsung tayang di Database GPX dan <strong class="text-rl-text">+10 Poin Runner</strong> otomatis ditambahkan ke akun Anda (maks. 3 rute/hari).</li>
+                    <li><strong class="text-rl-text">Pantau Status:</strong> Anda dapat melihat status persetujuan kapan saja melalui halaman <strong class="text-rl-text">My GPX</strong> di Dashboard Runner.</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-rl-border">
+            @auth
+                <a href="{{ route('runner.gpx.index') }}" class="px-4 py-2.5 rounded-md bg-rl-surface-2 border border-rl-border hover:border-rl-accent text-rl-text text-xs font-semibold text-center transition">
+                    Pantau di My GPX
+                </a>
+            @endauth
+            <button type="button" id="btn-close-gpx-approval-ok" class="px-4 py-2.5 rounded-md bg-rl-accent text-rl-accent-fg hover:opacity-90 text-xs font-bold text-center transition cursor-pointer">
+                Mengerti, Tutup
+            </button>
+        </div>
     </div>
 </div>
 
@@ -1728,13 +1786,28 @@
                         submitBtn.textContent = origText;
 
                         if (resObj.status === 200 && resObj.body.success) {
-                            showAlert(resObj.body.message, true);
+                            const submittedGpx = resObj.body.gpx || {};
+                            const titleInputVal = document.getElementById('input-modal-title')?.value || submittedGpx.title || '-';
+                            const cityInputVal = document.getElementById('input-modal-city')?.value || submittedGpx.city || 'Indonesia';
+                            const distText = submittedGpx.distance_km || document.getElementById('modal-stat-distance')?.textContent || '-';
+
                             form.reset();
                             resetDropzone();
-                            setTimeout(() => {
-                                closeGpxModal();
-                                window.location.reload();
-                            }, 1500);
+                            closeGpxModal();
+
+                            const approvalModal = document.getElementById('modal-gpx-approval-notice');
+                            if (approvalModal) {
+                                const elTitle = document.getElementById('gpx-approval-route-title');
+                                const elCity = document.getElementById('gpx-approval-route-city');
+                                const elDist = document.getElementById('gpx-approval-route-dist');
+                                if (elTitle) elTitle.textContent = submittedGpx.title || titleInputVal;
+                                if (elCity) elCity.textContent = submittedGpx.city || cityInputVal;
+                                if (elDist) elDist.textContent = distText;
+                                approvalModal.classList.remove('hidden');
+                                approvalModal.classList.add('flex');
+                            } else if (window.showGpxToast) {
+                                window.showGpxToast(resObj.body.message, 'success');
+                            }
                         } else {
                             showAlert(resObj.body.message || 'Gagal mengirim rute GPX. Periksa input Anda.');
                         }
@@ -1746,6 +1819,19 @@
                     });
                 });
             }
+
+            // Approval Notice Modal Close Handlers
+            const gpxApprovalModal = document.getElementById('modal-gpx-approval-notice');
+            const closeGpxApprovalModal = () => {
+                if (!gpxApprovalModal) return;
+                gpxApprovalModal.classList.add('hidden');
+                gpxApprovalModal.classList.remove('flex');
+            };
+            document.getElementById('btn-close-gpx-approval-x')?.addEventListener('click', closeGpxApprovalModal);
+            document.getElementById('btn-close-gpx-approval-ok')?.addEventListener('click', closeGpxApprovalModal);
+            gpxApprovalModal?.addEventListener('click', (e) => {
+                if (e.target === gpxApprovalModal) closeGpxApprovalModal();
+            });
 
             // ==========================================
             // LIKE / FAVORIT & SAVE ROUTE HANDLER (AUTH USER ONLY)

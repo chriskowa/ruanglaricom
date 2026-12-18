@@ -169,6 +169,15 @@
                 <div x-show="errorMessage" x-text="errorMessage" class="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-200 text-xs" x-cloak></div>
                 <div x-show="successMessage" x-text="successMessage" class="mb-6 p-4 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-emerald-200 text-xs" x-cloak></div>
 
+                @if (session('eo_pending_approval'))
+                    <div class="mb-6 p-4 rounded-md bg-slate-900 border border-amber-800 text-zinc-200 text-xs space-y-1.5">
+                        <div class="font-bold text-amber-200">Akun Event Organizer Menunggu Persetujuan Admin</div>
+                        <p class="text-zinc-300 leading-relaxed">
+                            Pendaftaran akun Organizer Anda saat ini masih dalam proses verifikasi tim Admin RuangLari demi menjaga keamanan peserta dan mencegah penipuan event. Anda akan menerima pemberitahuan melalui WhatsApp dan Email setelah akun aktif.
+                        </p>
+                    </div>
+                @endif
+
                 @if (session('error'))
                     <div class="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-200 text-xs">
                         {{ session('error') }}

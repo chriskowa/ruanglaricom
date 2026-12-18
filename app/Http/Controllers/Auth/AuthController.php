@@ -6,6 +6,7 @@ use App\Services\OtpService;
 use App\Helpers\WhatsApp;
 use App\Http\Controllers\Controller;
 use App\Models\MembershipTransaction;
+use App\Models\Notification;
 use App\Models\OtpToken;
 use App\Models\Package;
 use App\Models\User;
@@ -88,6 +89,24 @@ class AuthController extends Controller
 
             if (! $user->is_active) {
                 Auth::logout();
+
+                if ($user->role === 'eo') {
+                    $pendingMsg = 'Akun Event Organizer Anda sedang menunggu verifikasi dan persetujuan tim Admin RuangLari. Anda akan menerima pemberitahuan setelah akun disetujui.';
+                    if ($request->wantsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'pending_approval' => true,
+                            'message' => $pendingMsg,
+                        ], 403);
+                    }
+
+                    return redirect()->route('login')
+                        ->with('eo_pending_approval', [
+                            'name' => $user->name,
+                            'email' => $user->email,
+                        ]);
+                }
+
                 if ($request->wantsJson()) {
                     return response()->json([
                         'success' => false,
@@ -180,6 +199,14 @@ class AuthController extends Controller
             ], 404);
         }
 
+        if ($user->role === 'eo' && ! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'pending_approval' => true,
+                'message' => 'Akun Event Organizer Anda sedang menunggu persetujuan tim Admin RuangLari. Anda dapat login setelah akun disetujui.',
+            ], 403);
+        }
+
         try {
             // Generate and send OTP using OtpService
             $this->otpService->generateAndSend($user);
@@ -205,6 +232,14 @@ class AuthController extends Controller
         ]);
 
         $user = User::findOrFail($request->input('user_id'));
+
+        if ($user->role === 'eo' && ! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'pending_approval' => true,
+                'message' => 'Akun Event Organizer Anda sedang menunggu persetujuan tim Admin RuangLari. Anda dapat login setelah akun disetujui.',
+            ], 403);
+        }
 
         if (!$this->otpService->verify($user, $request->input('code'))) {
             return response()->json([
@@ -344,13 +379,15 @@ class AuthController extends Controller
             }
         }
 
+        $isEoRegistration = $validated['role'] === 'eo';
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $phone,
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
-            'is_active' => ! env('LOGIN_OTP_ENABLED', true),
+            'is_active' => $isEoRegistration ? false : ! env('LOGIN_OTP_ENABLED', true),
             'referral_code' => $this->generateReferralCode(),
             'package_tier' => 'basic',
             'current_package_id' => $package?->id,
@@ -375,6 +412,29 @@ class AuthController extends Controller
         ]);
 
         $user->update(['wallet_id' => $wallet->id]);
+
+        if ($isEoRegistration) {
+            $this->notifyAdminsNewEo($user);
+
+            $pendingPayload = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+            ];
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'pending_approval' => true,
+                    'message' => 'Pendaftaran Event Organizer diterima dan sedang menunggu verifikasi tim Admin RuangLari.',
+                    'user' => $pendingPayload,
+                ], 201);
+            }
+
+            return redirect()
+                ->route('register', ['role' => 'eo'])
+                ->with('eo_pending_approval', $pendingPayload);
+        }
 
         if (! env('LOGIN_OTP_ENABLED', true)) {
             Auth::login($user);
@@ -679,5 +739,70 @@ class AuthController extends Controller
         $redirectUrl = $request->get('redirect', $fallback);
 
         return redirect($redirectUrl)->with('success', 'Berhasil masuk sebagai ' . $user->name . ' via link token.');
+    }
+
+    private function notifyAdminsNewEo(User $eoUser): void
+    {
+        $admins = User::query()->where('role', 'admin')->get();
+        if ($admins->isEmpty()) {
+            return;
+        }
+
+        $reviewUrl = route('admin.users.index', ['role' => 'eo', 'status' => 'inactive']);
+        $now = now();
+        $rows = [];
+
+        foreach ($admins as $admin) {
+            $rows[] = [
+                'user_id' => $admin->id,
+                'type' => 'eo_registration',
+                'title' => 'Pendaftaran Event Organizer Baru',
+                'message' => $eoUser->name.' ('.$eoUser->email.') mendaftar sebagai Event Organizer dan menunggu verifikasi admin.',
+                'reference_type' => User::class,
+                'reference_id' => $eoUser->id,
+                'is_read' => false,
+                'read_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        try {
+            Notification::insert($rows);
+        } catch (\Throwable $e) {
+            Log::error('Failed creating EO registration admin notifications: '.$e->getMessage());
+        }
+
+        foreach ($admins as $admin) {
+            if (! empty($admin->email)) {
+                try {
+                    $body = "Halo Admin,\n\n"
+                        ."Ada pendaftaran akun Event Organizer baru yang membutuhkan verifikasi dan persetujuan Anda:\n"
+                        ."- Nama: {$eoUser->name}\n"
+                        ."- Email: {$eoUser->email}\n"
+                        ."- WhatsApp: {$eoUser->phone}\n\n"
+                        ."Silakan tinjau dan aktifkan akun melalui halaman Admin Users:\n{$reviewUrl}";
+                    Mail::raw($body, function ($message) use ($admin, $eoUser) {
+                        $message->to($admin->email)
+                            ->subject('[RuangLari] Persetujuan Event Organizer Baru: '.$eoUser->name);
+                    });
+                } catch (\Throwable $e) {
+                    Log::error('Failed sending EO registration email to admin: '.$e->getMessage());
+                }
+            }
+
+            if (! empty($admin->phone)) {
+                try {
+                    $waMsg = "*[RuangLari] Pendaftaran Event Organizer Baru*\n\n"
+                        ."Nama: *{$eoUser->name}*\n"
+                        ."Email: {$eoUser->email}\n"
+                        ."WhatsApp: {$eoUser->phone}\n\n"
+                        ."Silakan tinjau & setujui akun EO di:\n{$reviewUrl}";
+                    WhatsApp::send($admin->phone, $waMsg);
+                } catch (\Throwable $e) {
+                    Log::error('Failed sending EO registration WhatsApp to admin: '.$e->getMessage());
+                }
+            }
+        }
     }
 }

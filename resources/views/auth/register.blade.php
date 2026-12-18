@@ -18,7 +18,9 @@
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     
-    @php($recaptchaSiteKey = env('RECAPTCHA_SITE_KEY_v3') ?: env('RECAPTCHA_SITE_KEY'))
+    @php
+        $recaptchaSiteKey = env('RECAPTCHA_SITE_KEY_v3') ?: env('RECAPTCHA_SITE_KEY');
+    @endphp
     @if($recaptchaSiteKey)
         <script src="https://www.google.com/recaptcha/api.js?render={{ $recaptchaSiteKey }}"></script>
     @endif
@@ -195,6 +197,14 @@
                                 </div>
                             </label>
                         </div>
+
+                        <!-- EO Verification Notice -->
+                        <div id="eo-verification-notice" class="{{ old('role', $role ?? 'runner') == 'eo' ? '' : 'hidden' }} mt-3 p-3.5 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 leading-relaxed">
+                            <div class="font-semibold text-white mb-1">Verifikasi Akun Event Organizer</div>
+                            <p class="text-zinc-300">
+                                Demi menjaga keamanan peserta dan mencegah potensi penipuan event fiktif, setiap pendaftaran akun Event Organizer memerlukan persetujuan tim Admin RuangLari sebelum dapat digunakan.
+                            </p>
+                        </div>
                     </div>
 
                     <div>
@@ -277,6 +287,63 @@
 
     </div>
 
+    @if (session('eo_pending_approval'))
+        @php
+            $eoPending = session('eo_pending_approval');
+        @endphp
+        <!-- EO Pending Approval Modal -->
+        <div id="eo-approval-modal" role="dialog" aria-modal="true" aria-labelledby="eo-approval-title" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+            <div class="w-full max-w-lg rounded-lg bg-slate-900 border border-slate-800 p-6 space-y-5 shadow-2xl text-zinc-100">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 rounded bg-amber-950 border border-amber-800 text-amber-200 text-[11px] font-mono font-bold uppercase tracking-wider">
+                            Menunggu Verifikasi Admin
+                        </span>
+                        <h2 id="eo-approval-title" class="text-xl font-bold text-white mt-2" style="font-family: 'Inter Tight', 'Sora', sans-serif; letter-spacing: -0.03em;">
+                            Pendaftaran Event Organizer Diterima
+                        </h2>
+                    </div>
+                    <button type="button" onclick="document.getElementById('eo-approval-modal')?.remove()" aria-label="Tutup pemberitahuan" class="w-8 h-8 rounded-md bg-slate-800 border border-slate-700 text-zinc-200 hover:text-white flex items-center justify-center text-base font-bold cursor-pointer">
+                        &times;
+                    </button>
+                </div>
+
+                <div class="space-y-4 text-sm leading-relaxed">
+                    <p class="text-zinc-200">
+                        Terima kasih telah mendaftar sebagai Event Organizer di RuangLari. Untuk menjaga keamanan transaksi peserta serta mencegah penyalahgunaan maupun event fiktif, setiap akun Organizer baru melalui tahap verifikasi dan persetujuan tim Admin terlebih dahulu.
+                    </p>
+
+                    <div class="rounded-md bg-slate-950 border border-slate-800 p-4 space-y-2 text-xs">
+                        <div class="font-semibold text-white">Ringkasan Akun Terdaftar</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-zinc-300">
+                            <div><span class="text-zinc-400">Nama:</span> <strong class="text-white">{{ $eoPending['name'] ?? '-' }}</strong></div>
+                            <div><span class="text-zinc-400">WhatsApp:</span> <strong class="text-white font-mono">{{ $eoPending['phone'] ?? '-' }}</strong></div>
+                            <div class="sm:col-span-2"><span class="text-zinc-400">Email:</span> <strong class="text-white">{{ $eoPending['email'] ?? '-' }}</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs text-zinc-300">
+                        <div class="font-semibold text-white">Tahapan Selanjutnya:</div>
+                        <ol class="list-decimal pl-4 space-y-1.5">
+                            <li><strong class="text-zinc-100">Peninjauan Identitas:</strong> Tim Admin RuangLari akan memeriksa data pendaftaran Anda (estimasi maksimal 1x24 jam kerja).</li>
+                            <li><strong class="text-zinc-100">Notifikasi Aktivasi:</strong> Anda akan menerima pemberitahuan melalui WhatsApp dan Email segera setelah akun disetujui.</li>
+                            <li><strong class="text-zinc-100">Akses Dashboard EO:</strong> Setelah aktif, Anda dapat langsung login untuk membuat event, mengelola peserta, dan menerima pendaftaran resmi.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-slate-800">
+                    <a href="{{ route('login') }}" class="px-4 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-zinc-100 text-xs font-semibold text-center transition">
+                        Ke Halaman Login
+                    </a>
+                    <a href="{{ route('home') }}" class="px-4 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold text-center transition">
+                        Mengerti, Ke Beranda
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <!-- Alpine.js Logic -->
     <script>
         function heroSlideshow() {
@@ -308,6 +375,21 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
+            const roleRadios = document.querySelectorAll('input[name="role"]');
+            const eoNotice = document.getElementById('eo-verification-notice');
+            const syncEoNotice = () => {
+                const checked = document.querySelector('input[name="role"]:checked');
+                if (eoNotice) {
+                    if (checked && checked.value === 'eo') {
+                        eoNotice.classList.remove('hidden');
+                    } else {
+                        eoNotice.classList.add('hidden');
+                    }
+                }
+            };
+            roleRadios.forEach((r) => r.addEventListener('change', syncEoNotice));
+            syncEoNotice();
+
             const registerForm = document.querySelector('form');
             const registerBtn = document.getElementById('register-btn');
             const btnText = document.getElementById('btn-text');

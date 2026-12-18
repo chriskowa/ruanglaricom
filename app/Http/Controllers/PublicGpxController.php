@@ -607,8 +607,14 @@ class PublicGpxController extends Controller
 
         return response()->json([
             'success' => true,
+            'pending_approval' => true,
             'message' => $message,
             'gpx_id' => $masterGpx->id,
+            'gpx' => [
+                'title' => $masterGpx->title,
+                'city' => $masterGpx->city ?: 'Indonesia',
+                'distance_km' => $masterGpx->distance_km ? number_format((float) $masterGpx->distance_km, 2) . ' km' : '-',
+            ],
             'points_earned' => $rewardPoints,
             'total_points' => $user->fresh()->run_points,
         ]);
