@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Program;
 use App\Models\ProgramEnrollment;
+use App\Models\StravaActivity;
 use App\Services\AiCoachContinuityService;
 use App\Services\CoachFeasibilityService;
 use App\Services\DanielsRunningService;
 use App\Services\MidtransService;
 use App\Services\OpenAiService;
 use App\Services\ProgramBuilderService;
+use App\Services\ScreenedRunningPlan;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -57,10 +59,12 @@ class SelfGeneratedProgramController extends Controller
         $aiInitialProfile = [];
         $aiTrialAvailable = false;
         $aiQuotaStatus = null;
+        $stravaScreening = ['connected' => false, 'has_data' => false];
         if (auth()->check()) {
             $user = auth()->user();
             $aiTrialAvailable = $this->continuityService->hasAvailableTrial($user);
             $aiQuotaStatus = $this->continuityService->getDailyQuotaStatus($user);
+            $stravaScreening = $this->buildStravaScreeningProfile($user);
             if (in_array($user->gender, ['male', 'female'], true)) {
                 $aiInitialProfile['gender'] = $user->gender;
             }
@@ -82,7 +86,142 @@ class SelfGeneratedProgramController extends Controller
             }
         }
 
-        return view('programs.generator_v2', compact('aiInitialProfile', 'aiTrialAvailable', 'aiQuotaStatus'));
+        return view('programs.generator_v2', compact('aiInitialProfile', 'aiTrialAvailable', 'aiQuotaStatus', 'stravaScreening'));
+    }
+
+    private function buildStravaScreeningProfile(User $user): array
+    {
+        $connected = ! empty($user->strava_access_token);
+        $base = [
+            'connected' => $connected,
+            'has_data' => false,
+            'runs_count' => 0,
+        ];
+
+        $since = Carbon::now()->subDays(35)->startOfDay();
+        $activities = StravaActivity::query()
+            ->where('user_id', $user->id)
+            ->where('start_date', '>=', $since)
+            ->where('distance_m', '>', 0)
+            ->get(['start_date', 'distance_m', 'moving_time_s', 'average_speed', 'type'])
+            ->filter(fn ($a) => stripos((string) $a->type, 'run') !== false && $a->start_date !== null)
+            ->values();
+
+        if ($activities->isEmpty()) {
+            return $base;
+        }
+
+        $now = Carbon::now();
+        $startOfThisWeek = $now->copy()->startOfWeek()->startOfDay();
+
+        // Bucket 4 complete weeks (Mon-Sun) before current week
+        $weekKm = [0.0, 0.0, 0.0, 0.0];
+        $weekDates = [[], [], [], []];
+        foreach ($activities as $act) {
+            $dt = $act->start_date->copy()->setTimezone(config('app.timezone'));
+            if ($dt->lt($startOfThisWeek)) {
+                $diffWeeks = (int) floor($dt->diffInDays($startOfThisWeek) / 7);
+                if ($diffWeeks >= 0 && $diffWeeks <= 3) {
+                    $idx = 3 - $diffWeeks;
+                    $weekKm[$idx] += ((float) $act->distance_m) / 1000.0;
+                    $weekDates[$idx][$dt->toDateString()] = true;
+                }
+            }
+        }
+
+        // Fallback to rolling 4x7 days if user only has runs in current week
+        if (array_sum($weekKm) <= 0.0) {
+            $weekKm = [0.0, 0.0, 0.0, 0.0];
+            $weekDates = [[], [], [], []];
+            foreach ($activities as $act) {
+                $dt = $act->start_date->copy()->setTimezone(config('app.timezone'));
+                $daysAgo = (int) $dt->diffInDays($now);
+                if ($daysAgo >= 0 && $daysAgo < 28) {
+                    $idx = 3 - (int) floor($daysAgo / 7);
+                    $weekKm[$idx] += ((float) $act->distance_m) / 1000.0;
+                    $weekDates[$idx][$dt->toDateString()] = true;
+                }
+            }
+        }
+
+        $weekKm = array_map(fn ($v) => round(min(300.0, max(0.0, $v)), 1), $weekKm);
+        $last30 = $activities->filter(fn ($a) => $a->start_date->gte($now->copy()->subDays(30)));
+        if ($last30->isEmpty()) {
+            $last30 = $activities;
+        }
+
+        $longestKm = round(min(100.0, max(1.0, ((float) $last30->max('distance_m')) / 1000.0)), 1);
+
+        $activeWeeks = max(1, count(array_filter($weekDates, fn ($d) => count($d) > 0)));
+        $totalRunDays = array_sum(array_map('count', $weekDates));
+        $usualDays = (int) max(1, min(7, round($totalRunDays / $activeWeeks)));
+
+        $durationsMin = $last30
+            ->pluck('moving_time_s')
+            ->filter(fn ($s) => (int) $s > 0)
+            ->map(fn ($s) => (int) round(((int) $s) / 60))
+            ->sort()
+            ->values();
+
+        $avgMinutes = $durationsMin->isNotEmpty()
+            ? (int) $durationsMin->get((int) floor($durationsMin->count() / 2))
+            : 45;
+        $minutes = max(15, min(180, $avgMinutes));
+        $longMinutes = $durationsMin->isNotEmpty()
+            ? max($minutes, min(240, max(20, (int) $durationsMin->last())))
+            : max($minutes, 75);
+
+        // Most frequent ISO weekdays (1=Mon..7=Sun)
+        $weekdayCounts = array_fill(1, 7, 0);
+        foreach ($last30 as $act) {
+            $isoDay = (int) $act->start_date->copy()->setTimezone(config('app.timezone'))->dayOfWeekIso;
+            if ($isoDay >= 1 && $isoDay <= 7) {
+                $weekdayCounts[$isoDay]++;
+            }
+        }
+        arsort($weekdayCounts);
+        $pickedDays = array_keys(array_filter($weekdayCounts, fn ($c) => $c > 0));
+        $defaultOrder = [2, 4, 6, 7, 1, 3, 5];
+        foreach ($defaultOrder as $d) {
+            if (count($pickedDays) >= max($usualDays, 3)) {
+                break;
+            }
+            if (! in_array($d, $pickedDays, true)) {
+                $pickedDays[] = $d;
+            }
+        }
+        if (! in_array(7, $pickedDays, true) && ! in_array(6, $pickedDays, true)) {
+            $pickedDays[] = 7;
+        }
+        sort($pickedDays);
+        $longRunDay = in_array(7, $pickedDays, true) ? 'sunday' : (in_array(6, $pickedDays, true) ? 'saturday' : 'sunday');
+
+        $speeds = $last30->pluck('average_speed')->filter(fn ($v) => (float) $v > 0);
+        $avgSpeed = $speeds->isNotEmpty() ? (float) $speeds->avg() : 0.0;
+        $fasterCount = $avgSpeed > 0
+            ? $speeds->filter(fn ($v) => (float) $v >= $avgSpeed * 1.08)->count()
+            : 0;
+
+        $avg4 = array_sum($weekKm) / 4.0;
+        $avg2 = ($weekKm[2] + $weekKm[3]) / 2.0;
+        $baseKm = min($avg4, $avg2);
+        $suggestedPeak = $baseKm > 0 ? max(10, min(160, (int) round($baseKm * 1.25))) : null;
+
+        return [
+            'connected' => $connected,
+            'has_data' => array_sum($weekKm) > 0,
+            'runs_count' => $last30->count(),
+            'km' => $weekKm,
+            'usual_days' => $usualDays,
+            'longest' => $longestKm,
+            'minutes' => $minutes,
+            'long_minutes' => $longMinutes,
+            'days' => array_values($pickedDays),
+            'long_run_day' => $longRunDay,
+            'benchmark' => $last30->count() >= 4 ? 'recent' : 'old',
+            'quality_experience' => ($fasterCount >= 2 || $last30->count() >= 12) ? 'regular' : 'none',
+            'suggested_weekly_mileage' => $suggestedPeak,
+        ];
     }
 
     /**
@@ -292,6 +431,10 @@ class SelfGeneratedProgramController extends Controller
             'target_date.after_or_equal' => 'Tanggal race harus hari ini atau di masa depan.',
         ]);
 
+        if ($request->routeIs('generator.screened') || $request->has('screening')) {
+            $validated = array_merge($validated, $this->validateScreening($request));
+        }
+
         try {
             $built = $this->buildProgramPayload($validated, $request->boolean('use_ai', false));
             return response()->json($built['body'], $built['status']);
@@ -322,16 +465,74 @@ class SelfGeneratedProgramController extends Controller
         }
     }
 
+    private function validateScreening(Request $request): array
+    {
+        $data = $request->validate([
+            'start_date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'target_date' => 'required|date_format:Y-m-d|after:start_date',
+            'frequency' => 'required|integer|between:3,6',
+            'screening' => 'required|array:km,usual_days,longest,minutes,long_minutes,days,benchmark,quality_experience,recovery,readiness',
+            'screening.km' => 'required|array|list|size:4',
+            'screening.km.*' => 'required|numeric|between:0,300',
+            'screening.usual_days' => 'required|integer|between:1,7',
+            'screening.longest' => 'required|numeric|between:1,100',
+            'screening.minutes' => 'required|integer|between:15,180',
+            'screening.long_minutes' => 'required|integer|between:20,240',
+            'screening.days' => 'required|array|list|min:3|max:7',
+            'screening.days.*' => 'required|integer|between:1,7|distinct',
+            'screening.benchmark' => 'required|in:recent,old',
+            'screening.quality_experience' => 'required|in:none,regular',
+            'screening.recovery' => 'required|in:normal,tired',
+            'screening.readiness' => 'required|in:ready',
+        ], [
+            'screening.readiness.*' => 'Tunda program dan minta penilaian tenaga kesehatan sebelum melanjutkan.',
+            'start_date.after_or_equal' => 'Pilih tanggal mulai hari ini atau setelahnya.',
+            'screening.*.required' => 'Lengkapi riwayat dan kesiapan latihan.',
+        ]);
+        $screen = $data['screening'];
+        $fail = static function (string $field, string $message): void {
+            throw \Illuminate\Validation\ValidationException::withMessages([$field => $message]);
+        };
+        $days = Carbon::parse($data['start_date'])->diffInDays(Carbon::parse($data['target_date']), false) + 1;
+        if ($days < 56 || $days > 168) {
+            $fail('target_date', 'Pilih rentang 56 sampai 168 hari, termasuk tanggal mulai dan target.');
+        }
+        if (count($screen['days']) < $data['frequency'] || !in_array($request->long_run_day === 'saturday' ? 6 : 7, $screen['days'])) {
+            $fail('screening.days', 'Sediakan cukup hari latihan, termasuk hari lari panjang.');
+        }
+        if (array_sum($screen['km']) == 0 || $screen['km'][2] + $screen['km'][3] == 0) {
+            $fail('screening.km', 'Belum ada dasar lari dalam dua minggu terakhir. Mulai dengan fase kembali berlari sebelum mengejar target lomba.');
+        }
+        foreach (['pb_time', 'goal_time'] as $key) {
+            $time = $request->input($key);
+            if ($key === 'pb_time' && in_array($request->pb_distance, ['cooper12', 'balke15'], true)) {
+                if ($time < 300 || $time > 6500) $fail($key, 'Periksa jarak tes dalam meter.');
+                continue;
+            }
+            if (!preg_match('/^(?:\d{1,2}:)?[0-5]?\d:[0-5]\d$/', $time) || $this->parseTimeToSeconds($time) < 300) {
+                $fail($key, 'Periksa waktu. Gunakan minimal lima menit dan detik 00 sampai 59.');
+            }
+        }
+
+        return $data;
+    }
+
     private function buildProgramPayload(array $validated, bool $useAi = false): array
     {
         $currentVdot = $this->danielsService->calculateVDOT($validated['pb_time'], $validated['pb_distance']);
-        $targetVdot = $this->danielsService->calculateVDOT($validated['goal_time'], $validated['target_distance']);
+        $screened = isset($validated['screening']);
+        $goal = $validated['goal_time'];
+        if ($screened && $validated['target_distance'] === 'cooper12') {
+            // The form sets a time for 2.4 km. Daniels expects metres covered in 12 minutes.
+            $goal = (string) (2400 * 720 / $this->parseTimeToSeconds($goal));
+        }
+        $targetVdot = $this->danielsService->calculateVDOT($goal, $validated['target_distance']);
 
         $targetDate = Carbon::parse($validated['target_date']);
         if (!empty($validated['start_date'])) {
             $startDate = Carbon::parse($validated['start_date']);
             $diffDays = max(1, $startDate->diffInDays($targetDate, false));
-            $weeksUntilRace = max(8, min(24, (int) ceil($diffDays / 7)));
+            $weeksUntilRace = max(8, min(24, (int) ceil(($diffDays + ($screened ? 1 : 0)) / 7)));
         } else {
             $weeksUntilRace = max(8, min(24, (int) ceil(now()->diffInWeeks($targetDate))));
         }
@@ -438,28 +639,34 @@ class SelfGeneratedProgramController extends Controller
             'R' => ['min' => (int) round($maxHr * 0.98), 'max' => (int) $maxHr, 'label' => 'Zone 5+ (Anaerobic Capacity)'],
         ];
 
-        $programData = $this->builderService->build([
-            'target_distance' => $validated['target_distance'],
-            'weekly_mileage' => $weeklyMileageInput,
-            'frequency' => $frequencyInput,
-            'weeks' => $weeksUntilRace,
-            'initial_vdot' => $currentVdot,
-            'target_vdot' => $safeTargetVdot,
-            'runner_level' => $runnerLevelInput,
-            'long_run_day' => $validated['long_run_day'],
-            'is_tropical' => $isTropical,
-            'include_strength' => $includeStrength,
-            'strength_type' => $strengthType,
-            'combine_plyometric' => $combinePlyometric,
-            'injury_history' => $injuryHistory,
-            'aggressiveness' => $aggressiveness,
-            'feasibility_assess' => $assess,
-            'force_infeasible_ack' => $forceAck,
-        ]);
+        $programData = $screened
+            ? app(ScreenedRunningPlan::class)->build($validated, $paces, $assess)
+            : $this->builderService->build([
+                'target_distance' => $validated['target_distance'],
+                'weekly_mileage' => $weeklyMileageInput,
+                'frequency' => $frequencyInput,
+                'weeks' => $weeksUntilRace,
+                'initial_vdot' => $currentVdot,
+                'target_vdot' => $safeTargetVdot,
+                'runner_level' => $runnerLevelInput,
+                'long_run_day' => $validated['long_run_day'],
+                'is_tropical' => $isTropical,
+                'include_strength' => $includeStrength,
+                'strength_type' => $strengthType,
+                'combine_plyometric' => $combinePlyometric,
+                'injury_history' => $injuryHistory,
+                'aggressiveness' => $aggressiveness,
+                'feasibility_assess' => $assess,
+                'force_infeasible_ack' => $forceAck,
+            ]);
 
         $sessions = $programData['sessions'] ?? [];
 
-        if ($useAi && is_array($sessions) && $sessions) {
+        if ($screened && empty($programData['coaching']['total_km'])) {
+            return ['status' => 422, 'body' => ['success' => false, 'message' => 'Beban yang tersedia terlalu kecil untuk program ini. Pilih fase jalan-lari dengan pendampingan.']];
+        }
+
+        if (!$screened && $useAi && is_array($sessions) && $sessions) {
             $sessions = $this->improveProgramSessionsWithAi($sessions, [
                 'target_distance' => $validated['target_distance'],
                 'weeks' => $weeksUntilRace,
@@ -499,6 +706,7 @@ class SelfGeneratedProgramController extends Controller
                     'feasibility' => $assess,
                     'adjustments_applied' => $adjustments,
                     'feasibility_warnings' => $feasibilityWarnings,
+                    'coaching' => $programData['coaching'] ?? null,
                     'summary' => [
                         'total_weeks' => $weeksUntilRace,
                         'target' => strtoupper($validated['target_distance']),
@@ -647,6 +855,15 @@ class SelfGeneratedProgramController extends Controller
             'aggressiveness' => $state['aggressiveness'] ?? 'standard',
             'force_infeasible_ack' => (bool) ($state['force_infeasible_ack'] ?? false),
         ];
+
+        // The web wizard collects screening outside the AI transcript before scheduling.
+        if ($request->boolean('review_before_build')) {
+            $formPayload['start_date'] = now()->isMonday() ? today()->toDateString() : now()->next(Carbon::MONDAY)->toDateString();
+            if (empty($state['target_date'])) {
+                $formPayload['target_date'] = Carbon::parse($formPayload['start_date'])->addWeeks($weeks)->subDay()->toDateString();
+            }
+            return response()->json(['success' => true, 'needs_screening' => true, 'form_payload' => $formPayload, 'state' => $state]);
+        }
 
         $built = $this->buildProgramPayload($formPayload, false);
 

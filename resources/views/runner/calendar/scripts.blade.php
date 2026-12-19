@@ -65,7 +65,7 @@ const runnerCalendarApp = createApp({
                 activeMobileTab.value = 'calendar';
                 nextTick(() => {
                     if (key === 'calendar') {
-                        const el = document.getElementById('calendar') || document.getElementById('runner-calendar-section');
+                        const el = document.getElementById('runner-calendar-section');
                         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         activeDock.value = 'calendar';
                         return;
@@ -2209,6 +2209,78 @@ const runnerCalendarApp = createApp({
             }
         };
 
+        // FullCalendar owns the event feed, including refreshes after edits and Strava sync.
+        const agendaMode = ref(!!document.getElementById('tab-content-calendar'));
+        const agendaDate = ref(new Date());
+        const agendaEvents = Vue.shallowRef([]);
+        const agendaLoading = ref(true);
+        const agendaError = ref(false);
+        const agendaKm = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+        const agendaWeek = computed(() => {
+            const { monday, sunday } = getWeekRange(agendaDate.value);
+            const today = formatIsoDate(new Date());
+            const days = Array.from({ length: 7 }, (_, index) => {
+                const date = new Date(monday);
+                date.setDate(date.getDate() + index);
+                const key = formatIsoDate(date);
+                return {
+                    key, today: key === today, number: date.getDate(),
+                    name: date.toLocaleDateString('id-ID', { weekday: 'short' }),
+                    items: [], km: 0
+                };
+            });
+            let planned = 0, completed = 0;
+            for (const event of agendaEvents.value) {
+                const day = days.find(d => d.key === event.startStr.slice(0, 10));
+                if (!day) continue;
+                const props = event.extendedProps;
+                const session = props.session || props.workout || {};
+                const logged = ['user_activity', 'strava_activity'].includes(props.type);
+                const rest = /^(rest|rest[_ ]day|istirahat)$/i.test(session.type || '');
+                const done = logged || ['completed', 'imported'].includes(session.status);
+                const km = Number.parseFloat(session.distance ?? props.distance_km) || 0;
+                if (!rest && ['program_session', 'custom_workout'].includes(props.type)) {
+                    day.km += km;
+                    planned++;
+                    if (done) completed++;
+                }
+                const title = props.name || props.title || session.workout_name ||
+                    session.workout_structure?.race_name || session.type || event.title;
+                const meta = [
+                    km > 0 ? agendaKm.format(km) + ' km' : '',
+                    props.target_pace || props.formatted_moving_time || session.duration,
+                    props.type === 'strava_activity' ? 'Strava' : props.program_title
+                ].filter(Boolean);
+                day.items.push({
+                    event, rest, done, meta: meta.join(' · '),
+                    title: rest ? 'Istirahat' : String(title).replace(/_/g, ' '),
+                    status: logged ? 'Terekam' : done ? 'Selesai' : rest ? '' :
+                        session.status === 'started' ? 'Berlangsung' : 'Terjadwal'
+                });
+            }
+            const range = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            return {
+                days, planned, completed, label: range.formatRange(monday, sunday),
+                km: agendaKm.format(days.reduce((total, day) => total + day.km, 0)),
+                peak: Math.max(1, ...days.map(day => day.km))
+            };
+        });
+        const moveAgenda = offset => {
+            if (!calendar) return;
+            const date = offset ? new Date(agendaDate.value) : new Date();
+            date.setDate(date.getDate() + offset * 7);
+            agendaDate.value = date;
+            calendar.gotoDate(date);
+        };
+        const setAgendaMode = async enabled => {
+            if (!calendar || agendaMode.value === enabled) return;
+            agendaMode.value = enabled;
+            await nextTick();
+            calendar.changeView(enabled ? 'listWeek' : 'dayGridMonth', agendaDate.value);
+            calendar.updateSize();
+        };
+        const retryAgenda = () => calendar ? calendar.refetchEvents() : window.location.reload();
+
         const initCalendar = () => {
             const el = document.getElementById('calendar');
             if (!el) {
@@ -2217,20 +2289,28 @@ const runnerCalendarApp = createApp({
             }
             
             const isMobile = window.innerWidth < 768;
-            const initialView = isMobile ? 'listWeek' : 'dayGridMonth';
+            const initialView = agendaMode.value || isMobile ? 'listWeek' : 'dayGridMonth';
             const headerToolbar = isMobile 
-                ? { left: 'prev,next', center: 'title', right: 'listWeek' }
+                ? { left: 'prev,next', center: 'title', right: 'dayGridMonth,listWeek' }
                 : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' };
 
             calendar = new FullCalendar.Calendar(el, {
                 initialView: initialView,
                 headerToolbar: headerToolbar,
                 events: '{{ route("runner.calendar.events") }}',
+                loading: busy => { agendaLoading.value = busy; },
+                eventSourceFailure: () => { agendaError.value = true; },
+                eventSourceSuccess: events => {
+                    agendaError.value = !Array.isArray(events);
+                    return agendaError.value ? [] : events;
+                },
                 eventsSet: (events) => {
+                    agendaEvents.value = events;
                     calculateAndRenderWeeklyMileage(events);
                 },
                 datesSet: () => {
                     if (calendar) {
+                        if (!agendaMode.value) agendaDate.value = calendar.getDate();
                         calculateAndRenderWeeklyMileage(calendar.getEvents());
                     }
                 },
@@ -3473,6 +3553,8 @@ const runnerCalendarApp = createApp({
                 initCalendar();
                 console.log('[RunnerCalendar] initCalendar done');
             } catch (e) {
+                agendaLoading.value = false;
+                agendaError.value = true;
                 console.error('[RunnerCalendar] initCalendar failed', e);
             }
 
@@ -4072,7 +4154,9 @@ const runnerCalendarApp = createApp({
             }
         };
 
-        return { filter, plans, plansLoading, enrollments, programBag, setFilter, dayName, statusText, statusClass, activityLabel, formatDate,
+        return { agendaMode, agendaWeek, agendaLoading, agendaError, setAgendaMode, moveAgenda,
+            openForm, showEventDetail, retryAgenda,
+            filter, plans, plansLoading, enrollments, programBag, setFilter, dayName, statusText, statusClass, activityLabel, formatDate,
             showDetailModal, detail, detailTitle, closeDetail, deleteCustomWorkout, deleteProgramSession, deleteWorkout, exportCalendar, isExporting, exportType, exportProgressText,
             showFormModal, form, openFormForToday, closeForm, saveCustomWorkout, showPlanDetail, updateSessionStatus, deleteEnrollment,
             resetPlan, applyProgram, showVdotModal, openVdotModal, vdotForm, vdotLoading, generateVdot, resetPlanList,

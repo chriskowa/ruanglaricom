@@ -244,6 +244,13 @@ class ProgramAdaptationService
                 }
             }
 
+            if (!empty($s['load_screened'])) {
+                $updated = app(ScreenedRunningPlan::class)->adaptSession($s, $newPaces, $adaptVolume ? $volumeRamp : 1, $isFatigued);
+                if ($updated !== $s) $adaptedCount++;
+                $updatedSessions[] = $updated;
+                continue;
+            }
+
             // Adapt based on workout type
             if ($type === 'easy_run' || $type === 'recovery_run') {
                 $origDist = (float) ($s['distance'] ?? 4.0);

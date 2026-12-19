@@ -1239,8 +1239,9 @@ class ProgramBuilderService
 
     public function formatPace(float $minPerKm): string
     {
-        $m = floor($minPerKm);
-        $s = round(($minPerKm - $m) * 60);
+        $seconds = (int) round($minPerKm * 60);
+        $m = intdiv($seconds, 60);
+        $s = $seconds % 60;
         return sprintf('@ %d:%02d min/km', $m, $s);
     }
 
@@ -1437,7 +1438,7 @@ class ProgramBuilderService
     // INTERNAL HELPERS
     // =========================================================================
 
-    private function getStrengthDescription(string $strengthType, string $phase, string $injuryHistory): string
+    public function getStrengthDescription(string $strengthType, string $phase, string $injuryHistory): string
     {
         $isTaper = ($phase === 'Taper');
         $type = in_array($strengthType, ['bodyweight', 'gym', 'plyometric', 'isometric', 'hybrid']) 

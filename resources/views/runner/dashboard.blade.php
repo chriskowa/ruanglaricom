@@ -431,30 +431,6 @@
             font-weight: 900;
         }
 
-        .runner-calendar-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.45rem 0.85rem;
-            background: var(--rd-panel);
-            border: 1px solid var(--rd-panel-border);
-            border-radius: 6px;
-            color: var(--rd-accent);
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .runner-calendar-link:hover {
-            background: var(--rl-surface-hover, var(--rd-panel-soft));
-            color: var(--rd-text);
-            border-color: var(--rd-accent);
-        }
-
         /* Theme-aware solid elevated cards inside Overview & Marketplace tabs */
         #tab-content-overview .bg-card\/50 {
             background: var(--rd-panel) !important;
@@ -711,6 +687,44 @@
             background-color: var(--rd-panel-soft);
         }
 
+        #runner-dashboard-shell .runner-command__top {
+            background: var(--rd-panel);
+            padding-block: 1rem;
+        }
+        #runner-dashboard-shell .runner-name { font-size: clamp(1.25rem, 3vw, 2rem); overflow-wrap: anywhere; }
+        #runner-dashboard-shell :is(button,a,select,input):focus-visible {
+            outline: 2px solid var(--rd-text);
+            outline-offset: 2px;
+        }
+        .rd-layout { display: grid; gap: 1rem; color: var(--rd-text); overflow-wrap: anywhere; }
+        .rd-layout > * { min-width: 0; }
+        .rd-panel, .rd-dialog {
+            border: 1px solid var(--rd-line);
+            border-radius: .65rem;
+            background: var(--rd-panel);
+            color: var(--rd-text);
+            padding: clamp(1rem, 2vw, 1.5rem);
+        }
+        .rd-today { border-top: 4px solid var(--rd-accent); }
+        .rd-label { font: 600 .78rem var(--rl-mono, monospace); color: var(--rd-muted); letter-spacing: .04em; }
+        .rd-title { font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.15; font-weight: 700; }
+        .rd-metrics { padding-block: 1rem; border-block: 1px solid var(--rd-line); }
+        .rd-metrics > span { display: grid; gap: .25rem; font-size: 1.15rem; }
+        .rd-progress { width: 100%; height: .7rem; accent-color: var(--rd-accent); }
+        .rd-days { display: grid; grid-template-columns: repeat(7,minmax(44px,1fr)); gap: 4px; overflow-x: auto; padding: 4px; margin-inline: -4px; }
+        .rd-days button { display: grid; gap: .25rem; padding: .65rem 0; font-size: .8rem; background: var(--rd-panel-soft); border-radius: .4rem; }
+        .rd-days strong { font-size: 1.15rem; }
+        .rd-days button[aria-pressed="true"] { background: var(--rd-accent); color: var(--rd-accent-fg); }
+        .rd-link { min-height: 44px; font-weight: 600; font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; }
+        .rd-dialog { margin: auto; width: min(92vw, 26rem); }
+        .rd-dialog::backdrop { background: rgb(0 0 0 / .65); }
+        @media (min-width: 1024px) {
+            .rd-layout { grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 1.5rem; }
+        }
+        @media (max-width: 767px) {
+            .runner-status-grid { display: none; }
+            .runner-command__actions .runner-action { white-space: normal; text-align: center; padding-inline: .3rem; }
+        }
     </style>
 @endpush
 
@@ -797,14 +811,14 @@
                         class="inline-flex items-center gap-1.5 px-2.5 min-h-[36px] rounded-md bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
                         :title="hasWaSubscription ? 'Toggle Notifikasi Program WhatsApp Harian' : 'Berlangganan Notifikasi WA (Rp 20.000/bln)'"
                     >
-                        <i class="fab fa-whatsapp text-emerald-400 text-xs"></i>
+                        <i class="fab fa-whatsapp text-green-400 text-xs"></i>
                         <span>WA</span>
                         <span class="runner-switch-mini" :class="isReceiveWa && hasWaSubscription ? 'is-on' : ''">
                             <span></span>
                         </span>
                         <span
                             class="text-xs font-mono font-semibold"
-                            :class="isReceiveWa && hasWaSubscription ? 'text-emerald-400' : 'text-slate-300'"
+                            :class="isReceiveWa && hasWaSubscription ? 'text-green-400' : 'text-slate-300'"
                             x-text="hasWaSubscription ? (isReceiveWa ? 'ON' : 'OFF') : '20K'"
                         >{{ auth()->user()->hasActiveWaSubscription() ? (auth()->user()->is_receive_wa ? 'ON' : 'OFF') : '20K' }}</span>
                     </button>
@@ -822,15 +836,13 @@
 
             <div class="runner-command__top">
                 <div class="min-w-0">
+                    <p class="runner-subtitle">{{ $greeting }}</p>
                     <h1 class="runner-name">{{ auth()->user()->name }}</h1>
-                    <p class="runner-subtitle">
-                        {{ $greeting }} &middot; Pantau jadwal latihan, progres mingguan, dan konsultasi Coach Ruang Lari.
-                    </p>
                 </div>
 
                 <div class="runner-command__actions">
                     <a href="{{ route('run.free') }}" class="runner-action runner-action--run">
-                        <span>Start Run</span>
+                        <span>Rekam lari</span>
                     </a>
 
                     <a href="{{ route('programs.realistic') }}" class="runner-action runner-action--coach">
@@ -851,12 +863,12 @@
                     @else
                         <a href="{{ route('runner.strava.connect') }}" class="runner-action">
                             <i class="fab fa-strava text-orange-500"></i>
-                            <span>Connect Strava</span>
+                            <span>Hubungkan Strava</span>
                         </a>
                     @endif
 
                     <a href="{{ route('runner.programs') }}" class="runner-action">
-                        <span>Programs</span>
+                        <span>Program saya</span>
                     </a>
 
                     @if(auth()->user()->is_pacer || !empty($pacerProfile))
@@ -884,7 +896,7 @@
                 </a>
 
                 <div class="runner-stat hidden md:block">
-                    <div class="runner-stat__label">Local time</div>
+                    <div class="runner-stat__label">Waktu lokal</div>
                     <div class="runner-stat__value runner-stat__value--small">
                         <span id="runner-dashboard-date"></span>
                         <span class="runner-stat__divider">/</span>
@@ -895,10 +907,10 @@
                 <button type="button" onclick="openGlobalPbModal()" class="runner-stat group text-left">
                     <div class="runner-stat__label runner-stat__label--accent">
                         <span class="runner-live-dot"></span>
-                        Athlete check-in
+                        Kebugaran
                     </div>
                     <div class="runner-stat__value runner-stat__value--small">
-                        VDOT {{ number_format(auth()->user()->vdot ?? 35, 1) }}
+                        {{ auth()->user()->vdot ? 'VDOT '.number_format(auth()->user()->vdot, 1) : 'Isi rekor' }}
                         <span class="group-hover:text-lime-400">Update PB &rarr;</span>
                     </div>
                 </button>
@@ -929,7 +941,7 @@
                 <div class="runner-stat text-left hidden md:flex flex-col justify-between">
                     <div class="flex items-center justify-between w-full">
                         <div class="runner-stat__label">
-                            Daily program
+                            Jadwal WhatsApp
                         </div>
                         <button type="button" 
                                 id="btn-riwayat-wa-desktop"
@@ -944,7 +956,7 @@
                     <div class="flex items-center justify-between gap-3 mt-1.5">
                         <div class="min-w-0">
                             <strong class="text-xs block text-white font-bold truncate">WhatsApp H-1</strong>
-                            <span x-show="hasWaSubscription" class="text-[11px] block" :class="isReceiveWa ? 'text-emerald-400' : 'text-slate-400'" {!! auth()->user()->hasActiveWaSubscription() ? '' : 'style="display: none;"' !!}>
+                            <span x-show="hasWaSubscription" class="text-[11px] block" :class="isReceiveWa ? 'text-green-400' : 'text-slate-400'" {!! auth()->user()->hasActiveWaSubscription() ? '' : 'style="display: none;"' !!}>
                                 <span x-text="isReceiveWa ? 'Aktif' : 'Pause'">{{ auth()->user()->is_receive_wa ? 'Aktif' : 'Pause' }}</span>
                                 <span x-show="waExpiresAt && !isWaWhitelisted" class="text-slate-500" x-text="'(s/d ' + waExpiresAt + ')'">
                                     @if(auth()->user()->wa_subscription_expires_at && !auth()->user()->is_wa_whitelisted)
@@ -959,7 +971,7 @@
                                     {!! auth()->user()->hasActiveWaSubscription() ? 'style="display: none;"' : '' !!}
                                     @click.stop="openWaSubscribeModal()" 
                                     onclick="window.openWaSubscribeModal();"
-                                    class="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold text-left underline cursor-pointer block">
+                                    class="text-[11px] text-green-400 hover:text-green-300 font-semibold text-left underline cursor-pointer block">
                                 Aktifkan (20rb/bln)
                             </button>
                         </div>
@@ -981,34 +993,27 @@
             <div class="runner-workspace-nav">
                 <div class="runner-tabs">
                     <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-btn runner-tab active">
-                        <span class="runner-tab__index">01</span>
-                        <span>Overview</span>
+                        <span class="runner-tab__index" aria-hidden="true">01</span>
+                        <span>Ringkasan</span>
                     </button>
 
                     <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn runner-tab">
-                        <span class="runner-tab__index">02</span>
-                        <span>My Program</span>
+                        <span class="runner-tab__index" aria-hidden="true">02</span>
+                        <span>Kalender</span>
                     </button>
 
                     <button onclick="switchTab('calculator')" id="tab-btn-calculator" class="tab-btn runner-tab">
-                        <span class="runner-tab__index">03</span>
-                        <span>Calculator</span>
+                        <span class="runner-tab__index" aria-hidden="true">03</span>
+                        <span>Kalkulator</span>
                     </button>
 
                     <button onclick="switchTab('marketplace')" id="tab-btn-marketplace" class="tab-btn runner-tab">
-                        <span class="runner-tab__index">04</span>
+                        <span class="runner-tab__index" aria-hidden="true">04</span>
                         <span>Marketplace</span>
                     </button>
                 </div>
 
-                <button
-                    type="button"
-                    onclick="switchTab('calendar')"
-                    id="dashboard-calendar-btn"
-                    class="runner-calendar-link"
-                >
-                    Calendar
-                </button>
+
             </div>
         </section>
 
@@ -1040,7 +1045,7 @@
         <div id="tab-content-overview" class="tab-content mt-4 sm:mt-6">
 
         @if (session('success'))
-            <div class="mb-4 p-4 rounded-md bg-emerald-950 border border-emerald-800 text-emerald-200">
+            <div class="mb-4 p-4 rounded-md bg-green-950 border border-green-800 text-green-200">
                 <div class="font-semibold text-sm">{{ session('success') }}</div>
             </div>
         @endif
@@ -1050,73 +1055,26 @@
             </div>
         @endif
 
-        @if(!auth()->user()->strava_access_token)
-            <div class="mb-4 p-4 rounded-lg bg-slate-900 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-md bg-orange-600 text-white flex items-center justify-center text-lg shrink-0">
-                        <i class="fab fa-strava"></i>
-                    </div>
-                    <div>
-                        <div class="text-sm font-semibold text-white flex flex-wrap items-center gap-2">
-                            <span>Hubungkan Akun Strava Anda</span>
-                            <span class="text-xs bg-slate-800 text-orange-400 px-2 py-0.5 rounded font-semibold">Rekomendasi</span>
-                        </div>
-                        <div class="text-xs text-slate-300 mt-0.5">Sinkronkan latihan harian otomatis dan klaim Run Points.</div>
-                    </div>
+        <div class="rd-layout">
+            <section class="rd-panel rd-today">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="rd-label">Latihan hari ini</h2>
+                    <time class="text-sm">{{ now()->locale('id')->translatedFormat('j F Y') }}</time>
                 </div>
-                <a href="{{ route('runner.strava.connect') }}" class="whitespace-nowrap px-4 min-h-[44px] rounded-md bg-orange-600 hover:bg-orange-500 text-white font-semibold text-sm transition flex items-center gap-2 self-stretch sm:self-auto justify-center">
-                    <i class="fab fa-strava text-sm"></i>
-                    <span>Connect Strava</span>
-                </a>
-            </div>
-        @endif
+                <div class="mt-4">
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            <div class="lg:col-span-2 space-y-4 sm:space-y-6">
-                <div x-data="{ collapsed: false }" class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                    <div class="flex items-start justify-between gap-4 cursor-pointer select-none" @click="collapsed = !collapsed">
-                        <div class="min-w-0">
-                            <div class="text-xs font-medium text-slate-400">Hari Ini</div>
-                            <div class="flex items-center gap-2 mt-0.5">
-                                <h2 class="text-lg sm:text-xl font-bold text-white">Latihan Hari Ini</h2>
-                                <svg class="w-4 h-4 text-slate-400 transform transition-transform duration-200" :class="collapsed ? '-rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="shrink-0" @click.stop>
-                            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-xs text-slate-300">
-                                <span>Aktif</span>
-                                <span class="font-mono font-bold text-white">{{ number_format((int) ($activeEnrollments->count() ?? 0)) }}</span>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div x-show="!collapsed" x-transition class="mt-4">
-
-                        @if($activeEnrollments->count() > 0 && $programBag->count() > 0)
-                            <div class="mb-4 p-3.5 rounded-md bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div class="text-xs text-slate-300">
-                                    Anda memiliki <strong class="text-white">{{ $programBag->count() }} program</strong> di Program Bag (termasuk <em>{{ $programBag->first()->program->title }}</em>).
-                                </div>
-                                <button type="button" 
-                                        onclick="triggerApplyProgram({{ $programBag->first()->id }})"
-                                        class="shrink-0 px-3 min-h-[40px] rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold transition cursor-pointer">
-                                    Kelola / Ganti Program
-                                </button>
-                            </div>
-                        @endif
 
                     @if(!empty($todayWorkout))
                         @php $todayStatus = $todayWorkout['status'] ?? 'pending'; @endphp
                         <div class="flex flex-col gap-4">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <div class="text-lg font-bold text-white">
+                                    <div class="rd-title">
                                         {{ ucwords(str_replace('_', ' ', (string) ($todayWorkout['type'] ?? 'Run'))) }}
                                     </div>
-                                    <span class="text-xs px-2 py-0.5 rounded font-semibold {{ $todayStatus === 'completed' ? 'bg-emerald-950 text-emerald-300' : ($todayStatus === 'started' ? 'bg-amber-950 text-amber-300' : 'bg-slate-800 text-slate-200') }}">
-                                        {{ strtoupper($todayStatus) }}
+                                    <span class="text-xs px-2 py-0.5 rounded font-semibold {{ $todayStatus === 'completed' ? 'bg-green-950 text-green-300' : ($todayStatus === 'started' ? 'bg-amber-950 text-amber-300' : 'bg-slate-800 text-slate-200') }}">
+                                        {{ match ($todayStatus) { 'completed' => 'Selesai', 'started' => 'Berlangsung', 'pending' => 'Terjadwal', default => ucfirst($todayStatus) } }}
                                     </span>
                                     @if(!empty($todayWorkoutCount) && $todayWorkoutCount > 1)
                                         <span class="text-xs px-2 py-0.5 rounded bg-lime-950 text-lime-300 font-semibold">
@@ -1130,7 +1088,7 @@
                                         <span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-200 font-mono">Minggu {{ $todayWorkout['week_number'] }} &middot; Hari {{ $todayWorkout['session_day'] }}</span>
                                     @endif
                                 </div>
-                                <div class="mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-300">
+                                <div class="rd-metrics mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-300">
                                     @if(!empty($todayWorkout['distance']))
                                         <span class="inline-flex items-center gap-1.5">
                                             <span class="text-slate-400 text-xs">Jarak</span>
@@ -1144,8 +1102,9 @@
                                         </span>
                                     @endif
                                     @if(!empty($todayWorkout['target_pace']))
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-lime-400 font-semibold text-xs font-mono">
-                                            Target Pace: {{ $todayWorkout['target_pace'] }}
+                                        <span>
+                                            <span class="text-slate-400 text-xs">Target pace</span>
+                                            <span class="font-mono font-bold text-white">{{ $todayWorkout['target_pace'] }}</span>
                                         </span>
                                     @endif
                                     @if(!empty($todayWorkout['strava_link']))
@@ -1174,7 +1133,7 @@
                                 </button>
                             </div>
                         </div>
-                                      @if($activeEnrollments->count() <= 0)
+                        @if($activeEnrollments->count() <= 0)
                             @if($programBag->count() > 0)
                                 @php $pendingProgram = $programBag->first(); @endphp
                                 <div class="mt-5 bg-slate-950 border border-slate-800 rounded-lg p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -1238,7 +1197,7 @@
                         @endif
                         @else
                             <div class="bg-slate-950 border border-slate-800 rounded-md p-4 sm:p-5">
-                                <div class="text-base font-semibold text-white">Rest day atau belum ada jadwal hari ini</div>
+                                <div class="text-base font-semibold text-white">Belum ada latihan hari ini</div>
                                 <div class="text-sm text-slate-300 mt-1">Cek jadwal 7 hari ke depan, tambah latihan kustom, atau buat program bersama Coach Ruang Lari.</div>
                                 <div class="mt-4 grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5">
                                     <button type="button" onclick="switchTab('calendar')" class="px-4 min-h-[44px] rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition flex items-center justify-center cursor-pointer">
@@ -1253,39 +1212,76 @@
                                 </div>
                             </div>
                         @endif
-                    </div>
+                        @if($activeEnrollments->isNotEmpty() && $programBag->isNotEmpty())
+                            <button type="button" class="rd-link mt-2" onclick="triggerApplyProgram({{ $programBag->first()->id }})">
+                                Ganti program ({{ $programBag->count() }} tersedia)
+                            </button>
+                        @endif
                 </div>
-
-                <!-- 7 Hari ke Depan (Week Strip) -->
-                <div x-data="{ collapsed: false }" class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <div class="flex items-center justify-between gap-4 cursor-pointer select-none" @click="collapsed = !collapsed">
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-base font-semibold text-white">7 Hari ke Depan</h3>
-                            <svg class="w-4 h-4 text-slate-400 transform transition-transform duration-200" :class="collapsed ? '-rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                        <button type="button" onclick="switchTab('calendar')" class="text-xs text-lime-400 hover:underline font-semibold cursor-pointer" @click.stop>Lihat Kalender &rarr;</button>
-                    </div>
-                    <div x-show="!collapsed" x-transition class="mt-3.5 -mx-1 px-1 overflow-x-auto">
-                        <div class="grid grid-cols-7 gap-2 min-w-[360px]">
-                            @foreach($weekStrip ?? [] as $d)
-                                @php $st = $d['status'] ?? 'rest'; @endphp
-                                <a href="{{ route('runner.calendar') }}" class="flex flex-col items-center justify-center min-h-[68px] rounded-md border {{ ($d['is_today'] ?? false) ? 'border-lime-400 bg-slate-950' : 'border-slate-800 bg-slate-950' }} hover:border-slate-700 transition px-1">
-                                    <div class="text-xs font-mono {{ ($d['is_today'] ?? false) ? 'text-lime-400 font-semibold' : 'text-slate-400' }}">{{ $d['day_short'] ?? '' }}</div>
-                                    <div class="text-base font-bold font-mono text-white mt-0.5">{{ $d['day_num'] ?? '' }}</div>
-                                    <div class="mt-1 flex items-center gap-1">
-                                        <span class="w-2 h-2 rounded-full {{ $st === 'completed' ? 'bg-emerald-400' : ($st === 'started' ? 'bg-amber-400' : ($st === 'pending' ? 'bg-lime-400' : 'bg-slate-700')) }}"></span>
-                                        @if(!empty($d['items_count']))
-                                            <span class="text-xs font-mono text-slate-300">{{ (int) $d['items_count'] }}</span>
-                                        @endif
-                                    </div>
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
+            </section>
+            @php
+                $targetKm = (float) ($trainingProfile['weekly_km_target'] ?? $weeklyPlannedKm ?? 0);
+                $doneKm = (float) ($weeklyCompletedKm ?? 0);
+                $remainingKm = max(0, $targetKm - $doneKm);
+            @endphp
+            <section class="rd-panel flex flex-col gap-4">
+                <h2 class="rd-label">Target minggu ini</h2>
+                <div>
+                    <strong class="rd-title">{{ number_format($doneKm, 1, ',', '.') }}</strong>
+                    @if($targetKm > 0)
+                        / {{ number_format($targetKm, 1, ',', '.') }} km
+                        <progress class="rd-progress" aria-label="Progres jarak mingguan" value="{{ min($doneKm, $targetKm) }}" max="{{ $targetKm }}"></progress>
+                        <p class="text-sm mt-2">{{ $remainingKm > 0 ? 'Sisa '.number_format($remainingKm, 1, ',', '.').' km' : 'Target tercapai' }}</p>
+                    @else
+                        km
+                        <p class="text-sm mt-2">Belum ada target jarak minggu ini.</p>
+                    @endif
                 </div>
+                <p class="text-sm">{{ $weeklySessionsCompleted }} dari {{ $weeklySessionsPlanned }} sesi selesai</p>
+                <div class="mt-auto flex items-center justify-between gap-2 border-t border-slate-800 pt-2">
+                    <button type="button" class="rd-link" onclick="switchTab('calendar', true)">Buka kalender</button>
+                    <span class="text-xs">Saldo Rp {{ number_format($walletBalance ?? 0, 0, ',', '.') }}</span>
+                </div>
+            </section>
+            <div class="min-w-0 space-y-4 sm:space-y-6">
+                <section class="rd-panel" x-data="{ selectedDay: 0 }">
+                    <h2 class="text-lg font-bold mb-3">Jadwal 7 hari</h2>
+                    <div class="rd-days">
+                        @foreach($weekStrip as $day)
+                            <button type="button" @click="selectedDay = {{ $loop->index }}"
+                                    :aria-pressed="selectedDay === {{ $loop->index }}"
+                                    aria-label="{{ $day['date'] }}, {{ $day['items_count'] }} sesi">
+                                {{ $day['day_short'] }}
+                                <strong>{{ $day['day_num'] }}</strong>
+                                <span aria-hidden="true">{{ match($day['status']) { 'completed' => '✓', 'started' => '▶', 'pending' => '●', default => '–' } }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                    <div aria-live="polite" class="mt-3 text-sm">
+                        @foreach($weekStrip as $day)
+                            <p x-show="selectedDay === {{ $loop->index }}" @if(!$loop->first) x-cloak @endif>
+                                <strong>{{ $day['is_today'] ? 'Hari ini' : $day['day_short'].' '.$day['day_num'] }}</strong>
+                                @if($day['primary'])
+                                    &middot; {{ ucwords(str_replace('_', ' ', $day['primary']['type'])) }}
+                                    @if(!empty($day['primary']['distance'])) &middot; {{ $day['primary']['distance'] }} km @endif
+                                    @if($day['items_count'] > 1) + {{ $day['items_count'] - 1 }} sesi lain @endif
+                                    &middot; {{ $day['completed_count'] }}/{{ $day['items_count'] }} selesai
+                                @else
+                                    &middot; Tidak ada sesi terjadwal
+                                @endif
+                            </p>
+                        @endforeach
+                    </div>
+                </section>
 
+                @if(!empty($nextRace))
+                    @php $daysLeft = (int) today()->diffInDays($nextRace->start_at->copy()->startOfDay()); @endphp
+                    <a class="rd-panel block" href="{{ route('events.show', $nextRace->slug) }}">
+                        <span class="rd-label">Lomba terdekat &middot; {{ $daysLeft ? $daysLeft.' hari lagi' : 'Hari ini' }}</span>
+                        <strong class="block text-xl mt-2">{{ $nextRace->name }} &rarr;</strong>
+                        <span class="text-sm">{{ $nextRace->start_at->locale('id')->translatedFormat('j F Y') }} {{ $nextRace->location_name }}</span>
+                    </a>
+                @endif
                 <!-- Event Lari Terdaftar (Compact) -->
                 @if($eventRegistrations->isNotEmpty())
                     <div x-data="{ collapsed: window.innerWidth < 768 }" class="bg-slate-900 border border-slate-800 rounded-lg p-5">
@@ -1319,7 +1315,7 @@
                                     </div>
                                     <div class="shrink-0 flex items-center gap-2">
                                         @if($reg->payment_status === 'paid' || $reg->payment_status === 'settlement' || $reg->payment_status === 'capture')
-                                            <span class="px-2.5 py-1 rounded bg-slate-800 text-emerald-300 text-xs font-semibold">Lunas</span>
+                                            <span class="px-2.5 py-1 rounded bg-slate-800 text-green-300 text-xs font-semibold">Lunas</span>
                                         @elseif($reg->payment_status === 'pending')
                                             <a href="{{ route('events.show', $evt->slug) }}" class="px-3 min-h-[36px] inline-flex items-center rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">Bayar</a>
                                         @else
@@ -1457,45 +1453,6 @@
             </div>
 
             <div class="space-y-4 sm:space-y-6">
-                <!-- Progress Minggu Ini -->
-                <div x-data="{ collapsed: false }" class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <div class="flex items-center justify-between cursor-pointer select-none" @click="collapsed = !collapsed">
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-base font-semibold text-white">Target Minggu Ini</h3>
-                            <svg class="w-4 h-4 text-slate-400 transform transition-transform duration-200" :class="collapsed ? '-rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                        <span class="text-xs font-mono text-lime-400 font-semibold">
-                            @php
-                                $planned = (float) ($weeklyPlannedKm ?? 0);
-                                $done = (float) ($weeklyCompletedKm ?? 0);
-                                $pct = $planned > 0 ? min(100, max(0, ($done / $planned) * 100)) : 0;
-                            @endphp
-                            {{ round($pct) }}%
-                        </span>
-                    </div>
-
-                    <div x-show="!collapsed" x-transition class="mt-3.5">
-                        <div class="flex items-end justify-between gap-3">
-                            <div class="min-w-0">
-                                <div class="text-2xl font-bold text-white font-mono">
-                                    {{ number_format((float) ($weeklyCompletedKm ?? 0), 1) }} <span class="text-sm font-medium text-slate-400">/ {{ number_format((float) ($weeklyPlannedKm ?? 0), 1) }} km</span>
-                                </div>
-                                <div class="text-xs text-slate-300 mt-1">
-                                    {{ number_format((int) ($weeklySessionsCompleted ?? 0)) }} / {{ number_format((int) ($weeklySessionsPlanned ?? 0)) }} sesi selesai
-                                </div>
-                            </div>
-                            <div class="shrink-0 text-right">
-                                <div class="text-xs text-slate-400">Wallet</div>
-                                <div class="text-xs font-semibold text-white font-mono">Rp {{ number_format((float) ($walletBalance ?? 0), 0, ',', '.') }}</div>
-                            </div>
-                        </div>
-                        <div class="w-full bg-slate-800 h-2.5 rounded-sm mt-3.5 overflow-hidden">
-                            <div class="bg-lime-400 h-full rounded-sm transition-all duration-500" style="width: {{ $pct }}%"></div>
-                        </div>
-                    </div>
-                </div>
 
                 <!-- VDOT & Paces Card -->
                 <div x-data="{ collapsed: window.innerWidth < 768 }" class="bg-slate-900 border border-slate-800 rounded-lg p-5">
@@ -1518,19 +1475,19 @@
                             @php $p = auth()->user()->training_paces; @endphp
                             <div class="mt-3.5 space-y-2.5 text-sm">
                                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                                    <span class="text-slate-300">Easy (E) Pace</span>
+                                    <span class="text-slate-300">Easy &middot; Lari santai</span>
                                     <span class="font-semibold text-white font-mono bg-slate-950 px-2.5 py-1 rounded">
                                         {{ sprintf('%d:%02d', floor($p['E']), round(($p['E'] - floor($p['E'])) * 60)) }} /km
                                     </span>
                                 </div>
                                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                                    <span class="text-slate-300">Threshold (T) Pace</span>
+                                    <span class="text-slate-300">Threshold &middot; Tempo stabil</span>
                                     <span class="font-semibold text-white font-mono bg-slate-950 px-2.5 py-1 rounded">
                                         {{ sprintf('%d:%02d', floor($p['T']), round(($p['T'] - floor($p['T'])) * 60)) }} /km
                                     </span>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <span class="text-slate-300">Interval (I) Pace</span>
+                                    <span class="text-slate-300">Interval &middot; Repetisi cepat</span>
                                     <span class="font-semibold text-white font-mono bg-slate-950 px-2.5 py-1 rounded">
                                         {{ sprintf('%d:%02d', floor($p['I']), round(($p['I'] - floor($p['I'])) * 60)) }} /km
                                     </span>
@@ -1546,20 +1503,25 @@
                     </div>
                 </div>
 
-                <!-- Card Update Personal Best -->
-                <div x-data="{ collapsed: true }" class="bg-slate-900 border border-slate-800 rounded-lg p-5">
-                    <div class="flex items-center justify-between cursor-pointer select-none" @click="collapsed = !collapsed">
-                        <h3 class="text-base font-semibold text-white">Update Personal Best (PB)</h3>
-                        <svg class="w-4 h-4 text-slate-400 transform transition-transform duration-200" :class="collapsed ? '-rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
+                <section class="rd-panel">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="font-bold">Rekor pribadi</h2>
+                        <button type="button" class="rd-link" @click="$refs.pbEditor.showModal()">Ubah rekor</button>
                     </div>
-
-                    <div x-show="!collapsed" x-transition class="mt-4">
+                    @foreach(['5K' => 'pb_5k', '10K' => 'pb_10k', 'Half marathon' => 'pb_hm', 'Maraton' => 'pb_fm'] as $label => $field)
+                        <div class="flex justify-between py-2 text-sm">
+                            {{ $label }} <strong class="font-mono">{{ auth()->user()->{$field} ?: '—' }}</strong>
+                        </div>
+                    @endforeach
+                    <dialog class="rd-dialog" x-ref="pbEditor" aria-labelledby="pb-heading">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 id="pb-heading" class="font-bold">Ubah rekor pribadi</h2>
+                            <button class="rd-link" type="button" @click="$refs.pbEditor.close()">Tutup</button>
+                        </div>
                         <div class="space-y-3">
                             <div>
                                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Jarak / Tes</label>
-                                <select x-model="card_pb_distance" class="w-full px-3 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-sm focus:outline-none focus:border-lime-400 transition-colors cursor-pointer">
+                                <select aria-label="Jarak atau tes" x-model="card_pb_distance" class="w-full px-3 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-sm focus:outline-none focus:border-lime-400 transition-colors cursor-pointer">
                                     <option value="5k">5 Kilometer (5K)</option>
                                     <option value="10k">10 Kilometer (10K)</option>
                                     <option value="21k">Half Marathon (21K)</option>
@@ -1571,15 +1533,15 @@
                             <div x-show="card_pb_distance !== 'balke'" class="space-y-1">
                                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Catatan Waktu (PB)</label>
                                 <div class="grid grid-cols-3 gap-2">
-                                    <input x-model="card_pb_hours" type="number" min="0" max="99" class="w-full px-2.5 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-center font-mono font-semibold text-sm" placeholder="Jam">
-                                    <input x-model="card_pb_minutes" type="number" min="0" max="59" class="w-full px-2.5 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-center font-mono font-semibold text-sm" placeholder="Menit">
-                                    <input x-model="card_pb_seconds" type="number" min="0" max="59" class="w-full px-2.5 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-center font-mono font-semibold text-sm" placeholder="Detik">
+                                    <input aria-label="Jam" x-model="card_pb_hours" type="number" min="0" max="99" class="w-full px-2.5 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-center font-mono font-semibold text-sm" placeholder="Jam">
+                                    <input aria-label="Menit" x-model="card_pb_minutes" type="number" min="0" max="59" class="w-full px-2.5 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-center font-mono font-semibold text-sm" placeholder="Menit">
+                                    <input aria-label="Detik" x-model="card_pb_seconds" type="number" min="0" max="59" class="w-full px-2.5 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white text-center font-mono font-semibold text-sm" placeholder="Detik">
                                 </div>
                             </div>
 
                             <div x-show="card_pb_distance === 'balke'" class="space-y-1">
                                 <label class="block text-xs font-medium text-slate-300 mb-1.5">Jarak (15 Menit)</label>
-                                <input x-model="card_pb_balke" type="number" min="0" max="10000" class="w-full px-3 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white font-mono font-semibold text-sm" placeholder="Contoh: 3200 Meter">
+                                <input aria-label="Jarak dalam meter" x-model="card_pb_balke" type="number" min="0" max="10000" class="w-full px-3 min-h-[42px] bg-slate-950 border border-slate-800 rounded-md text-white font-mono font-semibold text-sm" placeholder="Contoh: 3200 Meter">
                             </div>
 
                             <button @click="submitCardPb()" :disabled="card_pb_loading" class="w-full min-h-[44px] rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition flex items-center justify-center cursor-pointer">
@@ -1587,8 +1549,9 @@
                                 <span x-show="card_pb_loading">Memproses...</span>
                             </button>
                         </div>
-                    </div>
-                </div>
+                        <p role="status" class="mt-3 text-sm" x-text="notification?.message"></p>
+                    </dialog>
+                </section>
 
                 <!-- Pacer Profile & Marketplace Card -->
                 @if(auth()->user()->is_pacer || !empty($pacerProfile))
@@ -1765,7 +1728,7 @@
                                 </a>
                             @else
                                 <a href="{{ route('runner.strava.connect') }}" class="flex-1 px-4 min-h-[44px] rounded-md bg-orange-600 text-white font-semibold text-sm hover:bg-orange-500 transition flex items-center justify-center">
-                                    Connect Strava
+                                    Hubungkan Strava
                                 </a>
                                 <a href="{{ route('runner.calendar') }}" class="px-4 min-h-[44px] rounded-md bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 transition font-semibold text-sm flex items-center justify-center">
                                     Calendar
@@ -2128,7 +2091,7 @@
                                             $stMap = [
                                                 'paid' => 'bg-slate-800 text-slate-200 border-slate-700',
                                                 'shipped' => 'bg-blue-950 text-blue-300 border-blue-700/50',
-                                                'completed' => 'bg-emerald-950 text-emerald-300 border-emerald-700/50',
+                                                'completed' => 'bg-green-950 text-green-300 border-green-700/50',
                                                 'cancelled' => 'bg-rose-950 text-rose-300 border-rose-700/50',
                                             ];
                                             $stClass = $stMap[$st] ?? 'bg-amber-950 text-amber-300 border-amber-700/50';
@@ -2494,7 +2457,7 @@
                                     <td class="px-3.5 py-2.5 font-mono text-white font-semibold" x-text="item.amount_formatted"></td>
                                     <td class="px-3.5 py-2.5">
                                         <span class="px-2 py-0.5 rounded text-[10px] font-bold"
-                                              :class="item.status === 'paid' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-400'"
+                                              :class="item.status === 'paid' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-slate-800 text-slate-400'"
                                               x-text="item.status === 'paid' ? 'Lunas' : item.status"></span>
                                     </td>
                                     <td class="px-3.5 py-2.5 text-[11px] text-slate-400" x-text="item.subscribed_until || '-'"></td>
@@ -2526,7 +2489,7 @@
             </button>
             <button type="button" onclick="switchTab('calendar', true)" id="mobile-tab-btn-calendar" class="mobile-tab-btn flex flex-col items-center justify-center min-h-[48px] rounded-md px-1 text-xs font-semibold cursor-pointer">
                 <i class="fas fa-calendar-alt text-sm mb-0.5"></i>
-                <span>Program</span>
+                <span>Kalender</span>
             </button>
             <button type="button" onclick="switchTab('calculator', true)" id="mobile-tab-btn-calculator" class="mobile-tab-btn flex flex-col items-center justify-center min-h-[48px] rounded-md px-1 text-xs font-semibold cursor-pointer">
                 <i class="fas fa-calculator text-sm mb-0.5"></i>
@@ -2534,7 +2497,7 @@
             </button>
             <button type="button" onclick="switchTab('marketplace', true)" id="mobile-tab-btn-marketplace" class="mobile-tab-btn flex flex-col items-center justify-center min-h-[48px] rounded-md px-1 text-xs font-semibold cursor-pointer">
                 <i class="fas fa-compass text-sm mb-0.5"></i>
-                <span>Explore</span>
+                <span>Marketplace</span>
             </button>
         </div>
     </nav>
@@ -2669,7 +2632,7 @@
             if (data.ok && data.subscriptions && data.subscriptions.length > 0) {
                 tbody.innerHTML = data.subscriptions.map(function(item) {
                     var badge = item.status === 'paid' 
-                        ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Lunas</span>'
+                        ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">Lunas</span>'
                         : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">' + (item.status || '-') + '</span>';
                     return '<tr class="hover:bg-slate-800/40 transition">' +
                         '<td class="px-3.5 py-2.5 font-mono text-[11px] text-white">' + (item.order_id || '-') + '</td>' +
@@ -3627,6 +3590,9 @@
         document.querySelectorAll('.mobile-tab-btn').forEach(btn => btn.classList.remove('active'));
         const mobileBtn = document.getElementById('mobile-tab-btn-' + tabName);
         if (mobileBtn) mobileBtn.classList.add('active');
+        document.querySelectorAll('.tab-btn, .mobile-tab-btn').forEach(btn => {
+            btn.setAttribute('aria-pressed', String(btn === targetBtn || btn === mobileBtn));
+        });
 
         // Update URL query parameter
         const url = new URL(window.location);

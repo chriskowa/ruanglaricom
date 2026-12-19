@@ -382,7 +382,7 @@ class DashboardController extends Controller
 
             $weekStrip[] = [
                 'date' => $k,
-                'day_short' => $cursor->format('D'),
+                'day_short' => $cursor->locale('id')->translatedFormat('D'),
                 'day_num' => $cursor->format('d'),
                 'is_today' => $k === $todayKey,
                 'items_count' => count($items),
@@ -403,12 +403,20 @@ class DashboardController extends Controller
             default => 'Selamat malam',
         };
 
-        $eventRegistrations = \App\Models\Transaction::where(function ($query) use ($user) {
+        $registrations = \App\Models\Transaction::where(function ($query) use ($user) {
                 $query->where('user_id', $user->id)
                     ->orWhereHas('participants', function ($query) use ($user) {
                         $query->where('email', $user->email);
                     });
-            })
+            });
+
+        $nextRace = \App\Models\Event::query()
+            ->whereIn('id', (clone $registrations)->select('event_id')
+                ->whereIn('payment_status', ['paid', 'settlement', 'capture']))
+            ->upcoming()
+            ->first();
+
+        $eventRegistrations = $registrations
             ->with(['event', 'participants.category'])
             ->orderBy('id', 'desc')
             ->paginate(5, ['*'], 'events_page');
@@ -587,6 +595,7 @@ class DashboardController extends Controller
             'greeting' => $greeting,
             'weeklyReports' => $weeklyReports,
             'eventRegistrations' => $eventRegistrations,
+            'nextRace' => $nextRace,
             'marketplacePurchases' => $marketplacePurchases,
             'wishlistedProducts' => $wishlistedProducts,
             // Calendar fields

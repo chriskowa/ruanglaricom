@@ -106,6 +106,7 @@ class CalendarController extends Controller
 
                 // Check for rescheduled date
                 $tracking = $enrollmentTrackings->firstWhere('session_day', $day);
+                $session['status'] = $tracking->status ?? 'pending';
 
                 if ($tracking && $tracking->rescheduled_date) {
                     $sessionDate = Carbon::parse($tracking->rescheduled_date);
@@ -125,7 +126,7 @@ class CalendarController extends Controller
                 $sessionTypeLower = strtolower(str_replace([' ', '-'], '_', $sessionType));
                 $isRest = in_array($sessionTypeLower, ['rest', 'rest_day', 'strength', 'yoga', 'cycling', 'cross_training']) || str_contains($sessionTypeLower, 'rest');
                 $dynamicPace = $isRest ? null : $this->getPaceForSessionType($sessionType, $paces, $session['title'] ?? '', $session['description'] ?? '', $session['distance'] ?? null);
-                $paceInfo = $dynamicPace ?: ($session['target_pace'] ?? null);
+                $paceInfo = !empty($session['load_screened']) ? ($session['target_pace'] ?? null) : ($dynamicPace ?: ($session['target_pace'] ?? null));
 
                 $freeWeeks = max(1, floor($totalWeeks / 2));
                 $currentWeek = $session['week'] ?? floor(((int) $session['day'] - 1) / 7) + 1;
@@ -618,7 +619,7 @@ class CalendarController extends Controller
                     $sessionTypeLower = strtolower(str_replace([' ', '-'], '_', $sessionType));
                     $isRest = in_array($sessionTypeLower, ['rest', 'rest_day', 'strength', 'yoga', 'cycling', 'cross_training']) || str_contains($sessionTypeLower, 'rest');
                     $dynamicPace = $isRest ? null : $this->getPaceForSessionType($sessionType, $paces, $session['title'] ?? '', $session['description'] ?? '', $session['distance'] ?? null);
-                    $paceInfo = $dynamicPace ?: ($session['target_pace'] ?? null);
+                    $paceInfo = !empty($session['load_screened']) ? ($session['target_pace'] ?? null) : ($dynamicPace ?: ($session['target_pace'] ?? null));
                     $description = $session['description'] ?? null;
                     if ($paceInfo) {
                         $description = ($description ? $description."\n" : '').'Target Pace: '.$paceInfo;

@@ -656,4 +656,79 @@ body {
     white-space: nowrap !important;
     letter-spacing: -0.02em;
 }
+
+/* The calendar has its own actions. Keep the dashboard navigation in reach. */
+#runner-dashboard-shell:has(#tab-btn-calendar.active) :is(.runner-status-grid, .runner-command__actions, .runner-mobile-utility) {
+    display: none;
+}
+#runner-dashboard-shell:has(#tab-btn-calendar.active) .runner-command__top {
+    display: none;
+}
+@media (max-width: 767px) {
+    #runner-dashboard-shell:has(#tab-btn-calendar.active) .runner-command { display: none; }
+}
+#runner-calendar-section {
+    scroll-margin-top: 6rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--rl-text);
+}
+#runner-calendar-section :is(button,a):focus-visible, .agenda-header :is(button,a):focus-visible {
+    outline: 2px solid var(--rl-text);
+    outline-offset: 2px;
+}
+.agenda-tabs button, .agenda-header :is(button,a), .agenda-toolbar button, .agenda-layout button { min-height: 44px; }
+.agenda-header :is(button,a) { display: inline-flex; justify-content: center; align-items: center; font-size: .8rem; }
+.agenda-toolbar, .agenda-nav, .agenda-session, .agenda-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+}
+.agenda-toolbar { flex-wrap: wrap; margin-bottom: 1rem; }
+.agenda-toolbar h2 { font: 700 clamp(1.4rem,3vw,2rem)/1.15 var(--rl-font-heading, sans-serif); }
+.agenda-switch, .agenda-summary, .agenda-list {
+    background: var(--rl-surface);
+    border: 1px solid var(--rl-border);
+    border-radius: .65rem;
+}
+.agenda-switch { display: flex; padding: 3px; }
+.agenda-switch button, .agenda-actions button { font-size: .82rem; font-weight: 600; padding: 0 .8rem; border-radius: .45rem; }
+.agenda-switch [aria-pressed="true"] { color: var(--rl-accent-fg); background: var(--rl-accent); }
+.agenda-layout { display: grid; gap: 1rem; align-items: start; grid-template-columns: minmax(0,1fr); }
+.agenda-summary { padding: 1rem; }
+.agenda-nav { margin: -.4rem -.5rem 0; }
+.agenda-nav h3 { font-weight: 700; text-align: center; font-size: 1rem; }
+.agenda-nav button, .agenda-add { width: 44px; border-radius: .4rem; font-size: 1.5rem; }
+.agenda-total { display: grid; grid-template-columns: 1fr 1fr; margin: 1rem 0; color: var(--rl-muted); font-size: .85rem; }
+.agenda-total strong { font-size: clamp(1.8rem,3vw,2.5rem); line-height: 1.2; color: var(--rl-text); letter-spacing: -.04em; }
+.agenda-chart { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; color: var(--rl-muted); font-size: .74rem; }
+.agenda-track { display: flex; align-items: end; background: var(--rl-surface-2); height: 5rem; margin: 0 18% .4rem; border-radius: .25rem; }
+.agenda-track span { width: 100%; background: var(--rl-text); border-radius: .25rem; }
+.agenda-chart .current span { background: var(--rl-accent); }
+.agenda-actions { margin-top: 1rem; }
+.agenda-actions button { border: 1px solid var(--rl-border); flex: 1; }
+.agenda-day { display: grid; grid-template-columns: 3.5rem minmax(0,1fr) 44px; align-items: center; gap: .75rem; padding: .85rem; }
+.agenda-day + .agenda-day, .agenda-session + .agenda-session { border-top: 1px solid var(--rl-border); }
+.agenda-day.current { box-shadow: inset 4px 0 var(--rl-accent); background: var(--rl-surface-2); }
+.agenda-day time { text-align: center; font-size: .8rem; }
+.agenda-day time strong { display: block; font-size: 1.35rem; line-height: 1.2; }
+.agenda-today { font-weight: 700; font-size: .75rem; margin-bottom: .2rem; }
+.agenda-session { width: 100%; text-align: left; padding: .45rem 0; overflow-wrap: anywhere; }
+.agenda-session strong { display: block; font-size: 1rem; text-transform: capitalize; }
+.agenda-session small, .agenda-status, .agenda-empty { font-size: .81rem; color: var(--rl-muted); }
+.agenda-status { flex-shrink: 0; }
+.agenda-status.done { font-weight: 700; color: var(--rl-text); }
+.agenda-layout button:hover { background: var(--rl-surface-hover, var(--rl-surface-2)); }
+@media (min-width: 960px) {
+    .agenda-layout { grid-template-columns: minmax(19rem, 1fr) minmax(0, 2fr); }
+}
+@media (max-width: 600px) {
+    .agenda-day { grid-template-columns: 2.5rem minmax(0,1fr) 44px; padding: .65rem .35rem; gap: .5rem; }
+    .agenda-session { align-items: start; flex-direction: column; gap: .15rem; }
+    .agenda-switch { width: 100%; }
+    .agenda-switch button { flex: auto; padding: 0 .35rem; }
+    .agenda-track { height: 2.25rem; }
+    .agenda-total, .agenda-actions { margin-block: .5rem 0; }
+    .agenda-chart { margin-top: .6rem; }
+}
 </style>
