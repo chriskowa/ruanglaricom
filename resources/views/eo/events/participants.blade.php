@@ -907,11 +907,9 @@
                                     @endif
                                 </div>
 
-                                @if($gateway === 'manual_transfer')
-                                    <div class="text-[10px] text-slate-400 font-mono">
-                                        Rp {{ number_format($participant->transaction->final_amount ?? $participant->transaction->total_amount, 0, ',', '.') }}
-                                    </div>
-                                @endif
+                                <div class="text-xs font-mono tabular-nums whitespace-nowrap {{ $finalAmt > 0 ? 'font-semibold text-white' : 'text-slate-300' }}" title="Nominal transaksi">
+                                    Rp {{ number_format($finalAmt, 0, ',', '.') }}
+                                </div>
 
                                 @if($status == 'pending' && $participant->transaction->created_at->diffInDays(now()) >= 1)
                                     <div class="text-xs text-red-400 font-bold mt-0.5">
@@ -1657,10 +1655,7 @@
                 var channelText = (gwBadge || channelExtra)
                     ? '<div class="flex items-center gap-1 flex-wrap">'+ gwBadge + channelExtra +'</div>'
                     : '';
-                var amountText = '';
-                if ((p.payment_method === 'manual_transfer' || p.payment_gateway === 'midtrans') && p.final_amount) {
-                    amountText = '<div class="text-[10px] text-slate-400 font-mono">Rp '+ Number(p.final_amount).toLocaleString('id-ID') +'</div>';
-                }
+                var amountText = '<div class="text-xs font-mono tabular-nums whitespace-nowrap '+ (finalAmtVal > 0 ? 'font-semibold text-white' : 'text-slate-300') +'" title="Nominal transaksi">Rp '+ Math.round(finalAmtVal).toLocaleString('id-ID') +'</div>';
 
                 html += '<tr class="hover:bg-slate-800/50 transition-colors cursor-pointer" onclick="if(!event.target.closest(\'button\') && !event.target.closest(\'a\') && !event.target.closest(\'.no-click\')) openDetailModalFromRow(this)" data-json=\''+ dataJson +'\'>'+
                     '<td class="px-6 py-4" onclick="event.stopPropagation()">'+

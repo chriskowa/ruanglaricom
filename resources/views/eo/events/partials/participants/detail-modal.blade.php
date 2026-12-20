@@ -362,6 +362,10 @@
                                         </div>
                                     </div>
                                     <div>
+                                        <div class="text-xs text-slate-500">Nominal Pembayaran</div>
+                                        <div class="view-mode font-mono font-semibold text-white text-sm tabular-nums mt-0.5" id="dm_payment_amount">-</div>
+                                    </div>
+                                    <div>
                                         <div class="text-xs text-slate-500">Coupon</div>
                                         <div class="view-mode text-white font-mono" id="dm_coupon"></div>
                                         <select name="coupon_id" id="edit_coupon_id" class="edit-mode hidden w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-white text-sm focus:border-blue-500 focus:outline-none">
@@ -1505,6 +1509,12 @@
             }
         }
         
+        var paymentAmountEl = document.getElementById('dm_payment_amount');
+        if (paymentAmountEl) {
+            var payAmtVal = Number(data.final_amount || 0);
+            paymentAmountEl.textContent = 'Rp ' + Math.round(payAmtVal).toLocaleString('id-ID');
+        }
+
         // Manual Transfer Unique Code & Total Amount
         var manualBox = document.getElementById('dm_manual_transfer_info');
         var uniqueCodeEl = document.getElementById('dm_unique_code');
