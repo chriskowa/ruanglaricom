@@ -202,6 +202,10 @@ class CoachFeasibilityService
             $idealMileage = (int) round($idealMileage * 0.95);
         }
 
+        if ($distance === '5k' && !empty($input['short_block_ready'])) {
+            $minWeeks = 6;
+        }
+
         $vdotRate = self::VDOT_RATE[$level] ?? 0.45;
         if ($targetVdot <= 0) {
             $targetVdot = $initialVdot;

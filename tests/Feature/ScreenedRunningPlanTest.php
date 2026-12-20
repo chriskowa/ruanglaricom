@@ -147,4 +147,223 @@ class ScreenedRunningPlanTest extends TestCase
         $this->assertSame('rest', $sessions[7]['type']);
         $this->assertCount(4, array_filter(array_slice($sessions, 0, 7), fn ($s) => $s['distance'] > 0));
     }
+
+    private function trained5k(string $pb = '21:40', string $goal = '21:15'): array
+    {
+        $input = $this->profile();
+        $start = today()->next('Monday');
+        $input['start_date'] = $start->toDateString();
+        $input['target_date'] = $start->copy()->addDays(41)->toDateString();
+        $input['target_distance'] = '5k';
+        $input['pb_time'] = $pb;
+        $input['goal_time'] = $goal;
+        $input['screening']['km'] = [40, 40, 40, 40];
+        $input['screening']['longest'] = 14;
+        $input['screening']['days'] = [2, 4, 6, 7];
+        $input['screening']['quality_experience'] = 'twice';
+        $input['force_infeasible_ack'] = false;
+        $input['weekly_mileage'] = 48;
+        return $input;
+    }
+
+    public function test_trained_5k_gets_speed_and_strength_on_four_available_days(): void
+    {
+        foreach ([['21:40', '21:15'], ['20:50', '20:20']] as [$pb, $goal]) {
+            $input = $this->trained5k($pb, $goal);
+            $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+            $this->assertSame(6, $plan['weeks']);
+            $this->assertSame(6, $plan['feasibility']['min_weeks']);
+            $this->assertCount(42, $plan['sessions']);
+            $weeks = array_chunk($plan['sessions'], 7);
+            $this->assertSame('threshold', $weeks[0][1]['type']);
+            $this->assertSame('interval', $weeks[0][3]['type']);
+            $this->assertSame(200, $weeks[0][3]['rep_metres']);
+            $this->assertSame(4, $weeks[0][3]['repetitions']);
+            $this->assertSame('interval', $weeks[1][3]['type']);
+            $this->assertSame('threshold', $weeks[1][1]['type']);
+            $this->assertSame(800, $weeks[4][3]['rep_metres']);
+            $this->assertTrue($weeks[3][0]['is_deload']);
+            $this->assertCount(1, array_filter(array_column($weeks[3], 'quality_km')));
+            $this->assertLessThan(array_sum(array_column($weeks[2], 'quality_km')), array_sum(array_column($weeks[3], 'quality_km')));
+            $this->assertEmpty(array_column($weeks[5], 'strength_minutes'));
+            $lastKey = -10;
+            $lastStrength = -10;
+            foreach ($weeks as $w => $week) {
+                if ($w < 5) $this->assertCount($w === 3 ? 1 : 2, array_column($week, 'strength_minutes'));
+                $this->assertLessThanOrEqual(0.20 * array_sum(array_column($week, 'distance')), array_sum(array_column($week, 'quality_km')));
+                foreach ($week as $day) {
+                    if ($day['type'] === 'long_run' || $day['quality_km'] > 0) {
+                        $this->assertGreaterThanOrEqual(2, $day['day'] - $lastKey);
+                        $lastKey = $day['day'];
+                    }
+                    if (isset($day['strength_minutes'])) {
+                        $this->assertGreaterThanOrEqual(2, $day['day'] - $lastStrength);
+                        $lastStrength = $day['day'];
+                        $this->assertStringContainsString('Kekuatan', $day['description']);
+                        $this->assertLessThanOrEqual(55, $day['strength_minutes'] + $day['distance'] * $day['easy_pace']);
+                    }
+                    if ($day['quality_km']) {
+                        $this->assertEquals($day['quality_km'], $day['repetitions'] * $day['rep_metres'] / 1000);
+                        $this->assertGreaterThanOrEqual(1, $day['distance'] - $day['quality_km'] - 1.5 - ($day['repetitions'] - 1) * 0.2);
+                    }
+                }
+            }
+        }
+    }
+
+    public function test_quick_pb_alone_does_not_grant_short_block_or_second_session(): void
+    {
+        $input = $this->trained5k();
+        $input['screening']['recovery'] = 'tired';
+        $this->postJson(route('generator.screened'), $input)->assertJsonValidationErrors('target_date');
+        $input['screening']['recovery'] = 'normal';
+        $input['screening']['quality_experience'] = 'regular';
+        $input['include_strength'] = false;
+        $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        $this->assertSame(0, $plan['coaching']['double_quality_weeks']);
+        $this->assertEmpty(array_column($plan['sessions'], 'strength_minutes'));
+        $this->assertContains('interval', array_column($plan['sessions'], 'type'));
+    }
+
+    public function test_time_limited_days_include_strength_without_extra_mileage(): void
+    {
+        $input = $this->trained5k();
+        $input['screening']['minutes'] = 35;
+        $input['screening']['km'] = [30, 30, 30, 30];
+        $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        foreach (array_chunk($plan['sessions'], 7) as $week) {
+            if ($week[0]['phase'] !== 'Taper') {
+                $this->assertNotEmpty(array_column($week, 'strength_minutes'));
+            }
+            foreach ($week as $day) {
+                if (!$day['distance'] || $day['type'] === 'long_run') continue;
+                $this->assertLessThanOrEqual(35, $day['distance'] * $day['easy_pace'] + ($day['strength_minutes'] ?? 0));
+            }
+        }
+        $input['screening']['minutes'] = 15;
+        $this->postJson(route('generator.screened'), $input)->assertJsonValidationErrors('screening.days');
+    }
+
+    public function test_manual_average_and_weekday_long_run_work_without_gender(): void
+    {
+        $input = $this->trained5k();
+        unset($input['screening']['km']);
+        $input['gender'] = null;
+        $input['screening']['average_km'] = 40;
+        $input['screening']['days'] = [1, 2, 4, 5];
+        $input['long_run_day'] = 'friday';
+        $input['quality_preference'] = 'one';
+        $this->postJson(route('generator.screened'), $input)->assertJsonValidationErrors('target_date');
+        $input['screening']['consistent_weeks'] = true;
+        $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        $this->assertEquals(40, $plan['coaching']['baseline']);
+        $this->assertStringContainsString('perkiraan', implode(' ', $plan['coaching']['notes']));
+        $this->assertSame(0, $plan['coaching']['double_quality_weeks']);
+        $this->assertGreaterThan(0, $plan['coaching']['strength_sessions']);
+        $this->assertContains('long_run', array_column($plan['sessions'], 'type'));
+        foreach ($plan['sessions'] as $session) {
+            if ($session['type'] === 'rest' || $session['date'] === $input['target_date']) continue;
+            $day = (int) date('N', strtotime($session['date']));
+            $this->assertContains($day, $input['screening']['days']);
+            if ($session['type'] === 'long_run') $this->assertSame(5, $day);
+        }
+    }
+
+    public function test_eight_week_5k_has_two_spaced_sessions_from_base_and_specific_pace_at_peak(): void
+    {
+        $input = $this->trained5k('20:00', '19:24');
+        $input['target_date'] = today()->next('Monday')->addDays(55)->toDateString();
+        $input['screening']['minutes'] = 45;
+        foreach ([[4, 40, [2, 4, 6, 7]], [6, 30, range(1, 7)], [4, 40, range(1, 7)]] as [$days, $km, $available]) {
+            $input['screening']['days'] = $available;
+            $input['frequency'] = $input['screening']['usual_days'] = $days;
+            $input['screening']['km'] = array_fill(0, 4, $km);
+            $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+            $this->assertSame('FEASIBLE', $plan['feasibility']['feasibility']);
+            $this->assertSame(6, $plan['coaching']['double_quality_weeks']);
+            $this->assertGreaterThan(0, $plan['coaching']['strength_sessions']);
+            $last = -10;
+            foreach (array_chunk($plan['sessions'], 7) as $w => $week) {
+                $work = array_values(array_filter($week, fn ($d) => $d['quality_km'] > 0));
+                $this->assertCount(in_array($w, [3, 7]) ? 1 : 2, $work, "Week ".($w + 1));
+                $distance = array_sum(array_column($week, 'distance'));
+                if (!$w) $this->assertLessThanOrEqual($km, $distance);
+                $this->assertLessThanOrEqual($distance * 0.20 + 1e-6, array_sum(array_column($week, 'quality_km')));
+                foreach ($week as $day) {
+                    if ($day['type'] === 'long_run' || $day['quality_km'] > 0) {
+                        $this->assertGreaterThanOrEqual(2, $day['day'] - $last);
+                        $last = $day['day'];
+                    }
+                    if (!$day['quality_km']) continue;
+                    $seconds = 60 * (($day['distance'] - $day['quality_km']) * $day['easy_pace']
+                        + $day['quality_km'] * $day['work_pace'] + ($day['strength_minutes'] ?? 0));
+                    $this->assertSame(gmdate('H:i:s', (int) round($seconds)), $day['duration']);
+                    $this->assertLessThanOrEqual(45 * 60, $seconds);
+                    $this->assertGreaterThanOrEqual(2, $day['repetitions']);
+                }
+                if ($w < 2) {
+                    $this->assertSame(['T', 'R'], array_column($work, 'pace_zone'));
+                    $this->assertSame(200, $work[1]['rep_metres']);
+                }
+                if (in_array($w, [5, 6, 7])) {
+                    $specific = end($work);
+                    $this->assertSame('@ 3:53 min/km', $specific['target_pace']);
+                    $this->assertSame($specific['rep_metres'] === 800 ? '03:06' : '01:33', $specific['rep_time']);
+                }
+            }
+        }
+    }
+
+    public function test_5k_respects_an_unavailable_second_day_heat_and_a_one_session_limit(): void
+    {
+        $input = $this->trained5k('20:00', '19:24');
+        $input['target_date'] = today()->next('Monday')->addDays(55)->toDateString();
+        $input['screening']['days'] = [1, 2, 4, 5];
+        $input['long_run_day'] = 'friday';
+        $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        $this->assertSame(0, $plan['coaching']['double_quality_weeks']);
+        $this->assertStringContainsString('satu hari jeda', implode(' ', $plan['coaching']['notes']));
+        $input['screening']['days'] = range(1, 7);
+        $input['quality_preference'] = 'one';
+        $input['is_tropical'] = true;
+        $warm = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        $this->assertSame(0, $warm['coaching']['double_quality_weeks']);
+        $this->assertGreaterThan(0, $warm['coaching']['quality_km']);
+        foreach (['E', 'E_high', 'E_low', 'T', 'I', 'specific_5k'] as $zone) {
+            $this->assertGreaterThan($plan['paces'][$zone], $warm['paces'][$zone]);
+        }
+    }
+
+    public function test_an_average_alone_does_not_unlock_double_quality_weeks(): void
+    {
+        $input = $this->trained5k();
+        unset($input['screening']['km']);
+        $input['screening']['average_km'] = 40;
+        $input['target_date'] = today()->next('Monday')->addDays(55)->toDateString();
+
+        $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        $this->assertSame(8, $plan['weeks']);
+        $this->assertSame(0, $plan['coaching']['double_quality_weeks']);
+        $this->assertGreaterThan(0, $plan['coaching']['quality_km']);
+    }
+
+    public function test_easy_preference_removes_speedwork_and_strides(): void
+    {
+        $input = $this->profile();
+        $input['quality_preference'] = 'easy';
+        $plan = $this->postJson(route('generator.screened'), $input)->assertOk()->json('data');
+        $this->assertEquals(0, $plan['coaching']['quality_km']);
+        $this->assertEmpty(array_column($plan['sessions'], 'strides'));
+        $this->assertGreaterThan(0, $plan['coaching']['strength_sessions']);
+    }
+
+    public function test_conflicting_history_and_unavailable_long_day_are_rejected(): void
+    {
+        $input = $this->profile();
+        $input['screening']['average_km'] = 40;
+        $this->postJson(route('generator.screened'), $input)->assertJsonValidationErrors('screening.km');
+        unset($input['screening']['average_km']);
+        $input['long_run_day'] = 'tuesday';
+        $this->postJson(route('generator.screened'), $input)->assertJsonValidationErrors('screening.days');
+    }
 }

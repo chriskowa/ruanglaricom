@@ -96,6 +96,7 @@ class SelfGeneratedProgramController extends Controller
             'connected' => $connected,
             'has_data' => false,
             'runs_count' => 0,
+            'suggest_comeback' => $connected,
         ];
 
         $since = Carbon::now()->subDays(35)->startOfDay();
@@ -196,21 +197,19 @@ class SelfGeneratedProgramController extends Controller
         sort($pickedDays);
         $longRunDay = in_array(7, $pickedDays, true) ? 'sunday' : (in_array(6, $pickedDays, true) ? 'saturday' : 'sunday');
 
-        $speeds = $last30->pluck('average_speed')->filter(fn ($v) => (float) $v > 0);
-        $avgSpeed = $speeds->isNotEmpty() ? (float) $speeds->avg() : 0.0;
-        $fasterCount = $avgSpeed > 0
-            ? $speeds->filter(fn ($v) => (float) $v >= $avgSpeed * 1.08)->count()
-            : 0;
-
+        // Activity count and mean speed cannot establish tolerance for hard workouts.
         $avg4 = array_sum($weekKm) / 4.0;
         $avg2 = ($weekKm[2] + $weekKm[3]) / 2.0;
         $baseKm = min($avg4, $avg2);
         $suggestedPeak = $baseKm > 0 ? max(10, min(160, (int) round($baseKm * 1.25))) : null;
 
+        $suggestComeback = $connected && ($last30->count() <= 2 || array_sum($weekKm) < 5.0);
+
         return [
             'connected' => $connected,
             'has_data' => array_sum($weekKm) > 0,
             'runs_count' => $last30->count(),
+            'suggest_comeback' => $suggestComeback,
             'km' => $weekKm,
             'usual_days' => $usualDays,
             'longest' => $longestKm,
@@ -219,7 +218,7 @@ class SelfGeneratedProgramController extends Controller
             'days' => array_values($pickedDays),
             'long_run_day' => $longRunDay,
             'benchmark' => $last30->count() >= 4 ? 'recent' : 'old',
-            'quality_experience' => ($fasterCount >= 2 || $last30->count() >= 12) ? 'regular' : 'none',
+            'quality_experience' => null,
             'suggested_weekly_mileage' => $suggestedPeak,
         ];
     }
@@ -413,8 +412,11 @@ class SelfGeneratedProgramController extends Controller
             'weekly_mileage' => 'required|numeric|min:5|max:200',
             'frequency' => 'required|integer|min:3|max:7',
             'runner_level' => 'required|in:beginner,intermediate,advanced',
-            'long_run_day' => 'required|in:saturday,sunday',
-            'gender' => 'required|in:male,female',
+            'long_run_day' => $request->routeIs('generator.screened')
+                ? 'required|in:'.implode(',', ScreenedRunningPlan::DAYS)
+                : 'required|in:saturday,sunday',
+            'quality_preference' => 'sometimes|in:auto,one,easy',
+            'gender' => $request->routeIs('generator.screened') ? 'nullable|in:male,female' : 'required|in:male,female',
             'age' => 'required|integer|min:10|max:100',
             'height_cm' => 'nullable|numeric|min:100|max:250',
             'weight_kg' => 'nullable|numeric|min:30|max:200',
@@ -426,13 +428,15 @@ class SelfGeneratedProgramController extends Controller
             'use_ai' => 'nullable|boolean',
             'force_infeasible_ack' => 'nullable|boolean',
             'aggressiveness' => 'nullable|string|in:conservative,standard,sharp',
+            'training_status' => 'nullable|string|in:active,layoff_1_3m,layoff_3_6m,layoff_6m_plus',
+            'layoff_reason' => 'nullable|string|in:lifestyle,injury_illness',
         ], [
             'goal_time.regex' => 'Format waktu Goal harus HH:MM:SS atau MM:SS.',
             'target_date.after_or_equal' => 'Tanggal race harus hari ini atau di masa depan.',
         ]);
 
         if ($request->routeIs('generator.screened') || $request->has('screening')) {
-            $validated = array_merge($validated, $this->validateScreening($request));
+            $validated = array_merge($validated, $this->validateScreening($request, $validated));
         }
 
         try {
@@ -465,23 +469,28 @@ class SelfGeneratedProgramController extends Controller
         }
     }
 
-    private function validateScreening(Request $request): array
+    private function validateScreening(Request $request, array $validated): array
     {
+        $trainingStatus = (string) $request->input('training_status', 'active');
+        $isComeback = in_array($trainingStatus, ['layoff_1_3m', 'layoff_3_6m', 'layoff_6m_plus'], true);
+
         $data = $request->validate([
             'start_date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'target_date' => 'required|date_format:Y-m-d|after:start_date',
             'frequency' => 'required|integer|between:3,6',
-            'screening' => 'required|array:km,usual_days,longest,minutes,long_minutes,days,benchmark,quality_experience,recovery,readiness',
-            'screening.km' => 'required|array|list|size:4',
+            'screening' => 'required|array:km,average_km,consistent_weeks,usual_days,longest,minutes,long_minutes,days,benchmark,quality_experience,recovery,readiness',
+            'screening.km' => 'required_without:screening.average_km|prohibits:screening.average_km|array|list|size:4',
+            'screening.average_km' => $isComeback ? 'prohibited' : 'sometimes|numeric|between:0,300',
+            'screening.consistent_weeks' => 'sometimes|boolean|prohibits:screening.km',
             'screening.km.*' => 'required|numeric|between:0,300',
-            'screening.usual_days' => 'required|integer|between:1,7',
-            'screening.longest' => 'required|numeric|between:1,100',
+            'screening.usual_days' => $isComeback ? 'required|integer|between:0,7' : 'required|integer|between:1,7',
+            'screening.longest' => $isComeback ? 'required|numeric|between:0,100' : 'required|numeric|between:1,100',
             'screening.minutes' => 'required|integer|between:15,180',
             'screening.long_minutes' => 'required|integer|between:20,240',
             'screening.days' => 'required|array|list|min:3|max:7',
             'screening.days.*' => 'required|integer|between:1,7|distinct',
             'screening.benchmark' => 'required|in:recent,old',
-            'screening.quality_experience' => 'required|in:none,regular',
+            'screening.quality_experience' => 'required|in:none,regular,twice',
             'screening.recovery' => 'required|in:normal,tired',
             'screening.readiness' => 'required|in:ready',
         ], [
@@ -494,14 +503,16 @@ class SelfGeneratedProgramController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages([$field => $message]);
         };
         $days = Carbon::parse($data['start_date'])->diffInDays(Carbon::parse($data['target_date']), false) + 1;
-        if ($days < 56 || $days > 168) {
-            $fail('target_date', 'Pilih rentang 56 sampai 168 hari, termasuk tanggal mulai dan target.');
+        $shortBlock = ScreenedRunningPlan::readyForShortBlock(array_merge($validated, $data));
+        if ($days < 42 || $days > 168 || ($days < 56 && !$shortBlock)) {
+            $fail('target_date', 'Blok 6-7 pekan khusus 5K dengan latihan konsisten, hasil terkini, dan pemulihan baik. Untuk profil lain pilih 8-24 pekan.');
         }
-        if (count($screen['days']) < $data['frequency'] || !in_array($request->long_run_day === 'saturday' ? 6 : 7, $screen['days'])) {
+        if (count($screen['days']) < $data['frequency'] || !in_array(ScreenedRunningPlan::dayNumber($request->long_run_day), $screen['days'])) {
             $fail('screening.days', 'Sediakan cukup hari latihan, termasuk hari lari panjang.');
         }
-        if (array_sum($screen['km']) == 0 || $screen['km'][2] + $screen['km'][3] == 0) {
-            $fail('screening.km', 'Belum ada dasar lari dalam dua minggu terakhir. Mulai dengan fase kembali berlari sebelum mengejar target lomba.');
+        $recentKm = $screen['average_km'] ?? ($screen['km'][2] + $screen['km'][3]);
+        if (!$isComeback && $recentKm == 0) {
+            $fail('screening.km', 'Belum ada dasar lari dalam dua minggu terakhir. Jika kamu baru kembali setelah vakum, aktifkan Mode Comeback di Tahap 1.');
         }
         foreach (['pb_time', 'goal_time'] as $key) {
             $time = $request->input($key);
@@ -517,9 +528,31 @@ class SelfGeneratedProgramController extends Controller
         return $data;
     }
 
+    private function resolveComebackVdotFactor(string $status, string $reason): float
+    {
+        $postInjury = $reason === 'injury_illness';
+
+        return match ($status) {
+            'layoff_1_3m' => $postInjury ? 0.90 : 0.92,
+            'layoff_3_6m' => $postInjury ? 0.83 : 0.85,
+            'layoff_6m_plus' => $postInjury ? 0.76 : 0.78,
+            default => 1.0,
+        };
+    }
+
     private function buildProgramPayload(array $validated, bool $useAi = false): array
     {
-        $currentVdot = $this->danielsService->calculateVDOT($validated['pb_time'], $validated['pb_distance']);
+        $rawVdot = $this->danielsService->calculateVDOT($validated['pb_time'], $validated['pb_distance']);
+        $trainingStatus = (string) ($validated['training_status'] ?? 'active');
+        $layoffReason = (string) ($validated['layoff_reason'] ?? 'lifestyle');
+        $vdotFactor = $this->resolveComebackVdotFactor($trainingStatus, $layoffReason);
+        $currentVdot = $vdotFactor < 1.0 ? max(15.0, round($rawVdot * $vdotFactor, 4)) : $rawVdot;
+        $validated['training_status'] = $trainingStatus;
+        $validated['layoff_reason'] = $layoffReason;
+        $validated['raw_vdot'] = round($rawVdot, 1);
+        $validated['effective_vdot'] = round($currentVdot, 1);
+        $validated['vdot_factor'] = $vdotFactor;
+
         $screened = isset($validated['screening']);
         $goal = $validated['goal_time'];
         if ($screened && $validated['target_distance'] === 'cooper12') {
@@ -532,7 +565,7 @@ class SelfGeneratedProgramController extends Controller
         if (!empty($validated['start_date'])) {
             $startDate = Carbon::parse($validated['start_date']);
             $diffDays = max(1, $startDate->diffInDays($targetDate, false));
-            $weeksUntilRace = max(8, min(24, (int) ceil(($diffDays + ($screened ? 1 : 0)) / 7)));
+            $weeksUntilRace = max($screened ? 6 : 8, min(24, (int) ceil(($diffDays + ($screened ? 1 : 0)) / 7)));
         } else {
             $weeksUntilRace = max(8, min(24, (int) ceil(now()->diffInWeeks($targetDate))));
         }
@@ -554,6 +587,7 @@ class SelfGeneratedProgramController extends Controller
             'weekly_mileage' => $weeklyMileageInput,
             'frequency' => $frequencyInput,
             'weeks' => $weeksUntilRace,
+            'short_block_ready' => $screened && ScreenedRunningPlan::readyForShortBlock($validated),
             'initial_vdot' => $currentVdot,
             'target_vdot' => $targetVdot,
             'injury_history' => $injuryHistory,
@@ -616,8 +650,20 @@ class SelfGeneratedProgramController extends Controller
         }
 
         $paces = $this->danielsService->calculateTrainingPaces($currentVdot);
+        if ($screened && $validated['target_distance'] === '5k') {
+            // Use the race-specific pace only for short, late-block work. Keep normal zones tied to current fitness.
+            $current5k = $this->danielsService->calculateEquivalentRaceTimes($currentVdot)['5k']['time'];
+            $currentSeconds = $this->parseTimeToSeconds($current5k);
+            $specificSeconds = $assess['feasibility'] === 'FEASIBLE'
+                ? max($goalTimeSec, $currentSeconds * 0.96)
+                : $currentSeconds;
+            $paces['specific_5k'] = min($currentSeconds, $specificSeconds) / 300;
+        }
         if ($isTropical) {
             $paces['E'] *= 1.05;
+            $paces['E_high'] *= 1.05;
+            $paces['E_low'] *= 1.05;
+            if (isset($paces['specific_5k'])) $paces['specific_5k'] *= 1.03;
             $paces['M'] *= 1.05;
             $paces['T'] *= 1.04;
             $paces['I'] *= 1.03;
@@ -666,6 +712,14 @@ class SelfGeneratedProgramController extends Controller
             return ['status' => 422, 'body' => ['success' => false, 'message' => 'Beban yang tersedia terlalu kecil untuk program ini. Pilih fase jalan-lari dengan pendampingan.']];
         }
 
+        if ($screened && $includeStrength && empty($programData['coaching']['strength_sessions'])) {
+            return ['status' => 422, 'body' => [
+                'success' => false,
+                'message' => 'Latihan kekuatan tidak muat. Sediakan hari tambahan atau tambah waktu sesi biasa.',
+                'errors' => ['screening.days' => ['Latihan kekuatan tidak muat. Tambah waktu sesi atau pilih satu hari tambahan yang tidak bersebelahan dengan lari panjang.']],
+            ]];
+        }
+
         if (!$screened && $useAi && is_array($sessions) && $sessions) {
             $sessions = $this->improveProgramSessionsWithAi($sessions, [
                 'target_distance' => $validated['target_distance'],
@@ -693,6 +747,10 @@ class SelfGeneratedProgramController extends Controller
                 'success' => true,
                 'data' => [
                     'vdot' => round($currentVdot, 1),
+                    'raw_vdot' => round($rawVdot, 1),
+                    'vdot_factor' => $vdotFactor,
+                    'training_status' => $trainingStatus,
+                    'layoff_reason' => $layoffReason,
                     'paces' => $paces,
                     'hr_zones' => $hrZones,
                     'bmi' => $bmi,

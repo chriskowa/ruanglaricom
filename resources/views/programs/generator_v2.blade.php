@@ -1326,7 +1326,7 @@
         text-transform: uppercase;
         color: var(--pts-accent-text);
     }
-    .plan-screen { display:grid; gap:14px; min-width:0; font-size:14px; line-height:1.55; }
+    .plan-screen { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; font-size:14px; line-height:1.55; }
     .plan-screen label { display:grid; gap:6px; align-content:end; min-width:0; }
     .plan-screen :is(input,select,button) { min-width:0; min-height:44px; }
     .plan-screen .pts-help { font-size:13px; line-height:1.6; }
@@ -1335,6 +1335,27 @@
     .screen-days { grid-template-columns:repeat(auto-fit,minmax(46px,1fr)); gap:5px; }
     .screen-days .pts-chip { padding:4px; justify-content:center; align-items:center; }
     .plan-screen dd { font:700 1.25rem var(--pts-mono); margin:0; }
+    .coach-history, .coach-settings { padding: 14px; border:1px solid var(--pts-line); border-radius:8px; margin:16px 0; }
+    .coach-settings summary { min-height:44px; cursor:pointer; }
+    .coach-row, .coach-day { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .coach-day { display:grid; grid-template-columns: 4rem minmax(0,1fr) auto; border-bottom:1px solid var(--pts-line); padding:12px 0; }
+    .coach-day span:last-child { font-family:var(--pts-mono); }
+    .coach-metrics { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0; }
+    .coach-metrics dt { font-size:12px; color:var(--pts-muted); }
+    .coach-metrics dd { margin:3px 0; font:700 clamp(15px,2.3vw,22px) var(--pts-mono); }
+    .coach-chart { display:flex; gap:3px; min-width:0; overflow-x:auto; padding:4px; }
+    .coach-chart button { display:flex; flex:1 0 44px; flex-direction:column; gap:7px; justify-content:end; height:120px; align-items:center; font:600 12px var(--pts-mono); }
+    .coach-chart button span { width:66%; background:var(--pts-muted); border-radius:3px 3px 0 0; }
+    .coach-chart button:focus-visible { outline:2px solid var(--pts-accent-text); outline-offset:1px; }
+    .coach-chart button[aria-pressed=true] { text-decoration:underline; text-underline-offset:3px; }
+    .coach-chart button[aria-pressed=true] span { background:var(--pts-accent-text); }
+    .plan-screen .pts-toggle { display:flex; }
+    .plan-screen .pts-toggle input { min-height:0; }
+    .plan-screen .pts-link-lime { justify-self:start; text-align:left; }
+    @media(max-width:520px) {
+        .plan-screen .screen-pair { grid-template-columns:1fr; }
+        .coach-day { font-size:13px; grid-template-columns: 3rem minmax(0,1fr) auto; }
+    }
     .plan-details { font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
     .plan-details summary { padding:12px 0; cursor:pointer; font-weight:600; }
     .plan-details div { border-top:1px solid var(--pts-line); padding:12px 0; }
@@ -2150,6 +2171,7 @@
                                 <div>
                                     <label for="ptsHeroWeeks" class="pts-mono" style="display:block;margin-bottom:4px;color:#8b978e;font-size:8.5px">Persiapan</label>
                                     <select id="ptsHeroWeeks" v-model.number="heroTargetWeeks" class="pts-dark-input">
+                                        <option v-if="heroTargetDistance === '5k'" :value="6">6 minggu (5K terlatih)</option>
                                         <option :value="8">8 minggu</option>
                                         <option :value="10">10 minggu</option>
                                         <option :value="12">12 minggu</option>
@@ -2301,11 +2323,11 @@
                     <span class="pts-eyebrow">Your training starts here</span>
                     <h2 id="ptsBuilderTitle">Bangun program<br>yang <em>pas untukmu.</em></h2>
                 </div>
-                <p>Empat tahap singkat: tolok ukur kebugaran, target lomba, beban latihan, lalu profil fisik. Semua bisa diubah sebelum program dibuat.</p>
+                <p>Ceritakan kebiasaan lari, tujuan, dan waktu yang kamu punya. Coach RuangLari akan menyusun jadwal dan menjelaskan pilihannya.</p>
             </div>
 
             <div class="pts-builder-layout">
-                <section class="pts-card pts-builder-card" id="wizard-container" aria-label="Formulir parameter program">
+                <section class="pts-card pts-builder-card" id="wizard-container" aria-label="Susun program lari">
                     <div class="pts-builder-head">
                         <div>
                             <span class="pts-mono" style="color:var(--pts-dim)">Program builder / interactive</span>
@@ -2319,14 +2341,14 @@
 
                     <ol class="pts-stepper" aria-label="Tahapan pembuatan program">
                         <li v-for="s in [
-                                { step: 1, title: 'Tolok ukur', sub: 'PB & VDOT' },
-                                { step: 2, title: 'Target lomba', sub: 'Jarak & kalender' },
-                                { step: 3, title: 'Beban latihan', sub: 'Mileage & jadwal' },
-                                { step: 4, title: 'Profil & review', sub: 'Konfirmasi' }
+                                { step: 1, title: 'Kemampuanmu', sub: 'Kondisi awal' },
+                                { step: 2, title: 'Tujuanmu', sub: 'Jarak & tanggal' },
+                                { step: 3, title: 'Jadwalmu', sub: 'Waktu tersedia' },
+                                { step: 4, title: 'Rekomendasi', sub: 'Dari coach' }
                             ]"
                             :key="s.step"
                             :class="{ 'is-active': wizardStep === s.step, 'is-done': wizardStep > s.step }">
-                            <button type="button" class="pts-step-btn" @click="goToWizardStep(s.step)"
+                            <button type="button" class="pts-step-btn" @click="goToWizardStep(s.step)" :disabled="loading"
                                     :aria-current="wizardStep === s.step ? 'step' : false">
                                 <span>0@{{ s.step }}</span>
                                 <b>@{{ s.title }}</b>
@@ -2340,15 +2362,20 @@
                     <div v-show="wizardStep === 1" class="pts-panel">
                         <div class="pts-block-head">
                             <div>
-                                <span class="pts-kicker">01 / Know your starting point</span>
+                                <span class="pts-kicker">01 / Kemampuanmu</span>
                                 <h4>Dari mana titik awalmu?</h4>
                                 <p>Program yang baik menghormati kebugaran yang sudah kamu miliki, bukan angka yang ingin dicapai.</p>
                             </div>
                             <div v-if="current_vdot && current_vdot > 0" style="text-align:right">
-                                <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">Estimasi VDOT</span>
+                                <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">
+                                    @{{ isComebackMode ? 'VDOT Efektif (Comeback)' : 'Estimasi VDOT' }}
+                                </span>
                                 <strong style="display:inline-block;margin-top:4px;padding:3px 9px;border-radius:2px;background:var(--pts-accent);color:var(--pts-accent-fg);font-family:var(--pts-mono);font-size:15px;font-weight:700">
                                     @{{ current_vdot.toFixed(1) }}
                                 </strong>
+                                <small v-if="isComebackMode && raw_vdot && raw_vdot > current_vdot" style="display:block;margin-top:3px;font-family:var(--pts-mono);font-size:9px;color:var(--pts-dim)">
+                                    PB lama @{{ raw_vdot.toFixed(1) }} · @{{ Math.round(comebackVdotFactor * 100) }}%
+                                </small>
                             </div>
                             <div v-else style="text-align:right">
                                 <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">Estimasi VDOT</span>
@@ -2357,7 +2384,7 @@
                         </div>
 
                         <div class="pts-block">
-                            <span class="pts-field-label">Jarak parameter test <em>personal best</em></span>
+                            <span class="pts-field-label">Jarak lomba atau tes <em>personal best</em></span>
                             <div class="pts-chip-grid pts-chip-grid--3" role="group" aria-label="Pilih jarak parameter test">
                                 <button v-for="opt in [
                                         { v: '5k', t: '5K', s: '5 kilometer' },
@@ -2412,232 +2439,70 @@
                             <p class="pts-help">Standar tes 12 menit: 2.000–2.800 m untuk rekreasional, di atas 3.000 m untuk terlatih.</p>
                         </div>
 
+                        <div class="pts-block">
+                            <span class="pts-field-label">Status latihan &amp; usia catatan waktu ini</span>
+                            <div class="pts-chip-grid" style="grid-template-columns:repeat(2,1fr)" role="group" aria-label="Pilih status latihan saat ini">
+                                <button v-for="st in [
+                                        { v: 'active', t: 'Aktif konsisten', s: 'PB < 8 pekan terakhir · 100% VDOT' },
+                                        { v: 'layoff_1_3m', t: 'Jeda 1–3 bulan', s: 'Detraining ringan · ~92% VDOT' },
+                                        { v: 'layoff_3_6m', t: 'Vakum 3–6 bulan', s: 'Mode Comeback · ~85% VDOT' },
+                                        { v: 'layoff_6m_plus', t: 'Vakum > 6 bulan', s: 'Mulai bertahap · ~78% VDOT' }
+                                    ]"
+                                        :key="st.v"
+                                        type="button"
+                                        class="pts-chip"
+                                        :class="{ 'is-active': form.training_status === st.v }"
+                                        :aria-pressed="form.training_status === st.v"
+                                        @click="setTrainingStatus(st.v)">
+                                    <b style="font-size:12.5px">@{{ st.t }}</b>
+                                    <small>@{{ st.s }}</small>
+                                </button>
+                            </div>
+                            <p class="pts-help">Pernah kencang tapi sempat vakum? Tetap masukkan PB terbaikmu di atas lalu pilih durasi vakum — sistem otomatis menyesuaikan VDOT dan menyiapkan fase Rebuild agar tendon aman.</p>
+                        </div>
+
+                        <div v-if="stravaScreening.suggest_comeback && form.training_status === 'active'" class="pts-inline-note" style="margin-top:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                            <div style="flex:1;min-width:220px">
+                                <b>Deteksi Strava:</b> Aktivitas lari 30 hari terakhir sangat sedikit (@{{ stravaScreening.runs_count || 0 }} sesi). Baru kembali setelah vakum?
+                            </div>
+                            <button type="button" class="pts-btn pts-btn--outline pts-btn--sm" @click="setTrainingStatus('layoff_3_6m')">
+                                Aktifkan Mode Comeback
+                            </button>
+                        </div>
+
+                        <div v-if="isComebackMode" class="pts-block" style="margin-top:12px">
+                            <span class="pts-field-label">Alasan jeda / vakum</span>
+                            <div class="pts-chip-grid" style="grid-template-columns:repeat(2,1fr)" role="group" aria-label="Pilih alasan vakum">
+                                <button type="button" class="pts-chip"
+                                        :class="{ 'is-active': form.layoff_reason === 'lifestyle' }"
+                                        :aria-pressed="form.layoff_reason === 'lifestyle'"
+                                        @click="form.layoff_reason = 'lifestyle'">
+                                    <b style="font-size:12px">Kesibukan / off-season</b>
+                                    <small>Jaringan sehat, muscle memory cepat pulih</small>
+                                </button>
+                                <button type="button" class="pts-chip"
+                                        :class="{ 'is-active': form.layoff_reason === 'injury_illness' }"
+                                        :aria-pressed="form.layoff_reason === 'injury_illness'"
+                                        @click="form.layoff_reason = 'injury_illness'">
+                                    <b style="font-size:12px">Pemulihan cedera / sakit</b>
+                                    <small>Kenaikan beban ketat + proteksi tendon</small>
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="pts-inline-note" style="margin-top:16px">
                             <span class="pts-dot" aria-hidden="true">i</span>
-                            <p style="margin:0">
+                            <p v-if="isComebackMode" style="margin:0">
+                                <b>Mode Comeback aktif (Jack Daniels Return from Layoff).</b>
+                                VDOT efektif disesuaikan ke <b>@{{ Math.round(comebackVdotFactor * 100) }}%</b> dari PB lama agar paru-paru dan tendon pulih selaras. Program akan membuka fase <b>Rebuild</b> + <b>Strides</b> lalu ditutup <b>Tes Kalibrasi</b> sebelum masuk latihan cepat.
+                            </p>
+                            <p v-else style="margin:0">
                                 <b>Prinsip fisiologi.</b> Waktu tolok ukur dipetakan ke kapasitas VO2 Max fungsional (VDOT).
                                 Seluruh target pace harian berpatokan pada nilai ini untuk mencegah overtraining.
                             </p>
                         </div>
-
-                        <div class="pts-actions">
-                            <span class="pts-hint">Langkah 1 dari 4</span>
-                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
-                                Lanjut ke target lomba <span aria-hidden="true">→</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- STEP 2 — TARGET --}}
-                    <div v-show="wizardStep === 2" class="pts-panel">
-                        <div class="pts-block-head">
-                            <div>
-                                <span class="pts-kicker">02 / Pick your race</span>
-                                <h4>Target lomba &amp; kalender.</h4>
-                                <p>Jarak sasaran, rentang persiapan, dan estimasi waktu finish yang ingin kamu kejar.</p>
-                            </div>
-                            <span v-if="realism" class="pts-tag" :class="{ 'pts-tag--accent': realism.feasibility === 'FEASIBLE' }">
-                                @{{ realism.label.split('·')[0] }}
-                            </span>
-                        </div>
-
-                        <div class="pts-block">
-                            <span class="pts-field-label">Jarak target lomba</span>
-                            <div class="pts-chip-grid pts-chip-grid--3" role="group" aria-label="Pilih jarak target lomba">
-                                <button v-for="opt in [
-                                        { v: '5k', t: '5K', s: '5 kilometer' },
-                                        { v: '10k', t: '10K', s: '10 kilometer' },
-                                        { v: '21k', t: '21,1K', s: 'Half marathon' },
-                                        { v: '42k', t: '42,2K', s: 'Marathon' },
-                                        { v: 'cooper12', t: 'Cooper', s: 'Tes 12 menit' }
-                                    ]"
-                                        :key="opt.v"
-                                        type="button"
-                                        class="pts-chip"
-                                        :class="{ 'is-active': form.target_distance === opt.v }"
-                                        :aria-pressed="form.target_distance === opt.v"
-                                        @click="form.target_distance = opt.v; onTargetDistanceChange()">
-                                    <b>@{{ opt.t }}</b>
-                                    <small>@{{ opt.s }}</small>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                            <div>
-                                <span class="pts-field-label">Tanggal mulai latihan</span>
-                                <input v-model="form.start_date" type="date" class="pts-input" aria-label="Tanggal mulai latihan" @click="openDatePicker($event)">
-                                <p class="pts-help">Pilih hari mulai. Rentang kalender 56 sampai 168 hari.</p>
-                            </div>
-                            <div>
-                                <div class="pts-field-label">
-                                    <span>Tanggal race</span>
-                                    <button v-if="recommendedTargetDate && form.target_date !== recommendedTargetDate"
-                                            type="button" class="pts-link-lime" style="font-size:10px"
-                                            @click="userEditedTargetDate = false; applyRecommendedTargetDate();">
-                                        Set @{{ recommendedWeeks }} mgg
-                                    </button>
-                                </div>
-                                <input v-model="form.target_date" type="date" class="pts-input" aria-label="Tanggal race atau target selesai"
-                                       @input="userEditedTargetDate = true" @click="openDatePicker($event)">
-                                <p class="pts-help">Dipakai sebagai akhir periodisasi dan pekan tapering.</p>
-                            </div>
-                        </div>
-
-                        <div class="pts-block">
-                            <div class="pts-field-label">
-                                <span>@{{ form.target_distance === 'cooper12' ? 'Target waktu untuk 2,4 km (acuan Cooper)' : 'Target waktu finish' }}</span>
-                                <button v-if="current_vdot > 0" type="button" class="pts-link-lime" style="font-size:10px"
-                                        @click="recalculateRecommendedGoalTime">
-                                    Hitung ulang rekomendasi
-                                </button>
-                            </div>
-                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">
-                                <div>
-                                    <input v-model.number="goal_hours" type="number" min="0" max="99" class="pts-input"
-                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
-                                           placeholder="00" inputmode="numeric" aria-label="Jam target finish">
-                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Jam</small>
-                                </div>
-                                <div>
-                                    <input v-model.number="goal_minutes" type="number" min="0" max="59" class="pts-input"
-                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
-                                           placeholder="00" inputmode="numeric" aria-label="Menit target finish">
-                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Menit</small>
-                                </div>
-                                <div>
-                                    <input v-model.number="goal_seconds" type="number" min="0" max="59" class="pts-input"
-                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
-                                           placeholder="00" inputmode="numeric" aria-label="Detik target finish">
-                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Detik</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div v-if="realism" class="pts-block pts-panel" style="margin-top:16px">
-                            <div class="pts-meter-head">
-                                <div>
-                                    <span class="pts-mono" style="display:block;color:var(--pts-dim);font-size:8.5px">Skor kelayakan target</span>
-                                    <span class="pts-tag" style="margin-top:6px">@{{ realism.label.split('·')[0] }}</span>
-                                </div>
-                                <div style="text-align:right">
-                                    <div class="pts-score">@{{ realism.score }}<small>/100</small></div>
-                                    <div class="pts-meter" style="width:110px;margin-top:6px"
-                                         :class="{
-                                             'is-caution': realism.feasibility === 'AGGRESSIVE',
-                                             'is-risk': realism.feasibility === 'HIGH_RISK',
-                                             'is-rejected': realism.feasibility === 'INFEASIBLE'
-                                         }">
-                                        <i :style="{ width: realism.score + '%' }"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <p style="margin:0;font-size:11.5px;line-height:1.7;color:var(--pts-muted)">@{{ realism.description }}</p>
-
-                            <div style="margin-top:13px;padding-top:12px;border-top:1px solid var(--pts-line)">
-                                <span class="pts-mono" style="display:block;margin-bottom:7px;color:var(--pts-dim);font-size:8.5px">Tingkat agresivitas latihan</span>
-                                <div class="pts-chip-grid pts-chip-grid--3">
-                                    <button type="button" class="pts-chip" :class="{ 'is-active': formAggressiveness === 'conservative' }"
-                                            :aria-pressed="formAggressiveness === 'conservative'" @click="formAggressiveness = 'conservative'">
-                                        <b style="font-size:12px">Konservatif</b>
-                                        <small>Progresi lebih bertahap</small>
-                                    </button>
-                                    <button type="button" class="pts-chip" :class="{ 'is-active': formAggressiveness === 'standard' }"
-                                            :aria-pressed="formAggressiveness === 'standard'" @click="formAggressiveness = 'standard'">
-                                        <b style="font-size:12px">Standar</b>
-                                        <small>Rekomendasi default</small>
-                                    </button>
-                                    <button type="button" class="pts-chip" :class="{ 'is-active': formAggressiveness === 'sharp' }"
-                                            :aria-pressed="formAggressiveness === 'sharp'" @click="formAggressiveness = 'sharp'">
-                                        <b style="font-size:12px">Agresif</b>
-                                        <small>Tetap mengikuti batas pemulihan</small>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div v-if="realism.options && realism.options.length" style="margin-top:13px">
-                                <span class="pts-mono" style="display:block;margin-bottom:7px;color:var(--pts-dim);font-size:8.5px">Saran penyesuaian satu klik</span>
-                                <div class="pts-options">
-                                    <button v-for="(opt, idx) in realism.options" :key="opt.id || ('chip-' + idx)"
-                                            type="button" class="pts-option-btn" @click="applyChipOption(opt)">
-                                        <i aria-hidden="true"></i>
-                                        <span>@{{ opt.label }}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pts-actions">
-                            <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep">
-                                <span aria-hidden="true">←</span> Kembali
-                            </button>
-                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
-                                Lanjut ke beban latihan <span aria-hidden="true">→</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- STEP 3 — LOAD & SCHEDULE --}}
-                    <div v-show="wizardStep === 3" class="pts-panel">
-                        <div class="pts-block-head">
-                            <div>
-                                <span class="pts-kicker">03 / Make it work</span>
-                                <h4>Beban &amp; jadwal latihan.</h4>
-                                <p>Konsistensi lebih penting daripada memaksakan semua hari. Pilih ritme yang bisa kamu jaga.</p>
-                            </div>
-                        </div>
-
-                        <div v-if="stravaScreening.has_data" class="pts-inline-note" style="margin-bottom:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-                            <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:220px">
-                                <span class="pts-dot" aria-hidden="true">S</span>
-                                <div>
-                                    <b>Terisi otomatis dari Strava</b> (@{{ stravaScreening.runs_count }} aktivitas lari 30 hari terakhir).
-                                    Kamu tetap bisa mengubah angka screening secara manual sebelum melanjutkan.
-                                </div>
-                            </div>
-                            <button type="button" class="pts-btn pts-btn--outline pts-btn--sm" @click="applyStravaScreening(false)">
-                                Isi Ulang dari Strava
-                            </button>
-                        </div>
-                        <div v-else-if="stravaScreening.connected" class="pts-inline-note" style="margin-bottom:14px">
-                            <span class="pts-dot" aria-hidden="true">S</span>
-                            <div>
-                                <b>Strava terhubung</b>, namun belum ada data lari 30 hari terakhir yang tersinkron.
-                                Sinkronkan aktivitas di <a href="{{ route('runner.dashboard') }}" class="pts-link-lime">Dashboard Runner</a> atau isi manual di bawah.
-                            </div>
-                        </div>
-                        @auth
-                        <div v-else class="pts-inline-note" style="margin-bottom:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-                            <div style="flex:1;min-width:220px">
-                                <b>Punya akun Strava?</b> Hubungkan Strava agar jarak 4 pekan, frekuensi aktual, dan lari terpanjang terisi otomatis.
-                            </div>
-                            <a href="{{ route('runner.strava.connect') }}" class="pts-btn pts-btn--outline pts-btn--sm">Hubungkan Strava</a>
-                        </div>
-                        @endauth
-
                         <fieldset class="pts-block plan-screen">
-                            <legend class="pts-field-label">Jarak yang benar-benar ditempuh (km)</legend>
-                            <p class="pts-help">Isi empat pekan penuh terakhir, dari yang paling lama. Isi 0 jika tidak berlari. Hitung pemanasan dan pendinginan sekali saja.</p>
-                            <div class="screen-weeks">
-                                <label v-for="(km,i) in screening.km" :key="i">
-                                    @{{ i === 3 ? 'Pekan lalu' : (4-i) + ' pekan lalu' }}
-                                    <input type="number" step="0.1" min="0" max="300" inputmode="decimal" class="pts-input" placeholder="0" v-model.number="screening.km[i]">
-                                </label>
-                            </div>
-                            <div class="screen-pair">
-                                <label>Hari lari biasanya per pekan
-                                    <input class="pts-input" type="number" inputmode="numeric" min="1" max="7" step="1" placeholder="1-7" v-model.number="screening.usual_days">
-                                </label>
-                                <label>Lari terpanjang 30 hari (km)
-                                    <input class="pts-input" type="number" inputmode="decimal" min="1" max="100" step="0.1" placeholder="Contoh: 10" v-model.number="screening.longest">
-                                </label>
-                                <label>Waktu sesi biasa (menit)
-                                    <input class="pts-input" type="number" inputmode="numeric" min="15" max="180" step="1" placeholder="Contoh: 45" v-model.number="screening.minutes">
-                                </label>
-                                <label>Waktu lari panjang (menit)
-                                    <input class="pts-input" type="number" inputmode="numeric" min="20" max="240" step="1" placeholder="Contoh: 90" v-model.number="screening.long_minutes">
-                                </label>
-                            </div>
+                            <legend class="pts-field-label">Kebiasaan latihan</legend>
                             <label>Apakah hasil tes atau lomba masih mewakili kemampuanmu?
                                 <select class="pts-select" v-model="screening.benchmark">
                                     <option value="" disabled>Pilih kondisi</option>
@@ -2650,157 +2515,14 @@
                                 <select class="pts-select" v-model="screening.quality_experience">
                                     <option value="" disabled>Pilih frekuensi</option>
                                     <option value="none">Belum rutin atau baru mulai</option>
-                                    <option value="regular">Rutin setiap pekan dan pulih dengan baik</option>
+                                    <option value="regular">Satu sesi per pekan dan pulih dengan baik</option>
+                                    <option value="twice">Dua sesi per pekan dan pulih dengan baik</option>
                                 </select>
                             </label>
-                            <label>Batas jarak puncak per pekan (km)
-                                <input class="pts-input" type="number" min="5" max="200" step="1" inputmode="numeric" v-model.number="form.weekly_mileage">
+                            <label>Usia (tahun)
+                                <input type="number" class="pts-input" min="12" max="99" inputmode="numeric" v-model.number="form.age">
                             </label>
-                            <p class="pts-help" aria-live="polite">
-                                <template v-if="screeningBase !== null">Dasar latihan @{{ screeningBase.toFixed(1) }} km per pekan, memakai rata-rata yang lebih rendah dari 2 dan 4 pekan terakhir.</template>
-                                Jarak puncak adalah batas atas. Tidak ada sesi tambahan untuk mengejar angka.
-                            </p>
                         </fieldset>
-
-                        <fieldset class="pts-block plan-screen">
-                            <legend class="pts-field-label">Hari yang tersedia untuk lari atau latihan kekuatan</legend>
-                            <div class="screen-days">
-                                <button v-for="(name,i) in ['Sen','Sel','Rab','Kam','Jum','Sab','Min']" :key="name"
-                                    class="pts-chip" type="button" :class="{ 'is-active': screening.days.includes(i+1) }"
-                                    :aria-pressed="screening.days.includes(i+1)" @click="toggleDay(i+1)">@{{ name }}</button>
-                            </div>
-                            <p class="pts-help">Sertakan hari lari panjang. Sisakan waktu untuk pemulihan, terutama setelah sesi berat.</p>
-                        </fieldset>
-
-                        <div class="pts-block">
-                            <span class="pts-field-label">Maksimum hari lari per pekan</span>
-                            <div class="pts-chip-grid screen-weeks">
-                                <button v-for="f in [3, 4, 5, 6]" :key="f" type="button"
-                                        class="pts-chip" style="align-items:center;text-align:center"
-                                        :class="{ 'is-active': form.frequency === f }"
-                                        :aria-pressed="form.frequency === f"
-                                        @click="form.frequency = f">
-                                    <b style="font-size:15px">@{{ f }}</b>
-                                    <small>hari</small>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                            <div>
-                                <span class="pts-field-label">Level pelari</span>
-                                <select v-model="form.runner_level" class="pts-select" aria-label="Level pelari" @change="onRunnerLevelChange">
-                                    <option value="beginner">Pemula (beginner)</option>
-                                    <option value="intermediate">Menengah (intermediate)</option>
-                                    <option value="advanced">Mahir (advanced)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <span class="pts-field-label">Hari long run</span>
-                                <select v-model="form.long_run_day" class="pts-select" aria-label="Hari long run">
-                                    <option value="saturday">Sabtu</option>
-                                    <option value="sunday">Minggu</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="pts-block">
-                            <label class="pts-toggle">
-                                <input type="checkbox" v-model="form.include_strength">
-                                <span>
-                                    <b>Sertakan strength training</b>
-                                    <small>Dua sesi penguatan per minggu untuk menjaga stabilitas sendi dan running economy.</small>
-                                </span>
-                            </label>
-
-                            <div v-if="form.include_strength" style="margin-top:10px;display:grid;gap:9px">
-                                <div>
-                                    <span class="pts-field-label">Fokus latihan kekuatan</span>
-                                    <select v-model="form.strength_type" class="pts-select" aria-label="Fokus latihan kekuatan" @change="onStrengthTypeChange">
-                                        <option value="hybrid">Kombinasi strength &amp; plyometrics (disarankan)</option>
-                                        <option value="bodyweight">Rumah / bodyweight (tanpa alat)</option>
-                                        <option value="gym">Gym / weighted (dumbbell, squat, deadlift)</option>
-                                        <option value="plyometric">Plyometric murni (daya ledak &amp; Achilles)</option>
-                                        <option value="isometric">Isometric (stabilitas sendi &amp; core hold)</option>
-                                    </select>
-                                </div>
-                                <label class="pts-toggle">
-                                    <input type="checkbox" v-model="form.combine_plyometric" @change="onToggleCombinePlyometric">
-                                    <span>
-                                        <b>Kombinasikan dengan plyometric</b>
-                                        <small>Membagi dua sesi: satu penguatan beban, satu drill daya ledak dan tendon Achilles.</small>
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="pts-block">
-                            <label class="pts-toggle">
-                                <input type="checkbox" v-model="form.is_tropical">
-                                <span>
-                                    <b>Adaptasi iklim tropis Indonesia</b>
-                                    <small>Menyesuaikan target pace 10–15 detik/km untuk menjaga zona detak jantung pada panas dan kelembapan tinggi.</small>
-                                </span>
-                            </label>
-                        </div>
-
-                        <div class="pts-actions">
-                            <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep">
-                                <span aria-hidden="true">←</span> Kembali
-                            </button>
-                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
-                                Lanjut ke profil <span aria-hidden="true">→</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- STEP 4 — PROFILE & REVIEW --}}
-                    <div v-show="wizardStep === 4" class="pts-panel">
-                        <div class="pts-block-head">
-                            <div>
-                                <span class="pts-kicker">04 / Review &amp; confirm</span>
-                                <h4>Profil fisik &amp; ringkasan.</h4>
-                                <p>Profil dipakai untuk penyesuaian BMI, target protein, dan rekomendasi protektif terhadap riwayat cedera.</p>
-                            </div>
-                            <span class="pts-tag pts-tag--accent">Siap generate</span>
-                        </div>
-
-                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                            <div>
-                                <span class="pts-field-label">Jenis kelamin</span>
-                                <div class="pts-chip-grid" style="grid-template-columns:1fr 1fr">
-                                    <button type="button" class="pts-chip" style="align-items:center;text-align:center"
-                                            :class="{ 'is-active': form.gender === 'male' }"
-                                            :aria-pressed="form.gender === 'male'" @click="form.gender = 'male'">
-                                        <b style="font-size:12px">Laki-laki</b>
-                                    </button>
-                                    <button type="button" class="pts-chip" style="align-items:center;text-align:center"
-                                            :class="{ 'is-active': form.gender === 'female' }"
-                                            :aria-pressed="form.gender === 'female'" @click="form.gender = 'female'">
-                                        <b style="font-size:12px">Perempuan</b>
-                                    </button>
-                                </div>
-                            </div>
-                            <div>
-                                <span class="pts-field-label">Usia</span>
-                                <input v-model.number="form.age" type="number" min="12" max="99" class="pts-input"
-                                       placeholder="28" inputmode="numeric" aria-label="Usia dalam tahun">
-                            </div>
-                        </div>
-
-                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                            <div>
-                                <span class="pts-field-label">Tinggi badan <em>cm, opsional</em></span>
-                                <input v-model.number="form.height_cm" type="number" min="100" max="230" class="pts-input"
-                                       placeholder="170" inputmode="numeric" aria-label="Tinggi badan dalam sentimeter">
-                            </div>
-                            <div>
-                                <span class="pts-field-label">Berat badan <em>kg, opsional</em></span>
-                                <input v-model.number="form.weight_kg" type="number" min="30" max="200" class="pts-input"
-                                       placeholder="65" inputmode="numeric" aria-label="Berat badan dalam kilogram">
-                            </div>
-                        </div>
-
                         <fieldset class="pts-block plan-screen">
                             <legend class="pts-field-label">Kesiapan saat ini</legend>
                             <label>Bagaimana pemulihanmu selama tujuh hari terakhir?
@@ -2835,68 +2557,325 @@
                             </select>
                         </div>
 
-                        <div class="pts-inline-note" style="margin-top:14px">
-                            <span class="pts-dot" aria-hidden="true">Σ</span>
-                            <p style="margin:0">
-                                Indeks massa tubuh <b>@{{ bmi || '-' }}</b>
-                                <span v-if="bmiCategory">(@{{ bmiCategory.label }})</span>
-                                · Target protein
-                                <b>@{{ proteinRecommendation ? (proteinRecommendation.min + '–' + proteinRecommendation.max + ' g/hari') : '-' }}</b>
-                            </p>
+                        <div class="pts-actions">
+                            <span class="pts-hint">Langkah 1 dari 4</span>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
+                                Lanjut ke target lomba <span aria-hidden="true">→</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- STEP 2 — TARGET --}}
+                    <div v-show="wizardStep === 2" class="pts-panel">
+                        <div class="pts-block-head">
+                            <div>
+                                <span class="pts-kicker">02 / Tujuanmu</span>
+                                <h4>Target lomba &amp; kalender.</h4>
+                                <p>Jarak sasaran, rentang persiapan, dan estimasi waktu finish yang ingin kamu kejar.</p>
+                            </div>
+
                         </div>
 
-                        <div class="pts-block" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--pts-line)">
-                            <span class="pts-mono" style="display:block;margin-bottom:9px;color:var(--pts-dim);font-size:8.5px">Ringkasan parameter</span>
-                            <dl class="pts-kv" style="margin:0">
-                                <div><dt>Tolok ukur</dt><dd>@{{ formatPbDisplay }} · VDOT @{{ current_vdot?.toFixed(1) || '-' }}</dd></div>
-                                <div><dt>Target lomba</dt><dd>@{{ form.target_distance ? form.target_distance.toUpperCase() : '-' }} · @{{ formatGoalTimeDisplay }}</dd></div>
-                                <div><dt>Durasi kalender</dt><dd>@{{ calculatedDurationWeeks }} pekan</dd></div>
-                                <div><dt>Alokasi</dt><dd>@{{ form.frequency || '-' }}x/minggu · puncak @{{ form.weekly_mileage || '-' }} km</dd></div>
-                                <div><dt>Estimasi awal</dt><dd>@{{ realism?.label || coachAssessment?.label || '-' }}</dd></div>
-                            </dl>
-                            <div v-if="realism?.options && realism.options.length" class="pts-options" style="margin-top:10px">
-                                <button v-for="(opt, idx) in realism.options" :key="'review-' + (opt.id || idx)"
-                                        type="button" class="pts-option-btn" @click="applyChipOption(opt); wizardStep = 3;">
-                                    <i aria-hidden="true"></i>
-                                    <span>@{{ opt.label }} <em style="font-style:normal;color:var(--pts-dim)">→ ubah di tahap 3</em></span>
+                        <div class="pts-block">
+                            <span class="pts-field-label">Jarak target lomba</span>
+                            <div class="pts-chip-grid pts-chip-grid--3" role="group" aria-label="Pilih jarak target lomba">
+                                <button v-for="opt in [
+                                        { v: '5k', t: '5K', s: '5 kilometer' },
+                                        { v: '10k', t: '10K', s: '10 kilometer' },
+                                        { v: '21k', t: '21,1K', s: 'Half marathon' },
+                                        { v: '42k', t: '42,2K', s: 'Marathon' },
+                                        { v: 'cooper12', t: 'Cooper', s: 'Tes 12 menit' }
+                                    ]"
+                                        :key="opt.v"
+                                        type="button"
+                                        class="pts-chip"
+                                        :class="{ 'is-active': form.target_distance === opt.v }"
+                                        :aria-pressed="form.target_distance === opt.v"
+                                        @click="form.target_distance = opt.v; onTargetDistanceChange()">
+                                    <b>@{{ opt.t }}</b>
+                                    <small>@{{ opt.s }}</small>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="pts-actions" style="justify-content:flex-end;gap:9px">
+                        <div class="pts-block" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                            <div>
+                                <span class="pts-field-label">Tanggal mulai latihan</span>
+                                <input v-model="form.start_date" type="date" class="pts-input" aria-label="Tanggal mulai latihan" @click="openDatePicker($event)">
+                                <p class="pts-help">Pilih hari mulai. Rentang 8-24 pekan. Blok 5K untuk pelari terlatih dapat dimulai dari 6 pekan.</p>
+                            </div>
+                            <div>
+                                <div class="pts-field-label">
+                                    <span>Tanggal race</span>
+                                    <button v-if="recommendedTargetDate && form.target_date !== recommendedTargetDate"
+                                            type="button" class="pts-link-lime" style="font-size:10px"
+                                            @click="userEditedTargetDate = false; applyRecommendedTargetDate();">
+                                        Pakai @{{ recommendedWeeks }} pekan
+                                    </button>
+                                </div>
+                                <input v-model="form.target_date" type="date" class="pts-input" aria-label="Tanggal race atau target selesai"
+                                       @input="userEditedTargetDate = true" @click="openDatePicker($event)">
+                                <p class="pts-help">Pilih tanggal lomba agar tanggalnya tetap saat coach menyesuaikan durasi.</p>
+                            </div>
+                        </div>
+
+                        <div class="pts-block">
+                            <div class="pts-field-label">
+                                <span>@{{ form.target_distance === 'cooper12' ? 'Target waktu untuk 2,4 km (acuan Cooper)' : 'Target waktu finish' }}</span>
+                                <button v-if="current_vdot > 0" type="button" class="pts-link-lime" style="font-size:10px"
+                                        @click="recalculateRecommendedGoalTime">
+                                    Hitung ulang rekomendasi
+                                </button>
+                            </div>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">
+                                <div>
+                                    <input v-model.number="goal_hours" type="number" min="0" max="99" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Jam target finish">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Jam</small>
+                                </div>
+                                <div>
+                                    <input v-model.number="goal_minutes" type="number" min="0" max="59" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Menit target finish">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Menit</small>
+                                </div>
+                                <div>
+                                    <input v-model.number="goal_seconds" type="number" min="0" max="59" class="pts-input"
+                                           style="text-align:center;font-family:var(--pts-mono);font-size:16px;font-weight:700"
+                                           placeholder="00" inputmode="numeric" aria-label="Detik target finish">
+                                    <small class="pts-mono" style="display:block;margin-top:4px;text-align:center;color:var(--pts-dim);font-size:8.5px">Detik</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="pts-help">RuangLari akan menilai target ini setelah tahu seberapa sering kamu berlari dan kapan kamu punya waktu.</p>
+
+                        <div class="pts-actions">
                             <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep">
                                 <span aria-hidden="true">←</span> Kembali
                             </button>
-                            <button type="button" class="pts-btn pts-btn--accent" @click="generateProgram" :disabled="loading">
-                                <template v-if="!loading">Buat program <span aria-hidden="true">→</span></template>
-                                <template v-else>Menghitung VDOT…</template>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="nextWizardStep">
+                                Atur jadwalku <span aria-hidden="true">→</span>
                             </button>
                         </div>
                     </div>
+
+                    <div v-show="wizardStep === 3" class="pts-panel">
+                        <div class="pts-block-head">
+                            <div>
+                                <span class="pts-kicker">03 / Jadwalmu</span>
+                                <h4>Kapan kamu bisa latihan?</h4>
+                                <p>Pilih waktu yang benar-benar tersedia. Coach RuangLari akan mengatur hari lari, jarak, dan pemulihan.</p>
+                            </div>
+                        </div>
+
+                        <div v-if="stravaScreening.has_data" class="coach-history">
+                            <div class="coach-row">
+                                <strong>@{{ historyEdited ? 'Riwayat dikoreksi' : 'Riwayat dari Strava' }}</strong>
+                                <button type="button" class="pts-link-lime" @click="editHistory = !editHistory" :aria-expanded="editHistory">
+                                    @{{ editHistory ? 'Tutup' : 'Koreksi data' }}
+                                </button>
+                            </div>
+                            <dl class="coach-metrics">
+                                <div><dt>Rata-rata</dt><dd>@{{ meanKm }} km</dd></div>
+                                <div><dt>Hari lari/pekan</dt><dd>@{{ screening.usual_days }}</dd></div>
+                                <div><dt>Terpanjang</dt><dd>@{{ screening.longest }} km</dd></div>
+                            </dl>
+                            <p class="pts-help">4 pekan terakhir &middot; Lari terpanjang dalam 30 hari</p>
+                        </div>
+                        <div v-else-if="stravaScreening.connected" class="pts-inline-note" style="margin-bottom:14px">
+                            <span class="pts-dot" aria-hidden="true">S</span>
+                            <div>
+                                <b>Strava terhubung</b>, namun belum ada data lari 30 hari terakhir yang tersinkron.
+                                Sinkronkan aktivitas di <a href="{{ route('runner.dashboard') }}" class="pts-link-lime">Dashboard Runner</a> atau isi manual di bawah.
+                            </div>
+                        </div>
+                        @auth
+                        <div v-else class="pts-inline-note" style="margin-bottom:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                            <div style="flex:1;min-width:220px">
+                                <b>Punya akun Strava?</b> Hubungkan Strava agar jarak 4 pekan, frekuensi aktual, dan lari terpanjang terisi otomatis.
+                            </div>
+                            <a href="{{ route('runner.strava.connect') }}" class="pts-btn pts-btn--outline pts-btn--sm">Hubungkan Strava</a>
+                        </div>
+                        @endauth
+                        <fieldset class="pts-block plan-screen" v-if="editHistory || !stravaScreening.has_data">
+                            <legend class="pts-field-label">Seberapa sering kamu berlari?</legend>
+                            <p v-if="isComebackMode" class="pts-help">Isi 0 untuk pekan tanpa lari, termasuk saat jeda panjang.</p>
+                            <label v-if="!detailedHistory">Rata-rata jarak per pekan selama 4 pekan terakhir (km)
+                                <input type="number" min="0" max="300" step="0.1" inputmode="decimal" class="pts-input" placeholder="Contoh 28" v-model.number="averageKm" @input="consistentWeeks = false">
+                                <span class="pts-help">Gunakan perkiraan jika jarakmu stabil. Kalau sempat jeda atau jarak berubah banyak, isi per pekan.</span>
+                            </label>
+                            <div class="screen-weeks" v-else>
+                                <label v-for="(km,i) in screening.km" :key="i">
+                                    @{{ i === 3 ? 'Pekan lalu' : (4-i) + ' pekan lalu' }}
+                                    <input type="number" step="0.1" min="0" max="300" inputmode="decimal" class="pts-input" placeholder="0" v-model.number="screening.km[i]">
+                                </label>
+                            </div>
+                            <label v-if="!detailedHistory && averageKm >= 30 && screening.usual_days >= 4 && (form.target_distance === '5k' || screening.quality_experience === 'twice')" class="pts-toggle">
+                                <input type="checkbox" v-model="consistentWeeks">
+                                <span>Saya berlari minimal 24 km setiap pekan selama 4 pekan terakhir.
+                                    <small>Kosongkan jika ragu. Coach akan memilih jadwal yang lebih ringan.</small>
+                                </span>
+                            </label>
+                            <button v-if="!stravaScreening.has_data && !isComebackMode" type="button" class="pts-link-lime" @click="switchHistory" :aria-expanded="detailedHistory">
+                                @{{ detailedHistory ? 'Gunakan rata-rata' : 'Isi jarak per pekan' }}
+                            </button>
+                            <button v-if="stravaScreening.has_data" type="button" class="pts-link-lime" @click="restoreHistory">Gunakan kembali data Strava</button>
+                            <div class="screen-pair">
+                                <label>Biasanya lari berapa hari per pekan?
+                                    <input class="pts-input" type="number" inputmode="numeric" :min="isComebackMode ? 0 : 1" max="7" step="1" :placeholder="isComebackMode ? '0-7' : '1-7'" v-model.number="screening.usual_days">
+                                </label>
+                                <label>Lari terpanjang 30 hari (km)
+                                    <input class="pts-input" type="number" inputmode="decimal" :min="isComebackMode ? 0 : 1" max="100" step="0.1" :placeholder="isComebackMode ? '0 jika vakum' : 'Contoh: 10'" v-model.number="screening.longest">
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="pts-block plan-screen">
+                            <legend class="pts-field-label">Hari yang tersedia</legend>
+                            <div class="screen-days">
+                                <button v-for="(name,i) in weekdays" :key="name" class="pts-chip" type="button"
+                                        :aria-label="name" :class="{ 'is-active': screening.days.includes(i+1) }"
+                                        :aria-pressed="screening.days.includes(i+1)" @click="toggleDay(i+1)">@{{ name.slice(0,3) }}</button>
+                            </div>
+                            <p class="pts-help" aria-live="polite">@{{ screening.days.length }} hari dipilih. Pilih minimal 3 hari. Sebagian bisa dipakai untuk penguatan atau istirahat.</p>
+                            <div class="screen-pair">
+                                <label v-for="field in timeOptions" :key="field.key">@{{ field.label }}
+                                    <select class="pts-select" v-model.number="screening[field.key]">
+                                        <option v-for="n in timeChoices(field)" :key="n" :value="n">@{{ n }} menit</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label>Kapan kamu punya waktu untuk lari panjang?
+                                <select class="pts-select" v-model.number="preferences.longDay">
+                                    <option :value="0">Fleksibel, pilihkan hari</option>
+                                    <option v-for="d in availableDays" :value="d" :key="d">@{{ weekdays[d-1] }}</option>
+                                </select>
+                            </label>
+                            <label>Peralatan latihan kekuatan
+                                <select class="pts-select" v-model="preferences.equipment">
+                                    <option value="bodyweight">Tanpa alat</option>
+                                    <option value="gym">Dumbbell atau gym</option>
+                                    <option value="off">Tanpa latihan kekuatan</option>
+                                </select>
+                            </label>
+                        </fieldset>
+
+                        <details class="plan-details coach-settings">
+                            <summary>Pengaturan lanjutan</summary>
+                            <div class="plan-screen">
+                                <p class="pts-help">Kosongkan batas jarak agar coach menyesuaikannya dengan riwayatmu. Batas ini tidak mewajibkanmu menempuh jarak tersebut.</p>
+                                <div class="screen-pair">
+                                    <label>Maksimum km per pekan
+                                        <input type="number" min="5" max="200" step="1" class="pts-input" placeholder="Otomatis" v-model.number="preferences.cap">
+                                    </label>
+                                    <label>Maksimum hari lari
+                                        <select class="pts-select" v-model.number="preferences.days">
+                                            <option :value="0">Otomatis</option>
+                                            <option v-for="n in [3,4,5,6]" :value="n" :key="n">@{{ n }} hari</option>
+                                        </select>
+                                    </label>
+                                    <label>Latihan tempo atau interval
+                                        <select class="pts-select" v-model="preferences.quality">
+                                            <option value="auto">Otomatis</option>
+                                            <option value="one">Maksimal sekali sepekan</option>
+                                            <option value="easy">Hanya lari ringan</option>
+                                        </select>
+                                    </label>
+                                    <label>Latihan kekuatan
+                                        <select class="pts-select" v-model="preferences.strength">
+                                            <option value="auto">Otomatis</option>
+                                            <option value="isometric">Isometrik</option>
+                                            <option value="hybrid">Dengan pliometrik jika sesuai</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <label class="pts-toggle"><input type="checkbox" v-model="form.is_tropical">Saya sering berlari di cuaca panas dan lembap</label>
+                            </div>
+                        </details>
+                        <div v-if="form.target_distance === '5k'" class="pts-block" aria-live="polite">
+                            <p class="pts-help" v-if="shortBlockReady">Latihanmu cukup konsisten untuk fokus ke 5K. Coach menyarankan @{{ recommendedWeeks }} pekan.</p>
+                            <p class="pts-help" v-else>Coach menyarankan @{{ recommendedWeeks }} pekan berdasarkan catatan lari, konsistensi latihan, dan pemulihanmu.</p>
+                            <button v-if="recommendedTargetDate !== form.target_date" class="pts-btn pts-btn--outline pts-btn--sm" type="button" @click="userEditedTargetDate = false; applyRecommendedTargetDate()">
+                                Pakai @{{ recommendedWeeks }} pekan sampai @{{ recommendedTargetDate }}
+                            </button>
+                        </div>
+                        <div class="pts-actions">
+                            <button type="button" class="pts-btn pts-btn--outline" @click="prevWizardStep" :disabled="loading">Kembali</button>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="generateProgram" :disabled="loading">
+                                @{{ loading ? 'Menyusun jadwal...' : 'Lihat rekomendasi coach' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <section v-if="wizardStep === 4 && result" class="pts-panel plan-screen">
+                        <div class="pts-block-head">
+                            <div>
+                                <span class="pts-kicker">04 / Rekomendasi Coach RuangLari</span>
+                                <h4>@{{ result.summary.target }} dalam @{{ result.weeks }} pekan</h4>
+                                <p>Target @{{ formatGoalTimeDisplay }} &middot; @{{ result.feasibility.label }}</p>
+                            </div>
+                        </div>
+                        <dl class="coach-metrics">
+                            <div><dt>Pekan pertama</dt><dd>@{{ coachWeeks[0].km }} km</dd></div>
+                            <div><dt>Puncak</dt><dd>@{{ result.coaching.peak }} km</dd></div>
+                            <div><dt>Lari terpanjang</dt><dd>@{{ result.coaching.longest }} km</dd></div>
+                        </dl>
+                        <h4>Perkembangan jarak mingguan</h4>
+                        <div class="coach-chart" role="group" aria-label="Pilih pekan untuk melihat jadwal">
+                            <button v-for="week in coachWeeks" :key="week.id" type="button"
+                                    :aria-label="'Pekan '+week.id+', '+week.km+' kilometer'" :aria-pressed="coachWeek === week.id"
+                                    @click="coachWeek = week.id">
+                                <span :style="{ height: Math.max(3, 86 * week.km / result.coaching.peak) + 'px' }"></span>
+                                @{{ week.id }}
+                            </button>
+                        </div>
+                        <div aria-live="polite">
+                            <div class="coach-row"><strong>Pekan @{{ coachWeek }} &middot; @{{ selectedWeek.phase }}</strong><strong>@{{ selectedWeek.km }} km</strong></div>
+                            <p class="pts-help">@{{ selectedWeek.runs }} lari &middot; @{{ selectedWeek.quality }} sesi kualitas &middot; @{{ selectedWeek.strength }} kekuatan</p>
+                            <div v-for="day in selectedWeek.sessions" :key="day.day" class="coach-day">
+                                <span>@{{ dayLabel(day.date) }}</span>
+                                <div>
+                                    <strong>@{{ day.workout_name }}</strong>
+                                    <p class="pts-help" v-if="day.repetitions">@{{ day.repetitions }} &times; @{{ day.rep_metres }} m @{{ day.target_pace }} &middot; @{{ day.rep_time }} per repetisi</p>
+                                    <p v-else-if="day.target_pace" class="pts-help">@{{ day.target_pace }}</p>
+                                    <p class="pts-help" v-if="day.strength_minutes && day.distance">@{{ day.strength_minutes }} menit kekuatan</p>
+                                </div>
+                                <span>@{{ day.distance ? day.distance + ' km' : day.strength_minutes ? day.strength_minutes + ' mnt' : '' }}</span>
+                            </div>
+                        </div>
+                        <h4>Kenapa jadwal ini?</h4>
+                        <p>Dengan @{{ screening.days.length }} hari tersedia dan kebiasaan lari @{{ screening.usual_days }} hari per pekan, coach menyusun hingga @{{ maxPlanRuns }} hari lari per pekan. Jarak awal mempertimbangkan riwayat lari dan waktu yang kamu punya.</p>
+                        <p v-for="note in result.coaching.notes" :key="note" class="pts-help">@{{ note }}</p>
+                        <p class="pts-help">Belum ada jadwal yang disimpan. Setelah membuka program lengkap, kamu bisa memilih untuk menyimpannya ke kalender.</p>
+                        <div class="pts-actions">
+                            <button type="button" class="pts-btn pts-btn--outline" @click="goToWizardStep(3)">Sesuaikan jadwal</button>
+                            <button type="button" class="pts-btn pts-btn--accent" @click="acceptPlan">Buka program lengkap</button>
+                        </div>
+                    </section>
                 </section>
 
                 {{-- LIVE SUMMARY --}}
                 <aside class="pts-summary rl-keep-dark" aria-labelledby="ptsSummaryTitle">
                     <div class="pts-summary-top">
-                        <span>Live configuration</span>
-                        <span class="pts-live"><i aria-hidden="true"></i> Updating</span>
+                        <span>Ringkasan</span>
+                        <span class="pts-live"><i aria-hidden="true"></i> Terkini</span>
                     </div>
 
                     <h3 id="ptsSummaryTitle">Programmu,<br><em>sekilas.</em></h3>
 
                     <div class="pts-summary-distance">
                         <strong>@{{ form.target_distance ? form.target_distance.toUpperCase() : '—' }}</strong>
-                        <span>Goal distance</span>
+                        <span>Target jarak</span>
                     </div>
 
                     <dl class="pts-summary-list">
                         <div><dt>VDOT</dt><dd>@{{ current_vdot ? current_vdot.toFixed(1) : '—' }}</dd></div>
                         <div><dt>Tolok ukur</dt><dd>@{{ formatPbDisplay }}</dd></div>
                         <div><dt>Durasi blok</dt><dd>@{{ calculatedDurationWeeks ? calculatedDurationWeeks + ' pekan' : '—' }}</dd></div>
-                        <div><dt>Hari latihan</dt><dd>@{{ form.frequency ? form.frequency + ' / minggu' : '—' }}</dd></div>
-                        <div><dt>Volume puncak</dt><dd>@{{ form.weekly_mileage ? form.weekly_mileage + ' km' : '—' }}</dd></div>
-                        <div><dt>Long run</dt><dd>@{{ form.long_run_day === 'saturday' ? 'Sabtu' : (form.long_run_day === 'sunday' ? 'Minggu' : '—') }}</dd></div>
-                        <div><dt>Status target</dt><dd>@{{ realism?.label || coachAssessment?.label || '—' }}</dd></div>
+                        <div><dt>Hari tersedia</dt><dd>@{{ screening.days.length || '-' }}</dd></div>
+                        <div v-if="wizardStep === 4 && result"><dt>Puncak</dt><dd>@{{ result.coaching.peak }} km</dd></div>
                     </dl>
 
                     <div class="pts-summary-cta">
@@ -2925,7 +2904,7 @@
                     <span class="pts-eyebrow">01 / Your plan</span>
                     <h2 id="ptsResultTitle">Program <em>@{{ form.target_distance ? form.target_distance.toUpperCase() : '' }}</em><br>selesai dirancang.</h2>
                     <p>
-                        VDOT @{{ result?.vdot }} · durasi @{{ result?.weeks }} pekan · maksimal @{{ form.frequency }} hari lari per pekan.
+                        VDOT @{{ result?.vdot }}<template v-if="result?.raw_vdot && result.raw_vdot > result.vdot"> (disesuaikan dari PB lama @{{ result.raw_vdot }} · Mode Comeback)</template> · durasi @{{ result?.weeks }} pekan · maksimal @{{ maxPlanRuns }} hari lari per pekan.
                         Tinjau jadwal tiap pekan, lalu simpan ke kalender bila sudah sesuai.
                     </p>
                 </div>
@@ -2947,7 +2926,7 @@
                 </div>
                 <div>
                     <span>Batas hari lari</span>
-                    <strong>@{{ form.frequency }} <small>/ minggu</small></strong>
+                    <strong>@{{ maxPlanRuns }} <small>/ minggu</small></strong>
                 </div>
                 <div>
                     <span>Skor VDOT</span>
@@ -2964,7 +2943,7 @@
                     <div><dt>Porsi jarak cepat</dt><dd>@{{ (100 * result.coaching.quality_km / result.coaching.total_km).toFixed(1) }}%</dd></div>
                 </dl>
                 <p v-for="note in result.coaching.notes" :key="note">@{{ note }}</p>
-                <p class="pts-help">Porsi cepat hanya menghitung repetisi inti. Durasi adalah perkiraan. Utamakan rasa usaha ketika panas atau lelah. Jika ada sesi terlewat, jangan dirapel. Periksa kembali volume dan sesi terpanjang aktual sebelum melanjutkan pekan berikutnya.</p>
+                <p class="pts-help">Porsi cepat menghitung jarak repetisi inti. Strides singkat tetap bagian dari lari ringan. Durasi adalah perkiraan. Utamakan rasa usaha ketika panas atau lelah. Jika ada sesi terlewat, jangan dirapel. Periksa kembali volume dan sesi terpanjang aktual sebelum melanjutkan pekan berikutnya.</p>
             </article>
 
             <div class="pts-workspace">
@@ -2977,7 +2956,7 @@
                             </div>
                             <div>
                                 <strong>@{{ weekSessions.reduce((a, s) => a + (Number(s.distance) || 0), 0).toFixed(1) }} KM</strong>
-                                <span>@{{ weekSessions.filter(s => s.distance > 0).length }} sesi lari</span>
+                                <span>@{{ weekSessions.filter(s => s.distance > 0).length }} lari &middot; @{{ weekSessions.filter(s => s.quality_km > 0).length }} kualitas &middot; @{{ weekSessions.filter(s => s.strength_minutes).length }} kekuatan</span>
                             </div>
                         </div>
 
@@ -2987,7 +2966,11 @@
                                 <div>
                                     <h4>@{{ day.workout_name || day.type.replace('_', ' ') }}</h4>
                                     <p v-if="day.distance > 0" class="pts-session-dist">@{{ day.distance }}<small>KM</small></p>
+                                    <p class="pts-session-pace" v-if="day.repetitions">@{{ day.repetitions }} x @{{ day.rep_metres }} m</p>
+                                    <p class="pts-session-pace" v-if="day.strides">@{{ day.strides }} x 15 detik</p>
+                                    <p class="pts-session-pace" v-if="day.strength_minutes">Kekuatan @{{ day.strength_minutes }} menit</p>
                                     <p v-if="day.target_pace" class="pts-session-pace">@{{ day.target_pace }}</p>
+                                    <p v-if="day.rep_time" class="pts-session-pace">@{{ day.rep_time }} per repetisi</p>
                                 </div>
                             </div>
                         </div>
@@ -3017,13 +3000,13 @@
                             <div><dt>Skor VDOT</dt><dd>@{{ result?.vdot }}</dd></div>
                             <div><dt>Target jarak</dt><dd>@{{ form.target_distance ? form.target_distance.toUpperCase() : '—' }}</dd></div>
                             <div><dt>Durasi</dt><dd>@{{ result?.weeks }} minggu</dd></div>
-                            <div><dt>Batas hari lari</dt><dd>@{{ form.frequency }} hari/minggu</dd></div>
+                            <div><dt>Batas hari lari</dt><dd>@{{ maxPlanRuns }} hari/minggu</dd></div>
                         </dl>
                         <button type="button" class="pts-btn pts-btn--accent pts-btn--block" @click="saveAndOpenCalendar()" :disabled="saving">
                             @{{ saving ? 'Menyimpan…' : 'Simpan ke kalender lari' }}
                         </button>
                         <button type="button" class="pts-btn pts-btn--outline pts-btn--block" style="margin-top:7px"
-                                @click="step = 1; isWizardOpen = true">
+                                @click="step = 1; isWizardOpen = true; wizardStep = 3">
                             Ubah parameter
                         </button>
                         <p class="pts-help" style="margin-top:9px">Perlu akun untuk menyimpan. Preview tetap bisa dilihat tanpa login.</p>
@@ -3035,6 +3018,7 @@
                     </div>
                     <div v-else class="pts-side-card">
                         <h3>Acuan pace &amp; estimasi HR</h3>
+                        <p v-if="displayPaces.specific_5k" class="pts-help">Pace latihan mengikuti kemampuan saat ini. Ritme 5K hanya untuk repetisi spesifik. Lakukan pemanasan, jog pemulihan, dan pendinginan dengan pace ringan.</p>
                         <div v-for="(pace, type) in displayPaces" :key="type" class="pts-pace-item">
                             <div class="pts-pace-item-top">
                                 <b :style="{ color: 'var(--pts-text)' }">@{{ getPaceLabel(type) }}</b>
@@ -3721,7 +3705,7 @@
                 }
 
                 const tDistKey = String(heroTargetDistance.value || distKey).toLowerCase();
-                const weeks = Math.max(8, Math.min(24, Number(heroTargetWeeks.value) || 12));
+                const weeks = Math.max(heroTargetDistance.value === '5k' ? 6 : 8, Math.min(24, Number(heroTargetWeeks.value) || 12));
                 aiState.target_distance = tDistKey;
                 aiState.weeks = weeks;
 
@@ -3854,8 +3838,8 @@
                         closeAiCoachModal(true);
                         step.value = 1;
                         openWizard();
-                        wizardStep.value = 3;
-                        showNotification('Lengkapi beban aktual dan kesiapan sebelum menyusun jadwal.', 'success');
+                        wizardStep.value = 1;
+                        showNotification('Lengkapi riwayat lari dan kesiapan sebelum menyusun jadwal.', 'success');
                         return;
                     }
                     if (res.ready_program && res.program_data) {
@@ -3916,18 +3900,18 @@
                 }
                 if (fp.target_distance) form.target_distance = fp.target_distance;
                 if (fp.start_date) form.start_date = fp.start_date;
-                if (fp.target_date) form.target_date = fp.target_date;
+                if (fp.target_date) { form.target_date = fp.target_date; userEditedTargetDate.value = true; }
                 if (fp.goal_time) {
                     form.goal_time = fp.goal_time;
                     const gParts = String(fp.goal_time).split(':');
                     if (gParts.length === 3) {
-                        isAutoUpdatingGoal = true;
+                        isAutoTerkiniGoal = true;
                         try {
                             goal_hours.value = parseInt(gParts[0], 10) || 0;
                             goal_minutes.value = parseInt(gParts[1], 10) || 0;
                             goal_seconds.value = parseInt(gParts[2], 10) || 0;
                         } finally {
-                            isAutoUpdatingGoal = false;
+                            isAutoTerkiniGoal = false;
                         }
                     }
                 }
@@ -4079,8 +4063,8 @@
                 goal_time: '',
                 weekly_mileage: 40,
                 frequency: 4,
-                gender: 'male',
-                age: null,
+                gender: AI_INITIAL_PROFILE.gender || null,
+                age: AI_INITIAL_PROFILE.age || null,
                 height_cm: null,
                 weight_kg: null,
                 injury_history: 'none',
@@ -4089,16 +4073,92 @@
                 combine_plyometric: true,
                 runner_level: 'intermediate',
                 long_run_day: 'sunday',
-                is_tropical: false
+                is_tropical: false,
+                training_status: 'active',
+                layoff_reason: 'lifestyle'
             });
+
+            const isComebackMode = computed(() => ['layoff_1_3m', 'layoff_3_6m', 'layoff_6m_plus'].includes(form.training_status));
+            const comebackVdotFactor = computed(() => {
+                const postInjury = form.layoff_reason === 'injury_illness';
+                if (form.training_status === 'layoff_1_3m') return postInjury ? 0.90 : 0.92;
+                if (form.training_status === 'layoff_3_6m') return postInjury ? 0.83 : 0.85;
+                if (form.training_status === 'layoff_6m_plus') return postInjury ? 0.76 : 0.78;
+                return 1.0;
+            });
+            const setTrainingStatus = (status) => {
+                form.training_status = status;
+                if (status === 'active') {
+                    screening.benchmark = '';
+                    return;
+                }
+                screening.benchmark = 'old';
+                if (!screening.quality_experience) screening.quality_experience = 'none';
+                if (screening.km.every(v => v === null || v === '')) {
+                    screening.km = [0, 0, 0, 0];
+                }
+                if (screening.usual_days === null || screening.usual_days === '') screening.usual_days = 0;
+                if (screening.longest === null || screening.longest === '') screening.longest = 0;
+                if (screening.minutes === null || screening.minutes === '') screening.minutes = 35;
+                if (screening.long_minutes === null || screening.long_minutes === '') screening.long_minutes = 55;
+                if (!screening.days.length) screening.days = [2, 4, 6, 7];
+                userEditedGoal.value = false;
+                setTimeout(() => suggestGoalTime(true), 0);
+            };
 
             // Separate from the persisted draft, chat transcript and calendar save payload.
             const stravaScreening = @json($stravaScreening ?? ['connected' => false, 'has_data' => false]);
             const blankScreen = () => ({
-                km: [null, null, null, null], longest: null, usual_days: null, minutes: null,
-                long_minutes: null, days: [], benchmark: '', quality_experience: '', recovery: '', readiness: ''
+                km: [null, null, null, null], longest: null, usual_days: null, minutes: 45,
+                long_minutes: 90, days: [], benchmark: '', quality_experience: '', recovery: '', readiness: ''
             });
             const screening = reactive(blankScreen());
+            const weekdays = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+            const dayKeys = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+            const availableDays = computed(() => [...screening.days].sort((a,b) => a-b));
+            const coachDefaults = () => ({longDay:0, equipment:'bodyweight', cap:'', days:0, strength:'auto', quality:'auto'});
+            const preferences = reactive(coachDefaults());
+            const timeOptions = [
+                {key:'minutes', label:'Waktu sesi biasa', values:[15,20,25,30,35,40,45,50,55,60,75,90,105,120,150,180]},
+                {key:'long_minutes', label:'Waktu lari panjang', values:[20,30,45,60,75,90,105,120,135,150,180,210,240]}
+            ];
+            const timeChoices = field => [...new Set([...field.values, screening[field.key]])].sort((a,b) => a-b);
+            const editHistory = ref(false);
+            const averageKm = ref(null);
+            const consistentWeeks = ref(false);
+            const manualDetail = ref(false);
+            const detailedHistory = computed(() => !!stravaScreening.has_data || isComebackMode.value || manualDetail.value);
+            const meanKm = computed(() => +(screening.km.reduce((sum,n) => sum + Number(n),0) / 4).toFixed(1));
+            const historyEdited = computed(() => stravaScreening.has_data && (
+                screening.km.some((n,i) => Number(n) !== Number(stravaScreening.km[i])) ||
+                screening.longest !== Number(stravaScreening.longest) || screening.usual_days !== Number(stravaScreening.usual_days)));
+            const switchHistory = () => {
+                if (manualDetail.value && screeningBase.value !== null) averageKm.value = meanKm.value;
+                consistentWeeks.value = false;
+                manualDetail.value = !manualDetail.value;
+            };
+            const restoreHistory = () => {
+                screening.km = stravaScreening.km.map(Number);
+                screening.usual_days = Number(stravaScreening.usual_days);
+                screening.longest = Number(stravaScreening.longest);
+                editHistory.value = false;
+            };
+            const coachWeek = ref(1);
+            const coachWeeks = computed(() => Object.values(sessionsByWeek.value).map(sessions => ({
+                id: sessions[0].week, phase: sessions[0].is_deload ? 'Pemulihan' : sessions[0].phase,
+                km: +sessions.reduce((sum,s) => sum + Number(s.distance || 0),0).toFixed(1),
+                runs: sessions.filter(s => s.distance > 0).length,
+                strength: sessions.filter(s => s.strength_minutes).length,
+                quality: sessions.filter(s => s.quality_km > 0).length, sessions
+            })));
+            const selectedWeek = computed(() => coachWeeks.value[coachWeek.value-1]);
+            const maxPlanRuns = computed(() => Math.max(0, ...coachWeeks.value.map(w => w.runs)));
+            const dayLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric'});
+            const acceptPlan = () => {
+                if (!result.value) return;
+                step.value = 2;
+                Vue.nextTick(() => document.getElementById('hasil')?.scrollIntoView({block:'start'}));
+            };
             const applyStravaScreening = (silent = false) => {
                 if (!stravaScreening || !stravaScreening.has_data) return false;
                 if (Array.isArray(stravaScreening.km) && stravaScreening.km.length === 4) {
@@ -4119,27 +4179,16 @@
                 if (Array.isArray(stravaScreening.days) && stravaScreening.days.length > 0) {
                     screening.days = [...stravaScreening.days];
                 }
-                if (stravaScreening.long_run_day) {
-                    form.long_run_day = stravaScreening.long_run_day;
-                }
-                if (stravaScreening.benchmark) {
-                    screening.benchmark = stravaScreening.benchmark;
-                }
-                if (stravaScreening.quality_experience) {
-                    screening.quality_experience = stravaScreening.quality_experience;
-                }
-                if (stravaScreening.usual_days) {
-                    form.frequency = Math.min(6, Math.max(2, Math.round(Number(stravaScreening.usual_days))));
-                }
-                if (stravaScreening.suggested_weekly_mileage && (!form.weekly_mileage || form.weekly_mileage < 5)) {
-                    form.weekly_mileage = Number(stravaScreening.suggested_weekly_mileage);
-                }
+                if (screening.days.length < 3) editHistory.value = true;
                 if (!silent) {
                     showNotification('Data beban & jadwal diisi otomatis dari aktivitas Strava 4 pekan terakhir.', 'success');
                 }
                 return true;
             };
             const screeningBase = computed(() => {
+                if (!detailedHistory.value) {
+                    return Number.isFinite(averageKm.value) && averageKm.value >= 0 && averageKm.value <= 300 ? averageKm.value : null;
+                }
                 const km = screening.km.map(v => (v === '' || v === null || v === undefined) ? NaN : Number(v));
                 if (!km.every(n => Number.isFinite(n) && n >= 0 && n <= 300)) return null;
                 return Math.min(km.reduce((a,b) => a + b, 0) / 4, (km[2] + km[3]) / 2);
@@ -4147,7 +4196,50 @@
             const toggleDay = day => {
                 const i = screening.days.indexOf(day);
                 if (i === -1) screening.days.push(day);
-                else screening.days.splice(i, 1);
+                else {
+                    screening.days.splice(i, 1);
+                    if (preferences.longDay === day) preferences.longDay = 0;
+                }
+            };
+            const chooseLongDay = () => {
+                if (screening.days.includes(preferences.longDay)) return preferences.longDay;
+                // Leave room for two separated quality days as well as the long run.
+                const separated = (a,b) => Math.abs(a-b) >= 2 && Math.abs(a-b) <= 5;
+                const score = day => {
+                    const options = screening.days.filter(d => separated(d, day));
+                    const pair = options.some(a => options.some(b => separated(a, b)));
+                    return (pair ? 100 : 0) + (options.length ? 10 : 0) + (day >= 6 ? 5 : 0) + options.length;
+                };
+                return [...screening.days].sort((a,b) => score(b)-score(a) || b-a)[0];
+            };
+            const planFrequency = computed(() => Math.max(3, Math.min(
+                preferences.days || 6, screening.days.length, Number(screening.usual_days) || 3,
+                isComebackMode.value ? 4 : 6
+            )));
+            const applyCoachSettings = () => {
+                form.long_run_day = dayKeys[chooseLongDay()-1];
+                form.frequency = planFrequency.value;
+                form.runner_level = isComebackMode.value || screening.usual_days < 3 ? 'beginner' : autoDetermineRunnerLevel(current_vdot.value);
+                form.include_strength = preferences.equipment !== 'off';
+                form.strength_type = preferences.strength === 'auto' ? preferences.equipment : preferences.strength;
+                if (!form.include_strength) form.strength_type = 'bodyweight';
+                form.combine_plyometric = form.strength_type === 'hybrid';
+                const base = screeningBase.value || 0;
+                const ideal = Number(coachAssessment.value.ideal_peak_mileage) || 0;
+                form.weekly_mileage = preferences.cap === '' ? Math.min(200, Math.max(5, Math.ceil(base), ideal)) : Number(preferences.cap);
+            };
+            const checkReadiness = () => {
+                let problem = '';
+                if (!screening.benchmark) problem = 'Pilih apakah hasil tes masih mewakili kemampuanmu.';
+                else if (!screening.quality_experience) problem = 'Pilih seberapa sering kamu berlatih tempo atau interval.';
+                else if (!Number.isInteger(form.age) || form.age < 12 || form.age > 99) problem = 'Isi usia dalam tahun (12-99).';
+                else if (!screening.recovery || screening.readiness !== 'ready') problem = 'Lengkapi kesiapan latihan.';
+                if (screening.readiness === 'pause') problem = 'Tunda latihan dan konsultasikan kondisi dengan tenaga kesehatan.';
+                if (problem) {
+                    goToWizardStep(1);
+                    showNotification(problem, 'error');
+                }
+                return !problem;
             };
             const checkLoad = () => {
                 // Normalize numeric inputs so string values from paste/autofill don't fail Number.isInteger
@@ -4175,16 +4267,17 @@
                 const weeklyMileage = Number(form.weekly_mileage);
 
                 let problem = '';
-                if (screeningBase.value === null) problem = 'Isi jarak empat pekan terakhir, termasuk 0 saat tidak berlari.';
-                else if (!screeningBase.value) problem = 'Belum ada dasar lari dalam dua pekan terakhir. Mulai dengan fase kembali berlari bersama pendamping.';
-                else if (!Number.isInteger(usualDays) || usualDays < 1 || usualDays > 7) problem = 'Isi frekuensi aktual 1 sampai 7 hari.';
-                else if (!(Number.isFinite(longest) && longest >= 1 && longest <= 100)) problem = 'Periksa jarak terpanjang dalam 30 hari terakhir (1-100 km).';
+                const comeback = isComebackMode.value;
+                if (screeningBase.value === null) problem = detailedHistory.value ? 'Isi empat pekan, termasuk 0 jika tidak berlari.' : 'Isi rata-rata jarak lari per pekan.';
+                else if (!comeback && !screeningBase.value) problem = 'Belum ada dasar lari dalam dua pekan terakhir. Jika baru kembali setelah vakum, aktifkan Mode Comeback di Tahap 1.';
+                else if (!Number.isInteger(usualDays) || usualDays < (comeback ? 0 : 1) || usualDays > 7) problem = comeback ? 'Isi frekuensi aktual 0 sampai 7 hari.' : 'Isi frekuensi aktual 1 sampai 7 hari.';
+                else if (!(Number.isFinite(longest) && longest >= (comeback ? 0 : 1) && longest <= 100)) problem = comeback ? 'Periksa jarak terpanjang dalam 30 hari terakhir (0-100 km).' : 'Periksa jarak terpanjang dalam 30 hari terakhir (1-100 km).';
                 else if (!Number.isInteger(mins) || !Number.isInteger(longMins) || mins < 15 || mins > 180 || longMins < 20 || longMins > 240) problem = 'Isi waktu sesi biasa 15-180 menit dan lari panjang 20-240 menit.';
-                else if (!screening.benchmark) problem = 'Pilih apakah hasil tes masih mewakili kemampuanmu.';
-                else if (!screening.quality_experience) problem = 'Pilih pengalaman latihan tempo atau interval.';
+
                 else if (!(Number.isFinite(weeklyMileage) && weeklyMileage >= 5 && weeklyMileage <= 200)) problem = 'Isi batas puncak antara 5 dan 200 km.';
-                else if (screening.days.length < form.frequency || !screening.days.includes(form.long_run_day === 'saturday' ? 6 : 7)) problem = 'Pilih cukup hari latihan, termasuk hari lari panjang.';
+                else if (screening.days.length < 3) problem = 'Pilih minimal tiga hari untuk latihan.';
                 if (problem) {
+                    if (stravaScreening.has_data && (screeningBase.value === null || !usualDays || !longest)) editHistory.value = true;
                     goToWizardStep(3);
                     showNotification(problem, 'error');
                 }
@@ -4295,9 +4388,12 @@
             const heroTargetDistance = ref('21k');
             const heroTargetDistTouched = ref(false);
             const heroTargetManualEdited = ref(false);
-            let isAutoUpdatingHeroPb = false;
-            let isAutoUpdatingHeroTarget = false;
+            let isAutoTerkiniHeroPb = false;
+            let isAutoTerkiniHeroTarget = false;
             const heroTargetWeeks = ref(12);
+            watch(heroTargetDistance, dist => {
+                heroTargetWeeks.value = ({'5k': 8, '10k': 10, '21k': 14, '42k': 16})[dist] || 12;
+            });
             const heroTargetH = ref(0);
             const heroTargetM = ref(0);
             const heroTargetS = ref(0);
@@ -4320,7 +4416,7 @@
             });
 
             watch([heroTargetH, heroTargetM, heroTargetS], ([nh, nm, ns], [oh, om, os]) => {
-                if (isAutoUpdatingHeroTarget) return;
+                if (isAutoTerkiniHeroTarget) return;
                 if (nh !== oh || nm !== om || ns !== os) {
                     heroTargetManualEdited.value = true;
                 }
@@ -4385,7 +4481,7 @@
             const userEditedPb = ref(false);
             const _debugSuggestOverwrites = ref(0);
             const _debugGoalTimeline = reactive([]);
-            let isAutoUpdatingGoal = false;
+            let isAutoTerkiniGoal = false;
 
             const _dbgPushGoal = (src, note = '') => {
                 try {
@@ -4406,7 +4502,7 @@
                 } catch (e) {}
             };
             watch([goal_hours, goal_minutes, goal_seconds], ([nh, nm, ns], [oh, om, os]) => {
-                if (isAutoUpdatingGoal) return;
+                if (isAutoTerkiniGoal) return;
                 if (nh !== oh || nm !== om || ns !== os) {
                     userEditedGoal.value = true;
                     _dbgPushGoal('user_manual_edit_goal', `old=${oh}:${om}:${os} new=${nh}:${nm}:${ns}`);
@@ -4429,6 +4525,14 @@
                 const s = Number(goal_seconds.value) || 0;
                 return (h * 3600) + (m * 60) + s;
             });
+
+            const shortBlockReady = computed(() => form.target_distance === '5k' && form.training_status === 'active'
+                && form.runner_level !== 'beginner' && planFrequency.value >= 4 && form.injury_history === 'none'
+                && screening.recovery === 'normal' && screening.benchmark === 'recent' && screening.usual_days >= 4
+                && ['regular', 'twice'].includes(screening.quality_experience)
+                && (detailedHistory.value
+                    ? Math.min(...screening.km) >= 24 && screening.km.reduce((a,b) => a + Number(b), 0) >= 120
+                    : consistentWeeks.value && screeningBase.value >= 30));
 
             const computeCoachAssessment = (inputsOverride = {}) => {
                 const dist = inputsOverride.target_distance ?? form.target_distance ?? '10k';
@@ -4522,6 +4626,7 @@
                     idealMileage = Math.round(idealMileage * 0.95);
                 }
 
+                if (dist === '5k' && shortBlockReady.value) minWeeks = 6;
                 const vdotRate = COACH_VDOT_RATE[level] ?? 0.45;
                 const deltaVdot = Math.max(0, tv - initVdot);
                 const requiredWeeksByVdot = vdotRate > 0 ? Math.ceil(deltaVdot / vdotRate) : 0;
@@ -4691,18 +4796,19 @@
                 if (!opt || !opt.apply) return;
                 const ovr = opt.apply || {};
                 if (Number.isFinite(ovr.weekly_mileage)) {
-                    form.weekly_mileage = Math.round(Number(ovr.weekly_mileage));
+                    preferences.cap = Math.round(Number(ovr.weekly_mileage));
+                    form.weekly_mileage = preferences.cap;
                 }
                 if (Number.isFinite(ovr.goal_time_sec)) {
                     const sec = Math.max(0, Math.round(Number(ovr.goal_time_sec)));
                     userEditedGoal.value = false; // clear flag karena user explicitly accept saran 1-klik
-                    isAutoUpdatingGoal = true;
+                    isAutoTerkiniGoal = true;
                     try {
                         goal_hours.value = Math.floor(sec / 3600);
                         goal_minutes.value = Math.floor((sec % 3600) / 60);
                         goal_seconds.value = sec % 60;
                     } finally {
-                        isAutoUpdatingGoal = false;
+                        isAutoTerkiniGoal = false;
                     }
                     _dbgPushGoal('applyChipOption_goal', `applied_sec=${sec} hms=${goal_hours.value}:${goal_minutes.value}:${goal_seconds.value}`);
                 }
@@ -4711,6 +4817,7 @@
                     if (!Number.isNaN(start.getTime())) {
                         const weeks = Math.max(8, Math.min(24, Number(ovr.extend_weeks)));
                         const target = new Date(start.getTime() + (weeks * 7 - 1) * 24 * 60 * 60 * 1000);
+                        userEditedTargetDate.value = true;
                         form.target_date = target.toISOString().split('T')[0];
                     }
                 }
@@ -4786,13 +4893,13 @@
 
             // #region hero-vdot-calculator (implementation: callables dipindahkan SETELAH semua helper distance/VDOT/predict di atas agar tdk kena TDZ)
             const heroClearTarget = () => {
-                isAutoUpdatingHeroTarget = true;
+                isAutoTerkiniHeroTarget = true;
                 try {
                     heroTargetH.value = 0;
                     heroTargetM.value = 0;
                     heroTargetS.value = 0;
                 } finally {
-                    isAutoUpdatingHeroTarget = false;
+                    isAutoTerkiniHeroTarget = false;
                 }
                 heroTargetManualEdited.value = true;
                 heroVdotCalculated.value = false;
@@ -4820,16 +4927,16 @@
 
                 const currentVdot = Math.max(15, Math.min(85, calculateVDOTFromPerformance(distKey, sec)));
                 const tDistKey = String(heroTargetDistance.value || distKey).toLowerCase();
-                const weeks = Math.max(8, Math.min(24, Number(heroTargetWeeks.value) || 12));
+                const weeks = Math.max(heroTargetDistance.value === '5k' ? 6 : 8, Math.min(24, Number(heroTargetWeeks.value) || 12));
                 const targetSec = heroComputeRealisticTargetSeconds(currentVdot, tDistKey, weeks);
                 if (targetSec >= 300) {
-                    isAutoUpdatingHeroTarget = true;
+                    isAutoTerkiniHeroTarget = true;
                     try {
                         heroTargetH.value = Math.floor(targetSec / 3600);
                         heroTargetM.value = Math.floor((targetSec % 3600) / 60);
                         heroTargetS.value = targetSec % 60;
                     } finally {
-                        isAutoUpdatingHeroTarget = false;
+                        isAutoTerkiniHeroTarget = false;
                     }
                     if (force) {
                         heroTargetManualEdited.value = false;
@@ -4840,13 +4947,13 @@
             watch(heroVdotDistance, (newDist, oldDist) => {
                 if (newDist === oldDist) return;
                 const preset = DEFAULT_PB_PRESETS[newDist] || DEFAULT_PB_PRESETS['5k'];
-                isAutoUpdatingHeroPb = true;
+                isAutoTerkiniHeroPb = true;
                 try {
                     heroVdotH.value = preset.h;
                     heroVdotM.value = preset.m;
                     heroVdotS.value = preset.s;
                 } finally {
-                    isAutoUpdatingHeroPb = false;
+                    isAutoTerkiniHeroPb = false;
                 }
                 heroTargetDistTouched.value = false;
                 heroTargetDistance.value = newDist;
@@ -4855,20 +4962,20 @@
             });
 
             watch([heroVdotH, heroVdotM, heroVdotS, heroTargetDistance, heroTargetWeeks], () => {
-                if (isAutoUpdatingHeroPb) return;
+                if (isAutoTerkiniHeroPb) return;
                 heroAutoSetTarget(false);
             });
 
             const heroApplyRealisticTarget = () => {
                 if (!heroTargetStatus.safeSec || heroTargetStatus.safeSec < 300) return;
                 const total = Math.round(heroTargetStatus.safeSec);
-                isAutoUpdatingHeroTarget = true;
+                isAutoTerkiniHeroTarget = true;
                 try {
                     heroTargetH.value = Math.floor(total / 3600);
                     heroTargetM.value = Math.floor((total % 3600) / 60);
                     heroTargetS.value = total % 60;
                 } finally {
-                    isAutoUpdatingHeroTarget = false;
+                    isAutoTerkiniHeroTarget = false;
                 }
                 heroTargetManualEdited.value = false;
                 heroCalculateVdot();
@@ -4901,7 +5008,7 @@
                 const ts = Math.max(0, Math.min(59, Math.round(Number(heroTargetS.value) || 0)));
                 const targetSec = th * 3600 + tm * 60 + ts;
                 const tDistKey = String(heroTargetDistance.value || distKey).toLowerCase();
-                const weeks = Math.max(8, Math.min(24, Number(heroTargetWeeks.value) || 12));
+                const weeks = Math.max(heroTargetDistance.value === '5k' ? 6 : 8, Math.min(24, Number(heroTargetWeeks.value) || 12));
 
                 let activeVdot = currentVdot;
 
@@ -5023,6 +5130,12 @@
                     form.target_distance = distKey;
                 }
 
+                if (form.start_date && form.target_distance === heroTargetDistance.value) {
+                    const end = new Date(form.start_date);
+                    end.setUTCDate(end.getUTCDate() + heroTargetWeeks.value * 7 - 1);
+                    form.target_date = end.toISOString().slice(0, 10);
+                    userEditedTargetDate.value = true;
+                }
                 isWizardOpen.value = true;
                 wizardStep.value = 1;
                 step.value = 1;
@@ -5048,11 +5161,11 @@
                 }
 
                 const diffDays = Math.ceil((target.getTime() - start) / (1000 * 60 * 60 * 24));
-                const weeks = Math.ceil(diffDays / 7);
-                return Math.min(24, Math.max(8, weeks || 12));
+                const weeks = Math.ceil((diffDays + 1) / 7);
+                return Math.min(24, Math.max(6, weeks || 12));
             });
 
-            const current_vdot = computed(() => {
+            const raw_vdot = computed(() => {
                 if (form.pb_distance === 'cooper12' || form.pb_distance === 'balke15') {
                     if (!pb_distance_meters.value || pb_distance_meters.value < 500) return null;
                     const sec = form.pb_distance === 'balke15' ? 900 : 720;
@@ -5064,6 +5177,13 @@
                 const totalSec = (h * 3600) + (m * 60) + s;
                 if (!totalSec || totalSec < 300) return null;
                 return calculateVDOTFromPerformance(form.pb_distance, totalSec);
+            });
+
+            const current_vdot = computed(() => {
+                const raw = raw_vdot.value;
+                if (!raw || raw <= 0) return null;
+                const factor = comebackVdotFactor.value;
+                return factor < 1.0 ? Math.max(15, Number((raw * factor).toFixed(4))) : raw;
             });
 
             const target_vdot = computed(() => {
@@ -5125,13 +5245,13 @@
                     const oldH = goal_hours.value;
                     const oldM = goal_minutes.value;
                     const oldS = goal_seconds.value;
-                    isAutoUpdatingGoal = true;
+                    isAutoTerkiniGoal = true;
                     try {
                         goal_hours.value = Math.floor(predictedSeconds / 3600);
                         goal_minutes.value = Math.floor((predictedSeconds % 3600) / 60);
                         goal_seconds.value = Math.floor(predictedSeconds % 60);
                     } finally {
-                        isAutoUpdatingGoal = false;
+                        isAutoTerkiniGoal = false;
                     }
                     _debugSuggestOverwrites.value += 1;
                     _dbgPushGoal('suggestGoalTime_applied', `force=${force} old=${oldH}:${oldM}:${oldS} new=${goal_hours.value}:${goal_minutes.value}:${goal_seconds.value} targetVdot=${Math.round(targetVdotFinal*100)/100} cv=${Math.round(cv*100)/100} predSec=${predictedSeconds}`);
@@ -5159,14 +5279,14 @@
                     form.target_distance = '5k';
                 }
                 recommendMileage();
-                applyRecommendedTargetDate();
+                if (!userEditedTargetDate.value) applyRecommendedTargetDate();
                 userEditedGoal.value = false;
                 setTimeout(() => suggestGoalTime(true), 0);
             };
 
             const onTargetDistanceChange = () => {
                 recommendMileage();
-                applyRecommendedTargetDate();
+                if (!userEditedTargetDate.value) applyRecommendedTargetDate();
                 userEditedGoal.value = false;
                 suggestGoalTime(true);
             };
@@ -5206,6 +5326,8 @@
             };
 
             const recommendedWeeks = computed(() => {
+                if (shortBlockReady.value && (target_vdot.value || 0) - (current_vdot.value || 0) <= 2) return 6;
+                if (form.target_distance === '5k' && !isComebackMode.value && current_vdot.value >= 42) return 8;
                 return recommendedDurationWeeksMap[form.target_distance] || 12;
             });
 
@@ -5229,6 +5351,10 @@
                 }
             };
 
+            watch(recommendedWeeks, () => {
+                if (!userEditedTargetDate.value) applyRecommendedTargetDate();
+            });
+
             const autoDetermineRunnerLevel = (vdot) => {
                 if (!vdot || vdot <= 0) return 'intermediate';
                 if (vdot < 40) return 'beginner';
@@ -5246,7 +5372,7 @@
             });
 
             watch([() => form.start_date, () => form.target_distance], ([newStartDate, newDist], [oldStartDate, oldDist]) => {
-                if (recommendedTargetDate.value && (!form.target_date || !userEditedTargetDate.value || newDist !== oldDist)) {
+                if (recommendedTargetDate.value && (!form.target_date || !userEditedTargetDate.value)) {
                     applyRecommendedTargetDate();
                 }
                 if (newDist && newDist !== oldDist) {
@@ -5285,6 +5411,8 @@
 
             // Wizard Step Navigation
             const goToWizardStep = (n) => {
+                if (loading.value && n === 4) return;
+                if (n === 4 && wizardStep.value !== 4) return generateProgram();
                 if (n >= 1 && n <= 4) {
                     wizardStep.value = n;
                     const el = document.getElementById('wizard-container');
@@ -5309,6 +5437,7 @@
                             return;
                         }
                     }
+                    if (!checkReadiness()) return;
                     wizardStep.value = 2;
                 } else if (wizardStep.value === 2) {
                     if (!form.start_date || !form.target_date) {
@@ -5319,8 +5448,8 @@
                         showNotification('Tanggal race harus setelah tanggal mulai latihan.', 'error');
                         return;
                     }
-                    if (calculatedDurationWeeks.value > 24 || (new Date(form.target_date) - new Date(form.start_date)) / 86400000 < 55) {
-                        showNotification('Pilih rentang 56 sampai 168 hari termasuk hari target.', 'error');
+                    if (calculatedDurationWeeks.value > 24 || (new Date(form.target_date) - new Date(form.start_date)) / 86400000 < (form.target_distance === '5k' ? 41 : 55)) {
+                        showNotification('Pilih 8-24 pekan, atau minimal 6 pekan untuk 5K terlatih.', 'error');
                         return;
                     }
                     const gh = Number(goal_hours.value) || 0;
@@ -5333,8 +5462,7 @@
                     }
                     wizardStep.value = 3;
                 } else if (wizardStep.value === 3) {
-                    if (!checkLoad()) return;
-                    wizardStep.value = 4;
+                    return generateProgram();
                 }
                 const el = document.getElementById('wizard-container');
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -5354,7 +5482,7 @@
             const saveFormDraft = () => {
                 try {
                     const payload = {
-                        wizardStep: wizardStep.value,
+                        userEditedTargetDate: userEditedTargetDate.value,
                         form: { ...form },
                         pb_hours: pb_hours.value,
                         pb_minutes: pb_minutes.value,
@@ -5378,7 +5506,9 @@
                     const data = JSON.parse(raw);
                     if (data && data.form) {
                         Object.assign(form, data.form);
-                        form.frequency = Math.min(6, form.frequency);
+                        userEditedTargetDate.value = data.userEditedTargetDate ?? !!data.form.target_date;
+                        form.height_cm = form.weight_kg = null;
+                        form.frequency = Math.min(6, Math.max(3, Number(form.frequency) || 4));
                         if (form.combine_plyometric === undefined) {
                             form.combine_plyometric = (form.strength_type === 'hybrid');
                         }
@@ -5398,7 +5528,7 @@
                         if (data.goal_hours !== undefined) goal_hours.value = data.goal_hours;
                         if (data.goal_minutes !== undefined) goal_minutes.value = data.goal_minutes;
                         if (data.goal_seconds !== undefined) goal_seconds.value = data.goal_seconds;
-                        // Selalu mulai di step 1 (Tolok ukur) saat halaman di-refresh agar tidak langsung melompat ke tab Beban
+                        // Recheck readiness on every visit.
                         wizardStep.value = 1;
                         if (data.saved_at) {
                             const d = new Date(data.saved_at);
@@ -5412,6 +5542,12 @@
 
             const resetFormDraft = () => {
                 Object.assign(screening, blankScreen());
+                Object.assign(preferences, coachDefaults());
+                averageKm.value = null;
+                consistentWeeks.value = false;
+                manualDetail.value = editHistory.value = false;
+                if (stravaScreening.has_data) applyStravaScreening(true);
+                result.value = null;
                 try {
                     localStorage.removeItem(STORAGE_KEY);
                 } catch (e) {}
@@ -5431,8 +5567,8 @@
                 form.start_date = defaultStartMondayStr;
                 form.weekly_mileage = 40;
                 form.frequency = 4;
-                form.gender = 'male';
-                form.age = null;
+                form.gender = AI_INITIAL_PROFILE.gender || null;
+                form.age = AI_INITIAL_PROFILE.age || null;
                 form.height_cm = null;
                 form.weight_kg = null;
                 form.injury_history = 'none';
@@ -5442,6 +5578,8 @@
                 form.runner_level = 'intermediate';
                 form.long_run_day = 'sunday';
                 form.is_tropical = false;
+                form.training_status = 'active';
+                form.layoff_reason = 'lifestyle';
                 applyRecommendedTargetDate();
                 recommendMileage();
                 setTimeout(() => suggestGoalTime(true), 0);
@@ -5467,6 +5605,8 @@
                 () => form.runner_level,
                 () => form.long_run_day,
                 () => form.is_tropical,
+                () => form.training_status,
+                () => form.layoff_reason,
                 pb_hours, pb_minutes, pb_seconds, pb_distance_meters,
                 goal_hours, goal_minutes, goal_seconds
             ], () => {
@@ -5534,6 +5674,7 @@
                 if (stravaScreening && stravaScreening.has_data) {
                     applyStravaScreening(true);
                 }
+                if (AI_INITIAL_PROFILE.age) form.age = AI_INITIAL_PROFILE.age;
             });
 
             const realism = computed(() => {
@@ -5606,23 +5747,23 @@
 
             const generateProgram = async () => {
                 errors.value = null;
+                if (loading.value || !checkReadiness()) return;
+                notification.value = null;
+                if (!current_vdot.value) { goToWizardStep(1); showNotification('Lengkapi hasil lari atau tes.', 'error'); return; }
+                applyCoachSettings();
                 if (!form.start_date || calculatedDurationWeeks.value > 24 ||
-                    (new Date(form.target_date) - new Date(form.start_date)) / 86400000 < 55) {
+                    (new Date(form.target_date) - new Date(form.start_date)) / 86400000 < (form.target_distance === '5k' ? 41 : 55)) {
                     goToWizardStep(2);
-                    showNotification('Pilih rentang latihan 56 sampai 168 hari termasuk hari target.', 'error');
+                    showNotification('Pilih 8-24 pekan, atau minimal 6 pekan untuk 5K terlatih.', 'error');
                     return;
                 }
                 if (!checkLoad()) return;
-                if (!Number.isInteger(form.age) || form.age < 12 || form.age > 99) {
-                    goToWizardStep(4);
-                    showNotification('Isi usia dalam tahun (12-99).', 'error');
+                if (calculatedDurationWeeks.value < 8 && !shortBlockReady.value && screening.readiness === 'ready') {
+                    goToWizardStep(2);
+                    showNotification('Blok pendek belum cocok. Pilih 8 pekan atau lebih pada langkah 2.', 'error');
                     return;
                 }
-                if (screening.readiness !== 'ready' || !screening.recovery) {
-                    goToWizardStep(4);
-                    showNotification(screening.readiness === 'pause' ? 'Tunda latihan dan konsultasikan kondisi dengan tenaga kesehatan.' : 'Lengkapi bagian kesiapan latihan.', 'error');
-                    return;
-                }
+
 
                 if (form.pb_distance === 'cooper12' || form.pb_distance === 'balke15') {
                     form.pb_time = String(pb_distance_meters.value || 0);
@@ -5674,7 +5815,11 @@
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({ ...form, screening })
+                        body: JSON.stringify({ ...form, quality_preference: preferences.quality,
+                            screening: detailedHistory.value ? screening : {
+                                ...screening, km: undefined, average_km: averageKm.value, consistent_weeks: consistentWeeks.value
+                            }
+                        })
                     });
 
                     const text = await response.text();
@@ -5686,12 +5831,10 @@
 
                     if (response.ok && data.success) {
                         result.value = data.data;
-                        step.value = 2;
+                        coachWeek.value = 1;
                         form.force_infeasible_ack = false;
-                        setTimeout(() => {
-                            const el = document.getElementById('hasil');
-                            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }, 70);
+                        wizardStep.value = 4;
+                        Vue.nextTick(() => document.getElementById('wizard-container')?.scrollIntoView({block:'start'}));
                     } else if (is422Infeasible || payloadFeasibleFailedButStructured) {
                         errors.value = data.errors || null;
                         const feas = data.feasibility;
@@ -5702,7 +5845,7 @@
                     } else {
                         errors.value = data.errors;
                         const field = Object.keys(data.errors || {})[0];
-                        if (field) goToWizardStep(field.startsWith('pb_') ? 1 : ['goal_time','start_date','target_date'].includes(field) ? 2 : field.startsWith('screening.') ? 3 : 4);
+                        if (field) goToWizardStep(field.startsWith('pb_') || ['age','screening.readiness','screening.recovery'].includes(field) ? 1 : ['goal_time','start_date','target_date'].includes(field) ? 2 : 3);
                         showNotification(data.errors?.[field]?.[0] || data.message || 'Periksa kembali isian.', 'error');
                     }
                 } catch (e) {
@@ -5821,7 +5964,9 @@
                 if (!result.value || !result.value.paces) return {};
                 const raw = result.value.paces;
                 const filtered = {};
-                ['E', 'M', 'T', 'I', 'R'].forEach(k => {
+                const used = new Set(result.value.sessions?.map(day => day.pace_zone));
+                ['E', 'M', 'T', 'I', 'R', 'specific_5k'].forEach(k => {
+                    if (k === 'specific_5k' && !used.has(k)) return;
                     if (raw[k] !== undefined) {
                         filtered[k] = raw[k];
                     }
@@ -5830,7 +5975,7 @@
             });
 
             const getPaceLabel = (type) => {
-                const labels = { 'E': 'Easy', 'M': 'Marathon', 'T': 'Threshold', 'I': 'Interval', 'R': 'Repetition' };
+                const labels = { 'E': 'Easy', 'M': 'Marathon', 'T': 'Threshold', 'I': 'Interval', 'R': 'Repetisi pendek', 'specific_5k': 'Ritme 5K' };
                 return labels[type] || type;
             };
 
@@ -5883,14 +6028,17 @@
 
             return {
                 step, isWizardOpen, openWizard, closeWizard, form, loading, saving, result, 
-                screening, screeningBase, stravaScreening, applyStravaScreening, toggleDay, freePreviewSessions, freeWeeksCount, sessionsByWeek, errors, notification,
+                weekdays, availableDays, timeOptions, timeChoices, preferences, averageKm, consistentWeeks, meanKm, detailedHistory,
+                editHistory, historyEdited, switchHistory, restoreHistory, dayLabel, coachWeeks, selectedWeek,
+                coachWeek, maxPlanRuns, acceptPlan,
+                screening, screeningBase, stravaScreening, applyStravaScreening, toggleDay,  freePreviewSessions, freeWeeksCount, sessionsByWeek, errors, notification,
                 conflictModal, confirmConflictAction,
                 generateProgram, saveAndOpenCalendar,
                 displayPaces, getPaceLabel, getPaceColor, formatPace, getSessionClass,
                 pb_hours, pb_minutes, pb_seconds, pb_distance_meters,
                 goal_hours, goal_minutes, goal_seconds,
                 idealMileage, recommendMileage, realism,
-                current_vdot, target_vdot, recommendedTargetDate, recommendedWeeks, applyRecommendedTargetDate, suggestGoalTime,
+                shortBlockReady, current_vdot, raw_vdot, target_vdot, isComebackMode, comebackVdotFactor, setTrainingStatus, recommendedTargetDate, recommendedWeeks, applyRecommendedTargetDate, suggestGoalTime,
                 openDatePicker, onPbDistanceChange, onTargetDistanceChange, recalculateRecommendedGoalTime, onToggleCombinePlyometric, onStrengthTypeChange, onRunnerLevelChange,
                 bmi, bmiCategory, proteinRecommendation,
                 showNotification,
@@ -5898,7 +6046,7 @@
                 formatPbDisplay, formatGoalTimeDisplay, calculatedDurationWeeks,
                 formAggressiveness, highlightMileage, coachAssessment,
                 applyChipOption, computeCoachAssessment, showFeasibilityModal, feasibilityModalPayload,
-                userEditedGoal, userEditedPb, _debugGoalTimeline, _debugSuggestOverwrites, _dbgPushGoal,
+                userEditedTargetDate, userEditedGoal, userEditedPb, _debugGoalTimeline, _debugSuggestOverwrites, _dbgPushGoal,
                 heroVdotTab, heroVdotDistance, heroVdotH, heroVdotM, heroVdotS,
                 heroTargetDistance, heroTargetDistTouched, heroTargetWeeks, heroTargetH, heroTargetM, heroTargetS, heroTargetStatus,
                 heroVdotCalculated, heroVdotCompute, heroVdotLevel,
