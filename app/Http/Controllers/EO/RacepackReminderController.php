@@ -733,17 +733,31 @@ class RacepackReminderController extends Controller
             'header_image_url' => 'nullable|string|max:500',
             'footer_image_url' => 'nullable|string|max:500',
             'racepack_location' => 'required|string|max:255',
-            'racepack_date' => 'required|string|max:160',
-            'racepack_time_start' => 'required|string|max:20',
-            'racepack_time_end' => 'required|string|max:20',
+            'racepack_date' => 'required_without:racepack_schedules|nullable|string|max:160',
+            'racepack_time_start' => 'required_without:racepack_schedules|nullable|string|max:20',
+            'racepack_time_end' => 'required_without:racepack_schedules|nullable|string|max:20',
             'racepack_timezone' => 'nullable|in:WIB,WITA,WIT',
             'maps_url' => 'nullable|url|max:500',
             'intro_text' => 'nullable|string|max:2000',
             'requirements_text' => 'nullable|string|max:2000',
+            'racepack_schedules' => 'nullable|array|min:1|max:14',
+            'racepack_schedules.*.label' => 'nullable|string|max:60',
+            'racepack_schedules.*.date' => 'nullable|date_format:Y-m-d',
+            'racepack_schedules.*.date_text' => 'nullable|string|max:120',
+            'racepack_schedules.*.time_start' => 'required_with:racepack_schedules|string|max:20',
+            'racepack_schedules.*.time_end' => 'required_with:racepack_schedules|string|max:20',
+            'racepack_schedules.*.location' => 'nullable|string|max:255',
+            'racepack_schedules.*.maps_url' => 'nullable|url|max:500',
+        ], [
+            'racepack_schedules.*.date.date_format' => 'Format tanggal jadwal pengambilan tidak valid.',
+            'racepack_schedules.*.time_start.required_with' => 'Jam mulai wajib diisi pada setiap hari pengambilan.',
+            'racepack_schedules.*.time_end.required_with' => 'Jam selesai wajib diisi pada setiap hari pengambilan.',
+            'racepack_schedules.*.maps_url.url' => 'Link Google Maps pada jadwal pengambilan harus berupa URL valid.',
         ]);
 
         $theme = $validated['email_theme'] ?? 'dark';
         $defaultAccent = $theme === 'light' ? '#0f172a' : '#ccff00';
+        $timezone = $validated['racepack_timezone'] ?? 'WIB';
 
         $sanitizeAssetUrl = static function (?string $raw): string {
             $val = trim((string) $raw);
@@ -756,6 +770,84 @@ class RacepackReminderController extends Controller
             return '';
         };
 
+        $schedules = [];
+        $rawSchedules = $validated['racepack_schedules'] ?? [];
+        if (is_array($rawSchedules) && count($rawSchedules) > 0) {
+            foreach (array_values($rawSchedules) as $idx => $row) {
+                $dateIso = trim((string) ($row['date'] ?? ''));
+                $dateText = trim((string) ($row['date_text'] ?? ''));
+                $timeStart = trim((string) ($row['time_start'] ?? ''));
+                $timeEnd = trim((string) ($row['time_end'] ?? ''));
+                $label = trim((string) ($row['label'] ?? ''));
+                $rowLocation = trim((string) ($row['location'] ?? ''));
+                $rowMapsUrl = trim((string) ($row['maps_url'] ?? ''));
+
+                if ($dateIso === '' && $dateText === '') {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "racepack_schedules.{$idx}.date" => 'Tanggal pada jadwal ke-' . ($idx + 1) . ' wajib diisi.',
+                    ]);
+                }
+
+                if ($dateIso !== '') {
+                    $dateText = \Carbon\Carbon::createFromFormat('Y-m-d', $dateIso)
+                        ->locale('id')
+                        ->translatedFormat('l, d F Y');
+                }
+
+                if (
+                    preg_match('/^\d{2}:\d{2}$/', $timeStart)
+                    && preg_match('/^\d{2}:\d{2}$/', $timeEnd)
+                    && $timeEnd <= $timeStart
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "racepack_schedules.{$idx}.time_end" => 'Jam selesai pada jadwal ke-' . ($idx + 1) . ' harus lebih besar dari jam mulai.',
+                    ]);
+                }
+
+                $schedules[] = [
+                    'label' => $label !== '' ? $label : 'Hari ' . ($idx + 1),
+                    'date' => $dateIso,
+                    'date_text' => $dateText,
+                    'time_start' => $timeStart,
+                    'time_end' => $timeEnd,
+                    'location' => $rowLocation,
+                    'maps_url' => $rowMapsUrl,
+                ];
+            }
+
+            $first = $schedules[0];
+            $last = $schedules[count($schedules) - 1];
+            if (count($schedules) === 1) {
+                $summaryDate = $first['date_text'];
+                $summaryStart = $first['time_start'];
+                $summaryEnd = $first['time_end'];
+            } else {
+                $summaryDate = Str::limit(
+                    $first['date_text'] . ' s/d ' . $last['date_text'] . ' (' . count($schedules) . ' hari)',
+                    160,
+                    ''
+                );
+                $summaryStart = $first['time_start'];
+                $summaryEnd = $last['time_end'];
+            }
+        } else {
+            $summaryDate = trim((string) ($validated['racepack_date'] ?? ''));
+            $summaryStart = trim((string) ($validated['racepack_time_start'] ?? ''));
+            $summaryEnd = trim((string) ($validated['racepack_time_end'] ?? ''));
+
+            if ($summaryDate !== '') {
+                $schedules[] = [
+                    'label' => 'Hari 1',
+                    'date' => '',
+                    'date_text' => $summaryDate,
+                    'time_start' => $summaryStart,
+                    'time_end' => $summaryEnd,
+                    'location' => '',
+                    'maps_url' => '',
+                ];
+            }
+        }
+
         return [
             'subject' => trim($validated['subject']),
             'content' => [
@@ -764,10 +856,11 @@ class RacepackReminderController extends Controller
                 'header_image_url' => $sanitizeAssetUrl($validated['header_image_url'] ?? null),
                 'footer_image_url' => $sanitizeAssetUrl($validated['footer_image_url'] ?? null),
                 'racepack_location' => trim($validated['racepack_location']),
-                'racepack_date' => trim($validated['racepack_date']),
-                'racepack_time_start' => trim($validated['racepack_time_start']),
-                'racepack_time_end' => trim($validated['racepack_time_end']),
-                'racepack_timezone' => $validated['racepack_timezone'] ?? 'WIB',
+                'racepack_date' => $summaryDate,
+                'racepack_time_start' => $summaryStart,
+                'racepack_time_end' => $summaryEnd,
+                'racepack_timezone' => $timezone,
+                'racepack_schedules' => $schedules,
                 'maps_url' => trim((string) ($validated['maps_url'] ?? '')),
                 'intro_text' => trim((string) ($validated['intro_text'] ?? '')),
                 'requirements_text' => trim((string) ($validated['requirements_text'] ?? '')),

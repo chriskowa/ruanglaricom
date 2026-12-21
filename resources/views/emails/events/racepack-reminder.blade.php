@@ -60,6 +60,50 @@
     $timeRange = ($timeStart && $timeEnd) ? "{$timeStart} - {$timeEnd} {$timezone}" : ($timeStart ? "{$timeStart} {$timezone}" : '-');
     $racepackLocation = $contentData['racepack_location'] ?? ($event->location_name ?? '-');
     $mapsUrl = trim((string) ($contentData['maps_url'] ?? ''));
+
+    $racepackSchedules = [];
+    if (is_array($contentData['racepack_schedules'] ?? null)) {
+        foreach ($contentData['racepack_schedules'] as $idx => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $rowDateText = trim((string) ($row['date_text'] ?? ''));
+            $rowDateIso = trim((string) ($row['date'] ?? ''));
+            if ($rowDateText === '' && $rowDateIso !== '') {
+                try {
+                    $rowDateText = \Carbon\Carbon::createFromFormat('Y-m-d', $rowDateIso)->locale('id')->translatedFormat('l, d F Y');
+                } catch (\Throwable $e) {
+                    $rowDateText = $rowDateIso;
+                }
+            }
+            if ($rowDateText === '') {
+                continue;
+            }
+            $rowStart = trim((string) ($row['time_start'] ?? ''));
+            $rowEnd = trim((string) ($row['time_end'] ?? ''));
+            $rowTime = ($rowStart && $rowEnd) ? "{$rowStart} - {$rowEnd} {$timezone}" : ($rowStart ? "{$rowStart} {$timezone}" : $timeRange);
+            $racepackSchedules[] = [
+                'label' => trim((string) ($row['label'] ?? '')) ?: ('Hari ' . ($idx + 1)),
+                'date_text' => $rowDateText,
+                'time_range' => $rowTime,
+                'location' => trim((string) ($row['location'] ?? '')),
+                'maps_url' => trim((string) ($row['maps_url'] ?? '')),
+            ];
+        }
+    }
+    $isMultiDay = count($racepackSchedules) > 1;
+    if (count($racepackSchedules) === 1) {
+        $single = $racepackSchedules[0];
+        $racepackDate = $single['date_text'];
+        $timeRange = $single['time_range'];
+        if ($single['location'] !== '') {
+            $racepackLocation = $single['location'];
+        }
+        if ($single['maps_url'] !== '') {
+            $mapsUrl = $single['maps_url'];
+        }
+    }
+    $scheduleDividerColor = $theme === 'dark' ? '#1e293b' : '#e2e8f0';
     $requirementsText = !empty($contentData['requirements_text'])
         ? str_replace($tokens, $values, $contentData['requirements_text'])
         : '';
@@ -169,22 +213,64 @@
                             <tr>
                                 <td style="padding:18px 20px;">
                                     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:{{ $scheduleKickerColor }};margin-bottom:12px;">
-                                        Jadwal &amp; Lokasi Pengambilan
+                                        Jadwal &amp; Lokasi Pengambilan{{ $isMultiDay ? ' (' . count($racepackSchedules) . ' Hari)' : '' }}
                                     </div>
-                                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:1.55;">
-                                        <tr>
-                                            <td style="padding:5px 0;color:{{ $scheduleLabelColor }};width:105px;vertical-align:top;font-weight:600;">Tanggal</td>
-                                            <td style="padding:5px 0;color:{{ $scheduleValueColor }};font-weight:700;">{{ $racepackDate }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="padding:5px 0;color:{{ $scheduleLabelColor }};width:105px;vertical-align:top;font-weight:600;">Waktu</td>
-                                            <td style="padding:5px 0;color:{{ $scheduleValueColor }};font-weight:700;">{{ $timeRange }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="padding:5px 0;color:{{ $scheduleLabelColor }};width:105px;vertical-align:top;font-weight:600;">Lokasi</td>
-                                            <td style="padding:5px 0;color:{{ $scheduleValueColor }};font-weight:700;">{{ $racepackLocation }}</td>
-                                        </tr>
-                                    </table>
+                                    @if($isMultiDay)
+                                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;line-height:1.5;border-collapse:collapse;">
+                                            @foreach($racepackSchedules as $sIdx => $sched)
+                                                <tr>
+                                                    <td style="padding:{{ $sIdx === 0 ? '0 0 10px 0' : '10px 0' }};border-bottom:1px solid {{ $scheduleDividerColor }};vertical-align:top;">
+                                                        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:{{ $scheduleKickerColor }};">
+                                                            {{ $sched['label'] }}
+                                                        </div>
+                                                        <div style="font-size:14px;font-weight:700;color:{{ $scheduleValueColor }};margin-top:2px;">
+                                                            {{ $sched['date_text'] }}
+                                                        </div>
+                                                        <div style="font-size:13px;color:{{ $scheduleLabelColor }};margin-top:2px;">
+                                                            Waktu: <strong style="color:{{ $scheduleValueColor }};">{{ $sched['time_range'] }}</strong>
+                                                        </div>
+                                                        @if($sched['location'] !== '')
+                                                            <div style="font-size:13px;color:{{ $scheduleLabelColor }};margin-top:2px;">
+                                                                Lokasi: <strong style="color:{{ $scheduleValueColor }};">{{ $sched['location'] }}</strong>
+                                                            </div>
+                                                        @endif
+                                                        @if($sched['maps_url'] !== '')
+                                                            <div style="margin-top:6px;">
+                                                                <a href="{{ $sched['maps_url'] }}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:{{ $scheduleKickerColor }};text-decoration:underline;">
+                                                                    Buka Lokasi {{ $sched['label'] }} di Google Maps
+                                                                </a>
+                                                            </div>
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                            <tr>
+                                                <td style="padding:12px 0 0 0;vertical-align:top;">
+                                                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:{{ $scheduleLabelColor }};">
+                                                        Lokasi Utama
+                                                    </div>
+                                                    <div style="font-size:14px;font-weight:700;color:{{ $scheduleValueColor }};margin-top:2px;">
+                                                        {{ $racepackLocation }}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    @else
+                                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:1.55;">
+                                            <tr>
+                                                <td style="padding:5px 0;color:{{ $scheduleLabelColor }};width:105px;vertical-align:top;font-weight:600;">Tanggal</td>
+                                                <td style="padding:5px 0;color:{{ $scheduleValueColor }};font-weight:700;">{{ $racepackDate }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:5px 0;color:{{ $scheduleLabelColor }};width:105px;vertical-align:top;font-weight:600;">Waktu</td>
+                                                <td style="padding:5px 0;color:{{ $scheduleValueColor }};font-weight:700;">{{ $timeRange }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:5px 0;color:{{ $scheduleLabelColor }};width:105px;vertical-align:top;font-weight:600;">Lokasi</td>
+                                                <td style="padding:5px 0;color:{{ $scheduleValueColor }};font-weight:700;">{{ $racepackLocation }}</td>
+                                            </tr>
+                                        </table>
+                                    @endif
 
                                     @if($mapsUrl !== '')
                                         <div style="margin-top:16px;">

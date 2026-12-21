@@ -155,55 +155,51 @@
 
                             <!-- Schedule & Location -->
                             <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3.5">
-                                <div class="text-xs font-semibold text-slate-200 uppercase tracking-wide">3. Jadwal &amp; Lokasi Race Pack</div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div class="sm:col-span-2">
-                                        <label for="rprLocation" class="block text-xs font-medium text-slate-200 mb-1.5">Lokasi Pengambilan Race Pack *</label>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="text-xs font-semibold text-slate-200 uppercase tracking-wide">3. Jadwal &amp; Lokasi Race Pack</div>
+                                    <span id="rprScheduleCountBadge" class="px-2 py-0.5 rounded bg-slate-800 text-lime-300 text-[11px] font-mono font-bold">1 Hari</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                    <div class="sm:col-span-9">
+                                        <label for="rprLocation" class="block text-xs font-medium text-slate-200 mb-1.5">Lokasi Utama Pengambilan Race Pack *</label>
                                         <input type="text" id="rprLocation" required maxlength="255"
                                             value="{{ $event->location_name ?? '' }}"
                                             placeholder="Contoh: Atrium Mall Olympic Garden, Jl. Kawi No. 24, Malang"
                                             oninput="scheduleRprPreview()"
                                             class="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
                                     </div>
-
-                                    <div class="sm:col-span-2">
-                                        <label for="rprDate" class="block text-xs font-medium text-slate-200 mb-1.5">Tanggal / Hari Pengambilan *</label>
-                                        <input type="text" id="rprDate" required maxlength="160"
-                                            value="{{ $event->start_at ? $event->start_at->copy()->subDay()->translatedFormat('l, d F Y') : '' }}"
-                                            placeholder="Contoh: Jumat - Sabtu, 12 - 13 Desember 2026"
-                                            oninput="scheduleRprPreview()"
-                                            class="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
+                                    <div class="sm:col-span-3">
+                                        <label for="rprTimezone" class="block text-xs font-medium text-slate-200 mb-1.5">Zona Waktu</label>
+                                        <select id="rprTimezone" onchange="scheduleRprPreview()" class="w-full bg-slate-900 border border-slate-800 rounded-md px-2.5 py-2 text-xs text-white focus:outline-none focus:border-slate-600">
+                                            <option value="WIB" selected>WIB</option>
+                                            <option value="WITA">WITA</option>
+                                            <option value="WIT">WIT</option>
+                                        </select>
                                     </div>
-
-                                    <div>
-                                        <label for="rprTimeStart" class="block text-xs font-medium text-slate-200 mb-1.5">Jam Mulai *</label>
-                                        <input type="time" id="rprTimeStart" required value="10:00" onchange="scheduleRprPreview()"
-                                            class="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-slate-600">
-                                    </div>
-
-                                    <div class="grid grid-cols-3 gap-2">
-                                        <div class="col-span-2">
-                                            <label for="rprTimeEnd" class="block text-xs font-medium text-slate-200 mb-1.5">Jam Selesai *</label>
-                                            <input type="time" id="rprTimeEnd" required value="18:00" onchange="scheduleRprPreview()"
-                                                class="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-slate-600">
-                                        </div>
-                                        <div>
-                                            <label for="rprTimezone" class="block text-xs font-medium text-slate-200 mb-1.5">Zona</label>
-                                            <select id="rprTimezone" onchange="scheduleRprPreview()" class="w-full bg-slate-900 border border-slate-800 rounded-md px-2 py-2 text-xs text-white focus:outline-none focus:border-slate-600">
-                                                <option value="WIB" selected>WIB</option>
-                                                <option value="WITA">WITA</option>
-                                                <option value="WIT">WIT</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div class="sm:col-span-2">
-                                        <label for="rprMapsUrl" class="block text-xs font-medium text-slate-200 mb-1.5">Link Google Maps (Opsional)</label>
+                                    <div class="sm:col-span-12">
+                                        <label for="rprMapsUrl" class="block text-xs font-medium text-slate-200 mb-1.5">Link Google Maps Utama (Opsional)</label>
                                         <input type="url" id="rprMapsUrl" maxlength="500"
                                             placeholder="https://maps.google.com/..."
                                             oninput="scheduleRprPreview()"
                                             class="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
                                     </div>
+                                </div>
+
+                                <div class="pt-2 border-t border-slate-800 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-semibold text-white">Daftar Hari &amp; Jam Pengambilan</div>
+                                            <p class="text-[11px] text-slate-300 mt-0.5">Tambahkan lebih dari 1 hari bila pengambilan race pack berlangsung beberapa hari. Lokasi berbeda dapat diatur per hari.</p>
+                                        </div>
+                                        <button type="button" onclick="addRprScheduleRow()" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 text-xs font-semibold shrink-0 transition">
+                                            + Tambah Hari
+                                        </button>
+                                    </div>
+
+                                    <div id="rprLegacyDateNote" class="hidden px-3 py-2 rounded-md bg-amber-950 border border-amber-800 text-amber-200 text-[11px] leading-relaxed"></div>
+
+                                    <div id="rprSchedulesList" class="space-y-2.5"></div>
                                 </div>
                             </div>
 
@@ -446,6 +442,19 @@
     let rprSelectedCampaignLiveStatus = null;
     let rprPreviewTimer = null;
     let rprHasLoadedSavedContent = false;
+    const defaultRprDate = @json($event->start_at ? $event->start_at->copy()->subDay()->format('Y-m-d') : now()->format('Y-m-d'));
+    let rprSchedules = [
+        {
+            label: 'Hari 1',
+            date: defaultRprDate,
+            date_text: '',
+            time_start: '10:00',
+            time_end: '18:00',
+            location: '',
+            maps_url: '',
+            show_override: false,
+        }
+    ];
     let rprForceLoop = {
         running: false,
         stopRequested: false,
@@ -480,7 +489,229 @@
         el.classList.remove('hidden');
     }
 
+    function addDaysIso(isoDate, days) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) return defaultRprDate;
+        const parts = isoDate.split('-').map(Number);
+        const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        d.setUTCDate(d.getUTCDate() + days);
+        const yyyy = d.getUTCFullYear();
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(d.getUTCDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatRprDateId(isoDate) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) return '';
+        const parts = isoDate.split('-').map(Number);
+        const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        try {
+            return new Intl.DateTimeFormat('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+            }).format(d);
+        } catch (e) {
+            return isoDate;
+        }
+    }
+
+    function buildLegacyDateSummary(rows) {
+        if (!rows.length) return '';
+        const firstText = rows[0].date ? formatRprDateId(rows[0].date) : (rows[0].date_text || '');
+        if (rows.length === 1) return firstText;
+        const last = rows[rows.length - 1];
+        const lastText = last.date ? formatRprDateId(last.date) : (last.date_text || '');
+        return `${firstText} s/d ${lastText} (${rows.length} hari)`;
+    }
+
+    function renderRprSchedules() {
+        const listEl = document.getElementById('rprSchedulesList');
+        const badgeEl = document.getElementById('rprScheduleCountBadge');
+        if (badgeEl) {
+            badgeEl.textContent = `${rprSchedules.length} Hari`;
+        }
+        if (!listEl) return;
+
+        const canRemove = rprSchedules.length > 1;
+        listEl.innerHTML = rprSchedules.map((row, idx) => {
+            const readableDate = row.date ? formatRprDateId(row.date) : (row.date_text || '');
+            const hasTimeIssue = row.time_start && row.time_end && row.time_end <= row.time_start;
+            return `
+                <div class="bg-slate-900 border border-slate-800 rounded-md p-3 space-y-2.5" data-rpr-schedule-idx="${idx}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <input type="text" maxlength="60"
+                                value="${escapeHtmlRpr(row.label || ('Hari ' + (idx + 1)))}"
+                                placeholder="Hari ${idx + 1}"
+                                oninput="updateRprScheduleField(${idx}, 'label', this.value, true)"
+                                class="w-28 sm:w-32 bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1 text-xs font-semibold text-white focus:outline-none focus:border-slate-600">
+                            <span id="rprSchedPreview-${idx}" class="text-[11px] text-slate-300 truncate">${escapeHtmlRpr(readableDate || 'Pilih tanggal')}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="duplicateRprScheduleRow(${idx})" class="px-2 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-800 text-[11px] font-semibold transition">
+                                Duplikat
+                            </button>
+                            ${canRemove ? `<button type="button" onclick="removeRprScheduleRow(${idx})" class="px-2 py-1 rounded-md bg-slate-950 hover:bg-rose-950 text-rose-300 border border-slate-800 text-[11px] font-semibold transition">Hapus</button>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-6">
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Tanggal *</label>
+                            <input type="date" required
+                                value="${escapeHtmlRpr(row.date || '')}"
+                                onchange="updateRprScheduleDate(${idx}, this.value)"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-slate-600">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Jam Mulai *</label>
+                            <input type="time" required
+                                value="${escapeHtmlRpr(row.time_start || '')}"
+                                onchange="updateRprScheduleField(${idx}, 'time_start', this.value, true); checkRprScheduleTime(${idx})"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-slate-600">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Jam Selesai *</label>
+                            <input type="time" required
+                                value="${escapeHtmlRpr(row.time_end || '')}"
+                                onchange="updateRprScheduleField(${idx}, 'time_end', this.value, true); checkRprScheduleTime(${idx})"
+                                class="w-full bg-slate-950 border ${hasTimeIssue ? 'border-rose-700' : 'border-slate-800'} rounded-md px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-slate-600">
+                        </div>
+                    </div>
+
+                    <div id="rprSchedTimeWarn-${idx}" class="${hasTimeIssue ? '' : 'hidden'} text-[11px] text-rose-300">
+                        Jam selesai harus lebih besar dari jam mulai.
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <button type="button" onclick="toggleRprScheduleOverride(${idx})" class="text-[11px] font-semibold text-lime-300 hover:underline transition">
+                            ${row.show_override ? 'Sembunyikan lokasi khusus' : 'Lokasi / Maps berbeda untuk hari ini?'}
+                        </button>
+                    </div>
+
+                    <div class="${row.show_override ? '' : 'hidden'} grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Lokasi Khusus (Opsional)</label>
+                            <input type="text" maxlength="255"
+                                value="${escapeHtmlRpr(row.location || '')}"
+                                placeholder="Kosongkan jika sama dengan lokasi utama"
+                                oninput="updateRprScheduleField(${idx}, 'location', this.value, true)"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Link Google Maps Khusus (Opsional)</label>
+                            <input type="url" maxlength="500"
+                                value="${escapeHtmlRpr(row.maps_url || '')}"
+                                placeholder="https://maps.google.com/..."
+                                oninput="updateRprScheduleField(${idx}, 'maps_url', this.value, true)"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    window.addRprScheduleRow = function () {
+        if (rprSchedules.length >= 14) {
+            setRprBanner('Maksimal 14 hari jadwal pengambilan race pack dalam satu reminder.', 'warning');
+            return;
+        }
+        const prev = rprSchedules[rprSchedules.length - 1] || {
+            date: defaultRprDate,
+            time_start: '10:00',
+            time_end: '18:00',
+        };
+        const nextNum = rprSchedules.length + 1;
+        rprSchedules.push({
+            label: `Hari ${nextNum}`,
+            date: addDaysIso(prev.date || defaultRprDate, 1),
+            date_text: '',
+            time_start: prev.time_start || '10:00',
+            time_end: prev.time_end || '18:00',
+            location: '',
+            maps_url: '',
+            show_override: false,
+        });
+        renderRprSchedules();
+        scheduleRprPreview();
+    };
+
+    window.duplicateRprScheduleRow = function (idx) {
+        if (rprSchedules.length >= 14) {
+            setRprBanner('Maksimal 14 hari jadwal pengambilan race pack dalam satu reminder.', 'warning');
+            return;
+        }
+        const src = rprSchedules[idx];
+        if (!src) return;
+        const copy = {
+            label: `Hari ${rprSchedules.length + 1}`,
+            date: addDaysIso(src.date || defaultRprDate, 1),
+            date_text: '',
+            time_start: src.time_start || '10:00',
+            time_end: src.time_end || '18:00',
+            location: src.location || '',
+            maps_url: src.maps_url || '',
+            show_override: !!(src.location || src.maps_url),
+        };
+        rprSchedules.splice(idx + 1, 0, copy);
+        renderRprSchedules();
+        scheduleRprPreview();
+    };
+
+    window.removeRprScheduleRow = function (idx) {
+        if (rprSchedules.length <= 1) return;
+        rprSchedules.splice(idx, 1);
+        renderRprSchedules();
+        scheduleRprPreview();
+    };
+
+    window.toggleRprScheduleOverride = function (idx) {
+        if (!rprSchedules[idx]) return;
+        rprSchedules[idx].show_override = !rprSchedules[idx].show_override;
+        renderRprSchedules();
+    };
+
+    window.updateRprScheduleField = function (idx, field, value, triggerPreview) {
+        if (!rprSchedules[idx]) return;
+        rprSchedules[idx][field] = value;
+        if (triggerPreview) scheduleRprPreview();
+    };
+
+    window.updateRprScheduleDate = function (idx, value) {
+        if (!rprSchedules[idx]) return;
+        rprSchedules[idx].date = value;
+        rprSchedules[idx].date_text = value ? formatRprDateId(value) : '';
+        const previewEl = document.getElementById(`rprSchedPreview-${idx}`);
+        if (previewEl) {
+            previewEl.textContent = rprSchedules[idx].date_text || 'Pilih tanggal';
+        }
+        scheduleRprPreview();
+    };
+
+    window.checkRprScheduleTime = function (idx) {
+        const row = rprSchedules[idx];
+        if (!row) return;
+        const invalid = row.time_start && row.time_end && row.time_end <= row.time_start;
+        const warnEl = document.getElementById(`rprSchedTimeWarn-${idx}`);
+        if (warnEl) warnEl.classList.toggle('hidden', !invalid);
+    };
+
     function collectTemplatePayload() {
+        const cleanedSchedules = rprSchedules.map((row, idx) => ({
+            label: (row.label || '').trim() || `Hari ${idx + 1}`,
+            date: (row.date || '').trim(),
+            date_text: row.date ? formatRprDateId(row.date) : (row.date_text || '').trim(),
+            time_start: (row.time_start || '').trim(),
+            time_end: (row.time_end || '').trim(),
+            location: (row.location || '').trim(),
+            maps_url: (row.maps_url || '').trim(),
+        }));
+        const first = cleanedSchedules[0] || { time_start: '', time_end: '' };
+        const last = cleanedSchedules[cleanedSchedules.length - 1] || first;
+
         return {
             subject: (document.getElementById('rprSubject')?.value || '').trim(),
             email_theme: document.getElementById('rprEmailTheme')?.value || 'dark',
@@ -488,15 +719,19 @@
             header_image_url: (document.getElementById('rprHeaderImageUrl')?.value || '').trim(),
             footer_image_url: (document.getElementById('rprFooterImageUrl')?.value || '').trim(),
             racepack_location: (document.getElementById('rprLocation')?.value || '').trim(),
-            racepack_date: (document.getElementById('rprDate')?.value || '').trim(),
-            racepack_time_start: (document.getElementById('rprTimeStart')?.value || '').trim(),
-            racepack_time_end: (document.getElementById('rprTimeEnd')?.value || '').trim(),
+            racepack_date: buildLegacyDateSummary(cleanedSchedules),
+            racepack_time_start: first.time_start || '',
+            racepack_time_end: last.time_end || '',
             racepack_timezone: document.getElementById('rprTimezone')?.value || 'WIB',
+            racepack_schedules: cleanedSchedules,
             maps_url: (document.getElementById('rprMapsUrl')?.value || '').trim(),
             intro_text: (document.getElementById('rprIntroText')?.value || '').trim(),
             requirements_text: (document.getElementById('rprRequirementsText')?.value || '').trim(),
         };
     }
+
+    // Initialize default schedule row on script load
+    renderRprSchedules();
 
     function applyRprBannerThumb(slot, url) {
         const isHeader = slot === 'header';
@@ -1045,14 +1280,42 @@
                 if (c.header_image_url) applyRprBannerThumb('header', c.header_image_url);
                 if (c.footer_image_url) applyRprBannerThumb('footer', c.footer_image_url);
                 if (c.racepack_location) document.getElementById('rprLocation').value = c.racepack_location;
-                if (c.racepack_date) document.getElementById('rprDate').value = c.racepack_date;
-                if (c.racepack_time_start) document.getElementById('rprTimeStart').value = c.racepack_time_start;
-                if (c.racepack_time_end) document.getElementById('rprTimeEnd').value = c.racepack_time_end;
                 if (c.racepack_timezone) document.getElementById('rprTimezone').value = c.racepack_timezone;
                 if (c.maps_url) document.getElementById('rprMapsUrl').value = c.maps_url;
                 if (c.intro_text) document.getElementById('rprIntroText').value = c.intro_text;
                 if (c.requirements_text) document.getElementById('rprRequirementsText').value = c.requirements_text;
                 if (latest.rate_limit_per_hour) document.getElementById('rprRateLimit').value = String(Math.min(rprMaxPerHour, latest.rate_limit_per_hour));
+
+                const legacyNote = document.getElementById('rprLegacyDateNote');
+                if (Array.isArray(c.racepack_schedules) && c.racepack_schedules.length > 0) {
+                    rprSchedules = c.racepack_schedules.map((row, idx) => ({
+                        label: row.label || `Hari ${idx + 1}`,
+                        date: row.date || '',
+                        date_text: row.date_text || '',
+                        time_start: row.time_start || '10:00',
+                        time_end: row.time_end || '18:00',
+                        location: row.location || '',
+                        maps_url: row.maps_url || '',
+                        show_override: !!(row.location || row.maps_url),
+                    }));
+                    if (legacyNote) legacyNote.classList.add('hidden');
+                } else {
+                    rprSchedules = [{
+                        label: 'Hari 1',
+                        date: defaultRprDate,
+                        date_text: c.racepack_date || '',
+                        time_start: c.racepack_time_start || '10:00',
+                        time_end: c.racepack_time_end || '18:00',
+                        location: '',
+                        maps_url: '',
+                        show_override: false,
+                    }];
+                    if (legacyNote && c.racepack_date) {
+                        legacyNote.textContent = `Jadwal reminder sebelumnya (format teks lama): "${c.racepack_date}". Silakan pilih tanggal yang sesuai di bawah ini atau tambahkan hari baru.`;
+                        legacyNote.classList.remove('hidden');
+                    }
+                }
+                renderRprSchedules();
                 rprHasLoadedSavedContent = true;
             }
 
@@ -1065,7 +1328,10 @@
 
     async function refreshRprPreview() {
         const payload = collectTemplatePayload();
-        if (!payload.subject || !payload.racepack_location || !payload.racepack_date) return;
+        const hasValidSchedule = Array.isArray(payload.racepack_schedules)
+            && payload.racepack_schedules.length > 0
+            && payload.racepack_schedules.every(s => (s.date || s.date_text) && s.time_start && s.time_end && s.time_end > s.time_start);
+        if (!payload.subject || !payload.racepack_location || !hasValidSchedule) return;
 
         try {
             const res = await fetch(previewUrl, {
@@ -1186,6 +1452,22 @@
         if (scope === 'selected' && selectedIds.length === 0) {
             setRprBanner('Belum ada peserta yang dicentang di tabel.', 'warning');
             return;
+        }
+
+        for (let i = 0; i < rprSchedules.length; i++) {
+            const row = rprSchedules[i];
+            if (!row.date && !row.date_text) {
+                setRprBanner(`Tanggal pada jadwal "${row.label || 'Hari ' + (i + 1)}" wajib diisi.`, 'warning');
+                return;
+            }
+            if (!row.time_start || !row.time_end) {
+                setRprBanner(`Jam mulai dan selesai pada jadwal "${row.label || 'Hari ' + (i + 1)}" wajib diisi.`, 'warning');
+                return;
+            }
+            if (row.time_end <= row.time_start) {
+                setRprBanner(`Jam selesai pada jadwal "${row.label || 'Hari ' + (i + 1)}" harus lebih besar dari jam mulai.`, 'warning');
+                return;
+            }
         }
 
         if (!confirm(`Jadwalkan pengiriman email reminder race pack secara bertahap dengan batas ${rate} email/jam?`)) {
