@@ -18,7 +18,13 @@ return new class extends Migration
         });
 
         // Make program_id nullable so carts can hold either a program or a marketplace product
-        DB::statement('ALTER TABLE carts MODIFY program_id BIGINT UNSIGNED NULL');
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            Schema::table('carts', function (Blueprint $table) {
+                $table->unsignedBigInteger('program_id')->nullable()->change();
+            });
+        } else {
+            DB::statement('ALTER TABLE carts MODIFY program_id BIGINT UNSIGNED NULL');
+        }
 
         // Drop old unique index if exists and add non-strict checks
         try {

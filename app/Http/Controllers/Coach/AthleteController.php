@@ -8,7 +8,8 @@ use App\Models\ProgramEnrollment;
 use App\Models\ProgramSessionTracking;
 use App\Models\StravaActivity;
 use App\Services\DanielsRunningService;
-use App\Services\ProgramBuilderService;
+use App\Services\CoachRunningPlan;
+use App\Services\ProgramSessionReview;
 use App\Services\StravaApiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -180,9 +181,143 @@ class AthleteController extends Controller
         // Get runner profile for context
         $trainingProfile = app(\App\Services\RunningProfileService::class)->getProfile($enrollment->runner);
         $trainingProfile['strava_connected'] = !empty($enrollment->runner->strava_access_token);
+        $trainingProfile['history'] = app(\App\Services\TrainingHistory::class)->forRunner($enrollment->runner);
         $trainingProfile['phone'] = $enrollment->runner->phone;
+        $athleteAnalytics = $this->buildAthleteAnalytics($enrollment);
 
-        return view('coach.athletes.show', compact('enrollment', 'trainingProfile'));
+        return view('coach.athletes.show', compact('enrollment', 'trainingProfile', 'athleteAnalytics'));
+    }
+
+    private function buildAthleteAnalytics(ProgramEnrollment $enrollment): array
+    {
+        $today = Carbon::now()->startOfDay();
+        $runnerId = (int) $enrollment->runner_id;
+        $startDate = $enrollment->start_date ? Carbon::parse($enrollment->start_date)->startOfDay() : null;
+        $sessions = $enrollment->program?->program_json['sessions'] ?? [];
+        $deletedDays = $enrollment->reschedule_history['deleted_session_days'] ?? [];
+
+        $trackingsByDay = ProgramSessionTracking::where('enrollment_id', $enrollment->id)
+            ->get()
+            ->keyBy(fn ($t) => (int) $t->session_day);
+
+        $stravaSince = $today->copy()->subDays(91);
+        $stravaRuns = StravaActivity::query()
+            ->where('user_id', $runnerId)
+            ->where('start_date', '>=', $stravaSince)
+            ->get(['id', 'strava_activity_id', 'type', 'distance_m', 'moving_time_s', 'start_date', 'raw'])
+            ->filter(fn ($act) => in_array(strtolower((string) $act->type), ['run', 'virtualrun', 'trailrun', 'treadmill'], true)
+                && $act->local_start_date !== null);
+
+        $windows = [];
+        foreach ([7, 28, 90] as $days) {
+            $from = $today->copy()->subDays($days - 1)->startOfDay();
+            $to = $today->copy()->endOfDay();
+
+            $planned = 0;
+            $completed = 0;
+            $missed = 0;
+            $plannedKm = 0.0;
+            $rpes = [];
+            $fatigue = 0;
+
+            if ($startDate) {
+                foreach ($sessions as $s) {
+                    if (! is_array($s) || ! ProgramSessionReview::isTraining($s, $deletedDays)) {
+                        continue;
+                    }
+                    $day = (int) $s['day'];
+                    $tracking = $trackingsByDay->get($day);
+                    $date = ($tracking && $tracking->rescheduled_date)
+                        ? Carbon::parse($tracking->rescheduled_date)->startOfDay()
+                        : $startDate->copy()->addDays($day - 1);
+                    if (! $date->betweenIncluded($from, $to)) {
+                        continue;
+                    }
+                    $planned++;
+                    $plannedKm += (float) ($s['distance'] ?? 0);
+                    $status = $tracking?->status ?? 'pending';
+                    if ($status === 'completed') {
+                        $completed++;
+                    } elseif (in_array($status, ['missed', 'skipped'], true)) {
+                        $missed++;
+                    }
+                    if ($tracking && $tracking->rpe !== null) {
+                        $rpeVal = (int) $tracking->rpe;
+                        $rpes[] = $rpeVal;
+                        if ($rpeVal >= 9 || ($tracking->feeling === 'weak' && $rpeVal >= 8) || $tracking->feeling === 'terrible') {
+                            $fatigue++;
+                        }
+                    } elseif ($tracking && $tracking->feeling === 'terrible') {
+                        $fatigue++;
+                    }
+                }
+            }
+
+            $winRuns = $stravaRuns->filter(fn ($a) => $a->local_start_date->betweenIncluded($from, $to));
+            $stravaKm = round($winRuns->sum('distance_m') / 1000, 1);
+
+            $efValues = [];
+            foreach ($winRuns as $a) {
+                $hr = (float) data_get($a->raw, 'average_heartrate', 0);
+                if ($hr >= 90 && $hr <= 220 && $a->distance_m >= 3000 && $a->moving_time_s > 0) {
+                    $speedMpm = $a->distance_m / ($a->moving_time_s / 60);
+                    $efValues[] = $speedMpm / $hr;
+                }
+            }
+
+            $windows["{$days}d"] = [
+                'planned_sessions' => $planned,
+                'completed_sessions' => $completed,
+                'missed_sessions' => $missed,
+                'compliance_pct' => $planned > 0 ? (int) round(($completed / $planned) * 100) : null,
+                'planned_km' => round($plannedKm, 1),
+                'strava_km' => $stravaKm,
+                'strava_runs' => $winRuns->count(),
+                'avg_rpe' => count($rpes) > 0 ? round(array_sum($rpes) / count($rpes), 1) : null,
+                'fatigue_flags' => $fatigue,
+                'aerobic_efficiency' => count($efValues) > 0 ? round(array_sum($efValues) / count($efValues), 2) : null,
+                'hr_samples' => count($efValues),
+            ];
+        }
+
+        $recommendations = [];
+        $w7 = $windows['7d'];
+        $w28 = $windows['28d'];
+        if ($w7['fatigue_flags'] > 0 || ($w7['avg_rpe'] !== null && $w7['avg_rpe'] >= 8.5)) {
+            $recommendations[] = [
+                'action' => 'Kurangi beban / tambah pemulihan',
+                'severity' => 'high',
+                'reason' => "Terdeteksi {$w7['fatigue_flags']} sinyal kelelahan tinggi dalam 7 hari terakhir" . ($w7['avg_rpe'] !== null ? " (rata-rata RPE {$w7['avg_rpe']})." : '.'),
+            ];
+        }
+        if ($w7['missed_sessions'] >= 2) {
+            $recommendations[] = [
+                'action' => 'Tinjau ulang jadwal, jangan tumpuk sesi',
+                'severity' => 'medium',
+                'reason' => "{$w7['missed_sessions']} sesi terlewat dalam 7 hari terakhir. Evaluasi ketersediaan waktu atau geser ke pekan depan tanpa menggandakan beban.",
+            ];
+        }
+        if ($w28['planned_sessions'] > 0 && $w28['compliance_pct'] !== null && $w28['compliance_pct'] < 65) {
+            $recommendations[] = [
+                'action' => 'Pertimbangkan penyesuaian volume / frekuensi',
+                'severity' => 'medium',
+                'reason' => "Kepatuhan 28 hari {$w28['compliance_pct']}% ({$w28['completed_sessions']}/{$w28['planned_sessions']} sesi). Sesuaikan rencana agar lebih realistis dan konsisten.",
+            ];
+        }
+        if (empty($recommendations)) {
+            $recommendations[] = [
+                'action' => $w28['planned_sessions'] === 0 && $w28['strava_runs'] === 0 ? 'Data belum memadai' : 'Pertahankan progresi saat ini',
+                'severity' => 'low',
+                'reason' => $w28['planned_sessions'] === 0 && $w28['strava_runs'] === 0
+                    ? 'Belum ada sesi selesai atau aktivitas Strava dalam 28 hari terakhir.'
+                    : 'Tidak ada sinyal kelelahan atau penurunan kepatuhan yang memerlukan intervensi mendesak.',
+            ];
+        }
+
+        return [
+            'windows' => $windows,
+            'recommendations' => $recommendations,
+        ];
     }
 
     /**
@@ -220,24 +355,33 @@ class AthleteController extends Controller
         }
 
         $typeColors = [
-            'easy_run' => '#10B981', // Emerald 500
-            'long_run' => '#6366F1', // Indigo 500
-            'tempo' => '#F97316',    // Orange 500
-            'tempo_run' => '#F97316', // Orange 500
-            'interval' => '#EF4444', // Red 500
-            'repetition' => '#D946EF', // Fuchsia 500
-            'hill' => '#D946EF',       // Fuchsia 500
-            'hill_repeats' => '#D946EF', // Fuchsia 500
-            'strength' => '#64748B', // Slate 500
-            'race' => '#EAB308',     // Yellow 500
-            'rest' => '#94A3B8',     // Slate 400
-            'run' => '#3B82F6',      // Blue 500
-            'recovery' => '#14B8A6', // Teal 500
-            'yoga' => '#8B5CF6',     // Violet 500
+            'easy_run' => '#10B981',
+            'recovery_run' => '#14B8A6',
+            'long_run' => '#38BDF8',
+            'tempo' => '#F59E0B',
+            'tempo_run' => '#F59E0B',
+            'threshold' => '#F59E0B',
+            'interval' => '#EF4444',
+            'repetition' => '#EC4899',
+            'hill' => '#EC4899',
+            'hill_repeats' => '#EC4899',
+            'marathon_pace' => '#06B6D4',
+            'progression' => '#818CF8',
+            'strength' => '#A855F7',
+            'race' => '#F97316',
+            'rest' => '#64748B',
+            'run' => '#38BDF8',
+            'recovery' => '#14B8A6',
+            'yoga' => '#C084FC',
         ];
 
         $resHistory = is_array($enrollment->reschedule_history) ? $enrollment->reschedule_history : [];
         $deletedSessionDays = $resHistory['deleted_session_days'] ?? [];
+
+        // Preload all tracking rows in one query (avoid N+1 per session day)
+        $trackingsByDay = ProgramSessionTracking::where('enrollment_id', $enrollment->id)
+            ->get()
+            ->keyBy(fn ($t) => (int) $t->session_day);
 
         foreach ($sessions as $index => $session) {
             if (! isset($session['day'])) {
@@ -251,10 +395,7 @@ class AthleteController extends Controller
 
             $sessionDate = $startDate->copy()->addDays($sessionDayInt - 1);
 
-            // Get tracking
-            $tracking = ProgramSessionTracking::where('enrollment_id', $enrollment->id)
-                ->where('session_day', $sessionDayInt)
-                ->first();
+            $tracking = $trackingsByDay->get($sessionDayInt);
 
             // Override date if rescheduled
             if ($tracking && $tracking->rescheduled_date) {
@@ -267,21 +408,20 @@ class AthleteController extends Controller
             $type = $session['type'] ?? 'run';
             $baseColor = $typeColors[$type] ?? $typeColors['run'];
 
-            // Visual logic:
-            // - Pending/Future: Type Color
-            // - Completed: Green Border + Type Color (or slight variation)
-            // - Missed: Red
-
             if ($status === 'completed') {
-                $backgroundColor = $baseColor;
-                $borderColor = '#22C55E'; // Green border to indicate success
-                $titlePrefix = '✅ ';
+                $backgroundColor = 'rgba(15, 23, 42, 0.92)';
+                $borderColor = '#22C55E';
+                $titlePrefix = '[Selesai] ';
             } elseif ($status === 'missed') {
-                $backgroundColor = '#EF4444'; // Red for missed
+                $backgroundColor = 'rgba(127, 29, 29, 0.45)';
                 $borderColor = '#EF4444';
-                $titlePrefix = '❌ ';
+                $titlePrefix = '[Terlewat] ';
+            } elseif (in_array($status, ['pending', 'started'], true) && ! empty($tracking?->strava_link)) {
+                $backgroundColor = 'rgba(120, 53, 15, 0.35)';
+                $borderColor = '#F59E0B';
+                $titlePrefix = '[Cek] ';
             } else {
-                $backgroundColor = $baseColor;
+                $backgroundColor = 'rgba(15, 23, 42, 0.85)';
                 $borderColor = $baseColor;
                 $titlePrefix = '';
             }
@@ -292,9 +432,17 @@ class AthleteController extends Controller
                 'start' => $sessionDate->format('Y-m-d'),
                 'backgroundColor' => $backgroundColor,
                 'borderColor' => $borderColor,
-                'textColor' => '#FFFFFF', // Ensure text is white
+                'textColor' => '#FFFFFF',
                 'extendedProps' => [
                     'session_day' => $session['day'],
+                    'phase' => $session['phase'] ?? null,
+                    'pace_zone' => $session['pace_zone'] ?? null,
+                    'target_pace' => $session['target_pace'] ?? null,
+                    'rep_time' => $session['rep_time'] ?? null,
+                    'repetitions' => $session['repetitions'] ?? null,
+                    'rep_metres' => $session['rep_metres'] ?? null,
+                    'quality_km' => $session['quality_km'] ?? 0,
+                    'strength_minutes' => $session['strength_minutes'] ?? null,
                     'type' => $session['type'] ?? 'run',
                     'distance' => $session['distance'] ?? null,
                     'duration' => $session['duration'] ?? null,
@@ -302,7 +450,7 @@ class AthleteController extends Controller
                     'notes' => $session['notes'] ?? null,
                     'status' => $status,
                     'workout_structure' => $session['workout_structure'] ?? $session['structure_json'] ?? $session['structure'] ?? null,
-                    'tracking' => $tracking, // Contains feedback, rating, rpe, feeling
+                    'tracking' => $tracking,
                 ],
             ];
         }
@@ -315,24 +463,23 @@ class AthleteController extends Controller
             $baseColor = $typeColors[$type] ?? $typeColors['run'];
 
             if ($workout->status === 'completed') {
-                $backgroundColor = $baseColor;
+                $backgroundColor = 'rgba(15, 23, 42, 0.92)';
                 $borderColor = '#22C55E';
-                $titlePrefix = '✅ ';
+                $titlePrefix = '[Selesai] ';
             } elseif ($workout->status === 'missed') {
-                $backgroundColor = '#EF4444';
+                $backgroundColor = 'rgba(127, 29, 29, 0.45)';
                 $borderColor = '#EF4444';
-                $titlePrefix = '❌ ';
+                $titlePrefix = '[Terlewat] ';
             } else {
-                $backgroundColor = $baseColor;
+                $backgroundColor = 'rgba(15, 23, 42, 0.85)';
                 $borderColor = $baseColor;
                 $titlePrefix = '';
             }
 
             if ($workout->type === 'race') {
-                // Race special handling
-                $backgroundColor = $typeColors['race'];
+                $backgroundColor = 'rgba(124, 45, 18, 0.42)';
                 $borderColor = $typeColors['race'];
-                $titlePrefix = '🏆 '; // Always trophy for race
+                $titlePrefix = '[Race] ';
             }
 
             $title = $workout->type === 'race'
@@ -388,13 +535,16 @@ class AthleteController extends Controller
 
             $t = strtolower((string) $act->type);
 
+            $distKmLabel = $act->distance_m ? (' · ' . number_format(((float) $act->distance_m) / 1000, 1) . ' km') : '';
+            $actTitle = trim((string) ($act->name ?: 'Strava Activity'));
+
             $events[] = [
                 'id' => 'strava_'.$act->strava_activity_id,
-                'title' => 'Strava Activity',
+                'title' => 'Strava: ' . $actTitle . $distKmLabel,
                 'start' => $act->local_start_date->format('Y-m-d\TH:i:s'),
                 'end' => $act->local_start_date->copy()->addSeconds((int) ($act->elapsed_time_s ?: $act->moving_time_s ?: 3600))->format('Y-m-d\TH:i:s'),
                 'allDay' => false,
-                'backgroundColor' => '#1F2937',
+                'backgroundColor' => 'rgba(252, 76, 2, 0.14)',
                 'borderColor' => '#FC4C02',
                 'textColor' => '#FFFFFF',
                 'extendedProps' => [
@@ -1165,7 +1315,8 @@ class AthleteController extends Controller
     public function storeFeedback(Request $request, $enrollmentId)
     {
         $validated = $request->validate([
-            'session_day' => 'required|integer',
+            'session_day' => 'required|integer|min:1',
+            'confirm_completion' => 'sometimes|boolean',
             'coach_feedback' => 'nullable|string',
             'coach_rating' => 'required|integer|min:1|max:5',
         ]);
@@ -1176,20 +1327,32 @@ class AthleteController extends Controller
             abort(403);
         }
 
-        $tracking = ProgramSessionTracking::updateOrCreate(
-            [
-                'enrollment_id' => $enrollment->id,
-                'session_day' => $validated['session_day'],
-            ],
-            [
-                'coach_feedback' => $validated['coach_feedback'],
-                'coach_rating' => $validated['coach_rating'],
-                // Ensure status is marked as completed if coach grades it?
-                // Usually coach only grades completed sessions, but let's keep status as is or default to completed if not set
-            ]
-        );
+        $day = (int) $validated['session_day'];
+        $session = collect($enrollment->program->program_json['sessions'] ?? [])->firstWhere('day', $day);
+        if (!$session || !ProgramSessionReview::isTraining($session, $enrollment->reschedule_history['deleted_session_days'] ?? [])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['session_day' => 'Pilih sesi latihan yang aktif.']);
+        }
 
-        return response()->json(['success' => true, 'message' => 'Feedback saved']);
+        $confirmed = $request->boolean('confirm_completion');
+        $feedback = [
+            'coach_feedback' => $validated['coach_feedback'] ?? null,
+            'coach_rating' => $validated['coach_rating'],
+        ];
+        $key = ['enrollment_id' => $enrollment->id, 'session_day' => $day];
+        if ($confirmed) {
+            $saved = ProgramSessionTracking::where($key)->whereIn('status', ['pending', 'started'])
+                ->whereNotNull('strava_link')->where('strava_link', '!=', '')
+                ->update($feedback + ['status' => 'completed', 'completed_at' => now()]);
+            if (!$saved) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'confirm_completion' => 'Status sesi berubah atau aktivitas Strava belum tertaut. Muat ulang kalender.',
+                ]);
+            }
+        } else {
+            ProgramSessionTracking::updateOrCreate($key, $feedback);
+        }
+
+        return response()->json(['success' => true, 'confirmed' => $confirmed]);
     }
 
     public function storeRace(Request $request, $enrollmentId)
@@ -1200,30 +1363,55 @@ class AthleteController extends Controller
         }
 
         $validated = $request->validate([
-            'race_name' => 'required|string',
+            'race_name' => 'required|string|max:255',
             'workout_date' => 'required|date',
-            'distance' => 'nullable|numeric',
-            'dist_label' => 'nullable|string',
-            'goal_time' => 'nullable|string',
-            'notes' => 'nullable|string',
+            'distance' => 'nullable|numeric|min:0.1|max:500',
+            'dist_label' => 'nullable|string|max:20',
+            'goal_time' => 'nullable|string|max:30',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
-        $workout = \App\Models\CustomWorkout::create([
-            'runner_id' => $enrollment->runner_id,
-            'workout_date' => $validated['workout_date'],
+        $distLabel = strtoupper(trim((string) ($validated['dist_label'] ?? '')));
+        $distance = $validated['distance'] ?? match ($distLabel) {
+            '5K' => 5.0,
+            '10K' => 10.0,
+            '21K', 'HM' => 21.1,
+            '42K', 'FM' => 42.2,
+            default => null,
+        };
+
+        $payload = [
             'type' => 'race',
             'difficulty' => 'hard',
-            'distance' => $validated['distance'] ?? null,
+            'distance' => $distance,
             'description' => $validated['notes'] ?? null,
             'status' => 'pending',
             'workout_structure' => [
                 'race_name' => $validated['race_name'],
                 'goal_time' => $validated['goal_time'] ?? null,
-                'dist_label' => $validated['dist_label'] ?? null,
+                'dist_label' => $distLabel ?: null,
             ],
-        ]);
+        ];
 
-        return response()->json(['success' => true]);
+        $existing = \App\Models\CustomWorkout::where('runner_id', $enrollment->runner_id)
+            ->whereDate('workout_date', $validated['workout_date'])
+            ->first();
+
+        if ($existing) {
+            $existing->update($payload);
+            $workout = $existing;
+        } else {
+            $workout = \App\Models\CustomWorkout::create($payload + [
+                'runner_id' => $enrollment->runner_id,
+                'workout_date' => $validated['workout_date'],
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $existing ? 'Event lomba diperbarui pada tanggal tersebut.' : 'Event lomba berhasil ditambahkan.',
+            'workout' => $workout,
+        ]);
     }
 
     public function storeWorkout(Request $request, $enrollmentId)
@@ -1661,117 +1849,9 @@ class AthleteController extends Controller
                 $rangeStartDate = Carbon::parse($rangeStart)->startOfDay();
                 $rangeEndDate = Carbon::parse($rangeEnd)->endOfDay();
 
-                $activitiesByDate = StravaActivity::query()
-                    ->where('user_id', $runner->id)
-                    ->whereBetween('start_date', [$rangeStartDate, $rangeEndDate])
-                    ->get()
-                    ->filter(function ($act) {
-                        $t = strtolower((string) $act->type);
-
-                        return in_array($t, ['run', 'virtualrun', 'trailrun', 'treadmill']);
-                    })
-                    ->groupBy(fn ($act) => $act->local_start_date?->format('Y-m-d'))
-                    ->map(function ($group) {
-                        return $group->sortByDesc('distance_m')->first();
-                    });
-
-                if ($activitiesByDate->isEmpty()) {
-                    return;
-                }
-
-                $enrollments = ProgramEnrollment::where('runner_id', $runner->id)
-                    ->where('status', 'active')
-                    ->with('program')
-                    ->get();
-
-                foreach ($enrollments as $enrollment) {
-                    $program = $enrollment->program;
-                    if (! $program || ! $enrollment->start_date) {
-                        continue;
-                    }
-
-                    $sessions = data_get($program->program_json, 'sessions', []);
-                    if (! is_array($sessions) || empty($sessions)) {
-                        continue;
-                    }
-
-                    $trackings = ProgramSessionTracking::query()
-                        ->where('enrollment_id', $enrollment->id)
-                        ->get()
-                        ->keyBy('session_day');
-
-                    try {
-                        $startBase = Carbon::parse($enrollment->start_date);
-                    } catch (\Throwable $e) {
-                        continue;
-                    }
-                    $seenDays = [];
-                    foreach ($sessions as $session) {
-                        $day = (int) data_get($session, 'day', 0);
-                        if ($day <= 0) {
-                            continue;
-                        }
-                        if (isset($seenDays[$day])) {
-                            continue;
-                        }
-                        $seenDays[$day] = true;
-
-                        $date = $startBase->copy()->addDays($day - 1);
-                        $tracking = $trackings->get($day);
-                        if ($tracking && $tracking->rescheduled_date) {
-                            try {
-                                $date = Carbon::parse($tracking->rescheduled_date);
-                            } catch (\Throwable $e) {
-                            }
-                        }
-
-                        $key = $date->format('Y-m-d');
-                        $act = $activitiesByDate->get($key);
-                        if (! $act) {
-                            continue;
-                        }
-
-                        if (! $tracking) {
-                            try {
-                                $tracking = ProgramSessionTracking::firstOrCreate([
-                                    'enrollment_id' => $enrollment->id,
-                                    'session_day' => $day,
-                                ], [
-                                    'status' => 'pending',
-                                ]);
-                            } catch (\Illuminate\Database\QueryException $e) {
-                                $dup = (int) ($e->errorInfo[1] ?? 0) === 1062;
-                                if (! $dup) {
-                                    throw $e;
-                                }
-                                $tracking = ProgramSessionTracking::query()
-                                    ->where('enrollment_id', $enrollment->id)
-                                    ->where('session_day', $day)
-                                    ->first();
-                            }
-                            if ($tracking) {
-                                $trackings->put($day, $tracking);
-                            }
-                        }
-
-                        if (! $tracking) {
-                            continue;
-                        }
-                        if ($tracking->strava_link) {
-                            continue;
-                        }
-
-                        $newStatus = in_array($tracking->status, ['pending', 'started', null], true) ? 'completed' : $tracking->status;
-                        $tracking->update([
-                            'strava_link' => $act->strava_url,
-                            'notes' => $tracking->notes ?: 'Auto-linked dari Strava sync',
-                            'status' => $newStatus,
-                            'completed_at' => $tracking->completed_at ?: ($act->local_start_date ?: $act->start_date),
-                        ]);
-
-                        $linked++;
-                    }
-                }
+                $linked += app(\App\Services\ProgramSessionReview::class)->linkRuns(
+                    $runner->id, $rangeStartDate, $rangeEndDate
+                );
             });
 
             return response()->json([
@@ -1799,10 +1879,8 @@ class AthleteController extends Controller
         $runner = $enrollment->runner;
         $hasStrava = !empty($runner->strava_access_token);
 
-        // Get the past 7 days of training events
-        $now = Carbon::now();
-        $startOfWeek = $now->copy()->subDays(7)->startOfDay();
-        $endOfWeek = $now->copy()->endOfDay();
+        $week = (int) $request->validate(['week_number' => 'required|integer|min:1'])['week_number'];
+        [$startOfWeek, $endOfWeek] = ProgramSessionReview::reportPeriod($enrollment, $week);
 
         // 1. Scheduled program workouts
         $program = $enrollment->program;
@@ -1811,12 +1889,19 @@ class AthleteController extends Controller
         $trackings = ProgramSessionTracking::where('enrollment_id', $enrollment->id)->get()->keyBy('session_day');
 
         $completedWorkoutsText = [];
-        $totalDistanceCompleted = 0;
-        
+        $linkedStravaUrls = [];
+        $plannedSessions = 0;
+        $completedSessions = 0;
+        $missedSessions = 0;
+        $awaitingConfirm = 0;
+        $plannedKm = 0.0;
+        $rpes = [];
+        $fatigueCount = 0;
+
         foreach ($sessions as $session) {
             $day = (int) ($session['day'] ?? 0);
-            if ($day <= 0) continue;
-            
+            if (!ProgramSessionReview::isTraining($session, $enrollment->reschedule_history['deleted_session_days'] ?? [])) continue;
+
             $sessionDate = $startDate->copy()->addDays($day - 1);
             $tracking = $trackings->get($day);
             if ($tracking && $tracking->rescheduled_date) {
@@ -1824,23 +1909,39 @@ class AthleteController extends Controller
             }
 
             if ($sessionDate->between($startOfWeek, $endOfWeek)) {
+                $plannedSessions++;
+                $plannedDist = (float) ($session['distance'] ?? 0);
+                $plannedKm += $plannedDist;
                 $type = $session['type'] ?? 'Run';
-                $plannedDist = $session['distance'] ?? null;
-                $status = $tracking ? $tracking->status : 'pending';
-                
-                $detailStr = "- Rencana: " . ucwords(str_replace('_', ' ', $type));
-                if ($plannedDist) $detailStr .= " ({$plannedDist} km)";
-                
+                $status = $tracking ? ($tracking->status ?: 'pending') : 'pending';
+                if (!empty($tracking?->strava_link)) {
+                    $linkedStravaUrls[$tracking->strava_link] = true;
+                }
+
+                $detailStr = "- ".$sessionDate->toDateString()." Rencana: " . ucwords(str_replace('_', ' ', $type));
+                if ($plannedDist > 0) $detailStr .= " ({$plannedDist} km)";
+
                 if ($status === 'completed') {
+                    $completedSessions++;
                     $rpe = $tracking->rpe ?? '-';
                     $feeling = $tracking->feeling ?? '-';
                     $notes = $tracking->notes ?? 'Tidak ada catatan';
                     $detailStr .= " | Status: SELESAI, RPE: {$rpe}, Feeling: {$feeling}, Catatan: '{$notes}'";
-                    
+                    if ($tracking->rpe !== null) {
+                        $rpes[] = (int) $tracking->rpe;
+                        if ((int) $tracking->rpe >= 9 || ($tracking->feeling === 'weak' && (int) $tracking->rpe >= 8) || $tracking->feeling === 'terrible') {
+                            $fatigueCount++;
+                        }
+                    } elseif ($tracking->feeling === 'terrible') {
+                        $fatigueCount++;
+                    }
                     $completedWorkoutsText[] = $detailStr;
-                    $totalDistanceCompleted += (float) $plannedDist;
-                } elseif ($status === 'missed') {
-                    $completedWorkoutsText[] = $detailStr . " | Status: LEWAT (MISSED)";
+                } elseif (in_array($status, ['missed', 'skipped'], true)) {
+                    $missedSessions++;
+                    $completedWorkoutsText[] = $detailStr . " | Status: LEWAT (" . strtoupper($status) . ")";
+                } elseif (!empty($tracking?->strava_link)) {
+                    $awaitingConfirm++;
+                    $completedWorkoutsText[] = $detailStr . " | Status: MENUNGGU KONFIRMASI STRAVA";
                 } else {
                     $completedWorkoutsText[] = $detailStr . " | Status: PENDING / BELUM SELESAI";
                 }
@@ -1851,38 +1952,83 @@ class AthleteController extends Controller
         $customWorkouts = \App\Models\CustomWorkout::where('runner_id', $runner->id)
             ->whereBetween('workout_date', [$startOfWeek, $endOfWeek])
             ->get();
-            
+
         foreach ($customWorkouts as $cw) {
             $type = $cw->type;
             $dist = $cw->distance ?? 0;
             $status = $cw->status ?? 'pending';
-            $detailStr = "- Kustom: " . ucwords(str_replace('_', ' ', $type)) . " ({$dist} km)";
+            $detailStr = "- ".Carbon::parse($cw->workout_date)->toDateString()." Kustom: " . ucwords(str_replace('_', ' ', $type)) . " ({$dist} km)";
             if ($status === 'completed') {
                 $detailStr .= " | Status: SELESAI";
-                $totalDistanceCompleted += (float) $dist;
-                $completedWorkoutsText[] = $detailStr;
             } else {
                 $detailStr .= " | Status: " . strtoupper($status);
-                $completedWorkoutsText[] = $detailStr;
             }
+            $completedWorkoutsText[] = $detailStr;
         }
 
-        // 3. Strava activities
+        // 3. Strava activities (deduplicated against linked program sessions)
         $stravaDetailsText = [];
+        $stravaTotalKm = 0.0;
+        $stravaRunCount = 0;
+        $unlinkedStravaKm = 0.0;
         if ($hasStrava) {
             $stravaActivities = StravaActivity::where('user_id', $runner->id)
-                ->whereBetween('start_date', [$startOfWeek, $endOfWeek])
-                ->get();
-                
+                ->whereBetween('start_date', [$startOfWeek->copy()->subDay(), $endOfWeek->copy()->addDay()])
+                ->get()->filter(fn ($act) => $act->local_start_date?->betweenIncluded($startOfWeek, $endOfWeek)
+                    && in_array(strtolower($act->type ?? ''), ['run', 'virtualrun', 'trailrun', 'treadmill'], true));
+
             foreach ($stravaActivities as $act) {
                 $distKm = $act->distance_m ? round($act->distance_m / 1000, 2) : 0;
+                $stravaTotalKm += $distKm;
+                $stravaRunCount++;
+                $isLinked = isset($linkedStravaUrls[$act->strava_url]);
+                if (! $isLinked) {
+                    $unlinkedStravaKm += $distKm;
+                }
                 $durationMin = $act->moving_time_s ? round($act->moving_time_s / 60, 1) : 0;
                 $pace = ($distKm > 0 && $act->moving_time_s > 0) ? ($act->moving_time_s / $distKm) : null;
                 $paceStr = $pace ? gmdate('i:s', (int) $pace) : '-';
-                
-                $stravaDetailsText[] = "- Strava Run: {$act->name} | {$distKm} km dalam {$durationMin} menit (Avg Pace: {$paceStr}/km)";
+                $tag = $isLinked ? 'Tertaut ke sesi program' : 'Belum tertaut';
+
+                $stravaDetailsText[] = "- ".$act->local_start_date->toDateString()." Strava Run: {$act->name} | {$distKm} km dalam {$durationMin} menit (Avg Pace: {$paceStr}/km) [{$tag}]";
             }
         }
+
+        $avgRpe = count($rpes) > 0 ? round(array_sum($rpes) / count($rpes), 1) : null;
+        $compliancePct = $plannedSessions > 0 ? (int) round(($completedSessions / $plannedSessions) * 100) : null;
+        $summary = [
+            'week_number' => $week,
+            'period_start' => $startOfWeek->toDateString(),
+            'period_end' => $endOfWeek->toDateString(),
+            'planned_sessions' => $plannedSessions,
+            'completed_sessions' => $completedSessions,
+            'missed_sessions' => $missedSessions,
+            'awaiting_confirmation' => $awaitingConfirm,
+            'compliance_pct' => $compliancePct,
+            'planned_km' => round($plannedKm, 1),
+            'strava_km' => $hasStrava ? round($stravaTotalKm, 1) : null,
+            'strava_runs' => $hasStrava ? $stravaRunCount : null,
+            'unlinked_strava_km' => $hasStrava ? round($unlinkedStravaKm, 1) : null,
+            'avg_rpe' => $avgRpe,
+            'fatigue_flags' => $fatigueCount,
+        ];
+
+        $fallbackLines = [
+            "Ringkasan Pekan {$week} ({$startOfWeek->toDateString()} s/d {$endOfWeek->toDateString()})",
+            "- Sesi program selesai: {$completedSessions}/{$plannedSessions}" . ($compliancePct !== null ? " ({$compliancePct}%)" : ''),
+            "- Sesi terlewat: {$missedSessions}" . ($awaitingConfirm > 0 ? " | Menunggu konfirmasi Strava: {$awaitingConfirm}" : ''),
+            "- Jarak rencana: " . round($plannedKm, 1) . ' km',
+            $hasStrava ? "- Jarak aktual Strava (tanpa duplikasi): " . round($stravaTotalKm, 1) . " km ({$stravaRunCount} lari)" : '- Jarak aktual Strava: Strava belum terhubung',
+            $avgRpe !== null ? "- Rata-rata RPE tercatat: {$avgRpe}" . ($fatigueCount > 0 ? " | Sinyal kelelahan tinggi: {$fatigueCount} sesi" : '') : '- Rata-rata RPE: belum ada catatan RPE',
+            '',
+            'Rekomendasi Pekan Berikutnya:',
+            $fatigueCount > 0
+                ? '- Utamakan pemulihan: turunkan volume atau ganti satu sesi kualitas dengan lari ringan.'
+                : ($missedSessions >= 2
+                    ? '- Evaluasi kendala jadwal dan jangan menumpuk sesi yang terlewat di pekan berikutnya.'
+                    : '- Pertahankan konsistensi latihan dan perbarui catatan RPE/feeling setelah sesi kunci.'),
+        ];
+        $fallbackDraft = implode("\n", $fallbackLines);
 
         // Build OpenAI Prompt
         $prompt = "Anda adalah Coach AI Ruang Lari.\n";
@@ -1890,15 +2036,15 @@ class AthleteController extends Controller
         $prompt .= "Profil Atlet:\n";
         $prompt .= "- VDOT saat ini: " . ($runner->vdot ?? 'Belum ada') . "\n";
         $prompt .= "- Target Jarak Mingguan: " . ($runner->weekly_km_target ?? 'Belum ada') . " km\n\n";
-        
-        $prompt .= "Data Latihan (7 Hari Terakhir):\n";
+
+        $prompt .= "Pekan program {$week} ({$startOfWeek->toDateString()} sampai {$endOfWeek->toDateString()}). Jarak rencana bukan jarak aktual. Jangan jumlahkan dua catatan untuk aktivitas yang sama. Jika data aktual tidak tersedia, nyatakan belum diketahui.\n";
         $prompt .= "Aktivitas Terjadwal & Log Manual:\n";
         if (empty($completedWorkoutsText)) {
             $prompt .= "- Tidak ada aktivitas terjadwal minggu ini.\n";
         } else {
             $prompt .= implode("\n", $completedWorkoutsText) . "\n";
         }
-        
+
         if ($hasStrava) {
             $prompt .= "\nAktivitas Sinkronisasi Strava:\n";
             if (empty($stravaDetailsText)) {
@@ -1909,20 +2055,33 @@ class AthleteController extends Controller
         } else {
             $prompt .= "\n(Atlet belum menghubungkan Strava, analisis sepenuhnya berdasarkan log manual & RPE/perasaan diatas)\n";
         }
-        
-        $prompt .= "\nBerikan analisis yang konstruktif dan memotivasi menggunakan bahasa Indonesia yang santai, bersahabat namun profesional (gaya 'Coach Gaul'). Jangan terlalu kaku.\n";
+
+        $prompt .= "\nBerikan analisis yang konstruktif dan memotivasi menggunakan bahasa Indonesia yang lugas dan profesional.\n";
         $prompt .= "Struktur laporan wajib memiliki:\n";
         $prompt .= "1. **Ringkasan Performa**: Evaluasi volume latihan (jarak/frekuensi) dibanding target.\n";
         $prompt .= "2. **Analisis Kepatuhan & Intensitas**: Ulas RPE/perasaan atlet atau kesesuaian pace Strava.\n";
         $prompt .= "3. **Rekomendasi Pemulihan & Cedera**: Peringatan jika RPE tinggi berturut-turut atau fatigue tinggi.\n";
         $prompt .= "4. **Tindakan Lanjutan**: Apa yang harus dilakukan minggu depan.\n";
 
-        $aiService = app(\App\Services\OpenAiService::class);
-        $draft = $aiService->getAiResponse($prompt, "Anda adalah pelatih lari AI profesional Indonesia yang disebut Coach Gaul.");
+        $aiUsed = false;
+        $draft = null;
+        try {
+            $aiService = app(\App\Services\OpenAiService::class);
+            $aiResult = $aiService->getAiResponse($prompt, "Anda adalah pelatih lari profesional Indonesia.");
+            if (is_string($aiResult) && trim($aiResult) !== '') {
+                $draft = $aiResult;
+                $aiUsed = true;
+            }
+        } catch (\Throwable $e) {
+            $draft = null;
+        }
 
         return response()->json([
             'success' => true,
-            'draft' => $draft ?: "Gagal menghasilkan draf laporan. Silakan coba beberapa saat lagi."
+            'week_number' => $week,
+            'ai_used' => $aiUsed,
+            'summary' => $summary,
+            'draft' => $draft ?: $fallbackDraft,
         ]);
     }
 
@@ -1937,6 +2096,8 @@ class AthleteController extends Controller
             'week_number' => 'required|integer|min:1',
             'report_text' => 'required|string',
         ]);
+
+        ProgramSessionReview::reportPeriod($enrollment, (int) $validated['week_number']);
 
         $report = \App\Models\ProgramWeeklyReport::updateOrCreate(
             [
@@ -1953,7 +2114,7 @@ class AthleteController extends Controller
         \App\Models\Notification::create([
             'user_id' => $enrollment->runner_id,
             'type' => 'weekly_report',
-            'title' => 'Weekly Report Card Baru!',
+            'title' => 'Evaluasi mingguan dari coach',
             'message' => 'Coach ' . auth()->user()->name . ' telah menerbitkan Rapor Mingguan (Minggu ' . $validated['week_number'] . ') Anda.',
             'reference_type' => 'program_weekly_report',
             'reference_id' => $report->id,
@@ -2436,10 +2597,20 @@ class AthleteController extends Controller
 
                 return response()->json(['success' => true, 'message' => 'Latihan kustom berhasil dipindahkan.']);
             } else {
+                $sessionDay = (int) $validated['session_day'];
+                $sessionExists = collect($enrollment->program->program_json['sessions'] ?? [])
+                    ->contains(fn ($s) => (int) ($s['day'] ?? 0) === $sessionDay);
+                $deletedDays = $enrollment->reschedule_history['deleted_session_days'] ?? [];
+                if (! $sessionExists || in_array($sessionDay, $deletedDays, true)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'session_day' => 'Sesi tidak ditemukan atau sudah dihapus.',
+                    ]);
+                }
+
                 ProgramSessionTracking::updateOrCreate(
                     [
                         'enrollment_id' => $enrollment->id,
-                        'session_day'   => $validated['session_day'],
+                        'session_day'   => $sessionDay,
                     ],
                     [
                         'rescheduled_date' => $newDate,
@@ -2457,8 +2628,8 @@ class AthleteController extends Controller
 
         $startDate     = Carbon::parse($validated['new_start_date']);
         $program       = $enrollment->program;
-        $durationWeeks = $program->duration_weeks ?? 12;
-        $endDate       = $startDate->copy()->addWeeks($durationWeeks);
+        $durationWeeks = max(1, (int) ($program->duration_weeks ?? 12));
+        $endDate       = $startDate->copy()->addWeeks($durationWeeks)->subDay();
         $runnerId      = $enrollment->runner_id;
 
         \DB::transaction(function () use ($enrollment, $startDate, $endDate) {
@@ -2529,7 +2700,7 @@ class AthleteController extends Controller
             }
             $meters = (float) $validated['cooper_distance'];
             $computedVdot = $daniels->calculateVDOT((string) $meters, 'cooper12');
-            $runnerUpdates['pb_balke'] = (int) $meters;
+            $runnerUpdates['pb_cooper'] = (int) $meters;
         } elseif ($mode === 'balke') {
             if (empty($validated['balke_distance'])) {
                 return response()->json(['success' => false, 'message' => 'Jarak tes Balke 15 menit wajib diisi (meter).'], 422);
@@ -2564,12 +2735,7 @@ class AthleteController extends Controller
 
         $computedVdot = max(10, min(85, round($computedVdot, 4)));
 
-        // Generate equivalent race times to keep runner's PBs in sync
-        $times = $daniels->calculateEquivalentRaceTimes($computedVdot);
-        if (isset($times['5k']['time'])) {
-            $runnerUpdates['pb_5k'] = $runnerUpdates['pb_5k'] ?? $times['5k']['time'];
-        }
-
+        // Never overwrite actual recorded PBs with predicted equivalent race times.
         $runner = $enrollment->runner;
 
         // Update runner profile & enrollment
@@ -3083,261 +3249,98 @@ class AthleteController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        $validated = $request->validate([
-            'target_distance' => 'required|in:5k,10k,21k,42k',
-            'target_date'     => 'required|date|after_or_equal:today',
-            'start_date'      => 'nullable|date',
-            'goal_time'       => 'required|string|regex:/^(\d{1,2}:)?\d{1,2}:\d{2}$/',
-            'current_vdot'    => 'nullable|numeric|min:10|max:85',
-            'pb_distance'     => 'nullable|string|in:5k,10k,21k,42k',
-            'pb_time'         => 'nullable|string|regex:/^(\d{1,2}:)?\d{1,2}:\d{2}$/',
-            'weekly_mileage'  => 'required|numeric|min:5|max:200',
-            'frequency'       => 'required|integer|min:3|max:7',
-            'runner_level'    => 'required|in:beginner,intermediate,advanced',
-            'long_run_day'    => 'required|in:saturday,sunday',
-            'starting_phase'  => 'required|in:base,build,peak',
-            'intensity_tone'  => 'required|in:standard,sharp,conservative',
-            'include_strength'=> 'nullable|boolean',
-            'strength_type'   => 'nullable|in:bodyweight,gym,plyometric,isometric,hybrid',
-            'is_tropical'     => 'nullable|boolean',
+        return response()->json([
+            'success' => true,
+            'program' => app(CoachRunningPlan::class)->generate($request->all()),
         ]);
-
-        try {
-            $daniels = app(DanielsRunningService::class);
-            $builder = app(ProgramBuilderService::class);
-
-            // Determine baseline VDOT
-            $currentVdot = null;
-            if (!empty($validated['current_vdot'])) {
-                $currentVdot = (float) $validated['current_vdot'];
-            } elseif (!empty($validated['pb_distance']) && !empty($validated['pb_time'])) {
-                $currentVdot = $daniels->calculateVDOT($validated['pb_time'], $validated['pb_distance']);
-            } elseif ($enrollment->runner && $enrollment->runner->vdot) {
-                $currentVdot = (float) $enrollment->runner->vdot;
-            } else {
-                $currentVdot = 35.0; // safe baseline fallback
-            }
-
-            // Target VDOT from goal time
-            $targetVdot = $daniels->calculateVDOT($validated['goal_time'], $validated['target_distance']);
-
-            // Level-aware max VDOT improvement limit
-            $maxImprovement = match ($validated['runner_level']) {
-                'beginner' => 0.08,
-                'advanced' => 0.12,
-                default    => 0.10,
-            };
-
-            // If intensity is sharp, allow slightly sharper progression ceiling
-            if ($validated['intensity_tone'] === 'sharp') {
-                $maxImprovement += 0.02;
-            } elseif ($validated['intensity_tone'] === 'conservative') {
-                $maxImprovement = max(0.04, $maxImprovement - 0.03);
-            }
-
-            $safeTargetVdot = min($targetVdot, $currentVdot * (1 + $maxImprovement));
-
-            // Calculate duration in weeks
-            $targetDate = Carbon::parse($validated['target_date']);
-            if (!empty($validated['start_date'])) {
-                $startDate = Carbon::parse($validated['start_date']);
-                $diffDays = max(7, $startDate->diffInDays($targetDate, false));
-                $weeks = max(4, min(24, (int) ceil($diffDays / 7)));
-            } else {
-                $weeks = max(4, min(24, (int) ceil(now()->diffInWeeks($targetDate))));
-                $startDate = now()->next(Carbon::MONDAY);
-            }
-
-            $isTropical = filter_var($validated['is_tropical'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $includeStrength = filter_var($validated['include_strength'] ?? true, FILTER_VALIDATE_BOOLEAN);
-
-            // Build program using ProgramBuilderService
-            $built = $builder->build([
-                'target_distance' => $validated['target_distance'],
-                'weekly_mileage'  => (float) $validated['weekly_mileage'],
-                'frequency'       => (int) $validated['frequency'],
-                'weeks'           => $weeks,
-                'initial_vdot'    => $currentVdot,
-                'target_vdot'     => $safeTargetVdot,
-                'runner_level'    => $validated['runner_level'],
-                'long_run_day'    => $validated['long_run_day'],
-                'is_tropical'     => $isTropical,
-                'include_strength'=> $includeStrength,
-                'strength_type'   => $validated['strength_type'] ?? 'bodyweight',
-                'injury_history'  => 'none',
-                'starting_phase'  => $validated['starting_phase'],
-                'intensity_tone'  => $validated['intensity_tone'],
-            ]);
-
-            // Calculate training paces
-            $paces = $daniels->calculateTrainingPaces($currentVdot);
-            if ($isTropical) {
-                $paces['E'] *= 1.05;
-                $paces['M'] *= 1.05;
-                $paces['T'] *= 1.04;
-                $paces['I'] *= 1.03;
-                $paces['R'] *= 1.02;
-            }
-
-            return response()->json([
-                'success' => true,
-                'program' => [
-                    'title' => "AI Plan: " . strtoupper($validated['target_distance']) . " (" . round($safeTargetVdot, 1) . ")",
-                    'target_distance' => $validated['target_distance'],
-                    'start_date' => $startDate->toDateString(),
-                    'target_date' => $targetDate->toDateString(),
-                    'weeks' => $weeks,
-                    'initial_vdot' => round($currentVdot, 1),
-                    'target_vdot' => round($safeTargetVdot, 1),
-                    'starting_phase' => $validated['starting_phase'],
-                    'intensity_tone' => $validated['intensity_tone'],
-                    'phases' => $built['phases'] ?? [],
-                    'paces' => $paces,
-                    'weekly_mileage_curve' => $built['weekly_mileage_curve'] ?? [],
-                    'sessions' => $built['sessions'] ?? [],
-                    'summary' => $built['summary'] ?? [],
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('AI Program Generation Error: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal generate program AI: ' . $e->getMessage(),
-            ], 500);
-        }
     }
 
-    /**
-     * Apply generated AI program to athlete's enrollment and calendar
-     */
     public function applyAiProgram(Request $request, $enrollmentId)
     {
         if ($request->isMethod('GET')) {
             return redirect()->route('coach.athletes.show', $enrollmentId);
         }
 
-        $enrollment = ProgramEnrollment::with(['runner', 'program'])->findOrFail($enrollmentId);
+        return DB::transaction(function () use ($request, $enrollmentId) {
+            $enrollment = ProgramEnrollment::with('program')->lockForUpdate()->findOrFail($enrollmentId);
+            abort_unless((int) $enrollment->program->coach_id === (int) auth()->id(), 403);
 
-        if ((int) $enrollment->program->coach_id !== (int) auth()->id()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
-        }
+            // Rebuild from the confirmed inputs. Never accept client-supplied sessions or a target as the baseline.
+            $plan = app(CoachRunningPlan::class)->generate($request->all());
+            $from = Carbon::parse($plan['start_date']);
+            $to = Carbon::parse($plan['target_date']);
+            $start = $enrollment->start_date && $enrollment->start_date->lt(today())
+                ? $enrollment->start_date : $from;
+            $offset = (int) $start->diffInDays($from, false);
+            $old = $enrollment->program;
+            $sessions = array_values(array_filter($old->program_json['sessions'] ?? [],
+                fn ($session) => ($session['day'] ?? 0) <= $offset));
+            foreach ($plan['sessions'] as $session) {
+                $session['day'] += $offset;
+                $session['week'] = (int) ceil($session['day'] / 7);
+                $sessions[] = $session;
+            }
 
-        $validated = $request->validate([
-            'start_date'      => 'required|date',
-            'target_date'     => 'required|date',
-            'target_distance' => 'required|string',
-            'sessions'        => 'required|array|min:1',
-            'vdot'            => 'nullable|numeric',
-            'weekly_mileage'  => 'nullable|numeric',
-            'summary'         => 'nullable|array',
-            'title'           => 'nullable|string',
-        ]);
+            $trackings = ProgramSessionTracking::where('enrollment_id', $enrollment->id)->lockForUpdate()->get();
+            foreach ($trackings as $tracking) {
+                $replaced = $tracking->session_day > $offset;
+                $crossesBoundary = $tracking->rescheduled_date && $tracking->rescheduled_date->gte($from) !== $replaced;
+                if ($crossesBoundary || ($replaced && (!in_array($tracking->status, ['pending', null], true)
+                    || $tracking->coach_feedback || $tracking->coach_rating || $tracking->notes || $tracking->strava_link
+                    || $tracking->rpe || $tracking->feeling || $tracking->completed_at))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'start_date' => 'Ada catatan atau sesi pindahan pada rentang pengganti. Pilih tanggal mulai setelah sesi tersebut.',
+                    ]);
+                }
+            }
+            ProgramSessionTracking::where('enrollment_id', $enrollment->id)->where('session_day', '>', $offset)
+                ->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'pending'))->delete();
 
-        DB::beginTransaction();
-        try {
-            $runner = $enrollment->runner;
-            $startDate = Carbon::parse($validated['start_date']);
-            $targetDate = Carbon::parse($validated['target_date']);
-            $sessions = $validated['sessions'];
-            $totalDays = count($sessions);
-            $durationWeeks = (int) max(1, ceil($totalDays / 7));
-            $endDate = $startDate->copy()->addDays($totalDays - 1);
-            $vdot = isset($validated['vdot']) ? (float)$validated['vdot'] : ($runner->vdot ?? 35);
-            $title = $validated['title'] ?? ("AI " . strtoupper($validated['target_distance']) . " Plan (" . round($vdot, 1) . ")");
-
-            // If the program currently has multiple enrollments, create a dedicated program for this athlete
-            $otherEnrollmentsCount = ProgramEnrollment::where('program_id', $enrollment->program_id)
-                ->where('id', '!=', $enrollment->id)
-                ->count();
-
-            if ($otherEnrollmentsCount > 0) {
-                // Fork/Create a unique Program for this athlete
-                $newProgram = Program::create([
-                    'coach_id' => auth()->id(),
-                    'title' => $title,
-                    'slug' => \Illuminate\Support\Str::slug($title) . '-' . \Illuminate\Support\Str::random(6),
-                    'description' => "Program latihan terpersonalisasi AI Daniels VDOT untuk " . $runner->name,
-                    'distance_target' => $validated['target_distance'],
-                    'duration_weeks' => $durationWeeks,
-                    'program_json' => [
-                        'sessions' => $sessions,
-                        'summary'  => $validated['summary'] ?? [],
+            $data = [
+                'title' => $plan['title'],
+                'difficulty' => $plan['difficulty'],
+                'distance_target' => $plan['target_distance'],
+                'target_time' => $plan['goal_time'],
+                'vdot_score' => $plan['initial_vdot'],
+                'duration_weeks' => (int) ceil(($offset + count($plan['sessions'])) / 7),
+                'program_json' => [
+                    'sessions' => $sessions,
+                    'summary' => $plan['coaching'],
+                    'coach_plan' => [
+                        'start_date' => $plan['start_date'], 'target_date' => $plan['target_date'],
+                        'initial_vdot' => $plan['initial_vdot'], 'target_vdot' => $plan['target_vdot'],
+                        'goal_time' => $plan['goal_time'],
                     ],
-                    'is_active' => true,
-                    'is_public' => false,
-                ]);
-
-                $enrollment->update([
-                    'program_id'   => $newProgram->id,
-                    'start_date'   => $startDate,
-                    'end_date'     => $endDate,
-                    'current_vdot' => $vdot,
-                    'status'       => 'active',
+                ],
+            ];
+            if (empty($old->program_json['coach_plan']) || $old->is_published
+                || ProgramEnrollment::where('program_id', $old->id)->where('id', '!=', $enrollment->id)->exists()) {
+                $program = Program::create($data + [
+                    'coach_id' => auth()->id(), 'slug' => \Illuminate\Support\Str::slug($plan['title']).'-'.\Illuminate\Support\Str::random(8),
+                    'is_active' => true, 'is_published' => false,
                 ]);
             } else {
-                // Update the single program directly
-                $enrollment->program->update([
-                    'title'           => $title,
-                    'distance_target' => $validated['target_distance'],
-                    'duration_weeks'  => $durationWeeks,
-                    'program_json'    => [
-                        'sessions' => $sessions,
-                        'summary'  => $validated['summary'] ?? [],
-                    ],
-                ]);
-
-                $enrollment->update([
-                    'start_date'   => $startDate,
-                    'end_date'     => $endDate,
-                    'current_vdot' => $vdot,
-                    'status'       => 'active',
-                ]);
+                $old->update($data);
+                $program = $old;
             }
 
-            // Clean up old pending session tracking so new calendar is fresh
-            ProgramSessionTracking::where('enrollment_id', $enrollment->id)
-                ->where(function ($q) {
-                    $q->where('status', 'pending')
-                      ->orWhereNull('status');
-                })
-                ->delete();
-
-            // Update runner metrics if provided
-            if ($vdot > 0) {
-                $runner->update([
-                    'vdot' => $vdot,
-                    'weekly_km_target' => $validated['weekly_mileage'] ?? $runner->weekly_km_target,
-                ]);
-            }
-
-            // Create notification for runner
+            $history = $enrollment->reschedule_history ?? [];
+            $history['deleted_session_days'] = array_values(array_filter($history['deleted_session_days'] ?? [],
+                fn ($day) => $day <= $offset));
+            $enrollment->update([
+                'program_id' => $program->id, 'start_date' => $start, 'end_date' => $to,
+                'target_race_date' => $to, 'status' => 'active', 'current_vdot' => $plan['initial_vdot'],
+                'reschedule_history' => $history,
+            ]);
             \App\Models\Notification::create([
-                'user_id' => $runner->id,
-                'type' => 'program_updated',
-                'title' => 'Program Latihan AI Diperbarui',
-                'message' => 'Coach ' . auth()->user()->name . ' telah memperbarui kalender program latihan Anda.',
-                'reference_type' => 'program_enrollment',
-                'reference_id' => $enrollment->id,
-                'is_read' => false,
+                'user_id' => $enrollment->runner_id, 'type' => 'program_updated',
+                'title' => 'Jadwal latihan diperbarui',
+                'message' => 'Coach '.auth()->user()->name.' memperbarui program mulai '.$from->format('d M Y').'.',
+                'reference_type' => 'program_enrollment', 'reference_id' => $enrollment->id, 'is_read' => false,
             ]);
 
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Program latihan AI berhasil diterapkan ke kalender atlet.',
-                'vdot' => $vdot,
-                'weekly_km_target' => $runner->weekly_km_target,
-            ]);
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menerapkan program AI: ' . $e->getMessage(),
-            ], 500);
-        }
+            return response()->json(['success' => true, 'vdot' => $plan['initial_vdot']]);
+        });
     }
 
     /**

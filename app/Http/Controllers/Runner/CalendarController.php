@@ -119,7 +119,7 @@ class CalendarController extends Controller
                     }
                 }
 
-                $phase = $this->getTrainingPhase((int) $session['day'], $totalWeeks);
+                $phase = $session['phase'] ?? $this->getTrainingPhase((int) $session['day'], $totalWeeks);
                 $colors = $this->getEventColors($difficulty, $phase);
 
                 $sessionType = $session['type'] ?? 'Run';
@@ -138,7 +138,7 @@ class CalendarController extends Controller
                     continue;
                 }
 
-                $displayType = ($sessionTypeLower === 'strength' && !empty($session['workout_name'])) ? $session['workout_name'] : $sessionType;
+                $displayType = (($sessionTypeLower === 'strength' || !empty($session['load_screened'])) && !empty($session['workout_name'])) ? $session['workout_name'] : $sessionType;
                 $title = $displayType.($paceInfo ? " ({$paceInfo})" : '');
 
                 $events[] = [

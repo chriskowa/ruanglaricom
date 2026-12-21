@@ -1044,6 +1044,21 @@
         <!-- Tab Content Overview -->
         <div id="tab-content-overview" class="tab-content mt-4 sm:mt-6">
 
+        @if($weeklyReports->isNotEmpty())
+            <section id="weekly-reports" aria-labelledby="weekly-reports-heading" class="mb-5 rounded-lg border border-rl-border bg-rl-surface p-4 text-rl-text">
+                <h2 id="weekly-reports-heading" class="font-display text-lg font-bold">Evaluasi mingguan dari coach</h2>
+                @foreach($weeklyReports as $report)
+                    <details id="weekly-report-{{ $report->id }}" class="border-b border-rl-border last:border-0">
+                        <summary class="min-h-[44px] cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2">
+                            {{ $activeEnrollments->firstWhere('id', $report->enrollment_id)?->program?->title }} &middot; Pekan {{ $report->week_number }}
+                            <span class="ml-2 text-xs font-normal text-rl-muted">{{ $report->updated_at?->translatedFormat('d M Y') }}</span>
+                        </summary>
+                        <p class="whitespace-pre-wrap break-words pb-4 text-sm leading-relaxed">{{ $report->report_text }}</p>
+                    </details>
+                @endforeach
+            </section>
+        @endif
+
         @if (session('success'))
             <div class="mb-4 p-4 rounded-md bg-green-950 border border-green-800 text-green-200">
                 <div class="font-semibold text-sm">{{ session('success') }}</div>

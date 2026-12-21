@@ -50,7 +50,7 @@ class DashboardController extends Controller
         $weeklyReports = !empty($enrollmentIds)
             ? \App\Models\ProgramWeeklyReport::whereIn('enrollment_id', $enrollmentIds)
                 ->where('status', 'published')
-                ->orderBy('week_number', 'desc')
+                ->latest('updated_at')
                 ->get()
             : collect();
 

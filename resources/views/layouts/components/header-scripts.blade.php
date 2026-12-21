@@ -111,19 +111,53 @@
                     }
                 } else {
                     countBadge.classList.add('d-none');
-                    if (notificationList) {
+                    const dropdownMenu = document.getElementById('notification-dropdown-menu');
+                    const keepOpenList = dropdownMenu && dropdownMenu.classList.contains('show') && notificationList && notificationList.querySelector('.notification-link');
+                    if (notificationList && !keepOpenList) {
                         notificationList.innerHTML = '<li class="text-center p-3"><p class="text-muted mb-0">Tidak ada notifikasi</p></li>';
                     }
                 }
             })
             .catch(error => console.error('Error checking notifications:', error));
     }
+
+    let isMarkingHeaderNotifsRead = false;
+    function markAllHeaderNotificationsRead() {
+        if (!isAuthenticated || isMarkingHeaderNotifsRead) return;
+        const countBadge = document.querySelector('.notification-count');
+        if (!countBadge || countBadge.classList.contains('d-none')) return;
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (!csrfToken) return;
+
+        isMarkingHeaderNotifsRead = true;
+        fetch(@json(route("notifications.read-all", [], false)), {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                countBadge.textContent = '0';
+                countBadge.classList.add('d-none');
+            }
+        })
+        .catch(error => console.error('Error marking notifications as read:', error))
+        .finally(() => {
+            isMarkingHeaderNotifsRead = false;
+        });
+    }
     
     // Check notifications every 30 seconds (only when authenticated)
-    if (document.getElementById('notification-dropdown')) {
+    const notificationDropdownTrigger = document.getElementById('notification-dropdown');
+    if (notificationDropdownTrigger) {
         if (isAuthenticated) {
             checkNotifications();
             notificationCheckInterval = setInterval(checkNotifications, 30000);
+            notificationDropdownTrigger.addEventListener('show.bs.dropdown', markAllHeaderNotificationsRead);
         }
     }
     

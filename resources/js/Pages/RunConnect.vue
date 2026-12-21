@@ -522,6 +522,14 @@ const markAllNotificationsRead = async () => {
     }
 };
 
+const toggleNotifications = async () => {
+    const willOpen = !isNotificationsOpen.value;
+    isNotificationsOpen.value = willOpen;
+    if (willOpen && unreadNotificationsCount.value > 0) {
+        await markAllNotificationsRead();
+    }
+};
+
 const handleLoginSuccess = () => {
     router.reload({
         only: ['auth'],
@@ -731,7 +739,7 @@ onUnmounted(() => {
                         <!-- Notifications Dropdown -->
                         <div v-if="auth.user" class="relative notifications-dropdown-container">
                             <button
-                                @click="isNotificationsOpen = !isNotificationsOpen"
+                                @click="toggleNotifications"
                                 class="w-9 h-9 rounded-md bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white transition-colors cursor-pointer relative flex items-center justify-center notifications-dropdown-btn"
                                 title="Notifikasi"
                                 aria-label="Notifikasi"

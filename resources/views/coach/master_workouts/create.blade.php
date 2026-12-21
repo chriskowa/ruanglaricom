@@ -6,7 +6,7 @@
 @section('title', isset($masterWorkout) ? 'Edit Template' : 'Create Template')
 
 @section('content')
-<main class="min-h-screen pt-20 pb-10 px-4 md:px-8 font-sans">
+<main class="min-h-screen pt-0 pb-10 px-4 md:px-8 font-sans">
     <div class="max-w-2xl mx-auto space-y-6">
         <div class="border-b border-slate-800 pb-6">
             <a href="{{ route('coach.master-workouts.index') }}" class="text-slate-400 hover:text-white text-xs mb-2 inline-flex items-center gap-1">
@@ -31,8 +31,8 @@
                     @foreach(['easy_run', 'long_run', 'tempo', 'interval', 'strength', 'rest'] as $type)
                     <label class="cursor-pointer relative">
                         <input type="radio" name="type" value="{{ $type }}" class="peer sr-only" {{ (old('type', $masterWorkout->type ?? '') == $type) ? 'checked' : '' }}>
-                        <div class="p-3 rounded-md bg-slate-800 border border-slate-700 text-center peer-checked:border-neon peer-checked:bg-slate-700 transition hover:bg-slate-700">
-                            <div class="text-xs font-semibold text-white uppercase">{{ str_replace('_', ' ', $type) }}</div>
+                        <div class="p-3 rounded-md bg-slate-950 border border-slate-700 text-center peer-checked:border-neon peer-checked:bg-slate-800 peer-checked:ring-1 peer-checked:ring-neon transition hover:bg-slate-800">
+                            <div class="text-xs font-bold text-white uppercase tracking-wide">{{ str_replace('_', ' ', $type) }}</div>
                         </div>
                     </label>
                     @endforeach

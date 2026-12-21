@@ -8,50 +8,134 @@
 @push('styles')
 <style>
 [v-cloak]{display:none !important;}
-.fc .fc-toolbar-title{font-size: 1rem;font-weight:600;color:#f1f5f9;}
-.fc .fc-button{background:#1e293b;border-color:#334155;color:#cbd5e1;border-radius:6px;font-size:0.8rem;font-weight:500;padding:0.35rem 0.65rem;}
-.fc .fc-button:hover{color:#fff;background:#334155;border-color:#475569;}
-.fc-event{border:none;border-radius:4px;cursor:pointer;padding:2px 5px;font-size:0.75rem;font-weight:500;}
-/* Calendar Dark Mode Overrides */
-.fc-theme-standard .fc-scrollgrid { border-color: #334155; }
-.fc-theme-standard td, .fc-theme-standard th { border-color: #334155; }
-.fc .fc-daygrid-day-number { color: #94a3b8; text-decoration: none; font-size: 0.8rem; }
-.fc .fc-col-header-cell-cushion { color: #cbd5e1; text-decoration: none; font-size: 0.8rem; font-weight: 600; padding: 6px 0; }
-.fc-day-today { background-color: rgba(204, 255, 0, 0.04) !important; }
-.fc-daygrid-day-frame { min-height: 85px; }
-.fc .fc-daygrid-day.fc-day-other { background-color: rgba(0,0,0,0.15); }
+/* Align Coach Calendar with Runner Calendar Design System (High Contrast) */
+.fc {
+    --fc-border-color: var(--rl-border, #1e293b);
+    --fc-page-bg-color: var(--rl-surface, #0f172a);
+    --fc-neutral-bg-color: var(--rl-surface-2, #0d1527);
+    --fc-today-bg-color: var(--rl-accent-soft, rgba(204, 255, 0, 0.08));
+    --fc-list-event-hover-bg-color: var(--rl-surface-hover, #1e293b);
+    color: var(--rl-text, #f8fafc);
+}
+.fc .fc-toolbar-title{font-size: 0.98rem;font-weight:700;color:var(--rl-text, #f8fafc);letter-spacing:-0.01em;}
+.fc .fc-button{background:var(--rl-surface-2, #0d1527);border-color:var(--rl-border, #334155);color:var(--rl-text-secondary, #cbd5e1);border-radius:6px !important;font-size:0.78rem;font-weight:600;padding:0.35rem 0.7rem;}
+.fc .fc-button:hover{background:var(--rl-surface-hover, #1e293b);color:var(--rl-accent, #ccff00);border-color:var(--rl-accent, #ccff00);}
+.fc .fc-button-primary:not(:disabled).fc-button-active,
+.fc .fc-button-primary:not(:disabled):active{background:var(--rl-accent, #ccff00) !important;border-color:var(--rl-accent, #ccff00) !important;color:var(--rl-accent-fg, #050a14) !important;}
+.fc-theme-standard .fc-scrollgrid { border-color: var(--rl-border, #1e293b); }
+.fc-theme-standard td, .fc-theme-standard th { border-color: var(--rl-border, #1e293b); }
+.fc .fc-col-header-cell-cushion { color: var(--rl-muted, #cbd5e1) !important; text-decoration: none !important; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 8px 0; }
+.fc .fc-daygrid-day-number { color: var(--rl-text-secondary, #cbd5e1) !important; font-family: 'JetBrains Mono', monospace; text-decoration: none; font-size: 0.75rem; font-weight: 600; }
+.fc .fc-daygrid-day.fc-day-other { background-color: var(--rl-surface-2, rgba(0, 0, 0, 0.2)); opacity: 0.75; }
+.fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-number { color: var(--rl-muted, #94a3b8) !important; }
+.fc-day-today { background-color: var(--rl-accent-soft, rgba(204, 255, 0, 0.08)) !important; }
+.fc-daygrid-day-frame { min-height: 92px; }
+.fc .fc-daygrid-event-dot { display: none !important; }
 
-/* Mobile List View Styling */
+/* High-Contrast Event Cards (Dark Tinted Surface + Vibrant Left Accent Border) */
+.fc-event {
+    cursor: pointer;
+    background-color: var(--rl-surface-2, #121c2e) !important;
+    border: 1px solid var(--rl-border, rgba(255, 255, 255, 0.08)) !important;
+    border-left: 3.5px solid var(--rl-muted, #64748b) !important;
+    border-radius: 5px !important;
+    padding: 3px 6px !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    color: var(--rl-text, #f8fafc) !important;
+    line-height: 1.25 !important;
+    margin-bottom: 2px !important;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.fc-event:hover {
+    border-color: var(--rl-accent, #ccff00) !important;
+    filter: brightness(1.12);
+}
+.fc-event-main, .fc-event-title, .fc-event-time {
+    color: var(--rl-text, #f8fafc) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    white-space: normal !important;
+}
+.fc-event-time { display: none !important; }
+
+/* Workout Type Color Coding (Matches Runner Calendar) */
+.fc-event.workout-easy_run, .fc-list-event.workout-easy_run { border-left: 3.5px solid #22c55e !important; background-color: rgba(34, 197, 94, 0.14) !important; }
+.fc-event.workout-recovery_run, .fc-event.workout-recovery, .fc-list-event.workout-recovery_run, .fc-list-event.workout-recovery { border-left: 3.5px solid #14b8a6 !important; background-color: rgba(20, 184, 166, 0.14) !important; }
+.fc-event.workout-long_run, .fc-list-event.workout-long_run { border-left: 3.5px solid #38bdf8 !important; background-color: rgba(56, 189, 248, 0.14) !important; }
+.fc-event.workout-interval, .fc-list-event.workout-interval { border-left: 3.5px solid #ef4444 !important; background-color: rgba(239, 68, 68, 0.16) !important; }
+.fc-event.workout-tempo, .fc-event.workout-tempo_run, .fc-event.workout-threshold, .fc-event.workout-treshold, .fc-event.workout-lt1, .fc-event.workout-lt2,
+.fc-list-event.workout-tempo, .fc-list-event.workout-tempo_run, .fc-list-event.workout-threshold, .fc-list-event.workout-treshold { border-left: 3.5px solid #f59e0b !important; background-color: rgba(245, 158, 11, 0.16) !important; }
+.fc-event.workout-repetition, .fc-event.workout-hill, .fc-event.workout-hill_repeats,
+.fc-list-event.workout-repetition, .fc-list-event.workout-hill, .fc-list-event.workout-hill_repeats { border-left: 3.5px solid #ec4899 !important; background-color: rgba(236, 72, 153, 0.15) !important; }
+.fc-event.workout-marathon_pace, .fc-event[class*="workout-"][class*="_pace"], .fc-list-event.workout-marathon_pace { border-left: 3.5px solid #06b6d4 !important; background-color: rgba(6, 182, 212, 0.15) !important; }
+.fc-event.workout-progression, .fc-list-event.workout-progression { border-left: 3.5px solid #818cf8 !important; background-color: rgba(129, 140, 248, 0.15) !important; }
+.fc-event.workout-strength, .fc-event.workout-plyometrics, .fc-event.workout-yoga,
+.fc-list-event.workout-strength, .fc-list-event.workout-plyometrics, .fc-list-event.workout-yoga { border-left: 3.5px solid #a855f7 !important; background-color: rgba(168, 85, 247, 0.15) !important; }
+.fc-event.workout-race, .fc-list-event.workout-race { border-left: 3.5px solid #f97316 !important; background-color: rgba(249, 115, 22, 0.18) !important; }
+.fc-event.workout-time_trial, .fc-list-event.workout-time_trial { border-left: 3.5px solid #ff5722 !important; background-color: rgba(255, 87, 34, 0.16) !important; }
+.fc-event.workout-rest, .fc-list-event.workout-rest { border-left: 3.5px solid #64748b !important; background-color: rgba(100, 116, 139, 0.14) !important; }
+.fc-event.workout-rest .fc-event-title, .fc-list-event.workout-rest .fc-list-event-title { color: var(--rl-text-secondary, #cbd5e1) !important; font-weight: 500 !important; }
+.fc-event.workout-strava, .fc-list-event.workout-strava { border-left: 3.5px solid #FC4C02 !important; background-color: rgba(252, 76, 2, 0.16) !important; }
+
+/* Status Accent Overrides */
+.fc-event.status-completed, .fc-list-event.status-completed { box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.35); }
+.fc-event.status-missed, .fc-list-event.status-missed { border-left-color: #ef4444 !important; background-color: rgba(153, 27, 27, 0.32) !important; }
+.fc-event.status-check, .fc-list-event.status-check { box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45); }
+
+/* Mobile & List View Styling */
 .fc-list { border: none !important; background: transparent !important; }
-.fc-list-day-cushion { background-color: transparent !important; padding: 8px 4px !important; }
-.fc-list-day-text, .fc-list-day-side-text { font-size: 0.85rem; font-weight: 600; color: #f1f5f9; }
+.fc-list-day-cushion { background-color: transparent !important; padding: 8px 6px !important; }
+.fc-list-day-text, .fc-list-day-side-text { font-size: 0.78rem; font-weight: 700; color: var(--rl-text-secondary, #cbd5e1); text-transform: uppercase; text-decoration: none; }
 .fc-list-event td { border: none !important; }
-.fc-list-event { 
-    background-color: #1e293b !important; 
-    border-radius: 6px; 
-    margin-bottom: 6px; 
-    display: block;
-    position: relative;
-    border: 1px solid #334155;
+.fc-list-event {
+    background-color: var(--rl-surface-2, #0d1527) !important;
+    border-radius: 6px !important;
+    margin-bottom: 6px !important;
+    display: block !important;
+    position: relative !important;
+    border: 1px solid var(--rl-border, #1e293b) !important;
+    cursor: pointer !important;
 }
 .fc-list-table { border-collapse: separate; border-spacing: 0 6px; }
 .fc-list-event:hover td { background-color: transparent !important; }
-.fc-list-event-graphic { display: none; }
-.fc-list-event-time { color: #94a3b8; font-size: 0.75rem; padding: 10px 0 10px 14px !important; width: 20%; }
-.fc-list-event-title { color: #fff; font-weight: 500; padding: 10px 14px !important; font-size: 0.8rem; }
+.fc-list-event-graphic { display: none !important; }
+.fc-list-event-time { display: none !important; }
+.fc-list-event-title { color: var(--rl-text, #f8fafc) !important; font-weight: 600 !important; padding: 10px 14px !important; font-size: 0.82rem !important; }
 
-/* Workout Left Accent Border */
-.fc-event.workout-easy_run, .fc-list-event.workout-easy_run { border-left: 3px solid #22c55e !important; }
-.fc-event.workout-long_run, .fc-list-event.workout-long_run { border-left: 3px solid #3b82f6 !important; }
-.fc-event.workout-interval, .fc-list-event.workout-interval { border-left: 3px solid #ef4444 !important; }
-.fc-event.workout-repetition, .fc-event.workout-hill, .fc-event.workout-hill_repeats, .fc-list-event.workout-repetition, .fc-list-event.workout-hill, .fc-list-event.workout-hill_repeats { border-left: 3px solid #d946ef !important; }
-.fc-event.workout-tempo, .fc-event.workout-tempo_run, .fc-list-event.workout-tempo, .fc-list-event.workout-tempo_run { border-left: 3px solid #eab308 !important; }
-.fc-event.workout-strength, .fc-list-event.workout-strength { border-left: 3px solid #a855f7 !important; }
-.fc-event.workout-rest, .fc-list-event.workout-rest { border-left: 3px solid #64748b !important; }
-.fc-event.workout-race, .fc-list-event.workout-race { border-left: 3px solid #eab308 !important; }
-.fc-event.workout-threshold, .fc-event.workout-treshold, .fc-list-event.workout-threshold, .fc-list-event.workout-treshold { border-left: 3px solid #ec4899 !important; }
-.fc-event.workout-recovery_run, .fc-list-event.workout-recovery_run { border-left: 3px solid #06b6d4 !important; }
-.fc-event.workout-time_trial, .fc-list-event.workout-time_trial { border-left: 3px solid #f97316 !important; }
+/* Ensure FullCalendar popover matches dark theme */
+.fc .fc-popover { background: var(--rl-surface, #0f172a) !important; border: 1px solid var(--rl-border, #334155) !important; }
+.fc .fc-popover-header { background: var(--rl-surface-2, #1e293b) !important; color: var(--rl-text, #f8fafc) !important; }
+.fc .fc-more-link { color: var(--rl-accent, #ccff00) !important; font-weight: 600; font-size: 0.7rem; }
+
+/* Light/Editorial mode explicit event contrast */
+[data-rl-mode="light"] .fc-event,
+[data-rl-mode="light"] .fc-list-event {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+[data-rl-mode="light"] .fc-event-main,
+[data-rl-mode="light"] .fc-event-title,
+[data-rl-mode="light"] .fc-list-event-title {
+    color: #0f172a !important;
+}
+[data-rl-mode="light"] .fc-event.workout-easy_run, [data-rl-mode="light"] .fc-list-event.workout-easy_run { background-color: #f0fdf4 !important; border-left: 3.5px solid #16a34a !important; }
+[data-rl-mode="light"] .fc-event.workout-long_run, [data-rl-mode="light"] .fc-list-event.workout-long_run { background-color: #f0f9ff !important; border-left: 3.5px solid #0284c7 !important; }
+[data-rl-mode="light"] .fc-event.workout-interval, [data-rl-mode="light"] .fc-list-event.workout-interval { background-color: #fef2f2 !important; border-left: 3.5px solid #dc2626 !important; }
+[data-rl-mode="light"] .fc-event.workout-tempo, [data-rl-mode="light"] .fc-event.workout-tempo_run, [data-rl-mode="light"] .fc-event.workout-threshold, [data-rl-mode="light"] .fc-list-event.workout-tempo, [data-rl-mode="light"] .fc-list-event.workout-threshold { background-color: #fffbeb !important; border-left: 3.5px solid #d97706 !important; }
+[data-rl-mode="light"] .fc-event.workout-strength, [data-rl-mode="light"] .fc-list-event.workout-strength { background-color: #faf5ff !important; border-left: 3.5px solid #9333ea !important; }
+[data-rl-mode="light"] .fc-event.workout-race, [data-rl-mode="light"] .fc-list-event.workout-race { background-color: #fff7ed !important; border-left: 3.5px solid #ea580c !important; }
+[data-rl-mode="light"] .fc-event.workout-strava, [data-rl-mode="light"] .fc-list-event.workout-strava { background-color: #fff7ed !important; border-left: 3.5px solid #FC4C02 !important; }
+[data-rl-mode="light"] .fc-event.workout-rest, [data-rl-mode="light"] .fc-list-event.workout-rest { background-color: #f1f5f9 !important; border-left: 3.5px solid #64748b !important; }
+[data-rl-mode="light"] .fc-event.workout-rest .fc-event-title { color: #334155 !important; }
+[data-rl-mode="light"] .fc-event.status-missed, [data-rl-mode="light"] .fc-list-event.status-missed { background-color: #fee2e2 !important; border-left-color: #dc2626 !important; }
+[data-rl-mode="light"] .fc .fc-daygrid-day.fc-day-other { background-color: #f1f5f9 !important; opacity: 1 !important; }
+[data-rl-mode="light"] .fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-number { color: #64748b !important; }
+
+/* Ensure Workout & Strava modals always stack above calendar and sidebar */
+#detail-feedback-column { position: fixed; inset: 0; z-index: 190 !important; }
+#strava-detail-modal { position: fixed; inset: 0; z-index: 220 !important; }
 
 @media (max-width: 640px) {
     .fc .fc-header-toolbar { margin-bottom: 0.75rem; flex-direction: column; gap: 0.5rem; }
@@ -101,13 +185,13 @@
                         <div class="flex flex-wrap items-center gap-2 mt-2">
                             <span class="text-xs font-semibold text-slate-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">{{ $enrollment->program->title }}</span>
                             <span class="px-2 py-0.5 rounded text-xs font-medium border
-                                @if($enrollment->status === 'active') bg-emerald-500/10 text-emerald-400 border-emerald-500/20
+                                @if($enrollment->status === 'active') bg-lime-950 text-lime-300 border-lime-800
                                 @elseif($enrollment->status === 'inactive') bg-rose-500/10 text-rose-400 border-rose-500/20
                                 @elseif($enrollment->status === 'completed') bg-blue-500/10 text-blue-400 border-blue-500/20
                                 @else bg-amber-500/10 text-amber-400 border-amber-500/20 @endif">
                                 {{ $enrollment->status === 'inactive' ? 'Expired' : ($enrollment->status === 'purchased' ? 'Belum Aktif' : ucfirst($enrollment->status)) }}
                             </span>
-                            
+
                             <!-- Pricing & Session Quota Badge -->
                             <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-900 border border-slate-700 text-slate-300">
                                 {{ $enrollment->program->pricing_model_label }}
@@ -129,10 +213,10 @@
                             <a href="{{ route('coach.invoices.index', ['search' => $enrollment->runner->name]) }}" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-md transition">
                                 Tagihan Atlet
                             </a>
-                            
+
                             <!-- Program Action Buttons -->
                             <button @click="openAiProgramModal()" class="px-3 py-1 bg-neon text-dark hover:bg-white font-semibold text-xs rounded-md transition flex items-center gap-1.5 shadow-sm">
-                                <span>Generate Program AI</span>
+                                <span>Susun program</span>
                             </button>
                             @if($enrollment->status !== 'active')
                                 <button @click="openRescheduleModal()" class="px-3 py-1 bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white text-xs font-medium rounded-md transition">
@@ -153,13 +237,14 @@
                     </div>
                 </div>
             </div>
-            
+
             <!-- Runner Stats Summary Cards -->
             <div class="w-full lg:w-auto lg:min-w-[360px]">
                 <div class="grid grid-cols-3 gap-3 w-full">
                     <div class="bg-slate-900 rounded-lg p-3.5 border border-slate-800 text-center">
                         <div class="text-xs text-slate-400 font-medium mb-1">Skor VDOT</div>
-                        <div class="text-xl font-bold text-white font-mono">@{{ trainingProfile.vdot ? Number(trainingProfile.vdot).toFixed(1) : '-' }}</div>
+                        <div class="text-xl font-bold text-white font-mono tabular-nums">@{{ trainingProfile.vdot ? Number(trainingProfile.vdot).toFixed(1) : '-' }}</div>
+                        <div v-if="trainingProfile.vdot_source" class="text-[10px] text-slate-400 mt-0.5 truncate" :title="trainingProfile.vdot_source">@{{ trainingProfile.vdot_source }}</div>
                     </div>
                     <div class="bg-slate-900 rounded-lg p-3.5 border border-slate-800 text-center">
                         <div class="text-xs text-slate-400 font-medium mb-1">Target Mingguan</div>
@@ -188,9 +273,9 @@
         </div>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Left Main Column: Fitness Profile & Calendar -->
-            <div class="lg:col-span-2 space-y-6">
+        <div class="space-y-6">
+            <!-- Full-Width Fitness Profile & Calendar (Popup Modal for Workout / Strava Detail) -->
+            <div class="space-y-6">
                 <!-- Streamlined Fitness & Training Profile Card -->
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-5">
@@ -221,6 +306,12 @@
                             :class="profileTab === 'race' ? 'text-white border-neon' : 'text-slate-400 border-transparent hover:text-slate-200'"
                             @click="profileTab = 'race'">
                             Prediksi Waktu Lomba
+                        </button>
+                        <button 
+                            class="text-xs font-semibold pb-2.5 transition border-b-2 whitespace-nowrap"
+                            :class="profileTab === 'analytics' ? 'text-white border-neon' : 'text-slate-400 border-transparent hover:text-slate-200'"
+                            @click="profileTab = 'analytics'">
+                            Analisis &amp; Adaptasi
                         </button>
                         <button 
                             class="text-xs font-semibold pb-2.5 transition border-b-2 whitespace-nowrap"
@@ -350,6 +441,69 @@
                         </div>
                     </div>
 
+                    <!-- Tab: Analisis 7/28/90 Hari & Rekomendasi Adaptasi -->
+                    <div v-if="profileTab === 'analytics'" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            @foreach(['7d' => '7 Hari', '28d' => '28 Hari', '90d' => '90 Hari'] as $winKey => $winLabel)
+                                @php $win = $athleteAnalytics['windows'][$winKey] ?? []; @endphp
+                                <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2">
+                                    <div class="text-xs font-semibold text-white">{{ $winLabel }}</div>
+                                    <dl class="space-y-1.5 text-xs">
+                                        <div class="flex justify-between gap-2">
+                                            <dt class="text-slate-400">Kepatuhan</dt>
+                                            <dd class="font-mono font-semibold text-white tabular-nums">
+                                                {{ $win['compliance_pct'] !== null ? $win['compliance_pct'] . '%' : '-' }}
+                                                <span class="text-slate-400 font-normal">({{ $win['completed_sessions'] ?? 0 }}/{{ $win['planned_sessions'] ?? 0 }})</span>
+                                            </dd>
+                                        </div>
+                                        <div class="flex justify-between gap-2">
+                                            <dt class="text-slate-400">Jarak Rencana</dt>
+                                            <dd class="font-mono text-slate-200 tabular-nums">{{ number_format((float) ($win['planned_km'] ?? 0), 1) }} km</dd>
+                                        </div>
+                                        <div class="flex justify-between gap-2">
+                                            <dt class="text-slate-400">Strava Aktual</dt>
+                                            <dd class="font-mono text-slate-200 tabular-nums">
+                                                @if($trainingProfile['strava_connected'])
+                                                    {{ number_format((float) ($win['strava_km'] ?? 0), 1) }} km ({{ $win['strava_runs'] ?? 0 }})
+                                                @else
+                                                    <span class="text-slate-400 font-sans">Belum terhubung</span>
+                                                @endif
+                                            </dd>
+                                        </div>
+                                        <div class="flex justify-between gap-2">
+                                            <dt class="text-slate-400">Rata-rata RPE</dt>
+                                            <dd class="font-mono text-slate-200 tabular-nums">{{ $win['avg_rpe'] !== null ? $win['avg_rpe'] : 'Belum ada log' }}</dd>
+                                        </div>
+                                        <div class="flex justify-between gap-2">
+                                            <dt class="text-slate-400">Sinyal Lelah</dt>
+                                            <dd class="font-mono tabular-nums {{ ($win['fatigue_flags'] ?? 0) > 0 ? 'text-red-300 font-semibold' : 'text-slate-200' }}">{{ $win['fatigue_flags'] ?? 0 }}</dd>
+                                        </div>
+                                        <div class="flex justify-between gap-2">
+                                            <dt class="text-slate-400">Efisiensi Aerobik</dt>
+                                            <dd class="font-mono text-slate-200 tabular-nums">
+                                                {{ $win['aerobic_efficiency'] !== null ? $win['aerobic_efficiency'] . ' (' . $win['hr_samples'] . ' HR)' : 'Data HR kosong' }}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-2.5">
+                            <div class="text-xs font-semibold text-white">Rekomendasi Adaptasi (Tinjauan Coach)</div>
+                            @foreach($athleteAnalytics['recommendations'] ?? [] as $rec)
+                                <div class="p-3 rounded-md border text-xs
+                                    @if($rec['severity'] === 'high') bg-red-950/60 border-red-800 text-red-200
+                                    @elseif($rec['severity'] === 'medium') bg-amber-950/60 border-amber-800 text-amber-200
+                                    @else bg-slate-900 border-slate-800 text-slate-200 @endif">
+                                    <div class="font-semibold">{{ $rec['action'] }}</div>
+                                    <p class="mt-0.5 leading-relaxed opacity-90">{{ $rec['reason'] }}</p>
+                                </div>
+                            @endforeach
+                            <p class="text-[11px] text-slate-400">Rekomendasi bersifat penasihat berdasarkan log RPE, feeling, dan kepatuhan aktual. Perubahan program tetap memerlukan tinjauan coach melalui tombol Susun program atau Reschedule.</p>
+                        </div>
+                    </div>
+
                     <!-- Tab 3: Laporan Mingguan -->
                     <div v-if="profileTab === 'weekly_report'" class="space-y-5">
                         <!-- Strava Connection Notice if not connected -->
@@ -369,11 +523,11 @@
                                 <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
                                     <h3 class="text-sm font-semibold text-white mb-1">Tulis Evaluasi Mingguan</h3>
                                     <p class="text-xs text-slate-400 mb-3">Buat rapor berkala untuk atlet</p>
-                                    
+
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                                         <div>
                                             <label class="block text-xs font-medium text-slate-300 mb-1">Minggu Ke-</label>
-                                            <input type="number" min="1" max="52" v-model.number="weeklyReportForm.week_number" class="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-white text-xs focus:ring-1 focus:ring-slate-500 outline-none font-mono">
+                                            <input type="number" min="1" :disabled="weeklyReportLoading || weeklyReportPublishing" @change="weeklyReportForm.report_text = weeklyReportsList.find(r => Number(r.week_number) === weeklyReportForm.week_number)?.report_text || ''" v-model.number="weeklyReportForm.week_number" class="w-full bg-slate-900 border border-slate-800 rounded-md p-2 text-white text-xs focus:ring-1 focus:ring-slate-500 outline-none font-mono">
                                         </div>
                                         <div class="flex items-end">
                                             <button type="button" @click="generateWeeklyReport" :disabled="weeklyReportLoading" class="w-full px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium rounded-md transition">
@@ -385,7 +539,7 @@
 
                                     <div class="space-y-1">
                                         <label class="block text-xs font-medium text-slate-300 mb-1">Catatan Evaluasi Coach</label>
-                                        <textarea rows="6" v-model="weeklyReportForm.report_text" class="w-full bg-slate-900 border border-slate-800 rounded-md p-3 text-white text-xs focus:ring-1 focus:ring-slate-500 outline-none leading-relaxed" placeholder="Tulis catatan perkembangan atlet atau gunakan draf AI..."></textarea>
+                                        <textarea rows="6" :readonly="weeklyReportLoading || weeklyReportPublishing" v-model="weeklyReportForm.report_text" class="w-full bg-slate-900 border border-slate-800 rounded-md p-3 text-white text-xs focus:ring-1 focus:ring-slate-500 outline-none leading-relaxed" placeholder="Tulis catatan perkembangan atlet atau gunakan draf AI..."></textarea>
                                     </div>
 
                                     <div class="mt-4 flex justify-end">
@@ -438,43 +592,46 @@
                             </button>
                         </div>
                     </div>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-300 mb-4 pb-3 border-b border-slate-800">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-green-500"></span>Easy</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>Long Run</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Tempo / Threshold</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-500"></span>Interval</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-pink-500"></span>Rep / Hill</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>Strength</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500"></span>Race</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#FC4C02]"></span>Strava Activity</span>
+                        <span class="text-slate-400 ml-auto">Klik workout / aktivitas Strava untuk membuka detail modal</span>
+                    </div>
                     <div id="calendar" class="fc-modern"></div>
                 </div>
             </div>
+        </div>
 
-            <!-- Right Column / Mobile Sheet: Session Detail & Feedback -->
-            <div class="lg:col-span-1" id="detail-feedback-column">
-                <!-- Mobile Backdrop Overlay -->
-                <div v-if="selectedSession && isMobileSheetOpen" @click="closeMobileSheet" class="fixed inset-0 bg-black/70 z-[90] lg:hidden transition-opacity"></div>
-
-                <div v-if="selectedSession" 
-                     :class="{
-                         'fixed inset-x-0 bottom-0 z-[100] max-h-[85vh] overflow-y-auto rounded-t-lg bg-slate-900 border-t border-slate-700 p-5 sm:p-6 shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:border-none lg:p-0 lg:shadow-none': isMobileSheetOpen
-                     }"
-                     class="lg:sticky lg:top-24 space-y-6">
-
-                    <!-- Mobile Handle Bar & Header -->
-                    <div v-if="isMobileSheetOpen" class="lg:hidden flex flex-col items-center mb-2">
-                        <div class="w-12 h-1 bg-slate-700 rounded-full mb-3 cursor-pointer" @click="closeMobileSheet" title="Tutup Detail"></div>
-                        <div class="w-full flex justify-between items-center pb-3 border-b border-slate-800">
-                            <span class="text-xs font-semibold text-white">Detail & Feedback Sesi</span>
-                            <button type="button" @click="closeMobileSheet" class="text-slate-400 hover:text-white transition text-sm">
+        <!-- Workout Detail & Feedback Modal -->
+        <div v-if="showWorkoutModal && selectedSession" v-cloak id="detail-feedback-column" class="fixed inset-0 z-50 overflow-y-auto p-3 sm:p-4" style="z-index: 190;" role="dialog" aria-modal="true">
+            <div class="fixed inset-0 bg-black/75" style="z-index: 1;" @click="closeWorkoutModal"></div>
+            <div class="flex min-h-full items-center justify-center relative pointer-events-none" style="z-index: 2;">
+                <div class="pointer-events-auto relative bg-slate-900 border border-slate-800 rounded-lg w-full max-w-xl shadow-2xl max-h-[calc(100vh-2rem)] flex flex-col">
+                    <!-- Modal Header -->
+                    <div class="flex justify-between items-start gap-3 p-4 sm:p-5 border-b border-slate-800 flex-shrink-0 bg-slate-900 rounded-t-lg">
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs text-slate-400 mb-0.5 font-mono">@{{ formatDate(selectedSession.start) }}</div>
+                            <h3 class="text-base sm:text-lg font-semibold text-white truncate">@{{ selectedSession.title }}</h3>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-0.5 rounded text-xs font-medium capitalize"
+                                :class="statusClass(selectedSession.extendedProps.status)">
+                                @{{ selectedSession.extendedProps.status }}
+                            </span>
+                            <button type="button" @click="closeWorkoutModal" aria-label="Tutup modal workout" class="text-slate-400 hover:text-white transition text-xl leading-none px-1">
                                 &times;
                             </button>
                         </div>
                     </div>
 
-                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 sm:p-6">
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="flex-1 min-w-0">
-                                <div class="text-xs text-slate-400 mb-0.5">@{{ formatDate(selectedSession.start) }}</div>
-                                <h3 class="text-lg font-semibold text-white truncate">@{{ selectedSession.title }}</h3>
-                            </div>
-                            <span class="px-2 py-0.5 rounded text-xs font-medium" 
-                                :class="statusClass(selectedSession.extendedProps.status)">
-                                @{{ selectedSession.extendedProps.status }}
-                            </span>
-                        </div>
+                    <!-- Modal Body -->
+                    <div class="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0">
 
                         <!-- Session Actions -->
                         <div class="space-y-2 mb-4">
@@ -497,10 +654,10 @@
 
                         <!-- Session Detail Specs -->
                         <div class="space-y-3 mb-5 text-xs text-slate-300">
-                            <div v-if="selectedSession.extendedProps.distance || getPaceInfo(selectedSession.extendedProps.type, selectedSession.extendedProps.distance, selectedSession.extendedProps.description)">
+                            <div v-if="selectedSession.extendedProps.distance || getPaceInfo(selectedSession.extendedProps)">
                                 <div v-if="selectedSession.extendedProps.distance" class="text-slate-400 font-medium">Target Jarak: <strong class="text-white font-mono">@{{ selectedSession.extendedProps.distance }} km</strong></div>
-                                <div v-if="getPaceInfo(selectedSession.extendedProps.type, selectedSession.extendedProps.distance, selectedSession.extendedProps.description)" class="mt-2 p-2 bg-slate-950 border border-slate-800 rounded-md text-slate-200 font-mono text-xs">
-                                    @{{ getPaceInfo(selectedSession.extendedProps.type, selectedSession.extendedProps.distance, selectedSession.extendedProps.description) }}
+                                <div v-if="getPaceInfo(selectedSession.extendedProps)" class="mt-2 p-2 bg-slate-950 border border-slate-800 rounded-md text-slate-200 font-mono text-xs">
+                                    @{{ getPaceInfo(selectedSession.extendedProps) }}
                                 </div>
                             </div>
                             <div v-if="selectedSession.extendedProps.description">
@@ -531,12 +688,12 @@
                                         <div class="font-semibold text-white capitalize mt-0.5">@{{ selectedSession.extendedProps.tracking.feeling || '-' }}</div>
                                     </div>
                                 </div>
-                                
+
                                 <div v-if="selectedSession.extendedProps.tracking.notes">
                                     <div class="text-xs text-slate-400 mb-1">Catatan Atlet</div>
                                     <p class="text-xs text-slate-200 bg-slate-950 p-2.5 rounded-md border border-slate-800 italic">"@{{ selectedSession.extendedProps.tracking.notes }}"</p>
                                 </div>
-                                
+
                                 <div v-if="selectedSession.extendedProps.tracking.strava_link" class="space-y-2">
                                     <button type="button" @click="openStravaModal()" class="w-full py-2 rounded-md bg-[#FC4C02] text-white text-xs font-semibold hover:bg-[#e34402] transition shadow-sm flex items-center justify-center gap-1.5">
                                         <span>Detail, Grafik & Analisis AI</span>
@@ -610,6 +767,11 @@
                         <div v-if="selectedSession.extendedProps.tracking" class="border-t border-slate-800 pt-4">
                             <h4 class="text-xs font-semibold text-white mb-3">Feedback & Evaluasi Coach</h4>
                             <form @submit.prevent="saveFeedback" class="space-y-3">
+                                <label v-if="selectedSession.extendedProps.tracking.strava_link && ['pending', 'started'].includes(selectedSession.extendedProps.tracking.status)"
+                                    class="flex items-start gap-2 py-2 text-sm text-slate-200 cursor-pointer">
+                                    <input type="checkbox" v-model="feedbackForm.confirm_completion" class="mt-1">
+                                    Saya sudah memeriksa aktivitas Strava ini. Tandai sesi selesai.
+                                </label>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-400 mb-1">Rating Sesi</label>
                                     <div class="flex gap-2">
@@ -632,10 +794,6 @@
                         </div>
 
                     </div>
-                </div>
-
-                <div v-else class="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center text-slate-400 text-xs">
-                    Pilih sesi pada kalender untuk melihat detail latihan dan memberikan feedback.
                 </div>
             </div>
         </div>
@@ -735,7 +893,7 @@
                         <!-- Main Workout Section -->
                         <div class="bg-slate-950 rounded-md p-3.5 border border-slate-800">
                             <div class="text-xs font-semibold text-slate-200 mb-2.5">Menu Utama Latihan</div>
-                            
+
                             <!-- Easy Run -->
                             <div v-if="builderForm.type==='easy_run'">
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -917,7 +1075,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="px-2 py-0.5 bg-neon/10 border border-neon/30 text-neon text-[10px] font-bold rounded uppercase tracking-wider">Daniels VDOT 2.0</span>
-                                    <h3 class="text-base font-semibold text-white">AI Program Generator</h3>
+                                    <h3 class="text-base font-semibold text-white">Susun program atlet</h3>
                                 </div>
                                 <p class="text-xs text-slate-400 mt-1">Periodisasi cerdas untuk atlet: <strong>@{{ trainingProfile.name }}</strong></p>
                             </div>
@@ -969,6 +1127,15 @@
                                 </div>
                             </div>
 
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                                <span>Atur tanggal target dari tanggal mulai</span>
+                                <button type="button" v-for="weeks in [8, 10, 12, 16]" :key="weeks" @click="setBlockWeeks(weeks)"
+                                    :disabled="!aiProgramForm.start_date"
+                                    class="min-h-[44px] rounded-md border border-slate-700 px-3 hover:border-neon focus-visible:outline focus-visible:outline-2">
+                                    @{{ weeks }} pekan
+                                </button>
+                            </div>
+
                             <!-- Performance & Volume Profile -->
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
@@ -976,14 +1143,72 @@
                                     <input type="text" v-model="aiProgramForm.goal_time" placeholder="HH:MM:SS / MM:SS" class="w-full bg-slate-950 border border-slate-800 text-white text-xs rounded-md p-2.5 focus:ring-1 focus:ring-slate-500 outline-none font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-300 mb-1">VDOT Acuan Saat Ini</label>
-                                    <input type="number" step="0.1" v-model="aiProgramForm.current_vdot" placeholder="38.0" class="w-full bg-slate-950 border border-slate-800 text-white text-xs rounded-md p-2.5 focus:ring-1 focus:ring-slate-500 outline-none font-mono">
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">VDOT saat ini</label>
+                                    <input type="number" step="0.1" v-model="aiProgramForm.current_vdot" placeholder="Hasil tes atau lomba" class="w-full bg-slate-950 border border-slate-800 text-white text-xs rounded-md p-2.5 focus:ring-1 focus:ring-slate-500 outline-none font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-300 mb-1">Target Volume Mingguan (KM)</label>
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">Batas jarak per pekan (km)</label>
                                     <input type="number" step="1" v-model="aiProgramForm.weekly_mileage" placeholder="35" class="w-full bg-slate-950 border border-slate-800 text-white text-xs rounded-md p-2.5 focus:ring-1 focus:ring-slate-500 outline-none font-mono">
                                 </div>
                             </div>
+                            <fieldset class="min-w-0 space-y-3 rounded-md border border-rl-border bg-rl-surface p-4 text-sm text-rl-text">
+                                <legend class="px-1 font-semibold">Riwayat dan kesiapan atlet</legend>
+                                <p class="text-xs text-rl-muted">Jarak empat pekan terakhir, dari yang terlama. Isi 0 untuk pekan tanpa lari.
+                                    <span v-if="trainingProfile.history?.has_data">Periksa dan koreksi data Strava serta hari yang disarankan.</span>
+                                </p>
+                                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    <label v-for="(_, i) in aiProgramForm.screening.km" :key="i">
+                                        @{{ 4-i }} pekan lalu (km)
+                                        <input type="number" min="0" max="300" step="0.1" v-model.number="aiProgramForm.screening.km[i]" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                    </label>
+                                </div>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <label v-for="field in coachLimits" :key="field.key">@{{ field.label }}
+                                        <input type="number" :min="field.min" :max="field.max" :step="field.step || 1" v-model.number="aiProgramForm.screening[field.key]" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                    </label>
+                                </div>
+                                <fieldset>
+                                    <legend>Hari tersedia untuk lari dan kekuatan</legend>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label v-for="(day, i) in ['Sen','Sel','Rab','Kam','Jum','Sab','Min']" :key="day" class="flex min-h-[44px] items-center gap-1">
+                                            <input type="checkbox" v-model="aiProgramForm.screening.days" :value="i+1"> @{{ day }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <label>Frekuensi tempo atau interval sebelumnya
+                                        <select v-model="aiProgramForm.screening.quality_experience" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                            <option disabled value="">Pilih kebiasaan</option>
+                                            <option value="none">Belum rutin</option><option value="regular">Sekali per pekan</option>
+                                            <option value="twice">Dua kali dan pulih baik</option>
+                                        </select>
+                                    </label>
+                                    <label>Batas sesi kualitas
+                                        <select v-model="aiProgramForm.quality_preference" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                            <option value="auto">Hingga dua jika siap</option><option value="one">Maksimal satu</option><option value="easy">Hanya ringan</option>
+                                        </select>
+                                    </label>
+                                    <label>VDOT mewakili kondisi sekarang?
+                                        <select v-model="aiProgramForm.screening.benchmark" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                            <option value="recent">Ya, sudah dikonfirmasi</option><option value="old">Belum, gunakan tingkat usaha</option>
+                                        </select>
+                                    </label>
+                                    <label>Pemulihan pekan ini
+                                        <select v-model="aiProgramForm.screening.recovery" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                            <option value="">Pilih kondisi</option><option value="normal">Normal</option><option value="tired">Masih lelah</option>
+                                        </select>
+                                    </label>
+                                    <label>Riwayat cedera yang sudah pulih
+                                        <select v-model="aiProgramForm.injury_history" class="min-h-[44px] w-full rounded border border-rl-border bg-rl-surface-2 px-2">
+                                            <option value="none">Tidak ada</option><option value="previous">Ada</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <label class="flex min-h-[44px] items-center gap-2">
+                                    <input type="checkbox" v-model="aiProgramForm.screening.readiness" true-value="ready" false-value="">
+                                    Saya sudah memeriksa kesiapan atlet dan batasan latihannya.
+                                </label>
+                            </fieldset>
 
                             <!-- Starting Phase / Lanjut Fase -->
                             <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2">
@@ -1018,23 +1243,18 @@
                             <!-- Intensity Tone / Pilihan Generator -->
                             <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2">
                                 <div class="flex justify-between items-baseline">
-                                    <label class="block text-xs font-semibold text-white">Pilihan Ketajaman & Intensitas Generator</label>
-                                    <span class="text-[11px] text-slate-400">Gaya pembebanan workout</span>
+                                    <label class="block text-xs font-semibold text-white">Progresi beban</label>
+                                    <span class="text-[11px] text-slate-400">Sesuaikan dengan pemulihan atlet</span>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <label class="relative flex flex-col p-3 rounded-md border cursor-pointer transition text-left"
                                         :class="aiProgramForm.intensity_tone === 'standard' ? 'bg-slate-900 border-neon text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'">
                                         <input type="radio" value="standard" v-model="aiProgramForm.intensity_tone" class="sr-only">
                                         <div class="text-xs font-semibold" :class="aiProgramForm.intensity_tone === 'standard' ? 'text-neon' : 'text-slate-200'">Standar & Seimbang</div>
-                                        <div class="text-[11px] text-slate-400 mt-1 leading-snug">Periodisasi Jack Daniels klasik yang seimbang dan stabil.</div>
+                                        <div class="text-[11px] text-slate-400 mt-1 leading-snug">Volume bertambah mengikuti riwayat dan batas jarak atlet.</div>
                                     </label>
 
-                                    <label class="relative flex flex-col p-3 rounded-md border cursor-pointer transition text-left"
-                                        :class="aiProgramForm.intensity_tone === 'sharp' ? 'bg-slate-900 border-neon text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'">
-                                        <input type="radio" value="sharp" v-model="aiProgramForm.intensity_tone" class="sr-only">
-                                        <div class="text-xs font-semibold" :class="aiProgramForm.intensity_tone === 'sharp' ? 'text-neon' : 'text-slate-200'">Tajam & Progresif</div>
-                                        <div class="text-[11px] text-slate-400 mt-1 leading-snug">Beban lebih keras, 2 sesi kualitas/minggu, progresif namun tetap aman.</div>
-                                    </label>
+
 
                                     <label class="relative flex flex-col p-3 rounded-md border cursor-pointer transition text-left"
                                         :class="aiProgramForm.intensity_tone === 'conservative' ? 'bg-slate-900 border-neon text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'">
@@ -1054,7 +1274,7 @@
                                         <option :value="4">4 Hari / Minggu</option>
                                         <option :value="5">5 Hari / Minggu</option>
                                         <option :value="6">6 Hari / Minggu</option>
-                                        <option :value="7">7 Hari / Minggu</option>
+
                                     </select>
                                 </div>
                                 <div>
@@ -1070,6 +1290,11 @@
                                     <select v-model="aiProgramForm.long_run_day" class="w-full bg-slate-950 border border-slate-800 text-white text-xs rounded-md p-2.5 focus:ring-1 focus:ring-slate-500 outline-none">
                                         <option value="sunday">Minggu</option>
                                         <option value="saturday">Sabtu</option>
+                                        <option value="monday">Senin</option>
+                                        <option value="tuesday">Selasa</option>
+                                        <option value="wednesday">Rabu</option>
+                                        <option value="thursday">Kamis</option>
+                                        <option value="friday">Jumat</option>
                                     </select>
                                 </div>
                             </div>
@@ -1109,7 +1334,7 @@
                         </div>
 
                         <!-- Tab 2: Preview & Terapkan -->
-                        <div v-show="aiProgramTab === 'preview' && aiProgramPreview" class="space-y-4">
+                        <div v-if="aiProgramTab === 'preview' && aiProgramPreview" class="space-y-4">
                             <!-- Metrics Cards -->
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <div class="bg-slate-950 border border-slate-800 rounded-md p-3 text-center">
@@ -1130,31 +1355,13 @@
                                 </div>
                             </div>
 
-                            <!-- Phase Distribution Badges -->
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-3.5 space-y-2">
-                                <div class="text-xs font-semibold text-white">Alokasi Durasi Fase Latihan:</div>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                    <div class="bg-slate-900 border border-slate-800 rounded p-2 text-center">
-                                        <span class="text-slate-400 block text-[10px]">Base (Aerobik)</span>
-                                        <span class="font-bold text-white font-mono">@{{ aiProgramPreview?.phases?.base ?? 0 }} Minggu</span>
-                                    </div>
-                                    <div class="bg-slate-900 border border-slate-800 rounded p-2 text-center">
-                                        <span class="text-slate-400 block text-[10px]">Build (Strength/Tempo)</span>
-                                        <span class="font-bold text-white font-mono">@{{ aiProgramPreview?.phases?.strength ?? 0 }} Minggu</span>
-                                    </div>
-                                    <div class="bg-slate-900 border border-slate-800 rounded p-2 text-center">
-                                        <span class="text-slate-400 block text-[10px]">Peak (Speed/VO2Max)</span>
-                                        <span class="font-bold text-white font-mono">@{{ aiProgramPreview?.phases?.speed ?? 0 }} Minggu</span>
-                                    </div>
-                                    <div class="bg-slate-900 border border-slate-800 rounded p-2 text-center">
-                                        <span class="text-slate-400 block text-[10px]">Taper (Sharpening)</span>
-                                        <span class="font-bold text-white font-mono">@{{ aiProgramPreview?.phases?.taper ?? 1 }} Minggu</span>
-                                    </div>
-                                </div>
+                            <div class="space-y-2 text-sm text-rl-text">
+                                <p class="font-semibold">@{{ aiProgramPreview?.feasibility }} &middot; Puncak @{{ aiProgramPreview?.coaching.peak }} km</p>
+                                <p v-for="note in aiProgramPreview?.coaching.notes" :key="note">@{{ note }}</p>
                             </div>
 
                             <!-- Target Paces Breakdown -->
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-3.5 space-y-2">
+                            <div v-if="!aiProgramPreview?.coaching.effort_only" class="bg-slate-950 border border-slate-800 rounded-md p-3.5 space-y-2">
                                 <div class="text-xs font-semibold text-white">Target Pace Pelatihan (Daniels VDOT):</div>
                                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                                     <div class="bg-slate-900 border border-slate-800 rounded p-2">
@@ -1180,44 +1387,19 @@
                                 </div>
                             </div>
 
-                            <!-- Sample Weekly Sessions Preview -->
-                            <div class="bg-slate-950 border border-slate-800 rounded-md p-3.5 space-y-2">
-                                <div class="flex justify-between items-center">
-                                    <div class="text-xs font-semibold text-white">Pratinjau Sesi Program (@{{ (aiProgramPreview?.sessions || []).length }} Hari Terjadwal)</div>
-                                    <span class="text-[10px] text-slate-400">Total volume progresif otomatis</span>
-                                </div>
-                                <div class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-                                    <div v-for="(sess, idx) in (aiProgramPreview?.sessions || []).slice(0, 21)" :key="idx"
-                                        class="flex items-center justify-between p-2 rounded bg-slate-900 border border-slate-800/80 text-xs">
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-[10px] font-mono text-slate-400 w-10">Hari @{{ sess.day }}</span>
-                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                                                :class="{
-                                                    'bg-emerald-500/20 text-emerald-300': sess.type === 'easy_run' || sess.type === 'recovery',
-                                                    'bg-sky-500/20 text-sky-300': sess.type === 'long_run',
-                                                    'bg-yellow-500/20 text-yellow-300': sess.type === 'tempo' || sess.type === 'tempo_run' || sess.type === 'threshold',
-                                                    'bg-red-500/20 text-red-300': sess.type === 'interval' || sess.type === 'speed' || sess.type === 'repetition' || sess.type === 'hill' || sess.type === 'hill_repeats',
-                                                    'bg-purple-500/20 text-purple-300': sess.type === 'strength',
-                                                    'bg-slate-800 text-slate-400': sess.type === 'rest'
-                                                }">
-                                                @{{ (sess.type || 'rest').replace('_', ' ').toUpperCase() }}
-                                            </span>
-                                            <span class="text-white text-xs font-medium truncate max-w-[240px]">@{{ sess.name || sess.title }}</span>
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                            <span v-if="sess.target_distance || sess.distance" class="text-slate-300 font-mono text-[11px]">
-                                                @{{ sess.target_distance || sess.distance }} km
-                                            </span>
-                                            <span v-else-if="sess.type === 'rest'" class="text-slate-500 text-[11px]">
-                                                Rest Day
-                                            </span>
-                                        </div>
+                            <section class="space-y-2 text-sm text-rl-text">
+                                <h4 class="font-semibold">Jadwal sampai hari target</h4>
+                                <details v-for="w in aiProgramPreview?.weekly" :key="w.week" :open="w.week === 1" class="rounded-md border border-rl-border bg-rl-surface p-3">
+                                    <summary class="min-h-[44px] cursor-pointer py-2 font-medium tabular-nums">
+                                        Pekan @{{ w.week }} &middot; @{{ w.deload ? 'Pemulihan' : w.phase }} &middot; @{{ w.km }} km &middot; @{{ w.quality }} kualitas &middot; @{{ w.strength }} kekuatan
+                                    </summary>
+                                    <div v-for="day in aiProgramPreview.sessions.filter(d => d.week === w.week)" :key="day.day" class="border-t border-rl-border py-3">
+                                        <strong>@{{ formatDateShort(day.date) }} &middot; @{{ day.workout_name }}</strong>
+                                        <p v-if="day.duration" class="tabular-nums">@{{ day.distance ? day.distance + ' km / ' : '' }}@{{ day.duration }} @{{ day.target_pace }}</p>
+                                        <p v-if="day.type !== 'rest' || day.date === aiProgramPreview.target_date" class="mt-1 whitespace-pre-line text-xs leading-relaxed">@{{ day.description }}</p>
                                     </div>
-                                    <div v-if="(aiProgramPreview?.sessions || []).length > 21" class="text-center py-1.5 text-[11px] text-slate-400">
-                                        + @{{ (aiProgramPreview?.sessions || []).length - 21 }} sesi lainnya akan otomatis diterapkan ke kalender atlet.
-                                    </div>
-                                </div>
-                            </div>
+                                </details>
+                            </section>
 
                             <!-- Error Message in Preview -->
                             <div v-if="aiProgramError" class="text-rose-400 text-xs bg-rose-500/10 border border-rose-500/20 rounded-md p-3">
@@ -1236,13 +1418,13 @@
                         <div class="flex items-center gap-2">
                             <button v-if="aiProgramTab === 'preview'" type="button" @click="aiProgramTab = 'config'"
                                 class="py-2 px-3.5 text-xs font-medium text-slate-300 bg-slate-800 rounded-md hover:bg-slate-700 transition border border-slate-700">
-                                &larr; Config
+                                &larr; Pengaturan
                             </button>
 
                             <button v-if="aiProgramTab === 'config'" type="button" @click="generateAiProgramPreview" :disabled="aiProgramLoading"
                                 class="py-2 px-4 text-xs font-semibold text-dark bg-neon rounded-md hover:bg-white transition disabled:opacity-50">
-                                <span v-if="aiProgramLoading">Memproses Kalkulasi AI...</span>
-                                <span v-else>Generate Preview Program</span>
+                                <span v-if="aiProgramLoading">Menyusun jadwal...</span>
+                                <span v-else>Tinjau jadwal</span>
                             </button>
 
                             <button v-if="aiProgramTab === 'preview'" type="button" @click="applyAiProgram" :disabled="aiProgramApplying"
@@ -1569,14 +1751,14 @@
         </div>
 
         <!-- Race Event Modal -->
-        <div v-if="showRaceModal" v-cloak class="fixed inset-0 z-[200] overflow-y-auto p-3 sm:p-4">
-            <div class="fixed inset-0 bg-black/70" @click="showRaceModal = false"></div>
-            <div class="flex min-h-full items-center justify-center relative pointer-events-none">
-                <div class="pointer-events-auto relative bg-slate-900 border border-slate-800 rounded-lg w-full max-w-sm shadow-2xl max-h-[calc(100vh-2.5rem)] flex flex-col">
+        <div v-if="showRaceModal" v-cloak id="race-event-modal" class="fixed inset-0 z-50 overflow-y-auto p-3 sm:p-4" style="z-index: 210;" role="dialog" aria-modal="true">
+            <div class="fixed inset-0 bg-black/75" style="z-index: 1;" @click="showRaceModal = false"></div>
+            <div class="flex min-h-full items-center justify-center relative pointer-events-none" style="z-index: 2;">
+                <div class="pointer-events-auto relative bg-slate-900 border border-slate-800 rounded-lg w-full max-w-md shadow-2xl max-h-[calc(100vh-2.5rem)] flex flex-col">
                     <!-- Header -->
                     <div class="flex justify-between items-center p-4 sm:p-5 border-b border-slate-800 flex-shrink-0 bg-slate-900 rounded-t-lg">
                         <h3 class="text-base font-semibold text-white">Tambah Event Lomba</h3>
-                        <button @click="showRaceModal = false" class="text-slate-400 hover:text-white transition text-lg">
+                        <button type="button" @click="showRaceModal = false" aria-label="Tutup" class="text-slate-400 hover:text-white transition text-xl leading-none px-1">
                             &times;
                         </button>
                     </div>
@@ -1584,10 +1766,13 @@
                     <!-- Form -->
                     <form @submit.prevent="saveRace" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                         <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto flex-1 min-h-0">
+                            <div v-if="raceError" class="text-rose-400 text-xs bg-rose-500/10 border border-rose-500/20 rounded-md p-2.5">
+                                @{{ raceError }}
+                            </div>
                             <!-- RuangLari Import -->
                             <div class="bg-slate-950 p-2.5 rounded-md border border-slate-800 relative">
                                 <label class="text-xs font-medium text-slate-400 block mb-1.5">Cari Event RuangLari</label>
-                                
+
                                 <div class="relative">
                                     <input 
                                         type="text" 
@@ -1597,21 +1782,21 @@
                                         placeholder="Ketik nama event..."
                                         class="w-full bg-slate-900 border border-slate-800 rounded-md px-3 py-2 text-white text-xs focus:ring-1 focus:ring-slate-500 focus:outline-none"
                                     >
-                                    <button v-if="eventSearchQuery" type="button" @click="eventSearchQuery = ''; showEventDropdown = false" class="absolute right-3 top-2.5 text-slate-400 hover:text-white text-xs">&times;</button>
+                                    <button v-if="eventSearchQuery" type="button" @click="eventSearchQuery = ''; showEventDropdown = false" class="absolute right-3 top-2 text-slate-400 hover:text-white text-sm leading-none">&times;</button>
                                 </div>
 
                                 <!-- Dropdown List -->
                                 <div v-if="showEventDropdown && filteredEvents.length > 0" 
-                                    class="absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-md shadow-xl z-50 max-h-48 overflow-y-auto">
+                                    class="absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-md shadow-xl max-h-48 overflow-y-auto" style="z-index: 30;">
                                     <ul>
                                         <li v-for="event in filteredEvents" :key="event.id"
-                                            @click="selectRuangLariEvent(event)"
+                                            @mousedown.prevent="selectRuangLariEvent(event)"
                                             class="px-3 py-2 hover:bg-slate-800 cursor-pointer border-b border-slate-800 last:border-0 text-slate-200"
                                         >
                                             <div class="text-xs font-semibold text-white">@{{ event.name || event.title }}</div>
-                                            <div class="text-xs text-slate-400 flex justify-between mt-0.5 font-mono">
-                                                <span>@{{ event.date || event.start_at }}</span>
-                                                <span>@{{ event.location || event.location_name }}</span>
+                                            <div class="text-xs text-slate-400 flex justify-between gap-2 mt-0.5 font-mono">
+                                                <span>@{{ formatDateShort(event.date || event.start_at) }}</span>
+                                                <span class="truncate">@{{ event.location || event.location_name }}</span>
                                             </div>
                                         </li>
                                     </ul>
@@ -1622,7 +1807,7 @@
                                 <label class="block text-xs font-medium text-slate-300 mb-1">Nama Event</label>
                                 <input v-model="raceForm.name" type="text" class="w-full bg-slate-950 border border-slate-800 rounded-md p-2 text-white text-xs focus:ring-1 focus:ring-slate-500 outline-none" placeholder="misal: Jakarta Marathon 2026" required>
                             </div>
-                            
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-xs font-medium text-slate-300 mb-1">Tanggal</label>
@@ -1801,11 +1986,11 @@
         </div>
 
         <!-- Comprehensive Strava Activity Detail & Analysis Modal -->
-        <div v-if="showStravaModal" v-cloak class="fixed inset-0 z-[220] overflow-y-auto p-3 sm:p-4">
-            <div class="fixed inset-0 bg-black/80" @click="showStravaModal = false"></div>
-            <div class="flex min-h-full items-center justify-center relative pointer-events-none">
+        <div v-if="showStravaModal" v-cloak id="strava-detail-modal" class="fixed inset-0 z-50 overflow-y-auto p-3 sm:p-4" style="z-index: 220;" role="dialog" aria-modal="true">
+            <div class="fixed inset-0 bg-black/80" style="z-index: 1;" @click="showStravaModal = false"></div>
+            <div class="flex min-h-full items-center justify-center relative pointer-events-none" style="z-index: 2;">
                 <div class="pointer-events-auto relative bg-slate-900 border border-slate-800 rounded-lg w-full max-w-4xl shadow-2xl max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-                    
+
                     <!-- Modal Header -->
                     <div class="p-4 sm:p-5 border-b border-slate-800 flex-shrink-0 bg-slate-900 flex justify-between items-start gap-4">
                         <div>
@@ -1896,7 +2081,7 @@
 
                     <!-- Modal Body Scrollable -->
                     <div class="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
-                        
+
                         <!-- TAB 1: IKHTISAR & ZONA -->
                         <div v-if="stravaModalTab === 'overview'" class="space-y-4">
                             <!-- Heart Rate Zones Distribution -->
@@ -2112,7 +2297,7 @@
 
                         <!-- TAB 4: ANALISIS AI & KIRIM WHATSAPP -->
                         <div v-if="stravaModalTab === 'ai_wa'" class="space-y-4">
-                            
+
                             <!-- AI Workout Analysis Card -->
                             <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-850 pb-3">
@@ -2274,15 +2459,22 @@ createApp({
         const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
         let calendar = null;
         const selectedSession = ref(null);
+        const showWorkoutModal = ref(false);
         const isMobileSheetOpen = ref(false);
-        const closeMobileSheet = () => { isMobileSheetOpen.value = false; };
+        const closeWorkoutModal = () => {
+            showWorkoutModal.value = false;
+            isMobileSheetOpen.value = false;
+        };
+        const closeMobileSheet = () => { closeWorkoutModal(); };
         const loading = ref(false);
+        const localDate = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
         const trainingProfile = reactive(@json($trainingProfile) || {});
         if (!trainingProfile.name) {
             trainingProfile.name = @json($enrollment->runner->name ?? '');
         }
         const profileTab = ref('training');
         const feedbackForm = reactive({
+            confirm_completion: false,
             coach_rating: 0,
             coach_feedback: ''
         });
@@ -2402,9 +2594,10 @@ createApp({
         const weeklyReportPublishing = ref(false);
         const weeklyReportsList = ref(@json($enrollment->weeklyReports()->orderBy('week_number', 'desc')->get()) || []);
         const weeklyReportForm = reactive({
-            week_number: weeklyReportsList.value.length > 0 ? Math.max(...weeklyReportsList.value.map(r => r.week_number)) + 1 : 1,
+            week_number: {{ max(1, \App\Services\ProgramSessionReview::progress($enrollment->start_date, (int) $enrollment->program->duration_weeks, today())[0]) }},
             report_text: ''
         });
+        weeklyReportForm.report_text = weeklyReportsList.value.find(r => Number(r.week_number) === weeklyReportForm.week_number)?.report_text || '';
 
         const updateWeeklyTarget = async () => {
             weeklyTargetLoading.value = true;
@@ -2460,7 +2653,7 @@ createApp({
             const daysUntilNextMonday = day === 0 ? 1 : (8 - day);
             const nextMonday = new Date(today);
             nextMonday.setDate(today.getDate() + daysUntilNextMonday);
-            rescheduleForm.new_start_date = nextMonday.toISOString().slice(0, 10);
+            rescheduleForm.new_start_date = localDate(nextMonday);
         };
 
         const setStartDateNextMonth = () => {
@@ -2607,7 +2800,7 @@ createApp({
             vdotError.value = '';
             vdotSuccess.value = '';
             const curVdot = trainingProfile.vdot || @json($enrollment->current_vdot ?? '');
-            
+
             let initialMode = 'pb';
             if (runnerData && (runnerData.pb_5k || runnerData.pb_10k || runnerData.pb_hm || runnerData.pb_fm)) {
                 initialMode = 'pb';
@@ -2649,7 +2842,7 @@ createApp({
                     let sec = 0;
                     if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) sec = parts[0] * 60 + parts[1];
                     else if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
-                    
+
                     let distMeters = 5000;
                     if (dist === '10k') distMeters = 10000;
                     else if (dist === '21k') distMeters = 21097;
@@ -2845,7 +3038,7 @@ createApp({
                 } else if (form.workout_structure && typeof form.workout_structure === 'object' && !Array.isArray(form.workout_structure) && form.workout_structure.type) {
                     config = form.workout_structure;
                 }
-                
+
                 if (config) {
                     Object.assign(builderForm, config);
                 } else {
@@ -2883,7 +3076,7 @@ createApp({
                     notes: form.notes || null,
                     workout_structure: form.workout_structure,
                 };
-                
+
                 let url = `{{ route('coach.athletes.workout.store', $enrollment->id) }}`;
                 let method = 'POST';
                 if (form.workout_id) {
@@ -3039,7 +3232,8 @@ createApp({
         const loadingEvents = ref(false);
         const eventSearchQuery = ref('');
         const showEventDropdown = ref(false);
-        
+        const raceError = ref('');
+
         const filteredEvents = computed(() => {
             if (!eventSearchQuery.value) return ruangLariEvents.value;
             const query = eventSearchQuery.value.toLowerCase();
@@ -3055,7 +3249,9 @@ createApp({
             try {
                 const res = await fetch('{{ route("calendar.events.proxy") }}');
                 const data = await res.json();
-                ruangLariEvents.value = Array.isArray(data) ? data : [];
+                ruangLariEvents.value = Array.isArray(data)
+                    ? data.filter(e => e && e.source !== 'user_activity')
+                    : [];
             } catch (e) {
                 console.error('Failed to fetch events', e);
             } finally {
@@ -3064,17 +3260,18 @@ createApp({
         };
 
         const selectRuangLariEvent = (event) => {
-            eventSearchQuery.value = event.name || event.title;
+            eventSearchQuery.value = event.name || event.title || '';
             showEventDropdown.value = false;
-            raceForm.name = event.name || event.title;
-            if (event.start_at || event.date) {
-                const d = event.start_at || event.date;
-                raceForm.date = d.includes(' ') ? d.split(' ')[0] : d;
+            raceForm.name = event.name || event.title || '';
+            const rawDate = event.start_at || event.date || '';
+            if (rawDate) {
+                raceForm.date = String(rawDate).trim().slice(0, 10);
             }
+            raceError.value = '';
         };
 
         const hideEventDropdown = () => {
-            setTimeout(() => { showEventDropdown.value = false; }, 200);
+            setTimeout(() => { showEventDropdown.value = false; }, 150);
         };
 
         watch(showRaceModal, (val) => {
@@ -3087,34 +3284,57 @@ createApp({
             raceForm.distance = '10k';
             raceForm.goal_time = '';
             raceForm.notes = '';
+            eventSearchQuery.value = '';
+            raceError.value = '';
             showRaceModal.value = true;
         };
 
         const saveRace = async () => {
+            if (loading.value) return;
+            raceError.value = '';
+            if (!String(raceForm.name || '').trim()) {
+                raceError.value = 'Nama event wajib diisi.';
+                return;
+            }
+            if (!raceForm.date) {
+                raceError.value = 'Tanggal event wajib dipilih.';
+                return;
+            }
             loading.value = true;
             try {
-                let label = raceForm.distance.toUpperCase();
+                const label = String(raceForm.distance || '10k').toUpperCase();
+                const distMap = { '5K': 5, '10K': 10, '21K': 21.1, '42K': 42.2 };
                 const res = await fetch(`{{ route('coach.athletes.race.store', $enrollment->id) }}`, {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept':'application/json', 'Content-Type':'application/json' },
                     body: JSON.stringify({
                         workout_date: raceForm.date,
-                        race_name: raceForm.name,
+                        race_name: String(raceForm.name).trim(),
+                        distance: distMap[label] || null,
                         dist_label: label,
-                        goal_time: raceForm.goal_time,
-                        notes: raceForm.notes
+                        goal_time: raceForm.goal_time || null,
+                        notes: raceForm.notes || null
                     })
                 });
-                const data = await res.json();
-                if (data.success) {
+                let data = null;
+                try {
+                    data = await res.json();
+                } catch (e) {
+                    data = null;
+                }
+                if (res.ok && data && data.success) {
                     showRaceModal.value = false;
-                    alert('Event lomba berhasil ditambahkan!');
-                    window.location.reload();
+                    if (calendar && typeof calendar.refetchEvents === 'function') {
+                        calendar.refetchEvents();
+                    } else {
+                        window.location.reload();
+                    }
                 } else {
-                    alert(data.message || 'Gagal menambahkan event');
+                    const firstErr = data && data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                    raceError.value = firstErr || (data && data.message) || `Gagal menambahkan event (HTTP ${res.status}).`;
                 }
             } catch(e) {
-                alert('Terjadi kesalahan koneksi.');
+                raceError.value = 'Terjadi kesalahan koneksi ke server.';
             } finally {
                 loading.value = false;
             }
@@ -3122,17 +3342,19 @@ createApp({
 
         const formatPace = (minPerKm) => {
             if (!minPerKm) return '-';
-            const mins = Math.floor(minPerKm);
-            const secs = Math.round((minPerKm - mins) * 60);
+            const seconds = Math.round(minPerKm * 60);
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
             return `${mins}:${secs.toString().padStart(2,'0')}`;
         };
 
-        const getPaceInfo = (type, distance, description = '') => {
+        const getPaceInfo = ({ type, target_pace, rep_time }) => {
+            if (target_pace) return rep_time ? target_pace + ' / ' + rep_time + ' per repetisi' : target_pace;
             if (!type || !trainingProfile) return null;
             let tLower = String(type || '').toLowerCase();
             if (['rest', 'strength', 'yoga', 'cycling'].includes(tLower)) return null;
 
-            const map = { easy_run: 'E', recovery: 'E', run: 'E', long_run: 'M', tempo: 'T', tempo_run: 'T', threshold: 'T', interval: 'I', repetition: 'R', speed: 'R', hill: 'R', hill_repeats: 'R' };
+            const map = { easy_run: 'E', recovery: 'E', run: 'E', long_run: 'E', tempo: 'T', tempo_run: 'T', threshold: 'T', interval: 'I', repetition: 'R', speed: 'R', hill: 'R', hill_repeats: 'R' };
             const typeKey = map[tLower];
             if (!typeKey) return null;
 
@@ -3574,17 +3796,25 @@ createApp({
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept':'application/json', 'Content-Type':'application/json' },
                     body: JSON.stringify({
                         session_day: selectedSession.value.extendedProps.session_day,
+                        confirm_completion: feedbackForm.confirm_completion,
                         coach_rating: feedbackForm.coach_rating,
                         coach_feedback: feedbackForm.coach_feedback
                     })
                 });
                 const data = await res.json();
                 if (data.success) {
+                    if (data.confirmed) {
+                        selectedSession.value = null;
+                        if (calendar) calendar.refetchEvents();
+                        return;
+                    }
                     alert('Feedback berhasil disimpan!');
                     if (selectedSession.value.extendedProps.tracking) {
                         selectedSession.value.extendedProps.tracking.coach_rating = feedbackForm.coach_rating;
                         selectedSession.value.extendedProps.tracking.coach_feedback = feedbackForm.coach_feedback;
                     }
+                } else {
+                    alert(data.message || 'Periksa rating dan status sesi.');
                 }
             } catch (e) {
                 alert('Gagal menyimpan feedback.');
@@ -3605,16 +3835,16 @@ createApp({
             let baselineSeconds = 3000;
             if (parts.length === 3) baselineSeconds = (+parts[0]) * 3600 + (+parts[1]) * 60 + (+parts[2]);
             else if (parts.length === 2) baselineSeconds = (+parts[0]) * 60 + (+parts[1]);
-            
+
             const baselineVdot = trainingProfile.vdot || 40;
             const chosenVdot = predictor.vdot || 40;
             const adjustedBaselineSeconds = baselineSeconds * (baselineVdot / chosenVdot);
             const predictedSeconds = adjustedBaselineSeconds * Math.pow(predictor.distance / 10, 1.06);
-            
+
             const hours = Math.floor(predictedSeconds / 3600);
             const minutes = Math.floor((predictedSeconds % 3600) / 60);
             const seconds = Math.floor(predictedSeconds % 60);
-            
+
             let timeFormatted = (hours > 0 ? String(hours).padStart(2, '0') + ':' : '') + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
             const paceMin = (predictedSeconds / 60) / predictor.distance;
             const paceM = Math.floor(paceMin);
@@ -3658,15 +3888,23 @@ createApp({
         };
 
         const generateWeeklyReport = async () => {
+            if (weeklyReportPublishing.value || weeklyReportLoading.value) return;
+            if (weeklyReportForm.report_text && !confirm('Ganti teks saat ini dengan draf baru?')) return;
+            const week = weeklyReportForm.week_number;
             weeklyReportLoading.value = true;
             try {
                 const res = await fetch(`{{ route('coach.athletes.generate-weekly-report', $enrollment->id) }}`, {
                     method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({week_number: week})
                 });
                 const data = await res.json();
+                if (weeklyReportForm.week_number !== week) return;
                 if (data.success) {
                     weeklyReportForm.report_text = data.draft;
+                    if (!data.ai_used) {
+                        alert('Ringkasan terstruktur dibuat dari data aktual (layanan AI sedang tidak tersedia). Silakan lengkapi catatan coach sebelum menerbitkan.');
+                    }
                 } else {
                     alert(data.message || "Gagal menghasilkan draf laporan.");
                 }
@@ -3678,6 +3916,7 @@ createApp({
         };
 
         const publishWeeklyReport = async () => {
+            if (weeklyReportLoading.value || weeklyReportPublishing.value) return;
             if (!weeklyReportForm.report_text.trim()) {
                 alert("Konten evaluasi tidak boleh kosong.");
                 return;
@@ -3694,8 +3933,7 @@ createApp({
                     const idx = weeklyReportsList.value.findIndex(r => r.week_number === data.report.week_number);
                     if (idx !== -1) weeklyReportsList.value[idx] = data.report;
                     else weeklyReportsList.value.unshift(data.report);
-                    weeklyReportForm.week_number = Math.max(...weeklyReportsList.value.map(r => r.week_number)) + 1;
-                    weeklyReportForm.report_text = '';
+                    weeklyReportForm.report_text = data.report.report_text;
                     alert(data.message || 'Laporan mingguan berhasil diterbitkan!');
                 }
             } catch (e) {
@@ -3706,7 +3944,8 @@ createApp({
         };
 
         const selectWeeklyReport = (rep) => {
-            weeklyReportForm.week_number = rep.week_number;
+            if (weeklyReportLoading.value || weeklyReportPublishing.value) return;
+            weeklyReportForm.week_number = Number(rep.week_number);
             weeklyReportForm.report_text = rep.report_text;
         };
 
@@ -3768,7 +4007,7 @@ createApp({
                     const title = desc ? desc.split('\n')[0].replace(/^✅\s*|^❌\s*/, '') : 'Sesi Latihan';
                     const wType = props.type || 'Workout';
                     const target = props.distance ? `${props.distance} km` : (props.duration || '-');
-                    
+
                     let statusTextStr = 'Pending';
                     let statusColor = '#94a3b8';
                     if (props.status === 'completed' || props.status === 'imported') {
@@ -3894,7 +4133,7 @@ createApp({
             }
         };
 
-        // AI Program Generator State & Methods
+        // Susun program atlet State & Methods
         const showAiProgramModal = ref(false);
         const aiProgramTab = ref('config');
         const aiProgramLoading = ref(false);
@@ -3902,12 +4141,29 @@ createApp({
         const aiProgramError = ref('');
         const aiProgramPreview = ref(null);
 
+        const coachLimits = [
+            {key:'usual_days', label:'Kebiasaan lari (hari/pekan)', min:1, max:7},
+            {key:'longest', label:'Lari terpanjang 30 hari (km)', min:1, max:100, step:0.1},
+            {key:'minutes', label:'Batas sesi biasa (menit)', min:15, max:180},
+            {key:'long_minutes', label:'Batas lari panjang (menit)', min:20, max:240}
+        ];
+        const historyData = trainingProfile.history?.has_data ? trainingProfile.history : {};
+        let previewInputs = '';
         const aiProgramForm = reactive({
             target_distance: '10k',
             target_date: '',
             start_date: '',
             goal_time: '00:50:00',
-            current_vdot: trainingProfile.vdot || 38,
+            current_vdot: trainingProfile.vdot || null,
+            quality_preference: 'auto',
+            injury_history: 'none',
+            screening: {
+                km: historyData.km?.slice() || [null,null,null,null],
+                longest: historyData.longest || null, usual_days: historyData.usual_days || null,
+                minutes: historyData.minutes || 45, long_minutes: historyData.long_minutes || 90,
+                days: historyData.days?.slice() || [1,2,3,4,5,6,7],
+                benchmark:'old', quality_experience:'', recovery:'', readiness:''
+            },
             weekly_mileage: trainingProfile.weekly_km_target || 35,
             frequency: 4,
             runner_level: 'intermediate',
@@ -3919,17 +4175,24 @@ createApp({
             is_tropical: true,
         });
 
-        const updateDefaultGoalTime = () => {
-            const vdot = parseFloat(aiProgramForm.current_vdot) || 38;
-            const dist = aiProgramForm.target_distance || '10k';
-            const defaults = {
-                '5k': vdot >= 45 ? '00:21:00' : (vdot <= 32 ? '00:30:00' : '00:25:00'),
-                '10k': vdot >= 45 ? '00:44:00' : (vdot <= 32 ? '01:03:00' : '00:52:00'),
-                '21k': vdot >= 45 ? '01:38:00' : (vdot <= 32 ? '02:18:00' : '01:55:00'),
-                '42k': vdot >= 45 ? '03:25:00' : (vdot <= 32 ? '04:48:00' : '04:05:00'),
-            };
-            aiProgramForm.goal_time = defaults[dist] || '00:50:00';
+        const setBlockWeeks = weeks => {
+            if (!aiProgramForm.start_date) return;
+            const date = new Date(aiProgramForm.start_date + 'T12:00:00');
+            date.setDate(date.getDate() + weeks * 7 - 1);
+            aiProgramForm.target_date = localDate(date);
         };
+        const updateDefaultGoalTime = () => {
+            if (aiProgramForm.target_distance === '5k' && aiProgramForm.start_date) {
+                const start = new Date(aiProgramForm.start_date + 'T12:00:00');
+                start.setDate(start.getDate() + 83);
+                if (aiProgramForm.target_date === localDate(start)) setBlockWeeks(8);
+            }
+            aiProgramForm.goal_time = '';
+        };
+        watch(aiProgramForm, () => {
+            aiProgramPreview.value = null;
+            aiProgramTab.value = 'config';
+        });
 
         const openAiProgramModal = () => {
             aiProgramError.value = '';
@@ -3942,13 +4205,14 @@ createApp({
             const nextMonday = new Date(today);
             nextMonday.setDate(today.getDate() + daysUntilNextMonday);
 
-            const raceDate = new Date(nextMonday);
-            raceDate.setDate(raceDate.getDate() + (12 * 7) - 1);
 
-            aiProgramForm.start_date = nextMonday.toISOString().slice(0, 10);
-            aiProgramForm.target_date = raceDate.toISOString().slice(0, 10);
-            aiProgramForm.current_vdot = trainingProfile.vdot || 38;
-            aiProgramForm.weekly_mileage = trainingProfile.weekly_km_target || 35;
+            aiProgramForm.start_date = localDate(nextMonday);
+            setBlockWeeks(aiProgramForm.target_distance === '5k' ? 8 : 12);
+            aiProgramForm.current_vdot = @json($enrollment->current_vdot) || trainingProfile.vdot || null;
+            aiProgramForm.screening.readiness = '';
+            aiProgramForm.frequency = Math.min(6, Math.max(3, Number(historyData.usual_days) || 4));
+            aiProgramForm.long_run_day = historyData.long_run_day || 'sunday';
+            aiProgramForm.weekly_mileage = trainingProfile.weekly_km_target || historyData.suggested_weekly_mileage || 35;
             updateDefaultGoalTime();
 
             showAiProgramModal.value = true;
@@ -3956,6 +4220,7 @@ createApp({
 
         const generateAiProgramPreview = async () => {
             aiProgramError.value = '';
+            const inputs = JSON.stringify(aiProgramForm);
             aiProgramLoading.value = true;
             try {
                 const res = await fetch(`{{ route('coach.athletes.generate-ai-program', $enrollment->id) }}`, {
@@ -3965,42 +4230,36 @@ createApp({
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(aiProgramForm),
+                    body: inputs,
                 });
                 const data = await res.json();
                 if (data.success && data.program) {
+                    if (inputs !== JSON.stringify(aiProgramForm)) {
+                        aiProgramError.value = 'Pengaturan berubah. Tinjau ulang jadwal.';
+                        return;
+                    }
+                    previewInputs = inputs;
                     aiProgramPreview.value = data.program;
                     aiProgramTab.value = 'preview';
                 } else {
-                    aiProgramError.value = data.message || 'Gagal menghasilkan preview program AI.';
+                    aiProgramError.value = Object.values(data.errors || {})[0]?.[0] || data.message || 'Pratinjau program belum tersedia.';
                 }
             } catch (e) {
-                aiProgramError.value = 'Terjadi kesalahan koneksi saat generate program.';
+                aiProgramError.value = 'Koneksi terputus saat menyusun program.';
             } finally {
                 aiProgramLoading.value = false;
             }
         };
 
         const applyAiProgram = async () => {
-            if (!aiProgramPreview.value) return;
-            if (!confirm('Terapkan program latihan AI ini ke kalender atlet? Sesi kalender sebelumnya akan disinkronkan dengan program baru ini.')) {
+            if (!aiProgramPreview.value || previewInputs !== JSON.stringify(aiProgramForm)) return;
+            if (!confirm('Ganti jadwal program mulai tanggal yang dipilih sampai hari target? Riwayat sebelumnya tetap tersimpan.')) {
                 return;
             }
 
             aiProgramApplying.value = true;
             aiProgramError.value = '';
             try {
-                const payload = {
-                    start_date: aiProgramPreview.value.start_date,
-                    target_date: aiProgramPreview.value.target_date,
-                    target_distance: aiProgramPreview.value.target_distance,
-                    sessions: aiProgramPreview.value.sessions,
-                    vdot: aiProgramPreview.value.target_vdot,
-                    weekly_mileage: aiProgramForm.weekly_mileage,
-                    summary: aiProgramPreview.value.summary,
-                    title: aiProgramPreview.value.title,
-                };
-
                 const res = await fetch(`{{ route('coach.athletes.apply-ai-program', $enrollment->id) }}`, {
                     method: 'POST',
                     headers: {
@@ -4008,15 +4267,15 @@ createApp({
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(payload),
+                    body: previewInputs,
                 });
                 const data = await res.json();
                 if (data.success) {
-                    alert('Program latihan AI berhasil diterapkan ke kalender atlet!');
+                    alert('Program latihan sudah masuk ke kalender atlet.');
                     showAiProgramModal.value = false;
                     window.location.reload();
                 } else {
-                    aiProgramError.value = data.message || 'Gagal menerapkan program.';
+                    aiProgramError.value = Object.values(data.errors || {})[0]?.[0] || data.message || 'Gagal menerapkan program.';
                 }
             } catch (e) {
                 aiProgramError.value = 'Terjadi kesalahan koneksi saat menerapkan program.';
@@ -4026,6 +4285,7 @@ createApp({
         };
 
         watch(selectedSession, (ev) => {
+            feedbackForm.confirm_completion = false;
             stravaMetrics.value = null;
             stravaSplits.value = [];
             stravaLaps.value = [];
@@ -4055,16 +4315,26 @@ createApp({
                 eventDrop: handleEventDrop,
                 eventClassNames: (arg) => {
                     const props = arg.event.extendedProps || {};
-                    const type = props.type || 'run';
-                    return ['workout-' + type];
+                    const classes = [];
+                    if (props.is_strava || props.event_type === 'strava_activity') {
+                        classes.push('workout-strava');
+                    } else {
+                        const type = props.type || 'run';
+                        classes.push('workout-' + type);
+                    }
+                    const status = props.status || 'pending';
+                    if (status === 'completed') classes.push('status-completed');
+                    else if (status === 'missed') classes.push('status-missed');
+                    else if (props.tracking && props.tracking.strava_link) classes.push('status-check');
+                    return classes;
                 },
                 dateClick: (info) => {
                     openForm(info.dateStr);
                 },
                 eventClick: (info) => {
+                    const props = info.event.extendedProps || {};
                     selectedSession.value = info.event;
-                    isMobileSheetOpen.value = true;
-                    const tracking = info.event.extendedProps.tracking;
+                    const tracking = props.tracking;
                     if (tracking) {
                         feedbackForm.coach_rating = tracking.coach_rating || 0;
                         feedbackForm.coach_feedback = tracking.coach_feedback || '';
@@ -4072,14 +4342,26 @@ createApp({
                         feedbackForm.coach_rating = 0;
                         feedbackForm.coach_feedback = '';
                     }
-                    setTimeout(() => {
-                        const detailEl = document.getElementById('detail-feedback-column');
-                        if (detailEl) detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 100);
+                    // Open full Strava modal immediately when clicking a Strava activity
+                    if ((props.is_strava || props.event_type === 'strava_activity') && props.strava_activity_id) {
+                        showWorkoutModal.value = false;
+                        openStravaModal(props.strava_activity_id);
+                        return;
+                    }
+                    // Otherwise open the Workout Detail & Feedback modal
+                    showWorkoutModal.value = true;
+                    isMobileSheetOpen.value = true;
                 },
                 height: 'auto'
             });
             calendar.render();
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (showStravaModal.value) showStravaModal.value = false;
+                    else if (showWorkoutModal.value) closeWorkoutModal();
+                }
+            });
         });
 
         return { 
@@ -4087,7 +4369,7 @@ createApp({
             showWeeklyTargetModal, weeklyTargetForm, weeklyTargetLoading, updateWeeklyTarget,
             showPaceModal, paceLoading, paceForm, openPaceModal, updatePaces,
             showVdotModal, openVdotModal, vdotForm, vdotLoading, vdotError, vdotSuccess, previewVdot, submitUpdateVdot,
-            selectedSession, statusClass, formatDate, feedbackForm, saveFeedback, loading, getPaceInfo, 
+            selectedSession, showWorkoutModal, isMobileSheetOpen, closeWorkoutModal, closeMobileSheet, statusClass, formatDate, feedbackForm, saveFeedback, loading, getPaceInfo, 
             exportCalendar,
             stravaDetailsLoading, stravaDetailsError, stravaMetrics, stravaSplits, stravaLaps,
             stravaWorkoutClassification,
@@ -4096,7 +4378,7 @@ createApp({
             copySuccess, activeSplitType, telemetryFilters,
             openStravaModal, switchStravaTab, renderTelemetryChart, runStravaAiAnalysis,
             copyWaMessage, sendToWhatsApp,
-            showRaceModal, raceForm, openRaceForm, saveRace, ruangLariEvents, loadingEvents, fetchRuangLariEvents, eventSearchQuery, showEventDropdown, filteredEvents, selectRuangLariEvent, hideEventDropdown,
+            showRaceModal, raceForm, raceError, openRaceForm, saveRace, ruangLariEvents, loadingEvents, fetchRuangLariEvents, eventSearchQuery, showEventDropdown, filteredEvents, selectRuangLariEvent, hideEventDropdown,
             form, openForm, saveCustomWorkout, deleteCustomWorkout,
             builderVisible, builderForm, openBuilder, submitBuilder, builderSummary, builderTotalDistance, strengthOptions, addStrengthExercise, removeStrengthExercise,
             predictor, predictedTime,
@@ -4108,7 +4390,7 @@ createApp({
             openReminderModal, submitReminder,
             weeklyReportLoading, weeklyReportPublishing, weeklyReportsList, weeklyReportForm,
             showAiProgramModal, aiProgramTab, aiProgramLoading, aiProgramApplying, aiProgramError, aiProgramPreview,
-            aiProgramForm, updateDefaultGoalTime, openAiProgramModal, generateAiProgramPreview, applyAiProgram,
+            aiProgramForm, coachLimits, setBlockWeeks, updateDefaultGoalTime, openAiProgramModal, generateAiProgramPreview, applyAiProgram,
             showResetProgramModal, resetProgramLoading, resetProgramForm, openResetProgramModal, submitResetProgram,
             showDeleteProgramModal, deleteProgramLoading, submitDeleteProgram, confirmDeleteSession
         };

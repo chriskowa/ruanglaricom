@@ -365,6 +365,8 @@
                 </div>
             </div>
 
+            @include('coach.programs.partials.planning-matrix')
+
             <!-- Visual Calendar Builder (Full Width) -->
             <div class="glass-panel rounded-2xl p-6 min-h-[600px]">
                 <div class="flex justify-between items-center mb-4">
@@ -570,6 +572,35 @@
                     <div>
                         <label class="text-xs font-bold text-slate-400 uppercase">Title</label>
                         <input v-model="builderForm.title" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" placeholder="Optional">
+                    </div>
+                </div>
+                <div class="mt-3 space-y-2">
+                    <div class="text-[11px] font-semibold text-slate-300 uppercase">Kode Sesi Cepat</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" v-for="sc in sessionCodes" :key="sc.code" @click="applySessionCode(sc.code)"
+                            class="px-2.5 py-1 rounded text-[11px] font-mono font-bold border transition"
+                            :class="builderForm.session_code === sc.code ? 'bg-neon text-slate-950 border-neon' : 'bg-slate-900 text-slate-200 border-slate-700 hover:border-slate-500'"
+                            :title="sc.label">
+                            @{{ sc.code }}
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-300 uppercase block mb-1">Warm Up (WU) Notes / Preset</label>
+                        <input v-model="builderForm.wu_text" class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-white text-xs outline-none focus:border-slate-500" placeholder="mis. D. Stretch + R. Drill">
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            <button type="button" v-for="p in wuPresets" :key="p" @click="builderForm.wu_text = p"
+                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 transition">@{{ p }}</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-300 uppercase block mb-1">Cool Down (CD) Notes / Preset</label>
+                        <input v-model="builderForm.cd_text" class="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 text-white text-xs outline-none focus:border-slate-500" placeholder="mis. 10' RR + Flexibility">
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            <button type="button" v-for="p in cdPresets" :key="p" @click="builderForm.cd_text = p"
+                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 transition">@{{ p }}</button>
+                        </div>
                     </div>
                 </div>
                 <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -984,6 +1015,7 @@ createApp({
 
         // Initial data from server
         const programData = @json($program);
+        const initialPlanningMatrix = programData.program_json?.planning_matrix || null;
         // Ensure ID is available even if not in JSON (though it should be)
         if (!programData.id) {
             programData.id = '{{ $program->id }}';
@@ -1014,6 +1046,9 @@ createApp({
         
         const builderForm = reactive({
             type: 'easy_run',
+            session_code: '',
+            wu_text: '',
+            cd_text: '',
             title: '',
             intensity: 'low',
             description: '',
@@ -1182,7 +1217,7 @@ createApp({
             builderTargetWeek.value = currentWeek.value;
             builderTargetDay.value = day;
             builderSessionId.value = null;
-            Object.assign(builderForm, { type: 'easy_run', title: '', description: '' });
+            Object.assign(builderForm, { type: 'easy_run', session_code: '', wu_text: '', cd_text: '', title: '', description: '' });
             Object.assign(builderForm.warmup, { enabled: false, by: 'distance', distance: 0, unit: 'km', duration: '' });
             Object.assign(builderForm.cooldown, { enabled: false, by: 'distance', distance: 0, unit: 'km', duration: '' });
             Object.assign(builderForm.main, { by: 'distance', distance: 0, unit: 'km', duration: '', pace: '' });
@@ -1268,6 +1303,9 @@ createApp({
             builderTargetWeek.value = week;
             builderTargetDay.value = day;
             builderForm.type = session.type;
+            builderForm.session_code = session.session_code || '';
+            builderForm.wu_text = session.wu_text || '';
+            builderForm.cd_text = session.cd_text || '';
             builderForm.title = session.title || '';
             builderForm.description = session.description || '';
             try {
@@ -1481,6 +1519,9 @@ createApp({
                 _id: builderSessionId.value || generateId(),
                 day: absDay,
                 type: builderForm.type,
+                session_code: builderForm.session_code || '',
+                wu_text: builderForm.wu_text || '',
+                cd_text: builderForm.cd_text || '',
                 title: builderForm.title || builderSummary.value,
                 distance: builderTotalDistance.value,
                 description: builderForm.description || builderSummary.value,
@@ -1621,6 +1662,7 @@ createApp({
             // Trim sessions beyond new duration
             const maxDay = form.duration_weeks * 7;
             form.sessions = form.sessions.filter(s => s.day <= maxDay);
+            if (typeof syncMatrixWeeks === 'function') syncMatrixWeeks();
         };
 
         const downloadTemplate = async () => {
@@ -1712,7 +1754,7 @@ createApp({
                 formData.append('duration_weeks', form.duration_weeks);
                 formData.append('is_published', form.is_published ? 1 : 0);
                 formData.append('is_challenge', form.is_challenge ? 1 : 0);
-                formData.append('program_json', JSON.stringify({ sessions: form.sessions }));
+                formData.append('program_json', JSON.stringify({ sessions: form.sessions, planning_matrix: getMatrixPayload() }));
 
                 if (form.thumbnail) {
                     formData.append('thumbnail', form.thumbnail);
@@ -1981,8 +2023,15 @@ createApp({
             }
         };
 
+        @include('coach.programs.partials.planning-matrix-js')
+
         return { 
-            form, saving, currentWeek, activeTab, totalVolume, 
+            form, saving, currentWeek, activeTab, totalVolume,
+            matrix, copyTargetFrom, copyTargetTo, wuPresets, cdPresets, sessionCodes,
+            isMatrixDistanceTest, matrixTestVcr, matrixTargetVcr, matrixAchieveVcr, matrixVcrDeltaLabel, matrixTotalPlannedKm,
+            vcrToPace, phaseMacroNumber, phaseHeaderClass, calcWeekTargetKm, calcWeekVcr, getWeekScheduledKm, weekFillClass,
+            applyMatrixPreset, syncMatrixWeeks, activeWeekPhase, activeWeekTargetKm, activeWeekSummary,
+            copyWeekToRange, applySessionCode, generateWeekSkeleton, printCoachSheet, getMatrixPayload,
             getSessions, getSessionColor, getWorkoutsByType, handleDrop, handleSessionDrop,
             openBuilderAdd, openBuilderEdit, builderVisible, builderSummary, builderTotalDistance, saveBuilder, closeBuilder, builderForm,
             builderIsEditing, builderSessionId, builderTargetWeek, builderTargetDay,

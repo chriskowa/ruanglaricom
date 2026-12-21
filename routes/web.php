@@ -537,7 +537,7 @@ Route::post('/pacer-otp', function (Illuminate\Http\Request $request) {
     $user = App\Models\User::findOrFail($data['user_id']);
     $otpService = app(App\Services\OtpService::class);
     if (!$otpService->verify($user, $data['code'])) {
-        return back()->with('success', 'Kode OTP tidak valid atau kedaluwarsa');
+        return back()->withErrors(['code' => 'Kode OTP tidak valid atau kedaluwarsa']);
     }
     Illuminate\Support\Facades\Auth::login($user);
     $user->update(['is_active' => true]);
@@ -1071,7 +1071,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/feed/{post}/comment', [App\Http\Controllers\FeedController::class, 'comment'])->name('feed.comment');
 
     // Notification routes
-    Route::middleware(['role:runner|coach|eo|admin'])->group(function () {
+    Route::middleware(['role:runner|user|coach|eo|admin'])->group(function () {
         Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
         Route::get('/api/notifications/unread', [App\Http\Controllers\NotificationController::class, 'getUnread'])->name('notifications.unread');
         Route::post('/notifications/{notification}/read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.read');
@@ -1551,6 +1551,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/programs/{program}/export-json', [App\Http\Controllers\Coach\ProgramController::class, 'exportJson'])->name('programs.export-json');
         Route::get('/programs/{program}/export-csv', [App\Http\Controllers\Coach\ProgramController::class, 'exportCsv'])->name('programs.export-csv');
         Route::get('/programs/{program}/export-excel', [App\Http\Controllers\Coach\ProgramController::class, 'exportExcel'])->name('programs.export-excel');
+        Route::get('/programs/{program}/print-sheet', [App\Http\Controllers\Coach\ProgramController::class, 'printSheet'])->name('programs.print-sheet');
         Route::resource('programs', App\Http\Controllers\Coach\ProgramController::class);
 
         // Finance & Billing
@@ -1592,8 +1593,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/athletes/{enrollment}/reschedule', [App\Http\Controllers\Coach\AthleteController::class, 'reschedule'])->name('athletes.reschedule');
         Route::post('/athletes/{enrollment}/reset-program', [App\Http\Controllers\Coach\AthleteController::class, 'resetProgram'])->name('athletes.reset-program');
         Route::delete('/athletes/{enrollment}/sessions/{sessionDay}', [App\Http\Controllers\Coach\AthleteController::class, 'destroySession'])->name('athletes.sessions.destroy');
-        Route::match(['GET', 'POST'], '/athletes/{enrollment}/generate-ai-program', [App\Http\Controllers\Coach\AthleteController::class, 'generateAiProgram'])->name('athletes.generate-ai-program');
-        Route::match(['GET', 'POST'], '/athletes/{enrollment}/apply-ai-program', [App\Http\Controllers\Coach\AthleteController::class, 'applyAiProgram'])->name('athletes.apply-ai-program');
+        Route::post('/athletes/{enrollment}/generate-ai-program', [App\Http\Controllers\Coach\AthleteController::class, 'generateAiProgram'])->name('athletes.generate-ai-program');
+        Route::post('/athletes/{enrollment}/apply-ai-program', [App\Http\Controllers\Coach\AthleteController::class, 'applyAiProgram'])->name('athletes.apply-ai-program');
         Route::post('/athletes/{enrollment}/send-reminder', [App\Http\Controllers\Coach\AthleteController::class, 'sendReminder'])->name('athletes.send-reminder');
         Route::post('/athletes/{enrollment}/send-login-access', [App\Http\Controllers\Coach\AthleteController::class, 'sendLoginAccess'])->name('athletes.send-login-access');
         Route::get('/athletes/{enrollment}/strava/activities/{stravaActivityId}/ai-analysis', [App\Http\Controllers\Coach\AthleteController::class, 'stravaActivityAiAnalysis'])->name('athletes.strava.activities.ai-analysis');

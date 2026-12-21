@@ -1,5 +1,4 @@
 @auth
-@if(auth()->user()->isRunner() || auth()->user()->isCoach())
 @if(auth()->user()->isRunner())
 @php
     $user = auth()->user();

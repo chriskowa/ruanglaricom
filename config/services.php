@@ -67,11 +67,15 @@ return [
         'site_key' => env('RECAPTCHA_SITE_KEY_v3') ?: env('RECAPTCHA_SITE_KEY'),
         'secret_key' => env('RECAPTCHA_SECRET_KEY_v3') ?: env('RECAPTCHA_SECRET_KEY'),
         'is_v3' => (bool) (env('RECAPTCHA_SITE_KEY_v3') || env('RECAPTCHA_SECRET_KEY_v3')),
-        'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.4),
+        'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.5),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
     ],
 
     'rajaongkir' => [
-        'key' => env('RAJAONGKIR_API_KEY', 'c7d5ff5a5a151bba9b434e9deae19edf'),
+        'key' => env('RAJAONGKIR_API_KEY'),
         'base_url' => env('RAJAONGKIR_BASE_URL', 'https://api.rajaongkir.com/starter/'),
     ],
 
@@ -80,7 +84,7 @@ return [
     ],
 
     'google_cse' => [
-        'api_key' => env('GOOGLE_CSE_KEY', 'AIzaSyBCZLpRENKu3YohN1HaTQNHN01xBKiyDTo'),
+        'api_key' => env('GOOGLE_CSE_KEY'),
         'cx' => env('GOOGLE_CSE_CX', '86d9c75217d214ff0'),
     ],
 

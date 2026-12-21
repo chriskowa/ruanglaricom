@@ -6,7 +6,7 @@
 @section('title', 'Katalog Program Latihan')
 
 @section('content')
-<div class="min-h-screen pt-20 pb-10 px-4 md:px-8 font-sans">
+<div class="min-h-screen pt-0 pb-10 px-4 md:px-8 font-sans">
     <div class="max-w-7xl mx-auto space-y-6">
         
         <!-- Header -->
@@ -22,7 +22,7 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 rounded-md bg-emerald-900 border border-emerald-800 text-emerald-200 text-xs font-medium">
+            <div class="p-3.5 rounded-md bg-lime-950 border border-lime-800 text-lime-200 text-xs font-medium">
                 {{ session('success') }}
             </div>
         @endif
@@ -59,14 +59,14 @@
                                 </td>
                                 <td class="py-3.5 px-3">
                                     <span class="px-2 py-0.5 rounded text-[10px] uppercase font-medium border
-                                        {{ $program->difficulty === 'beginner' ? 'bg-emerald-900/60 text-emerald-300 border-emerald-800' : 
-                                           ($program->difficulty === 'intermediate' ? 'bg-sky-900/60 text-sky-300 border-sky-800' : 'bg-purple-900/60 text-purple-300 border-purple-800') }}">
+                                        {{ $program->difficulty === 'beginner' ? 'bg-lime-950 text-lime-300 border-lime-800' : 
+                                           ($program->difficulty === 'intermediate' ? 'bg-sky-950 text-sky-300 border-sky-800' : 'bg-slate-800 text-slate-200 border-slate-700') }}">
                                         {{ $program->difficulty }}
                                     </span>
                                 </td>
                                 <td class="py-3.5 px-3">
                                     <span class="px-2 py-0.5 rounded text-[10px] uppercase font-medium border
-                                        {{ $program->is_published ? 'bg-emerald-900 text-emerald-300 border-emerald-800' : 'bg-slate-800 text-slate-400 border-slate-700' }}">
+                                        {{ $program->is_published ? 'bg-lime-950 text-lime-300 border-lime-800' : 'bg-slate-800 text-slate-400 border-slate-700' }}">
                                         {{ $program->is_published ? 'Published' : 'Draft' }}
                                     </span>
                                 </td>
@@ -87,7 +87,7 @@
                                         @else
                                             <form action="{{ route('coach.programs.publish', $program->id) }}" method="POST" onsubmit="return confirm('Publikasikan program ini ke katalog?')" class="inline">
                                                 @csrf
-                                                <button type="submit" class="px-2 py-1 rounded bg-emerald-900 hover:bg-emerald-800 border border-emerald-800 text-emerald-200 text-xs font-medium transition" title="Publish">
+                                                <button type="submit" class="px-2 py-1 rounded bg-lime-950 hover:bg-lime-900 border border-lime-800 text-lime-300 text-xs font-medium transition" title="Publish">
                                                     Publish
                                                 </button>
                                             </form>
@@ -98,7 +98,9 @@
                                         </a>
 
                                         <div class="inline-flex items-center rounded border border-slate-700 bg-slate-950 text-[10px] font-mono">
-                                            <a href="{{ route('coach.programs.export-excel', $program->id) }}" class="px-1.5 py-0.5 text-slate-300 hover:text-emerald-400 transition" title="Export Excel">XLS</a>
+                                            <a href="{{ route('coach.programs.print-sheet', $program->id) }}" target="_blank" rel="noopener" class="px-1.5 py-0.5 text-neon hover:text-white transition" title="Cetak Sheet Periodisasi A4">SHEET</a>
+                                            <span class="text-slate-700">|</span>
+                                            <a href="{{ route('coach.programs.export-excel', $program->id) }}" class="px-1.5 py-0.5 text-slate-300 hover:text-lime-300 transition" title="Export Excel">XLS</a>
                                             <span class="text-slate-700">|</span>
                                             <a href="{{ route('coach.programs.export-csv', $program->id) }}" class="px-1.5 py-0.5 text-slate-300 hover:text-sky-400 transition" title="Export CSV">CSV</a>
                                             <span class="text-slate-700">|</span>

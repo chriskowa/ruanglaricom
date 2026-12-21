@@ -127,6 +127,36 @@ class DanielsRunningService
         return $distances[$distance] ?? 5000;
     }
 
+    public function trainingPacesForPlan(float $currentVdot, bool $isTropical, bool $specific5k, int $goalTimeSec, bool $feasible): array
+    {
+        $paces = $this->calculateTrainingPaces($currentVdot);
+        if ($specific5k) {
+            // Use the race-specific pace only for short, late-block work. Keep normal zones tied to current fitness.
+            $current5k = $this->calculateEquivalentRaceTimes($currentVdot)['5k']['time'];
+            $currentSeconds = array_sum(array_map(fn ($part, $weight) => (int) $part * $weight, explode(':', $current5k), [3600, 60, 1]));
+            $specificSeconds = $feasible
+                ? max($goalTimeSec, $currentSeconds * 0.96)
+                : $currentSeconds;
+            $paces['specific_5k'] = min($currentSeconds, $specificSeconds) / 300;
+        }
+        if ($isTropical) {
+            $paces['E'] *= 1.05;
+            $paces['E_high'] *= 1.05;
+            $paces['E_low'] *= 1.05;
+            if (isset($paces['specific_5k'])) $paces['specific_5k'] *= 1.03;
+            $paces['M'] *= 1.05;
+            $paces['T'] *= 1.04;
+            $paces['I'] *= 1.03;
+            $paces['R'] *= 1.02;
+        }
+        if (!empty($paces['is_run_walk'])) {
+            $paces['E'] = min($paces['E'], 8.50);
+            if (isset($paces['E_high'])) $paces['E_high'] = min($paces['E_high'], 8.25);
+            if (isset($paces['E_low'])) $paces['E_low'] = min($paces['E_low'], 8.50);
+        }
+        return $paces;
+    }
+
     /**
      * Calculate training paces based on VDOT
      * Returns paces in minutes per kilometer

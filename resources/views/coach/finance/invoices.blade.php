@@ -1,9 +1,10 @@
-@extends('layouts.coach')
+@extends('layouts.pacerhub')
+@php($withSidebar = true)
 
 @section('title', 'Tagihan & Langganan Atlet')
 
 @section('content')
-<div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 font-sans">
+<div class="pt-0 pb-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 font-sans">
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
@@ -25,7 +26,7 @@
 
     <!-- Alert Messages -->
     @if(session('success'))
-        <div class="p-3.5 rounded-md bg-emerald-900 border border-emerald-800 text-emerald-200 text-xs font-medium">
+        <div class="p-3.5 rounded-md bg-lime-950 border border-lime-800 text-lime-200 text-xs font-medium">
             {{ session('success') }}
         </div>
     @endif
@@ -170,7 +171,7 @@
                                 <!-- Status -->
                                 <td class="py-3 px-4 text-center">
                                     @if($inv->payment_status === 'paid')
-                                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 border border-emerald-800">
+                                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-lime-950 text-lime-300 border border-lime-800">
                                             Lunas
                                         </span>
                                     @elseif($inv->is_overdue)
@@ -207,7 +208,7 @@
                                             <!-- Mark Paid Button -->
                                             <button type="button" 
                                                 onclick="openMarkPaidModal('{{ $inv->id }}', '{{ $inv->invoice_number }}', '{{ $inv->runner->name ?? 'Atlet' }}', '{{ number_format($inv->amount, 0, ',', '.') }}', '{{ $inv->payment_proof_url ?? '' }}')"
-                                                class="px-2.5 py-1 rounded-md bg-emerald-900 hover:bg-emerald-800 text-emerald-200 border border-emerald-800 text-[11px] font-medium transition">
+                                                class="px-2.5 py-1 rounded-md bg-lime-950 hover:bg-lime-900 text-lime-300 border border-lime-800 text-[11px] font-medium transition">
                                                 Tandai Lunas
                                             </button>
 
@@ -382,7 +383,7 @@
                 <button type="button" onclick="closeMarkPaidModal()" class="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-md bg-emerald-900 hover:bg-emerald-800 border border-emerald-800 text-emerald-200 text-xs font-semibold transition">
+                <button type="submit" class="px-4 py-2 rounded-md bg-neon hover:brightness-110 text-dark text-xs font-bold transition">
                     Konfirmasi Lunas
                 </button>
             </div>

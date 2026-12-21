@@ -20,6 +20,15 @@ class RunningProfileService
         ];
 
         $bestVdot = null;
+        $vdotSource = null;
+        $vdotSourceLabels = [
+            '5k' => 'PB 5K',
+            '10k' => 'PB 10K',
+            '21k' => 'PB Half Marathon',
+            '42k' => 'PB Marathon',
+            'cooper12' => 'Tes Cooper 12 menit',
+            'balke15' => 'Tes Balke 15 menit',
+        ];
         foreach ($pbs as $dist => $time) {
             if (! $time) {
                 continue;
@@ -28,6 +37,21 @@ class RunningProfileService
                 $vdot = $daniels->calculateVDOT($time, $dist);
                 if ($bestVdot === null || $vdot > $bestVdot) {
                     $bestVdot = $vdot;
+                    $vdotSource = $vdotSourceLabels[$dist] . ' (' . $time . ')';
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+        foreach (['cooper12' => $user->pb_cooper, 'balke15' => $user->pb_balke] as $testKey => $meters) {
+            if (! $meters || (float) $meters <= 0) {
+                continue;
+            }
+            try {
+                $vdot = $daniels->calculateVDOT((string) $meters, $testKey);
+                if ($bestVdot === null || $vdot > $bestVdot) {
+                    $bestVdot = $vdot;
+                    $vdotSource = $vdotSourceLabels[$testKey] . ' (' . (int) $meters . ' m)';
                 }
             } catch (\Throwable $e) {
                 continue;
@@ -80,9 +104,11 @@ class RunningProfileService
                 '10k' => $pbs['10k'],
                 'hm' => $pbs['21k'],
                 'fm' => $pbs['42k'],
+                'cooper' => $user->pb_cooper,
                 'balke' => $user->pb_balke,
             ],
             'vdot' => $bestVdot,
+            'vdot_source' => $vdotSource,
             'vo2max' => $bestVdot, // Approximation aligned with VDOT scale
             'weekly_km_target' => $user->weekly_km_target,
             'paces' => $paces,

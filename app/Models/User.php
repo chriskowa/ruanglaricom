@@ -540,11 +540,11 @@ class User extends Authenticatable
         // Balke Test 15-Minute Run (in meters)
         if ($this->pb_balke) {
             try {
-                $balkeVdot = (($this->pb_balke / 15) - 133) * 0.172 + 33.3;
+                $balkeVdot = $daniels->calculateVDOT((string) $this->pb_balke, 'balke15');
                 if ($balkeVdot > $bestVdot) {
                     $bestVdot = $balkeVdot;
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
             }
         }
 

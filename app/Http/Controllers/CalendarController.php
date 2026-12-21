@@ -38,9 +38,17 @@ class CalendarController extends Controller
         $prompt = 'You are a professional running coach. Analyze the following weekly running data: '.json_encode($data).". Provide a concise summary of performance and 1 specific actionable tip for next week. Keep it under 100 words. Speak in Bahasa Indonesia style 'Coach Gaul'.";
 
         try {
-            $response = Http::withoutVerifying()->withHeaders([
+            $geminiKey = (string) config('services.gemini.api_key');
+            if ($geminiKey === '') {
+                return response()->json([
+                    'error' => 'AI Service is not configured',
+                ], 503);
+            }
+
+            $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
-            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyBkGYYIr1MPrbqQsBijXb9s_w8gQ--Lx_w', [
+                'x-goog-api-key' => $geminiKey,
+            ])->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', [
                 'contents' => [
                     [
                         'parts' => [

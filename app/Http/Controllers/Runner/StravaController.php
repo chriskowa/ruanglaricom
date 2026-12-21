@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Runner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin\StravaConfig;
-use App\Models\ProgramEnrollment;
-use App\Models\ProgramSessionTracking;
 use App\Models\StravaActivity;
 use App\Models\User;
 use App\Services\OpenAiService;
@@ -359,117 +357,9 @@ class StravaController extends Controller
                 $rangeStartDate = Carbon::parse($rangeStart)->startOfDay();
                 $rangeEndDate = Carbon::parse($rangeEnd)->endOfDay();
 
-                $activitiesByDate = StravaActivity::query()
-                    ->where('user_id', $user->id)
-                    ->whereBetween('start_date', [$rangeStartDate, $rangeEndDate])
-                    ->get()
-                    ->filter(function ($act) {
-                        $t = strtolower((string) $act->type);
-
-                        return in_array($t, ['run', 'virtualrun', 'trailrun', 'treadmill']);
-                    })
-                    ->groupBy(fn ($act) => $act->local_start_date?->format('Y-m-d'))
-                    ->map(function ($group) {
-                        return $group->sortByDesc('distance_m')->first();
-                    });
-
-                if ($activitiesByDate->isEmpty()) {
-                    return;
-                }
-
-                $enrollments = ProgramEnrollment::where('runner_id', $user->id)
-                    ->where('status', 'active')
-                    ->with('program')
-                    ->get();
-
-                foreach ($enrollments as $enrollment) {
-                    $program = $enrollment->program;
-                    if (! $program || ! $enrollment->start_date) {
-                        continue;
-                    }
-
-                    $sessions = data_get($program->program_json, 'sessions', []);
-                    if (! is_array($sessions) || empty($sessions)) {
-                        continue;
-                    }
-
-                    $trackings = ProgramSessionTracking::query()
-                        ->where('enrollment_id', $enrollment->id)
-                        ->get()
-                        ->keyBy('session_day');
-
-                    try {
-                        $startBase = Carbon::parse($enrollment->start_date);
-                    } catch (\Throwable $e) {
-                        continue;
-                    }
-                    $seenDays = [];
-                    foreach ($sessions as $session) {
-                        $day = (int) data_get($session, 'day', 0);
-                        if ($day <= 0) {
-                            continue;
-                        }
-                        if (isset($seenDays[$day])) {
-                            continue;
-                        }
-                        $seenDays[$day] = true;
-
-                        $date = $startBase->copy()->addDays($day - 1);
-                        $tracking = $trackings->get($day);
-                        if ($tracking && $tracking->rescheduled_date) {
-                            try {
-                                $date = Carbon::parse($tracking->rescheduled_date);
-                            } catch (\Throwable $e) {
-                            }
-                        }
-
-                        $key = $date->format('Y-m-d');
-                        $act = $activitiesByDate->get($key);
-                        if (! $act) {
-                            continue;
-                        }
-
-                        if (! $tracking) {
-                            try {
-                                $tracking = ProgramSessionTracking::firstOrCreate([
-                                    'enrollment_id' => $enrollment->id,
-                                    'session_day' => $day,
-                                ], [
-                                    'status' => 'pending',
-                                ]);
-                            } catch (QueryException $e) {
-                                $dup = (int) ($e->errorInfo[1] ?? 0) === 1062;
-                                if (! $dup) {
-                                    throw $e;
-                                }
-                                $tracking = ProgramSessionTracking::query()
-                                    ->where('enrollment_id', $enrollment->id)
-                                    ->where('session_day', $day)
-                                    ->first();
-                            }
-                            if ($tracking) {
-                                $trackings->put($day, $tracking);
-                            }
-                        }
-
-                        if (! $tracking) {
-                            continue;
-                        }
-                        if ($tracking->strava_link) {
-                            continue;
-                        }
-
-                        $newStatus = in_array($tracking->status, ['pending', 'started', null], true) ? 'completed' : $tracking->status;
-                        $tracking->update([
-                            'strava_link' => $act->strava_url,
-                            'notes' => $tracking->notes ?: 'Auto-linked dari Strava sync',
-                            'status' => $newStatus,
-                            'completed_at' => $tracking->completed_at ?: ($act->local_start_date ?: $act->start_date),
-                        ]);
-
-                        $linked++;
-                    }
-                }
+                $linked += app(\App\Services\ProgramSessionReview::class)->linkRuns(
+                    $user->id, $rangeStartDate, $rangeEndDate
+                );
             });
 
             return response()->json([

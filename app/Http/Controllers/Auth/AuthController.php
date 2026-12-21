@@ -32,45 +32,72 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    private function recaptchaRule(Request $request, string $expectedAction): array
+    {
+        $recaptchaSecret = config('services.recaptcha.secret_key');
+        $requireRecaptcha = (bool) $recaptchaSecret && ! app()->environment('local', 'testing');
+        $minScore = (float) config('services.recaptcha.min_score', 0.5);
+
+        return [$requireRecaptcha ? 'required' : 'nullable', function ($attribute, $value, $fail) use ($requireRecaptcha, $request, $recaptchaSecret, $expectedAction, $minScore) {
+            if (! $requireRecaptcha) {
+                return;
+            }
+
+            if (! $value) {
+                $fail('Silakan verifikasi reCAPTCHA terlebih dahulu.');
+                return;
+            }
+
+            $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
+                'secret' => $recaptchaSecret,
+                'response' => $value,
+                'remoteip' => $request->ip(),
+            ]);
+
+            $body = $response->json();
+
+            if (! ($body['success'] ?? false)) {
+                $errorCodes = isset($body['error-codes']) ? implode(', ', $body['error-codes']) : 'no-codes';
+                Log::warning('reCAPTCHA verification failed', [
+                    'action' => $expectedAction,
+                    'error_codes' => $errorCodes,
+                    'ip' => $request->ip(),
+                ]);
+                $fail('Verifikasi reCAPTCHA gagal ('. $errorCodes .'). Silakan coba lagi.');
+                return;
+            }
+
+            if (! empty($body['hostname']) && strcasecmp((string) $body['hostname'], (string) $request->getHost()) !== 0) {
+                Log::warning('reCAPTCHA hostname mismatch', [
+                    'expected' => $request->getHost(),
+                    'actual' => $body['hostname'],
+                    'action' => $expectedAction,
+                ]);
+                $fail('Verifikasi keamanan gagal (hostname tidak cocok).');
+                return;
+            }
+
+            if (! empty($body['action']) && $body['action'] !== $expectedAction) {
+                Log::warning('reCAPTCHA action mismatch', [
+                    'expected' => $expectedAction,
+                    'actual' => $body['action'],
+                ]);
+                $fail('Verifikasi keamanan gagal (aksi tidak valid).');
+                return;
+            }
+
+            if (isset($body['score']) && (float) $body['score'] < $minScore) {
+                $fail('Verifikasi keamanan gagal (terdeteksi sebagai bot).');
+            }
+        }];
+    }
+
     public function login(Request $request)
     {
-        $recaptchaSecret = config('services.recaptcha.secret_key') ?: (env('RECAPTCHA_SECRET_KEY_v3') ?: env('RECAPTCHA_SECRET_KEY'));
-        $requireRecaptcha = (bool) $recaptchaSecret && ! app()->environment('local', 'testing');
-
         $request->validate([
             'email' => 'required|string',
             'password' => 'required',
-            'g-recaptcha-response' => [$requireRecaptcha ? 'required' : 'nullable', function ($attribute, $value, $fail) use ($requireRecaptcha, $request, $recaptchaSecret) {
-                if (! $requireRecaptcha) {
-                    return;
-                }
-
-                if (! $value) {
-                    $fail('Silakan verifikasi reCAPTCHA terlebih dahulu.');
-
-                    return;
-                }
-
-                $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                    'secret' => $recaptchaSecret,
-                    'response' => $value,
-                    'remoteip' => $request->ip(),
-                ]);
-
-                $body = $response->json();
-
-                if (! ($body['success'] ?? false)) {
-                    $errorCodes = isset($body['error-codes']) ? implode(', ', $body['error-codes']) : 'no-codes';
-                    Log::error('reCAPTCHA verification failed', ['body' => $body]);
-                    $fail('Verifikasi reCAPTCHA gagal ('. $errorCodes .'). Silakan coba lagi.');
-
-                    return;
-                }
-
-                if (isset($body['score']) && $body['score'] < 0.3) {
-                    $fail('Verifikasi keamanan gagal (terdeteksi sebagai bot).');
-                }
-            }],
+            'g-recaptcha-response' => $this->recaptchaRule($request, 'login'),
         ]);
 
         $loginValue = $request->input('email');
@@ -308,9 +335,6 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $recaptchaSecret = env('RECAPTCHA_SECRET_KEY_v3') ?: env('RECAPTCHA_SECRET_KEY');
-        $requireRecaptcha = (bool) $recaptchaSecret && ! app()->environment('local', 'testing');
-
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
@@ -318,40 +342,7 @@ class AuthController extends Controller
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|in:coach,runner,eo', // Admin tidak bisa didaftar via form
             'package_tier' => 'nullable|string',
-            'g-recaptcha-response' => [$requireRecaptcha ? 'required' : 'nullable', function ($attribute, $value, $fail) use ($requireRecaptcha, $recaptchaSecret) {
-                if (! $requireRecaptcha) {
-                    return;
-                }
-
-                if (! $value) {
-                    $fail('Silakan verifikasi reCAPTCHA terlebih dahulu.');
-
-                    return;
-                }
-
-                $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                    'secret' => $recaptchaSecret,
-                    'response' => $value,
-                    'remoteip' => request()->ip(),
-                ]);
-
-                $body = $response->json();
-                
-                // Debug log (remove later)
-                Log::info('reCAPTCHA v3 register response:', ['body' => $body, 'ip' => request()->ip()]);
-
-                if (! ($body['success'] ?? false)) {
-                    $errorCodes = isset($body['error-codes']) ? implode(', ', $body['error-codes']) : 'no-codes';
-                    Log::error('reCAPTCHA registration failed', ['body' => $body]);
-                    $fail('Verifikasi reCAPTCHA gagal ('. $errorCodes .'). Silakan coba lagi.');
-
-                    return;
-                }
-
-                if (isset($body['score']) && $body['score'] < 0.3) {
-                    $fail('Verifikasi keamanan gagal (terdeteksi sebagai bot).');
-                }
-            }],
+            'g-recaptcha-response' => $this->recaptchaRule($request, 'register'),
         ]);
 
         $phone = preg_replace('/\D+/', '', $validated['phone']);

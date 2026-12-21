@@ -54,6 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocaleFromSession::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \App\Http\Middleware\AfterLoginTrialRestore::class,
+            \App\Http\Middleware\AddSecurityHeaders::class,
         ]);
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,

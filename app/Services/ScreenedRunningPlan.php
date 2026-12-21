@@ -207,6 +207,11 @@ final class ScreenedRunningPlan
                     : ($w <= max($rebuildWeeks + 1, floor($weeks * 0.3))
                         ? 'Base'
                         : ($w <= $weeks * 0.7 ? 'Build' : 'Peak')));
+            if (!$taper && $trained && !$inRebuild) {
+                $startPhase = $form['starting_phase'] ?? 'base';
+                if ($startPhase === 'peak') $phase = 'Peak';
+                if ($startPhase === 'build' && $phase === 'Base') $phase = 'Build';
+            }
             $factor = match (true) {
                 $cutback => 0.8,
                 !$taper => 1,
@@ -228,6 +233,7 @@ final class ScreenedRunningPlan
             $longShare = match (true) {
                 $count <= 2 => 0.50,
                 $count === 3 => 0.38,
+                $goal === '42k' && !$taper && !$cutback && $budget >= 55 && in_array($phase, ['Build', 'Peak'], true) => 0.40,
                 $goal === '42k' => 0.34,
                 default => 0.30,
             };
@@ -339,7 +345,8 @@ final class ScreenedRunningPlan
                             $session['description'] = "Mulai 10 menit ringan. Dalam jarak sesi ini, sisipkan {$reps} x 15 detik akselerasi rileks di lintasan datar. Jog ringan 60-90 detik sampai pulih. Hindari sprint maksimal. Akhiri dengan lari ringan.";
                             $stridesDone = true;
                         } elseif ($quality) {
-                            $speed = $shortRace && !$gentle && !$isComeback && !$inTaper
+                            $hmVariety = $goal === '21k' && !$gentle && !$isComeback && !$inTaper && $qualityCount === 1 && in_array($phase, ['Build', 'Peak'], true);
+                            $speed = ($shortRace || $hmVariety) && !$gentle && !$isComeback && !$inTaper
                                 && ($qualityCount === 1 || ($maxQuality === 1 && ($phase === 'Peak' || ($phase === 'Build' && $qualitySessions % 2 === 1))));
                             if ($trained5k && $inTaper) $speed = true;
                             if ($cutback) $speed = false;
@@ -484,14 +491,35 @@ final class ScreenedRunningPlan
                 $short = $block <= 15 || $s['is_deload'];
                 $rounds = $short ? 1 : 2;
                 $exercises = match ($mode) {
-                    'isometric' => 'wall sit 20 detik, tahan calf raise 20 detik, side plank 15 detik per sisi',
+                    'isometric' => 'wall sit 20-30 detik, tahan calf raise 20-30 detik, side plank 15-25 detik per sisi',
                     'gym' => 'goblet squat 6 repetisi, Romanian deadlift 6 repetisi, calf raise 8 repetisi',
                     'plyometric', 'hybrid' => !$run && !$short
                         ? 'pogo ringan 2 x 8 saat segar, split squat 6 per sisi, calf raise 8 repetisi'
                         : 'split squat 6 per sisi, calf raise 10 repetisi, side plank 20 detik per sisi',
                     default => 'squat 8 repetisi, glute bridge 10 repetisi, calf raise 10 repetisi',
                 };
-                $instruction = "Kekuatan {$block} menit. Pemanasan gerak ringan, {$rounds} putaran: {$exercises}. Jeda 60-90 detik. Sisakan 2-3 repetisi, hentikan bila nyeri.";
+                $goalText = match ($mode) {
+                    'isometric' => 'Tujuan: kapasitas tendon & stabilitas panggul dengan risiko rendah.',
+                    'gym' => 'Tujuan: kekuatan maksimal tungkai & ekonomi lari.',
+                    'plyometric', 'hybrid' => 'Tujuan: kekakuan tendon, tenaga elastis & stabilitas lutut/betis.',
+                    default => 'Tujuan: ketahanan otot dasar & pencegahan cedera.',
+                };
+                $altText = match ($mode) {
+                    'gym' => 'Alternatif tanpa gym: split squat + single-leg RDL + calf raise beban tubuh.',
+                    'plyometric', 'hybrid' => 'Alternatif saat lelah: ganti lompatan dengan calf raise lambat 3 detik turun.',
+                    default => 'Alternatif progresi: tambah beban ransel/dumbbell ringan bila 2 putaran terasa mudah.',
+                };
+                $progText = $s['is_deload']
+                    ? 'Progresi pekan pemulihan: pertahankan teknik ringan, kurangi volume.'
+                    : match ($s['phase'] ?? 'Base') {
+                        'Base', 'Rebuild' => 'Progresi Base: fokus kontrol tempo & teknik penuh.',
+                        'Build' => 'Progresi Build: tambah beban ringan 5-10% atau 1-2 repetisi bila segar.',
+                        default => 'Progresi Peak: pertahankan kualitas tenaga, hindari kelelahan otot.',
+                    };
+                $combinedNote = ($run && ($s['quality_km'] ?? 0) > 0)
+                    ? "\nSetelah lari kualitas (idealnya jeda 4-6 jam agar kaki tetap segar). "
+                    : ($run ? "\nSetelah lari, pisahkan beberapa jam bila memungkinkan. " : '');
+                $instruction = "Kekuatan {$block} menit. {$goalText} Pemanasan gerak ringan, {$rounds} putaran: {$exercises}. Jeda 60-90 detik. {$progText} {$altText} Sisakan 2-3 repetisi, hentikan bila nyeri.";
                 $s['strength_minutes'] = $block;
                 $s['strength_description'] = $instruction;
                 if ($run) {
@@ -501,7 +529,7 @@ final class ScreenedRunningPlan
                         $this->fitRepetitions($s, $s['rep_metres'] / 1000, $s['repetitions']);
                     }
                     $s['workout_name'] .= ' + kekuatan';
-                    $s['description'] .= "\nSetelah lari, pisahkan beberapa jam bila memungkinkan. ".$instruction;
+                    $s['description'] .= $combinedNote.$instruction;
                 } else {
                     $s['type'] = 'strength';
                     $s['workout_name'] = 'Kekuatan';

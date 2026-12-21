@@ -1,9 +1,10 @@
-@extends('layouts.coach')
+@extends('layouts.pacerhub')
+@php($withSidebar = true)
 
 @section('title', 'Keuangan & Saldo Coach')
 
 @section('content')
-<div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 font-sans">
+<div class="pt-0 pb-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 font-sans">
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
@@ -25,7 +26,7 @@
 
     <!-- Alert / Notification -->
     @if(session('success'))
-        <div class="p-3.5 rounded-md bg-emerald-900 border border-emerald-800 text-emerald-200 text-xs font-medium">
+        <div class="p-3.5 rounded-md bg-lime-950 border border-lime-800 text-lime-200 text-xs font-medium">
             {{ session('success') }}
         </div>
     @endif
@@ -107,7 +108,7 @@
             </div>
 
             <!-- Per Jam / Sesi -->
-            <div class="p-3.5 rounded-md bg-slate-950 border border-slate-800 border-l-2 border-l-emerald-500">
+            <div class="p-3.5 rounded-md bg-slate-950 border border-slate-800 border-l-2 border-l-lime-400">
                 <div class="text-xs text-slate-400">Per Jam / Sesi</div>
                 <div class="text-sm sm:text-base font-bold text-white font-mono mt-1">
                     Rp {{ number_format($revenueByPricingType['hourly'] ?? 0, 0, ',', '.') }}
@@ -186,7 +187,7 @@
                                         </td>
                                         <td class="py-2.5 px-3 text-center">
                                             @if($inv->payment_status === 'paid')
-                                                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 border border-emerald-800">Lunas</span>
+                                                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-lime-950 text-lime-300 border border-lime-800">Lunas</span>
                                             @elseif($inv->is_overdue)
                                                 <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-red-900 text-red-300 border border-red-800">Jatuh Tempo</span>
                                             @elseif($inv->payment_status === 'cancelled')
@@ -238,7 +239,7 @@
                                 </div>
                                 <div>
                                     @if($wd->status === 'completed')
-                                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-900 text-emerald-300 border border-emerald-800">Selesai</span>
+                                        <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-lime-950 text-lime-300 border border-lime-800">Selesai</span>
                                     @elseif($wd->status === 'rejected')
                                         <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-red-900 text-red-300 border border-red-800">Ditolak</span>
                                     @else

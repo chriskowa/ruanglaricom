@@ -7,6 +7,11 @@
         @if(session('success'))
             <div class="bg-green-500/10 border border-green-500/40 text-green-300 p-3 rounded-xl mb-3">{{ session('success') }}</div>
         @endif
+        @if($errors->any())
+            <div role="alert" class="bg-red-950 border border-red-800 text-red-200 p-3 rounded-md mb-3 text-sm">
+                {{ $errors->first() }}
+            </div>
+        @endif
         <form method="POST" action="{{ route('pacer.otp.verify') }}" class="bg-card border border-slate-700 rounded-2xl p-6 space-y-4">
             @csrf
             <input type="hidden" name="user_id" value="{{ request('user') }}" />

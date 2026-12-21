@@ -2575,7 +2575,7 @@ const runnerCalendarApp = createApp({
 
             const map = { 
                 easy_run: 'E', recovery: 'E', run: 'E', 
-                long_run: 'M', 
+                long_run: 'E',
                 tempo: 'T', tempo_run: 'T', threshold: 'T', 
                 time_trial: 'T', race: 'T',
                 sub_threshold: 'LT1', subthreshold: 'LT1', lt1: 'LT1', lt2: 'T',

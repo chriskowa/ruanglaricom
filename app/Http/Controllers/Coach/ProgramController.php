@@ -84,13 +84,140 @@ class ProgramController extends Controller
         return redirect()->route('programs.show', $program->slug);
     }
 
+    public function printSheet(Program $program)
+    {
+        if ((int) $program->coach_id !== (int) auth()->id()) {
+            abort(403);
+        }
+
+        $program->load('coach:id,name');
+        $json = is_array($program->program_json) ? $program->program_json : [];
+        $sessions = collect($json['sessions'] ?? [])->filter(fn ($s) => is_array($s) && isset($s['day']))->values();
+        $matrix = is_array($json['planning_matrix'] ?? null) ? $json['planning_matrix'] : [];
+
+        $durationWeeks = max(1, (int) ($program->duration_weeks ?: ceil(($sessions->max('day') ?? 7) / 7)));
+        $matrixWeeks = collect($matrix['weeks'] ?? [])->keyBy(fn ($w) => (int) ($w['week'] ?? 0));
+        $maxVolume = (float) ($matrix['max_volume'] ?? 0);
+
+        $testType = (string) ($matrix['test_type'] ?? 'cooper12');
+        $computeVcr = static function ($val, string $type): float {
+            $raw = trim((string) $val);
+            if ($raw === '') {
+                return 0.0;
+            }
+            if ($type === 'cooper12' || $type === 'balke15') {
+                $meters = (float) $raw;
+                return $meters > 0 ? $meters / ($type === 'cooper12' ? 720 : 900) : 0.0;
+            }
+            $distMap = ['5k' => 5000, '10k' => 10000, '21k' => 21097.5, '42k' => 42195];
+            $parts = array_map('intval', explode(':', $raw));
+            $secs = match (count($parts)) {
+                3 => $parts[0] * 3600 + $parts[1] * 60 + $parts[2],
+                2 => $parts[0] * 60 + $parts[1],
+                default => 0,
+            };
+            return $secs > 0 ? ($distMap[$type] ?? 5000) / $secs : 0.0;
+        };
+
+        $testVcr = $computeVcr($matrix['test_value'] ?? '', $testType);
+        $targetVcr = $computeVcr($matrix['target_value'] ?? '', $testType);
+        $achieveVcr = $computeVcr($matrix['achieve_value'] ?? '', $testType);
+        $macroMap = ['BASE' => 1, 'BUILD' => 2, 'PEAK' => 3, 'TAP' => 4];
+
+        $weeks = [];
+        for ($w = 1; $w <= $durationWeeks; $w++) {
+            $mw = $matrixWeeks->get($w);
+            $remaining = $durationWeeks - $w + 1;
+            $phase = strtoupper((string) ($mw['phase'] ?? match (true) {
+                $remaining <= 2 => 'TAP',
+                $w > ceil($durationWeeks * 0.7) => 'PEAK',
+                $w > ceil($durationWeeks * 0.35) => 'BUILD',
+                default => 'BASE',
+            }));
+            $pct = isset($mw['pct']) ? (float) $mw['pct'] : null;
+            $targetKm = ($maxVolume > 0 && $pct !== null) ? round($maxVolume * $pct / 100, 1) : null;
+            $stepVcr = ($testVcr > 0 || $targetVcr > 0)
+                ? round(($testVcr ?: $targetVcr) + ((($targetVcr ?: $testVcr) - ($testVcr ?: $targetVcr)) * ($w - 1) / max(1, $durationWeeks - 1)), 2)
+                : null;
+
+            $startDay = ($w - 1) * 7 + 1;
+            $endDay = $startDay + 6;
+            $days = [];
+            $buckets = ['RR' => 0.0, 'EN' => 0.0, 'LR' => 0.0, 'TH' => 0.0, 'SP' => 0.0, 'WUCD' => 0.0];
+            $strengthCount = 0;
+
+            for ($offset = 0; $offset < 7; $offset++) {
+                $absDay = $startDay + $offset;
+                $daySessions = $sessions->filter(fn ($s) => (int) $s['day'] === $absDay)->values()->all();
+                foreach ($daySessions as $s) {
+                    $dist = (float) ($s['distance'] ?? 0);
+                    $type = strtolower((string) ($s['type'] ?? ''));
+                    $code = strtoupper((string) ($s['session_code'] ?? ''));
+                    if ($type === 'strength' || str_contains($code, 'ST')) {
+                        $strengthCount++;
+                    }
+                    $wucd = 0.0;
+                    if (! empty($s['advanced_config'])) {
+                        $cfg = is_string($s['advanced_config']) ? json_decode($s['advanced_config'], true) : $s['advanced_config'];
+                        foreach (['warmup', 'cooldown'] as $blk) {
+                            if (! empty($cfg[$blk]['enabled']) && ($cfg[$blk]['by'] ?? '') === 'distance') {
+                                $d = (float) ($cfg[$blk]['distance'] ?? 0);
+                                $wucd += (($cfg[$blk]['unit'] ?? 'km') === 'm') ? $d / 1000 : $d;
+                            }
+                        }
+                    }
+                    $mainDist = max(0.0, $dist - $wucd);
+                    $buckets['WUCD'] += $wucd;
+
+                    if ($type === 'recovery_run' || $code === 'RR') $buckets['RR'] += $mainDist;
+                    elseif (in_array($type, ['long_run', 'long_run_quality'], true) || $code === 'LR') $buckets['LR'] += $mainDist;
+                    elseif (in_array($type, ['tempo', 'tempo_run', 'threshold', 'marathon_pace'], true) || $code === 'TH') $buckets['TH'] += $mainDist;
+                    elseif (in_array($type, ['interval', 'repetition', 'hill', 'time_trial'], true) || $code === 'SP') $buckets['SP'] += $mainDist;
+                    elseif (! in_array($type, ['rest', 'strength'], true)) $buckets['EN'] += $mainDist;
+                }
+                $days[] = [
+                    'abs_day' => $absDay,
+                    'day_name' => ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'][$offset],
+                    'sessions' => $daySessions,
+                ];
+            }
+
+            $actualKm = round(array_sum($buckets), 1);
+            $weeks[] = [
+                'week' => $w,
+                'phase' => $phase,
+                'macro' => $macroMap[$phase] ?? 1,
+                'pct' => $pct,
+                'target_km' => $targetKm,
+                'vcr' => $stepVcr,
+                'actual_km' => $actualKm,
+                'buckets' => $buckets,
+                'strength_count' => $strengthCount,
+                'days' => $days,
+            ];
+        }
+
+        return view('coach.programs.print-sheet', [
+            'program' => $program,
+            'matrix' => $matrix,
+            'testType' => $testType,
+            'testVcr' => $testVcr,
+            'targetVcr' => $targetVcr,
+            'achieveVcr' => $achieveVcr,
+            'maxVolume' => $maxVolume,
+            'durationWeeks' => $durationWeeks,
+            'weeks' => $weeks,
+            'weekPairs' => array_chunk($weeks, 2),
+        ]);
+    }
+
     public function edit(Program $program)
     {
         if ((int) $program->coach_id !== (int) auth()->id()) {
             abort(403);
         }
         $cities = City::orderBy('name')->get();
-        $masterWorkouts = MasterWorkout::all()->groupBy('type');
+        $masterWorkouts = MasterWorkout::visibleFor(auth()->user())->get()->groupBy('type');
 
         return view('coach.programs.edit', compact('program', 'cities', 'masterWorkouts'));
     }
@@ -171,14 +298,25 @@ class ProgramController extends Controller
     public function generateVDOT(Request $request)
     {
         $validated = $request->validate([
-            'current_5k_time' => 'required|date_format:H:i:s',
+            'current_5k_time' => 'required|date_format:H:i:s|not_in:00:00:00',
             'target_5k_time' => 'required|date_format:H:i:s',
-            'duration_weeks' => 'required|integer|min:1|max:52',
+            'duration_weeks' => 'required|integer|min:6|max:24',
         ]);
 
-        // TODO: Implement VDOT calculation
-        // Untuk sekarang return template
-        return $this->generateTemplate($request);
+        $request->validate(['start_date' => 'sometimes|date_format:Y-m-d|after_or_equal:today']);
+        $start = $request->has('start_date') ? \Illuminate\Support\Carbon::parse($request->start_date) : today()->next('Monday');
+        $plan = app(\App\Services\CoachRunningPlan::class)->generate(array_replace([
+            'starting_phase' => 'base', 'intensity_tone' => 'standard', 'quality_preference' => 'auto',
+            'include_strength' => false, 'strength_type' => 'bodyweight', 'is_tropical' => false,
+        ], $request->all(), [
+            'target_distance' => '5k',
+            'current_vdot' => app(\App\Services\DanielsRunningService::class)->calculateVDOT($validated['current_5k_time'], '5k'),
+            'goal_time' => $validated['target_5k_time'],
+            'start_date' => $start->toDateString(),
+            'target_date' => $start->copy()->addWeeks((int) $validated['duration_weeks'])->subDay()->toDateString(),
+        ]));
+
+        return response()->json(['duration_weeks' => $plan['weeks']] + $plan);
     }
 
     /**
