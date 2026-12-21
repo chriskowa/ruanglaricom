@@ -35,13 +35,11 @@ class PacerController extends Controller
     {
         $query = Pacer::with(['user.city', 'activeRates'])
             ->withCount('reviews')
+            ->where('status', PacerStatus::ACTIVE->value)
+            ->where('verified', true)
             ->whereHas('user', function (Builder $q) {
                 $q->where('is_pacer', true);
             });
-
-        if ($request->query('verified_only') === '1') {
-            $query->where('status', PacerStatus::ACTIVE->value);
-        }
 
         // Resolve user location reference (browser GPS > selected city > logged-in user's city)
         $userLat = $request->filled('user_lat') && is_numeric($request->user_lat) ? (float) $request->user_lat : null;
@@ -229,11 +227,16 @@ class PacerController extends Controller
             ];
         });
 
-        // Cities with pacers + count for searchable autocomplete dropdown
-        $cities = City::whereHas('users.pacer')
-            ->withCount(['users as pacers_count' => function (Builder $q) {
-                $q->where('is_pacer', true)->whereHas('pacer');
-            }])
+        // Cities with verified & active pacers + count for searchable autocomplete dropdown
+        $verifiedPacerScope = function (Builder $q) {
+            $q->where('is_pacer', true)->whereHas('pacer', function (Builder $pq) {
+                $pq->where('status', PacerStatus::ACTIVE->value)
+                    ->where('verified', true);
+            });
+        };
+
+        $cities = City::whereHas('users', $verifiedPacerScope)
+            ->withCount(['users as pacers_count' => $verifiedPacerScope])
             ->orderBy('name')
             ->get(['id', 'name', 'seourl', 'latitude', 'longitude']);
 
