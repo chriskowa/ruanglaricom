@@ -271,16 +271,20 @@
                         <!-- Live Preview -->
                         <div class="bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
                             <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-xs font-semibold text-white">Preview Template Email</div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-semibold text-white">Preview Template Email</span>
+                                        <span id="rprPreviewStatus" class="hidden px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono"></span>
+                                    </div>
                                     <div id="rprPreviewSubject" class="text-[11px] text-slate-400 truncate max-w-[260px]">Subjek akan tampil di sini</div>
                                 </div>
-                                <button type="button" onclick="refreshRprPreview()" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold transition">
+                                <button type="button" onclick="refreshRprPreview()" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold transition shrink-0">
                                     Refresh
                                 </button>
                             </div>
+                            <div id="rprPreviewError" class="hidden px-3 py-2 bg-rose-950 border-b border-rose-800 text-rose-200 text-[11px] leading-relaxed"></div>
                             <div class="bg-slate-100">
-                                <iframe id="rprPreviewFrame" title="Preview Email Race Pack" class="w-full h-[380px] border-0 bg-white"></iframe>
+                                <iframe id="rprPreviewFrame" title="Preview Email Race Pack" class="w-full h-[460px] border-0 bg-white"></iframe>
                             </div>
                         </div>
 
@@ -441,6 +445,7 @@
     let rprAutoRefreshTimer = null;
     let rprSelectedCampaignLiveStatus = null;
     let rprPreviewTimer = null;
+    let rprPreviewReqId = 0;
     let rprHasLoadedSavedContent = false;
     const defaultRprDate = @json($event->start_at ? $event->start_at->copy()->subDay()->format('Y-m-d') : now()->format('Y-m-d'));
     let rprSchedules = [
@@ -636,7 +641,7 @@
             show_override: false,
         });
         renderRprSchedules();
-        scheduleRprPreview();
+        refreshRprPreview();
     };
 
     window.duplicateRprScheduleRow = function (idx) {
@@ -658,14 +663,14 @@
         };
         rprSchedules.splice(idx + 1, 0, copy);
         renderRprSchedules();
-        scheduleRprPreview();
+        refreshRprPreview();
     };
 
     window.removeRprScheduleRow = function (idx) {
         if (rprSchedules.length <= 1) return;
         rprSchedules.splice(idx, 1);
         renderRprSchedules();
-        scheduleRprPreview();
+        refreshRprPreview();
     };
 
     window.toggleRprScheduleOverride = function (idx) {
@@ -688,7 +693,7 @@
         if (previewEl) {
             previewEl.textContent = rprSchedules[idx].date_text || 'Pilih tanggal';
         }
-        scheduleRprPreview();
+        refreshRprPreview();
     };
 
     window.checkRprScheduleTime = function (idx) {
@@ -1326,12 +1331,64 @@
         }
     }
 
+    function setRprPreviewState(statusText, statusCls, errorText) {
+        const statusEl = document.getElementById('rprPreviewStatus');
+        const errEl = document.getElementById('rprPreviewError');
+        if (statusEl) {
+            if (statusText) {
+                statusEl.textContent = statusText;
+                statusEl.className = statusCls || 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono';
+            } else {
+                statusEl.className = 'hidden';
+            }
+        }
+        if (errEl) {
+            if (errorText) {
+                errEl.textContent = errorText;
+                errEl.classList.remove('hidden');
+            } else {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+        }
+    }
+
     async function refreshRprPreview() {
+        clearTimeout(rprPreviewTimer);
         const payload = collectTemplatePayload();
-        const hasValidSchedule = Array.isArray(payload.racepack_schedules)
-            && payload.racepack_schedules.length > 0
-            && payload.racepack_schedules.every(s => (s.date || s.date_text) && s.time_start && s.time_end && s.time_end > s.time_start);
-        if (!payload.subject || !payload.racepack_location || !hasValidSchedule) return;
+        const schedules = Array.isArray(payload.racepack_schedules) ? payload.racepack_schedules : [];
+
+        if (!payload.subject) {
+            setRprPreviewState('Belum lengkap', 'px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 text-[10px] font-mono', 'Subjek email belum diisi.');
+            return;
+        }
+        if (!payload.racepack_location) {
+            setRprPreviewState('Belum lengkap', 'px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 text-[10px] font-mono', 'Lokasi utama pengambilan race pack belum diisi.');
+            return;
+        }
+        if (schedules.length === 0) {
+            setRprPreviewState('Belum lengkap', 'px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 text-[10px] font-mono', 'Minimal harus ada 1 jadwal pengambilan.');
+            return;
+        }
+        for (let i = 0; i < schedules.length; i++) {
+            const s = schedules[i];
+            const label = s.label || ('Hari ' + (i + 1));
+            if (!s.date && !s.date_text) {
+                setRprPreviewState('Perlu cek', 'px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 text-[10px] font-mono', `Tanggal pada "${label}" belum dipilih.`);
+                return;
+            }
+            if (!s.time_start || !s.time_end) {
+                setRprPreviewState('Perlu cek', 'px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 text-[10px] font-mono', `Jam mulai dan selesai pada "${label}" wajib diisi.`);
+                return;
+            }
+            if (s.time_end <= s.time_start) {
+                setRprPreviewState('Perlu cek', 'px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 text-[10px] font-mono', `Jam selesai pada "${label}" harus lebih besar dari jam mulai.`);
+                return;
+            }
+        }
+
+        const reqId = ++rprPreviewReqId;
+        setRprPreviewState('Memuat...', 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono', '');
 
         try {
             const res = await fetch(previewUrl, {
@@ -1344,14 +1401,27 @@
                 body: JSON.stringify(payload),
             });
             const data = await res.json();
-            if (!res.ok || !data.success) return;
+            if (reqId !== rprPreviewReqId) return;
+
+            if (!res.ok || !data.success) {
+                const msg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Gagal memuat preview email.');
+                setRprPreviewState('Gagal', 'px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 text-[10px] font-mono', msg);
+                return;
+            }
 
             const subjEl = document.getElementById('rprPreviewSubject');
             const frame = document.getElementById('rprPreviewFrame');
             if (subjEl) subjEl.textContent = 'Subjek: ' + data.subject;
             if (frame) frame.srcdoc = data.html;
+            setRprPreviewState(
+                `${schedules.length} Jadwal`,
+                'px-1.5 py-0.5 rounded bg-slate-800 text-lime-300 text-[10px] font-mono font-bold',
+                ''
+            );
         } catch (e) {
+            if (reqId !== rprPreviewReqId) return;
             console.error(e);
+            setRprPreviewState('Error', 'px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 text-[10px] font-mono', 'Gagal menghubungi server saat memuat preview.');
         }
     }
 

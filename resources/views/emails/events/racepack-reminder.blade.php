@@ -7,7 +7,7 @@
 </head>
 @php
     $theme = in_array(($contentData['email_theme'] ?? 'dark'), ['dark', 'light', 'branded'], true)
-        ? $contentData['email_theme']
+        ? ($contentData['email_theme'] ?? 'dark')
         : 'dark';
 
     $accentColor = (string) ($contentData['accent_color'] ?? ($theme === 'light' ? '#0f172a' : '#ccff00'));
@@ -92,6 +92,13 @@
         }
     }
     $isMultiDay = count($racepackSchedules) > 1;
+    $hasAnyCustomLocation = false;
+    foreach ($racepackSchedules as $s) {
+        if ($s['location'] !== '') {
+            $hasAnyCustomLocation = true;
+            break;
+        }
+    }
     if (count($racepackSchedules) === 1) {
         $single = $racepackSchedules[0];
         $racepackDate = $single['date_text'];
@@ -218,8 +225,14 @@
                                     @if($isMultiDay)
                                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;line-height:1.5;border-collapse:collapse;">
                                             @foreach($racepackSchedules as $sIdx => $sched)
+                                                @php
+                                                    $isLastSched = $sIdx === count($racepackSchedules) - 1;
+                                                    $rowDisplayLocation = $hasAnyCustomLocation
+                                                        ? ($sched['location'] !== '' ? $sched['location'] : $racepackLocation)
+                                                        : '';
+                                                @endphp
                                                 <tr>
-                                                    <td style="padding:{{ $sIdx === 0 ? '0 0 10px 0' : '10px 0' }};border-bottom:1px solid {{ $scheduleDividerColor }};vertical-align:top;">
+                                                    <td style="padding:{{ $sIdx === 0 ? '0 0 10px 0' : ($isLastSched && $hasAnyCustomLocation ? '10px 0 0 0' : '10px 0') }};{{ ($isLastSched && $hasAnyCustomLocation) ? '' : 'border-bottom:1px solid ' . $scheduleDividerColor . ';' }}vertical-align:top;">
                                                         <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:{{ $scheduleKickerColor }};">
                                                             {{ $sched['label'] }}
                                                         </div>
@@ -229,9 +242,9 @@
                                                         <div style="font-size:13px;color:{{ $scheduleLabelColor }};margin-top:2px;">
                                                             Waktu: <strong style="color:{{ $scheduleValueColor }};">{{ $sched['time_range'] }}</strong>
                                                         </div>
-                                                        @if($sched['location'] !== '')
+                                                        @if($rowDisplayLocation !== '')
                                                             <div style="font-size:13px;color:{{ $scheduleLabelColor }};margin-top:2px;">
-                                                                Lokasi: <strong style="color:{{ $scheduleValueColor }};">{{ $sched['location'] }}</strong>
+                                                                Lokasi: <strong style="color:{{ $scheduleValueColor }};">{{ $rowDisplayLocation }}</strong>
                                                             </div>
                                                         @endif
                                                         @if($sched['maps_url'] !== '')
@@ -244,16 +257,18 @@
                                                     </td>
                                                 </tr>
                                             @endforeach
-                                            <tr>
-                                                <td style="padding:12px 0 0 0;vertical-align:top;">
-                                                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:{{ $scheduleLabelColor }};">
-                                                        Lokasi Utama
-                                                    </div>
-                                                    <div style="font-size:14px;font-weight:700;color:{{ $scheduleValueColor }};margin-top:2px;">
-                                                        {{ $racepackLocation }}
-                                                    </div>
-                                                </td>
-                                            </tr>
+                                            @if(!$hasAnyCustomLocation)
+                                                <tr>
+                                                    <td style="padding:12px 0 0 0;vertical-align:top;">
+                                                        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:{{ $scheduleLabelColor }};">
+                                                            Lokasi Utama
+                                                        </div>
+                                                        <div style="font-size:14px;font-weight:700;color:{{ $scheduleValueColor }};margin-top:2px;">
+                                                            {{ $racepackLocation }}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endif
                                         </table>
                                     @else
                                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:1.55;">
