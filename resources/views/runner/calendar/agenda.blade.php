@@ -1,9 +1,15 @@
 <div class="agenda-toolbar">
     <h2>Kalender latihan</h2>
-    <div class="agenda-switch" role="group" aria-label="Tampilan kalender">
-        <button type="button" :aria-pressed="agendaMode" @click="setAgendaMode(true)">Mingguan</button>
-        <button type="button" :aria-pressed="!agendaMode" @click="setAgendaMode(false)">Kalender lengkap</button>
-    </div>
+    @if($dashboardCalendar ?? false)
+        <a href="#runner-program-calendar" class="inline-flex items-center gap-2 min-h-[44px] text-sm font-semibold text-rl-accent">
+            Kalender lengkap <span aria-hidden="true">&darr;</span>
+        </a>
+    @else
+        <div class="agenda-switch" role="group" aria-label="Tampilan kalender">
+            <button type="button" :aria-pressed="agendaMode" @click="setAgendaMode(true)">Mingguan</button>
+            <button type="button" :aria-pressed="!agendaMode" @click="setAgendaMode(false)">Kalender lengkap</button>
+        </div>
+    @endif
 </div>
 <div v-if="agendaMode" class="agenda-layout">
     <div class="agenda-summary">

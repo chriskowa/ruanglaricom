@@ -33,6 +33,7 @@ const runnerCalendarApp = createApp({
         const showHeaderActions = ref(false);
         const showMobileAddSheet = ref(false);
         const activeDock = ref('today');
+        const dashboardCalendar = !!document.getElementById('tab-content-calendar');
         const activeMobileTab = ref('calendar');
 
         const showNotification = (message, type = 'success') => {
@@ -952,7 +953,7 @@ const runnerCalendarApp = createApp({
         };
 
         watch(activeMobileTab, (newTab) => {
-            if (newTab === 'calendar') {
+            if (newTab === 'calendar' || (dashboardCalendar && newTab === 'profile')) {
                 nextTick(() => {
                     if (calendar) {
                         calendar.updateSize();
@@ -2210,7 +2211,7 @@ const runnerCalendarApp = createApp({
         };
 
         // FullCalendar owns the event feed, including refreshes after edits and Strava sync.
-        const agendaMode = ref(!!document.getElementById('tab-content-calendar'));
+        const agendaMode = ref(dashboardCalendar);
         const agendaDate = ref(new Date());
         const agendaEvents = Vue.shallowRef([]);
         const agendaLoading = ref(true);
@@ -2289,15 +2290,30 @@ const runnerCalendarApp = createApp({
             }
             
             const isMobile = window.innerWidth < 768;
-            const initialView = agendaMode.value || isMobile ? 'listWeek' : 'dayGridMonth';
+            const initialView = !dashboardCalendar && isMobile ? 'listWeek' : 'dayGridMonth';
             const headerToolbar = isMobile 
                 ? { left: 'prev,next', center: 'title', right: 'dayGridMonth,listWeek' }
                 : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' };
 
+            const eventsUrl = '{{ route("runner.calendar.events") }}';
+            // The dashboard agenda still needs the entire week when the calendar shows one day.
+            const dashboardEvents = async ({ start, end, startStr, endStr }) => {
+                const url = new URL(eventsUrl, window.location.origin);
+                if (end - start < 2 * 86400000) {
+                    const { monday, sunday } = getWeekRange(start);
+                    startStr = formatIsoDate(monday);
+                    endStr = formatIsoDate(sunday) + 'T23:59:59';
+                }
+                url.searchParams.set('start', startStr);
+                url.searchParams.set('end', endStr);
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error('Gagal memuat kalender program.');
+                return response.json();
+            };
             calendar = new FullCalendar.Calendar(el, {
                 initialView: initialView,
                 headerToolbar: headerToolbar,
-                events: '{{ route("runner.calendar.events") }}',
+                events: dashboardCalendar ? dashboardEvents : eventsUrl,
                 loading: busy => { agendaLoading.value = busy; },
                 eventSourceFailure: () => { agendaError.value = true; },
                 eventSourceSuccess: events => {
@@ -2310,7 +2326,7 @@ const runnerCalendarApp = createApp({
                 },
                 datesSet: () => {
                     if (calendar) {
-                        if (!agendaMode.value) agendaDate.value = calendar.getDate();
+                        if (dashboardCalendar || !agendaMode.value) agendaDate.value = calendar.getDate();
                         calculateAndRenderWeeklyMileage(calendar.getEvents());
                     }
                 },

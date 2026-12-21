@@ -2038,7 +2038,7 @@
 
         <!-- Tab Content Calendar (Vue.js component wrapper) -->
         <div id="tab-content-calendar" class="tab-content mt-6 hidden" x-ignore>
-            @include('runner.calendar.html')
+            @include('runner.calendar.html', ['dashboardCalendar' => true])
         </div>
 
         <!-- Tab Content Calculator (Iframe loader) -->

@@ -667,12 +667,12 @@ body {
 @media (max-width: 767px) {
     #runner-dashboard-shell:has(#tab-btn-calendar.active) .runner-command { display: none; }
 }
-#runner-calendar-section {
+#runner-calendar-section, #runner-program-calendar {
     scroll-margin-top: 6rem;
     font-variant-numeric: tabular-nums;
     color: var(--rl-text);
 }
-#runner-calendar-section :is(button,a):focus-visible, .agenda-header :is(button,a):focus-visible {
+:is(#runner-calendar-section, #runner-program-calendar) :is(button,a):focus-visible, .agenda-header :is(button,a):focus-visible {
     outline: 2px solid var(--rl-text);
     outline-offset: 2px;
 }
