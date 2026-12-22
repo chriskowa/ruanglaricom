@@ -265,6 +265,17 @@ class ImportParticipantsCsvAction
             $byGroup[$groupKey][] = $r;
         }
 
+        // Count rows without BIB and build allocator only when needed
+        $autoAssignedBibCount = 0;
+        foreach ($byGroup as $groupItems) {
+            foreach ($groupItems as $item) {
+                if (($item['bib_number'] ?? '') === '') {
+                    $autoAssignedBibCount++;
+                }
+            }
+        }
+        $bibAllocator = $autoAssignedBibCount > 0 ? $this->buildBibAllocator($event, $seenBibInFile) : null;
+
         // Dry-run check for jersey stock quotas
         if ($event->premium_amenities['jersey']['enabled'] ?? false) {
             $jerseyStock = $event->jerseyStock;
@@ -362,6 +373,7 @@ class ImportParticipantsCsvAction
                     'rows' => count($rows),
                     'groups' => count($groups),
                     'errors' => count($errors),
+                    'auto_assigned_bib' => $autoAssignedBibCount,
                     'created_transactions' => 0,
                     'created_participants' => 0,
                     'emailed_paid' => 0,
@@ -374,6 +386,7 @@ class ImportParticipantsCsvAction
         $createdParticipants = 0;
         $emailedPaid = 0;
         $skippedExisting = 0;
+        $assignedAutoBib = 0;
 
         foreach ($groups as $g) {
             $coupon = null;
@@ -395,7 +408,7 @@ class ImportParticipantsCsvAction
             sort($categoryIds);
 
             try {
-                $transaction = DB::transaction(function () use ($event, $operator, $g, $items, $categoryIds, $coupon, &$createdParticipants, &$skippedExisting) {
+                $transaction = DB::transaction(function () use ($event, $operator, $g, $items, $categoryIds, $coupon, $seenBibInFile, &$createdParticipants, &$skippedExisting, &$bibAllocator, &$assignedAutoBib) {
                     $categories = RaceCategory::query()
                         ->whereIn('id', $categoryIds)
                         ->lockForUpdate()
@@ -492,6 +505,15 @@ class ImportParticipantsCsvAction
 
                         $totalOriginal += $price;
 
+                        $bibNumber = $r['bib_number'] !== '' ? (string) $r['bib_number'] : null;
+                        if ($bibNumber === null) {
+                            if ($bibAllocator === null) {
+                                $bibAllocator = $this->buildBibAllocator($event, $seenBibInFile);
+                            }
+                            $bibNumber = $this->allocateNextAvailableBib($bibAllocator);
+                            $assignedAutoBib++;
+                        }
+
                         $participantPayloads[] = [
                             'race_category_id' => $cid,
                             'name' => (string) $r['name'],
@@ -509,7 +531,7 @@ class ImportParticipantsCsvAction
                             'target_time' => $r['target_time'] !== '' ? (string) $r['target_time'] : null,
                             'jersey_size' => $r['jersey_size'] !== '' ? (string) $r['jersey_size'] : null,
                             'blood_type' => $r['blood_type'],
-                            'bib_number' => $r['bib_number'] !== '' ? (string) $r['bib_number'] : null,
+                            'bib_number' => $bibNumber,
                             'photo' => null,
                             'addons' => [],
                             'status' => 'pending',
@@ -601,6 +623,7 @@ class ImportParticipantsCsvAction
                 'rows' => count($rows),
                 'groups' => count($groups),
                 'errors' => count($errors),
+                'auto_assigned_bib' => $assignedAutoBib,
                 'created_transactions' => $createdTransactions,
                 'created_participants' => $createdParticipants,
                 'emailed_paid' => $emailedPaid,
@@ -608,6 +631,97 @@ class ImportParticipantsCsvAction
             ],
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * Build a gap-filling BIB allocator matching the event's dominant prefix/padding format.
+     * Pre-loads used BIBs globally for that prefix and reserves all explicitly filled CSV BIBs.
+     */
+    private function buildBibAllocator(Event $event, array $seenBibInFile): array
+    {
+        $eventBibs = Participant::query()
+            ->whereHas('transaction', fn ($q) => $q->where('event_id', $event->id))
+            ->whereNotNull('bib_number')
+            ->where('bib_number', '!=', '')
+            ->pluck('bib_number');
+
+        $patterns = [];
+        foreach ($eventBibs as $bib) {
+            if (! preg_match('/^(.*?)(\d+)\s*$/', (string) $bib, $m)) {
+                continue;
+            }
+            $prefix = $m[1];
+            $width = strlen($m[2]);
+            $key = $prefix . '|' . $width;
+            $patterns[$key] = [
+                'prefix' => $prefix,
+                'width' => $width,
+                'count' => ($patterns[$key]['count'] ?? 0) + 1,
+            ];
+        }
+
+        if (! empty($patterns)) {
+            usort($patterns, fn ($a, $b) => $b['count'] <=> $a['count']);
+            $chosen = $patterns[0];
+            $prefix = (string) $chosen['prefix'];
+            $width = (int) $chosen['width'];
+        } else {
+            $eventCode = strtoupper(Str::limit(Str::slug($event->name, ''), 10, ''));
+            $year = $event->start_at ? $event->start_at->format('Y') : date('Y');
+            $prefix = $eventCode . '-' . $year . '-';
+            $width = 4;
+        }
+
+        $usedBibsLower = $seenBibInFile;
+        $existingQuery = Participant::query()
+            ->whereNotNull('bib_number')
+            ->where('bib_number', '!=', '');
+
+        if ($prefix !== '') {
+            $escapedPrefix = addcslashes($prefix, '%_\\');
+            $existingQuery->where('bib_number', 'like', $escapedPrefix . '%');
+        }
+
+        foreach ($existingQuery->pluck('bib_number') as $existingBib) {
+            $usedBibsLower[strtolower(trim((string) $existingBib))] = true;
+        }
+
+        return [
+            'prefix' => $prefix,
+            'width' => max(1, $width),
+            'cursor' => 1,
+            'used' => $usedBibsLower,
+        ];
+    }
+
+    /**
+     * Find and reserve the smallest unused BIB number (filling gaps first).
+     */
+    private function allocateNextAvailableBib(array &$allocator): string
+    {
+        $prefix = $allocator['prefix'];
+        $width = $allocator['width'];
+        $num = $allocator['cursor'];
+
+        while (true) {
+            $candidate = $prefix . str_pad((string) $num, $width, '0', STR_PAD_LEFT);
+            $key = strtolower($candidate);
+            $num++;
+
+            if (isset($allocator['used'][$key])) {
+                continue;
+            }
+
+            if (Participant::where('bib_number', $candidate)->exists()) {
+                $allocator['used'][$key] = true;
+                continue;
+            }
+
+            $allocator['used'][$key] = true;
+            $allocator['cursor'] = $num;
+
+            return $candidate;
+        }
     }
 
     private function normalizeHeader(array $row): array

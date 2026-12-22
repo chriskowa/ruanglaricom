@@ -462,6 +462,194 @@
         color: var(--rep-muted) !important;
     }
 
+    /* ======================================================================
+       Unified Modal Theme System (All 9 modals sit outside #report-page-container)
+       Adapts cleanly to Dark presets, Light presets, and Editorial 2027.
+       ====================================================================== */
+    .rep-modals-root,
+    #report-proof-modal {
+        font-family: var(--rl-font-body, 'DM Sans', 'Inter', system-ui, sans-serif);
+        color: var(--rep-body);
+    }
+    .rep-modals-root h1,
+    .rep-modals-root h2,
+    .rep-modals-root h3,
+    .rep-modals-root h4,
+    .rep-modals-root .font-brand-heading,
+    #report-proof-modal .font-brand-heading {
+        font-family: var(--rl-font-heading, 'Space Grotesk', 'Inter Tight', system-ui, sans-serif);
+        letter-spacing: -0.025em;
+    }
+    .rep-modals-root .font-mono,
+    #report-proof-modal .font-mono {
+        font-family: var(--rl-mono, 'DM Mono', 'JetBrains Mono', ui-monospace, monospace);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Solid card & nested surfaces across Dark / Light / Editorial 2027 */
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card {
+        background-color: var(--rep-card) !important;
+        border: 1px solid var(--rep-border) !important;
+        color: var(--rep-body) !important;
+        border-radius: 0.5rem;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.bg-slate-900, .bg-card) {
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.bg-slate-950, [class*="bg-slate-950/"], [class*="bg-slate-900/"]) {
+        background-color: var(--rep-card-subtle) !important;
+        border-color: var(--rep-border) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-slate-800 {
+        background-color: var(--rep-btn-bg) !important;
+        border-color: var(--rep-btn-border) !important;
+        color: var(--rep-btn-text) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-slate-800:hover {
+        background-color: var(--rep-btn-hover) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.border-slate-800, .border-slate-700, [class*="border-slate-800/"], [class*="border-slate-700/"]) {
+        border-color: var(--rep-border) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
+        border-color: var(--rep-border) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+        background-color: var(--rep-input-bg) !important;
+        border-color: var(--rep-input-border) !important;
+        color: var(--rep-input-text) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+        border-color: var(--rl-accent, #c7ff00) !important;
+        outline: none;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(input, textarea)::placeholder {
+        color: var(--rep-muted) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card table thead {
+        background-color: var(--rep-th-bg) !important;
+        color: var(--rep-th-text) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card table tbody tr:hover {
+        background-color: var(--rep-tr-hover) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-lime-400 {
+        background-color: var(--rl-accent, #c7ff00) !important;
+        color: var(--rl-accent-fg, #050a14) !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-lime-400:hover {
+        background-color: var(--rl-accent-hover, #d4ff33) !important;
+    }
+
+    /* Typography contrast inside modals (Light & Editorial 2027) */
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .fixed.inset-0:is(.bg-slate-950\/80, .bg-slate-950\/85),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .fixed.inset-0:is(.bg-slate-950\/80, .bg-slate-950\/85),
+    html[data-rl-mode="light"] #report-proof-modal.fixed.inset-0,
+    body.theme-light #report-proof-modal.fixed.inset-0,
+    html[data-rl-mode="light"] .rep-modals-root :is(#edit-modal, #detail-modal, #coupon-report-modal).fixed.inset-0,
+    body.theme-light .rep-modals-root :is(#edit-modal, #detail-modal, #coupon-report-modal).fixed.inset-0 {
+        background-color: rgba(16, 23, 19, 0.56) !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card,
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card {
+        box-shadow: 0 20px 50px rgba(16, 23, 19, 0.18) !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+        color-scheme: light;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .text-white:not(.bg-rose-600):not(.bg-amber-600):not(.bg-sky-600):not(.bg-red-600):not(.rep-popup-header-err):not(.rep-popup-header-err *),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .text-white:not(.bg-rose-600):not(.bg-amber-600):not(.bg-sky-600):not(.bg-red-600):not(.rep-popup-header-err):not(.rep-popup-header-err *) {
+        color: var(--rep-head) !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-slate-200, .text-slate-300):not(.bg-rose-600):not(.bg-red-600),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-slate-200, .text-slate-300):not(.bg-rose-600):not(.bg-red-600) {
+        color: var(--rep-body) !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-slate-400, .text-slate-500, .text-slate-600),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-slate-400, .text-slate-500, .text-slate-600) {
+        color: var(--rep-muted) !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-lime-300, .text-lime-400),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-lime-300, .text-lime-400) {
+        color: #294d3b !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-amber-300, .text-amber-400, .text-yellow-300, .text-yellow-400),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-amber-300, .text-amber-400, .text-yellow-300, .text-yellow-400) {
+        color: #92400e !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-sky-300, .text-sky-400, .text-cyan-300, .text-cyan-400),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-sky-300, .text-sky-400, .text-cyan-300, .text-cyan-400) {
+        color: #0369a1 !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-rose-300, .text-rose-400, .text-red-300, .text-red-400),
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.text-rose-300, .text-rose-400, .text-red-300, .text-red-400) {
+        color: #b91c1c !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-rose-950,
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-rose-950 {
+        background-color: #fee2e2 !important;
+        border-color: #fca5a5 !important;
+        color: #991b1b !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .hover\:text-white:hover,
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .hover\:text-white:hover {
+        color: var(--rep-head) !important;
+    }
+    html[data-rl-mode="light"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .hover\:bg-slate-800:hover,
+    body.theme-light :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .hover\:bg-slate-800:hover {
+        background-color: var(--rep-btn-hover) !important;
+    }
+
+    /* Camera engine badge stays high-contrast dark over live video */
+    .rep-modals-root #qrEngineBadge {
+        background-color: #101713 !important;
+        border-color: #294d3b !important;
+        color: #d5ff58 !important;
+    }
+
+    /* Signature RuangLari 2027 Editorial Palette (Electric Lime #D5FF58 + Ink #101713 + Forest #294D3B + Paper #F1F0E9) */
+    [data-rl-theme="editorial-2027"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-lime-400,
+    [data-rl-theme="editorial-2027"] .rep-modals-root #qrPopupHeader.rep-popup-header-ok {
+        background-color: #d5ff58 !important;
+        color: #101713 !important;
+    }
+    [data-rl-theme="editorial-2027"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .bg-lime-400:hover {
+        background-color: #e2ff89 !important;
+    }
+    [data-rl-theme="editorial-2027"] .rep-modals-root #qrPopupHeader.rep-popup-header-ok * {
+        color: #101713 !important;
+    }
+    [data-rl-theme="editorial-2027"] .rep-modals-root #doorprizeDrawBoard.border-lime-400 {
+        border-color: #294d3b !important;
+    }
+    [data-rl-theme="editorial-2027"] .rep-badge-ok {
+        background-color: #d8e3d2 !important;
+        color: #1e3b2d !important;
+        border-color: #a5ba9c !important;
+    }
+    [data-rl-theme="editorial-2027"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .border-slate-800 {
+        border-color: #cfd5c9 !important;
+    }
+    [data-rl-theme="editorial-2027"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .border-slate-700 {
+        border-color: #adb7a6 !important;
+    }
+    [data-rl-theme="editorial-2027"] :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+        border-color: #294d3b !important;
+    }
+    /* Keep white text readable on solid red/rose action buttons (e.g. Stop Undian, Error Popup) */
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.bg-rose-600, .bg-red-600) {
+        background-color: #dc2626 !important;
+        color: #ffffff !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card :is(.bg-rose-600, .bg-red-600):hover {
+        background-color: #b91c1c !important;
+    }
+    :is(.rep-modals-root, #report-proof-modal) .rep-modal-card .border-lime-400 {
+        border-color: var(--rl-accent, #c7ff00) !important;
+    }
+
     #doorprizeModalCard:fullscreen {
         background-color: var(--rep-canvas) !important;
         padding: 2.5rem !important;
@@ -1346,6 +1534,7 @@
     </div>
 </div>
 
+<div id="report-modals-root" class="rep-modals-root">
 <!-- Doorprize Modal -->
 <div id="doorprizeModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
     <div class="fixed inset-0 bg-slate-950/80 transition-opacity" onclick="closeDoorprizeModal()"></div>
@@ -1987,6 +2176,7 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 @endsection
 
