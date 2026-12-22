@@ -326,8 +326,8 @@
                         </div>
                         @endforeach
                         <div class="flex items-center justify-between mt-4 pt-2 border-t border-slate-700 border-dashed print:border-gray-300">
-                            <span class="text-slate-400 capitalize print:text-gray-600">Coupon Used</span>
-                            <span class="text-yellow-400 font-mono text-sm print:text-black">{{ $eventReport['coupon_usage'] }}</span>
+                            <span class="text-slate-400 print:text-gray-600">Kupon Terpakai</span>
+                            <span class="text-yellow-400 font-mono text-xs sm:text-sm print:text-black">{{ number_format((int) ($eventReport['coupon_totals']['participants_count'] ?? $eventReport['coupon_usage'] ?? 0)) }} peserta &middot; {{ number_format((int) ($eventReport['coupon_totals']['total_transactions'] ?? 0)) }} tx</span>
                         </div>
                     </div>
                 </div>
@@ -2172,10 +2172,16 @@
                         </div>
                     </div>`;
             }
+            var cpnParticipants = (report.coupon_totals && typeof report.coupon_totals.participants_count !== 'undefined')
+                ? Number(report.coupon_totals.participants_count)
+                : Number(report.coupon_usage || 0);
+            var cpnTx = (report.coupon_totals && typeof report.coupon_totals.total_transactions !== 'undefined')
+                ? Number(report.coupon_totals.total_transactions)
+                : 0;
             breakdownHtml += `
                  <div class="flex items-center justify-between mt-4 pt-2 border-t border-slate-700 border-dashed print:border-gray-300">
-                    <span class="text-slate-400 capitalize print:text-gray-600">Coupon Used</span>
-                    <span class="text-yellow-400 font-mono text-sm print:text-black">${report.coupon_usage}</span>
+                    <span class="text-slate-400 print:text-gray-600">Kupon Terpakai</span>
+                    <span class="text-yellow-400 font-mono text-xs sm:text-sm print:text-black">${cpnParticipants.toLocaleString('id-ID')} peserta &middot; ${cpnTx.toLocaleString('id-ID')} tx</span>
                 </div>`;
             
             document.getElementById('repBreakdown').innerHTML = breakdownHtml;

@@ -2679,7 +2679,7 @@ class EventController extends Controller
             'picked_up_by' => 'nullable|string|max:255',
             'payment_status' => 'nullable|string|in:paid,pending,cod,failed,expired,cancelled',
             'payment_gateway' => 'nullable|string|in:midtrans,moota,manual_transfer,manual,manual_csv,cod,free',
-            'coupon_id' => 'nullable|exists:coupons,id',
+            'coupon_id' => ['nullable', Rule::exists('coupons', 'id')->where(fn ($q) => $q->where('event_id', $event->id))],
             'target_time' => ['nullable', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/'],
             'pic_name' => 'nullable|string|max:255',
             'pic_email' => 'nullable|email|max:255',
@@ -2731,10 +2731,12 @@ class EventController extends Controller
         }
 
         // Handle payment_status update if supplied
+        $paymentStatusChanged = false;
         if ($participant->transaction && ! empty($validated['payment_status'])) {
             $newPaymentStatus = $validated['payment_status'];
             $oldPaymentStatus = $participant->transaction->payment_status;
             if ($oldPaymentStatus !== $newPaymentStatus) {
+                $paymentStatusChanged = true;
                 $participant->transaction->update([
                     'payment_status' => $newPaymentStatus,
                     'paid_at' => ($newPaymentStatus === 'paid' ? now() : null),
@@ -2867,10 +2869,15 @@ class EventController extends Controller
             $totalOriginal += $totalAddonsPrice;
 
             // Apply coupon
-            $couponId = array_key_exists('coupon_id', $validated) ? $validated['coupon_id'] : $transaction->coupon_id;
+            $oldCouponId = $transaction->coupon_id ? (int) $transaction->coupon_id : null;
+            $couponId = array_key_exists('coupon_id', $validated)
+                ? ($validated['coupon_id'] ? (int) $validated['coupon_id'] : null)
+                : $oldCouponId;
             $discountAmount = 0.00;
             if ($couponId) {
-                $coupon = \App\Models\Coupon::find($couponId);
+                $coupon = \App\Models\Coupon::where('id', $couponId)
+                    ->where('event_id', $event->id)
+                    ->first();
                 if ($coupon) {
                     $discountAmount = (float) $coupon->applyDiscount((float) $totalOriginal);
                 }
@@ -2902,6 +2909,15 @@ class EventController extends Controller
                 'admin_fee' => $totalAdminFee,
                 'final_amount' => $finalAmount,
             ]);
+
+            if ($oldCouponId !== $couponId || $paymentStatusChanged) {
+                if ($oldCouponId) {
+                    \App\Models\Coupon::recalculateUsedCount($oldCouponId);
+                }
+                if ($couponId && $couponId !== $oldCouponId) {
+                    \App\Models\Coupon::recalculateUsedCount($couponId);
+                }
+            }
         }
 
         // Refresh to get relationship data if needed (e.g. category name)
@@ -2938,6 +2954,9 @@ class EventController extends Controller
                 'picked_up_at' => $participant->picked_up_at,
                 'picked_up_by' => $participant->picked_up_by,
                 'payment_status' => $participant->transaction?->payment_status ?? 'pending',
+                'transaction_id' => $participant->transaction_id,
+                'final_amount' => $participant->transaction ? (float) $participant->transaction->final_amount : 0,
+                'discount_amount' => $participant->transaction ? (float) $participant->transaction->discount_amount : 0,
                 'coupon_id' => $participant->transaction->coupon_id ?? null,
                 'coupon_code' => $participant->transaction->coupon?->code ?? null,
                 'pic_name' => $participant->pic_name,

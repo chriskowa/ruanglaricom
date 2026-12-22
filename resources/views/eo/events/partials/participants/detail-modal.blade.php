@@ -1150,6 +1150,7 @@
                         is_picked_up: res.data.is_picked_up,
                         picked_up_by: res.data.picked_up_by,
                         payment_status: res.data.payment_status || (currentParticipantData ? currentParticipantData.payment_status : 'pending'),
+                        final_amount: (typeof res.data.final_amount !== 'undefined') ? res.data.final_amount : (currentParticipantData ? currentParticipantData.final_amount : 0),
                         coupon_id: res.data.coupon_id,
                         coupon_code: res.data.coupon_code,
                         pic_name: res.data.pic_name,
@@ -1221,11 +1222,14 @@
                             ageBadge.textContent = mergedData.age_group || '-';
                         }
 
-                        var couponHtml = '-';
+                        var couponHtml = '<span class="text-xs text-slate-500 italic">-</span>';
                         if (mergedData.coupon_code) {
-                            couponHtml = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-900/30 text-green-400 border border-green-500/30 font-mono">'+ mergedData.coupon_code +'</span>';
+                            couponHtml = '<div class="text-xs text-yellow-400 font-bold flex items-center gap-1" title="Coupon Used">' +
+                                '<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>' +
+                                '<span class="font-mono font-bold">' + mergedData.coupon_code + '</span></div>';
                         }
-                        cells[10].innerHTML = couponHtml;
+                        var couponCell = currentParticipantRow.querySelector('.col-coupon');
+                        if (couponCell) couponCell.innerHTML = couponHtml;
 
                         var pickedBadge = '';
                         if (mergedData.is_picked_up) {
@@ -1235,6 +1239,38 @@
                         }
                         cells[12].innerHTML = pickedBadge;
                     }
+                }
+
+                // Sync coupon, PIC, payment_status, and final_amount to sibling rows sharing the same transaction_id
+                if (res.data.transaction_id) {
+                    var siblingCouponHtml = '<span class="text-xs text-slate-500 italic">-</span>';
+                    if (res.data.coupon_code) {
+                        siblingCouponHtml = '<div class="text-xs text-yellow-400 font-bold flex items-center gap-1" title="Coupon Used">' +
+                            '<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>' +
+                            '<span class="font-mono font-bold">' + res.data.coupon_code + '</span></div>';
+                    }
+                    document.querySelectorAll('#participantsTableBody tr[data-json]').forEach(function(tr) {
+                        if (tr === currentParticipantRow) return;
+                        try {
+                            var rowObj = JSON.parse(tr.dataset.json || '{}');
+                            if (Number(rowObj.transaction_id) !== Number(res.data.transaction_id)) return;
+                            rowObj.coupon_id = res.data.coupon_id;
+                            rowObj.coupon_code = res.data.coupon_code;
+                            rowObj.pic_name = res.data.pic_name;
+                            rowObj.pic_phone = res.data.pic_phone;
+                            rowObj.pic_email = res.data.pic_email;
+                            if (res.data.payment_status) rowObj.payment_status = res.data.payment_status;
+                            if (typeof res.data.final_amount !== 'undefined') rowObj.final_amount = res.data.final_amount;
+                            tr.dataset.json = JSON.stringify(rowObj);
+                            var cCell = tr.querySelector('.col-coupon');
+                            if (cCell) cCell.innerHTML = siblingCouponHtml;
+                            var picCell = tr.querySelector('.col-pic_info');
+                            if (picCell) {
+                                picCell.innerHTML = '<div class="text-sm text-white">' + (res.data.pic_name || '-') + '</div>' +
+                                    '<div class="text-xs text-slate-400">' + (res.data.pic_phone || '-') + '</div>';
+                            }
+                        } catch (e) {}
+                    });
                 }
 
 
