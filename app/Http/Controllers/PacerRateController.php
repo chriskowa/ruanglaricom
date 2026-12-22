@@ -130,9 +130,9 @@ class PacerRateController extends Controller
             'pacer_rate_id' => ['nullable', 'integer', 'exists:pacer_rates,id'],
             'name' => ['required', 'string', 'max:80'],
             'unit' => ['required', 'in:per_race,per_hour'],
-            'price' => ['required', 'integer', 'min:10000', 'max:5000000'],
+            'price' => ['required', 'integer', 'min:0', 'max:5000000'],
         ], [
-            'price.min' => 'Harga addon minimal Rp 10.000.',
+            'price.min' => 'Harga addon tidak boleh negatif (isi 0 bila gratis/termasuk).',
             'price.max' => 'Harga addon maksimal Rp 5.000.000.',
         ]);
 
@@ -199,7 +199,7 @@ class PacerRateController extends Controller
             'pacer_rate_id' => ['nullable', 'integer', 'exists:pacer_rates,id'],
             'name' => ['required', 'string', 'max:80'],
             'unit' => ['required', 'in:per_race,per_hour'],
-            'price' => ['required', 'integer', 'min:10000', 'max:5000000'],
+            'price' => ['required', 'integer', 'min:0', 'max:5000000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 

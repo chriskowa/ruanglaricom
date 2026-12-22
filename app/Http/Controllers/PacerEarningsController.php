@@ -27,14 +27,23 @@ class PacerEarningsController extends Controller
             'locked_balance' => 0,
         ]);
 
-        $escrowAmount = (float) PacerBooking::where('pacer_id', $pacer->id)
+        $escrowBookings = PacerBooking::where('pacer_id', $pacer->id)
             ->whereIn('status', [
                 PacerBookingStatus::PAID->value,
                 PacerBookingStatus::ACCEPTED->value,
                 PacerBookingStatus::CONFIRMED->value,
                 PacerBookingStatus::DISPUTED->value,
             ])
-            ->sum('pacer_amount');
+            ->get(['total_amount', 'paid_amount', 'fee_percent', 'pacer_amount', 'status']);
+
+        $escrowAmount = (float) $escrowBookings->sum(function (PacerBooking $b) {
+            if ($b->isFullyPaid()) {
+                return (float) $b->pacer_amount;
+            }
+            $held = $b->escrowAmount();
+
+            return round($held * (1 - (((float) $b->fee_percent) / 100)));
+        });
 
         $totalEarned = (float) PacerBooking::where('pacer_id', $pacer->id)
             ->where('status', PacerBookingStatus::COMPLETED->value)

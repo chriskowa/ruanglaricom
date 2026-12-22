@@ -52,6 +52,8 @@
             <div class="flex flex-wrap gap-2">
                 @foreach([
                     'all' => 'Semua',
+                    'requested' => 'Cek Jadwal',
+                    'awaiting_payment' => 'Menunggu Bayar',
                     'disputed' => 'Sengketa ('.$disputedCount.')',
                     'paid' => 'Menunggu Pacer',
                     'accepted' => 'Diterima / Berjalan',
@@ -91,11 +93,12 @@
                                 <span>Runner: <strong class="text-white">{{ $b->runner?->name ?? '-' }}</strong></span>
                                 <span>Pacer: <strong class="text-white">{{ $b->pacer?->user?->name ?? '-' }}</strong></span>
                                 <span>Lomba: <strong class="text-white">{{ $b->event_name ?: '-' }}</strong></span>
-                                <span>Tanggal: <strong class="font-mono text-white">{{ $b->race_date ? $b->race_date->format('d M Y') : '-' }}</strong></span>
+                                <span>Jadwal: <strong class="font-mono text-white">{{ $b->sessionScheduleLabel() }}</strong></span>
                             </div>
 
                             <div class="text-xs font-mono text-slate-300 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-                                <span>Total: <strong class="text-white">Rp {{ number_format((float) $b->total_amount, 0, ',', '.') }}</strong></span>
+                                <span>Total Jasa: <strong class="text-white">Rp {{ number_format((float) $b->total_amount, 0, ',', '.') }}</strong></span>
+                                <span>Escrow Masuk: <strong class="text-amber-300">Rp {{ number_format($b->escrowAmount(), 0, ',', '.') }}</strong> ({{ $b->paymentStatusLabel() }})</span>
                                 <span>Fee ({{ number_format((float) $b->fee_percent, 0) }}%): <strong class="text-lime-300">Rp {{ number_format((float) $b->platform_fee_amount, 0, ',', '.') }}</strong></span>
                                 <span>Hak Pacer: <strong class="text-white">Rp {{ number_format((float) $b->pacer_amount, 0, ',', '.') }}</strong></span>
                                 @if($b->requested_pace || $b->actual_pace)

@@ -173,9 +173,9 @@
                         <button type="button"
                                 data-preset-name="{{ $preset['name'] }}"
                                 data-preset-unit="{{ $preset['unit'] }}"
-                                data-preset-price="{{ (int) $preset['suggested_price'] }}"
+                                data-preset-price="0"
                                 class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
-                            + {{ $preset['name'] }} (Rp {{ number_format((int) $preset['suggested_price'], 0, ',', '.') }})
+                            + {{ $preset['name'] }}
                         </button>
                     @endforeach
                 </div>
@@ -196,8 +196,8 @@
                         </select>
                     </div>
                     <div class="md:col-span-2">
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Harga (Rp)</label>
-                        <input name="price" type="number" min="10000" max="5000000" step="5000" value="150000" required
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Harga (Rp, isi 0 jika gratis)</label>
+                        <input name="price" type="number" min="0" max="5000000" step="5000" value="0" required
                                data-addon-input="price"
                                class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
                     </div>
@@ -238,7 +238,7 @@
                                     </select>
                                 </div>
                                 <div class="md:col-span-2">
-                                    <input name="price" type="number" value="{{ (int) round((float) $addon->price) }}" min="10000" max="5000000" step="5000" required
+                                    <input name="price" type="number" value="{{ (int) round((float) $addon->price) }}" min="0" max="5000000" step="5000" required
                                            class="w-full px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
                                 </div>
                                 <div class="md:col-span-2">
@@ -366,7 +366,7 @@
                                                 </select>
                                             </div>
                                             <div class="sm:col-span-2">
-                                                <input name="price" type="number" value="{{ (int) round((float) $addon->price) }}" min="10000" max="5000000" step="5000" required
+                                                <input name="price" type="number" value="{{ (int) round((float) $addon->price) }}" min="0" max="5000000" step="5000" required
                                                        class="w-full px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white focus:outline-none focus:border-lime-400">
                                             </div>
                                             <div class="sm:col-span-2 flex justify-end">

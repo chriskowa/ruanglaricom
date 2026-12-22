@@ -12,7 +12,7 @@
                     Booking Pacer Saya
                 </h1>
                 <p class="text-sm text-slate-300 mt-1">
-                    Pantau status pesanan pacer, tandai selesai setelah lomba, ajukan sengketa dalam 3 hari bila tidak sesuai, atau berikan ulasan.
+                    Pantau cek ketersediaan jadwal, bayar DP atau lunas setelah pacer setuju, lunasi sisa sebelum H-1, dan beri ulasan setelah selesai.
                 </p>
             </div>
             <a href="{{ route('pacer.index') }}" class="px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition shrink-0">
@@ -32,18 +32,28 @@
 
         <div class="space-y-4">
             @forelse($bookings as $b)
-                @php $statusEnum = $b->statusEnum(); @endphp
+                @php
+                    $statusEnum = $b->statusEnum();
+                    $meta = is_array($b->metadata) ? $b->metadata : [];
+                    $payNowAmount = $b->isDpScheme() ? (float) $b->dp_amount : (float) $b->total_amount;
+                @endphp
                 <article class="rounded-lg bg-slate-900 border border-slate-800 p-5 space-y-4" x-data="{ showDispute: false, showReview: false }">
                     <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                        <div class="min-w-0 space-y-2">
+                        <div class="min-w-0 space-y-2 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-mono text-sm font-bold text-white">{{ $b->invoice_number }}</span>
                                 <span class="px-2 py-0.5 rounded text-xs font-mono border {{ $statusEnum->badgeClass() }}">
                                     {{ $statusEnum->label() }}
                                 </span>
-                                @if($b->status === 'paid' && $b->accept_deadline_at)
+                                <span class="px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-200">
+                                    {{ $b->isRaceBooking() ? 'Race / Lomba' : 'Sesi Latihan' }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded text-xs font-mono {{ $b->isFullyPaid() ? 'bg-lime-950 text-lime-300' : ($b->hasBalanceDue() ? 'bg-amber-950 text-amber-300' : 'bg-slate-950 text-slate-300') }}">
+                                    {{ $b->paymentStatusLabel() }}
+                                </span>
+                                @if(in_array($b->status, ['requested', 'paid'], true) && $b->accept_deadline_at)
                                     <span class="text-xs font-mono text-amber-300">
-                                        Menunggu konfirmasi pacer (batas {{ $b->accept_deadline_at->diffForHumans() }})
+                                        Batas respon pacer {{ $b->accept_deadline_at->diffForHumans() }}
                                     </span>
                                 @endif
                             </div>
@@ -56,9 +66,7 @@
                             </div>
 
                             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-slate-300">
-                                @if($b->race_date)
-                                    <span>Tanggal: {{ $b->race_date->format('d M Y') }}</span>
-                                @endif
+                                <span>Jadwal: {{ $b->sessionScheduleLabel() }}</span>
                                 @if($b->distance)
                                     <span>Jarak: {{ $b->distance }}</span>
                                 @endif
@@ -71,16 +79,54 @@
                             </div>
 
                             @if($b->addons->isNotEmpty())
-                                <div class="text-xs text-slate-400">
-                                    Addon: {{ $b->addons->pluck('name')->implode(', ') }}
+                                <div class="text-xs text-slate-300">
+                                    Addon:
+                                    {{ $b->addons->map(fn ($a) => $a->name.' ('.((float) $a->price > 0 ? 'Rp '.number_format((float) $a->price, 0, ',', '.') : 'Nego / Gratis').')')->implode(', ') }}
                                 </div>
                             @endif
 
-                            <div class="text-sm font-mono font-bold text-white tabular-nums">
-                                Total: Rp {{ number_format((float) $b->total_amount, 0, ',', '.') }}
+                            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono tabular-nums pt-0.5">
+                                <span class="text-white font-bold">Total Jasa: Rp {{ number_format((float) $b->total_amount, 0, ',', '.') }}</span>
+                                <span class="text-slate-300">Skema: {{ $b->paymentSchemeLabel() }}</span>
+                                @if($b->effectivePaidAmount() > 0)
+                                    <span class="text-lime-300">Dibayar: Rp {{ number_format($b->effectivePaidAmount(), 0, ',', '.') }}</span>
+                                @endif
+                                @if($b->hasBalanceDue())
+                                    <span class="text-amber-300">
+                                        Sisa: Rp {{ number_format($b->effectiveRemainingAmount(), 0, ',', '.') }}
+                                        (H-1: {{ $b->balance_due_at ? $b->balance_due_at->format('d M Y, H:i').' WIB' : '-' }})
+                                    </span>
+                                @endif
                             </div>
 
-                            @if($b->isAccepted() && $b->pacer->whatsapp)
+                            @if($b->race_slot_status === 'direct_settlement' || $b->travel_accommodation_status === 'direct_settlement')
+                                <div class="rounded-md bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300 space-y-1">
+                                    <div class="font-semibold text-white">Kesepakatan Langsung dengan Pacer (Di Luar Escrow RuangLari)</div>
+                                    @if($b->race_slot_status === 'direct_settlement')
+                                        <div>Slot Race: <span class="font-mono text-slate-200">Rp {{ number_format((float) $b->race_slot_amount, 0, ',', '.') }}</span> {{ $b->race_slot_note ? '('.$b->race_slot_note.')' : '' }}</div>
+                                    @endif
+                                    @if($b->travel_accommodation_status === 'direct_settlement')
+                                        <div>Transport &amp; Akomodasi: <span class="font-mono text-slate-200">Rp {{ number_format((float) $b->travel_accommodation_amount, 0, ',', '.') }}</span> {{ $b->travel_accommodation_note ? '('.$b->travel_accommodation_note.')' : '' }}</div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if($b->status === 'awaiting_payment' && !empty($meta['price_revised']))
+                                <div class="rounded-md bg-amber-950/60 border border-amber-800 p-3 text-xs text-amber-200">
+                                    <strong>Pacer menyesuaikan harga jasa:</strong>
+                                    dari Rp {{ number_format((float) ($meta['original_total'] ?? $b->total_amount), 0, ',', '.') }}
+                                    menjadi <strong>Rp {{ number_format((float) $b->total_amount, 0, ',', '.') }}</strong>.
+                                    @if(!empty($meta['quote_note']))
+                                        <div class="text-slate-200 mt-1">Catatan pacer: {{ $meta['quote_note'] }}</div>
+                                    @endif
+                                </div>
+                            @elseif($b->status === 'awaiting_payment' && !empty($meta['quote_note']))
+                                <div class="rounded-md bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300">
+                                    <strong class="text-white">Catatan pacer:</strong> {{ $meta['quote_note'] }}
+                                </div>
+                            @endif
+
+                            @if($b->isContactUnlocked() && $b->pacer->whatsapp)
                                 <div class="pt-1 flex flex-wrap items-center gap-2">
                                     <a href="https://wa.me/{{ preg_replace('/\D/', '', $b->pacer->whatsapp) }}" target="_blank" rel="noopener noreferrer"
                                        class="inline-flex items-center px-3 py-1.5 rounded-md bg-slate-950 border border-slate-700 text-xs font-semibold text-lime-300 hover:border-lime-400 transition">
@@ -90,6 +136,14 @@
                                        class="inline-flex items-center px-3 py-1.5 rounded-md bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white transition">
                                         Bantuan Admin
                                     </a>
+                                </div>
+                            @elseif($b->status === 'requested')
+                                <div class="text-xs text-slate-400 pt-1">
+                                    Belum ada pembayaran yang dipotong. Setelah pacer mengonfirmasi jadwal &amp; biaya, tombol pembayaran {{ $b->paymentSchemeLabel() }} akan muncul di sini.
+                                </div>
+                            @elseif($b->status === 'awaiting_payment')
+                                <div class="text-xs text-amber-200 pt-1">
+                                    Pacer sudah menyetujui jadwal kamu. Selesaikan pembayaran {{ $b->paymentSchemeLabel() }} untuk membuka kontak WhatsApp pacer.
                                 </div>
                             @elseif($b->status === 'paid')
                                 <div class="text-xs text-slate-400 pt-1">
@@ -104,12 +158,22 @@
                             @endif
                         </div>
 
-                        <div class="flex flex-col gap-2 shrink-0 md:w-52">
-                            @if($b->status === 'pending')
+                        <div class="flex flex-col gap-2 shrink-0 md:w-56">
+                            @if($b->status === 'requested')
+                                <form method="POST" action="{{ route('pacer.bookings.cancel', $b->id) }}" onsubmit="return confirm('Batalkan permintaan cek ketersediaan ini?')">
+                                    @csrf
+                                    <button type="submit" class="w-full py-2 px-4 rounded-md bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-medium cursor-pointer">
+                                        Batalkan Pengajuan
+                                    </button>
+                                </form>
+                            @endif
+
+                            @if(in_array($b->status, ['awaiting_payment', 'pending'], true))
                                 <a href="{{ route('pacer.bookings.pay', $b->id) }}" class="w-full py-2.5 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs text-center transition">
-                                    Bayar Sekarang
+                                    {{ $b->isDpScheme() ? 'Setujui & Bayar DP' : 'Setujui & Bayar' }}
+                                    (Rp {{ number_format($payNowAmount, 0, ',', '.') }})
                                 </a>
-                                <form method="POST" action="{{ route('pacer.bookings.cancel', $b->id) }}" onsubmit="return confirm('Batalkan booking ini?')">
+                                <form method="POST" action="{{ route('pacer.bookings.cancel', $b->id) }}" onsubmit="return confirm('Batalkan booking ini? Belum ada dana yang dipotong.')">
                                     @csrf
                                     <button type="submit" class="w-full py-2 px-4 rounded-md bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-medium cursor-pointer">
                                         Batalkan
@@ -127,12 +191,18 @@
                             @endif
 
                             @if($b->isAccepted())
-                                <form method="POST" action="{{ route('pacer.bookings.complete', $b->id) }}" onsubmit="return confirm('Tandai layanan selesai dan cairkan dana ke pacer?')">
-                                    @csrf
-                                    <button type="submit" class="w-full py-2.5 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition cursor-pointer">
-                                        Tandai Selesai
-                                    </button>
-                                </form>
+                                @if($b->hasBalanceDue())
+                                    <a href="{{ route('pacer.bookings.pay-balance', $b->id) }}" class="w-full py-2.5 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs text-center transition">
+                                        Lunasi Sisa (Rp {{ number_format($b->effectiveRemainingAmount(), 0, ',', '.') }})
+                                    </a>
+                                @else
+                                    <form method="POST" action="{{ route('pacer.bookings.complete', $b->id) }}" onsubmit="return confirm('Tandai layanan selesai dan cairkan dana ke pacer?')">
+                                        @csrf
+                                        <button type="submit" class="w-full py-2.5 px-4 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition cursor-pointer">
+                                            Tandai Selesai
+                                        </button>
+                                    </form>
+                                @endif
 
                                 @if($b->canBeDisputed())
                                     <button type="button" @click="showDispute = !showDispute" class="w-full py-2 px-4 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold transition cursor-pointer">
@@ -140,7 +210,7 @@
                                     </button>
                                 @endif
 
-                                <form method="POST" action="{{ route('pacer.bookings.cancel', $b->id) }}" onsubmit="return confirm('Pembatalan > 48 jam sebelum lomba kembali 100%. Pembatalan < 48 jam kembali 50%. Lanjutkan?')">
+                                <form method="POST" action="{{ route('pacer.bookings.cancel', $b->id) }}" onsubmit="return confirm('Pembatalan >= 48 jam sebelum sesi kembali 100% dari dana escrow yang dibayar. Pembatalan < 48 jam kembali 50%. Lanjutkan?')">
                                     @csrf
                                     <button type="submit" class="w-full py-1.5 px-4 rounded-md bg-slate-950 border border-slate-800 text-slate-400 hover:text-rose-300 text-xs transition cursor-pointer">
                                         Batalkan Booking

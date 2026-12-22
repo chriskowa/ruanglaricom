@@ -11,7 +11,7 @@ class PacerBookingDashboardController extends Controller
     {
         $user = Auth::user();
 
-        $bookings = PacerBooking::with(['pacer.user', 'rate', 'addons', 'review'])
+        $bookings = PacerBooking::with(['pacer.user', 'rate', 'addons', 'payments', 'review'])
             ->where('runner_id', $user->id)
             ->orderByDesc('id')
             ->paginate(20);
@@ -27,7 +27,7 @@ class PacerBookingDashboardController extends Controller
             abort(403);
         }
 
-        $bookings = PacerBooking::with(['runner', 'pacer.user', 'rate', 'addons'])
+        $bookings = PacerBooking::with(['runner', 'pacer.user', 'rate', 'addons', 'payments'])
             ->whereHas('pacer', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             })

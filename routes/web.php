@@ -517,6 +517,7 @@ Route::get('/pacer-lari-{citySlug}', [App\Http\Controllers\PacerController::clas
 Route::get('/pacer/{slug}', [App\Http\Controllers\PacerController::class, 'show'])->name('pacer.show');
 Route::middleware(['auth', 'role:runner', 'throttle:10,60'])->post('/pacer/{slug}/book', [App\Http\Controllers\PacerBookingController::class, 'store'])->name('pacer.bookings.store');
 Route::middleware(['auth', 'role:runner'])->get('/pacer-bookings/{booking}/pay', [App\Http\Controllers\PacerBookingController::class, 'pay'])->name('pacer.bookings.pay');
+Route::middleware(['auth', 'role:runner'])->get('/pacer-bookings/{booking}/pay-balance', [App\Http\Controllers\PacerBookingController::class, 'payBalance'])->name('pacer.bookings.pay-balance');
 Route::middleware('auth')->post('/pacer-bookings/{booking}/confirm', [App\Http\Controllers\PacerBookingController::class, 'confirm'])->name('pacer.bookings.confirm');
 Route::middleware('auth')->post('/pacer-bookings/{booking}/decline', [App\Http\Controllers\PacerBookingController::class, 'decline'])->name('pacer.bookings.decline');
 Route::middleware('auth')->post('/pacer-bookings/{booking}/actual-pace', [App\Http\Controllers\PacerBookingController::class, 'submitActualPace'])->name('pacer.bookings.actual-pace');

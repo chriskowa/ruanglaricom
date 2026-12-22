@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PacerBookingStatus;
 use App\Jobs\ProcessPaidPacerBooking;
 use App\Models\PacerBooking;
+use App\Models\PacerBookingPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -32,7 +33,6 @@ class PacerBookingWebhookController extends Controller
             return response()->json(['message' => 'Missing required Midtrans notification fields'], 422);
         }
 
-        // Verify SHA-512 Midtrans signature (follows EventTransactionWebhookController pattern)
         $serverKey = config('midtrans.is_production')
             ? (string) config('midtrans.server_key')
             : (string) (config('midtrans.server_key_sandbox') ?: config('midtrans.server_key'));
@@ -44,6 +44,45 @@ class PacerBookingWebhookController extends Controller
             return response()->json(['message' => 'Invalid signature'], 401);
         }
 
+        // Primary lookup: dedicated payment leg (supports full, DP 30/50, and balance settlement)
+        $payment = PacerBookingPayment::with('booking')->where('midtrans_order_id', $orderId)->first();
+        if ($payment && $payment->booking) {
+            if (abs((float) $grossAmount - (float) $payment->amount) > 1.0) {
+                Log::warning('Pacer Booking Webhook: Payment leg gross amount mismatch', [
+                    'order_id' => $orderId,
+                    'expected' => $payment->amount,
+                    'received' => $grossAmount,
+                ]);
+
+                return response()->json(['message' => 'Amount mismatch'], 422);
+            }
+
+            if ($transactionStatus === 'capture' || $transactionStatus === 'settlement') {
+                if ($fraudStatus === 'challenge') {
+                    return response()->json(['status' => 'challenge']);
+                }
+
+                if ($payment->escrow_locked_at === null) {
+                    ProcessPaidPacerBooking::dispatch($payment->booking->id, [
+                        'payment_type' => $payload['payment_type'] ?? null,
+                        'transaction_id' => $payload['transaction_id'] ?? null,
+                        'order_id' => $orderId,
+                    ], $payment->id);
+                }
+            } elseif (in_array($transactionStatus, ['cancel', 'deny', 'expire'], true)) {
+                if ($payment->status === PacerBookingPayment::STATUS_PENDING) {
+                    $payment->update([
+                        'status' => $transactionStatus === 'expire'
+                            ? PacerBookingPayment::STATUS_EXPIRED
+                            : PacerBookingPayment::STATUS_CANCELLED,
+                    ]);
+                }
+            }
+
+            return response()->json(['status' => 'ok']);
+        }
+
+        // Legacy fallback: single-payment bookings keyed by invoice_number
         $baseOrderId = $orderId;
         if (str_contains($orderId, '-')) {
             $lastPart = substr(strrchr($orderId, '-'), 1);
@@ -57,7 +96,6 @@ class PacerBookingWebhookController extends Controller
             return response()->json(['message' => 'Booking not found'], 404);
         }
 
-        // Guard against gross_amount mismatch
         if (abs((float) $grossAmount - (float) $booking->total_amount) > 1.0) {
             Log::warning('Pacer Booking Webhook: Gross amount mismatch', [
                 'order_id' => $orderId,

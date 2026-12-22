@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\PacerBooking;
+use App\Models\PacerBookingPayment;
 use App\Services\PacerBookingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,11 +20,21 @@ class ProcessPaidPacerBooking implements ShouldQueue
      */
     public function __construct(
         public int $bookingId,
-        public array $gatewayMeta = []
+        public array $gatewayMeta = [],
+        public ?int $paymentId = null
     ) {}
 
     public function handle(PacerBookingService $bookingService): void
     {
+        if ($this->paymentId !== null) {
+            $payment = PacerBookingPayment::find($this->paymentId);
+            if ($payment) {
+                $bookingService->lockPaymentEscrow($payment, $this->gatewayMeta);
+
+                return;
+            }
+        }
+
         $booking = PacerBooking::find($this->bookingId);
         if (! $booking) {
             return;

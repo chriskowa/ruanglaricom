@@ -778,7 +778,7 @@
                     <div>
                         <div class="rl27-mono text-[10px] text-rl-muted">BOOKING PACER RESMI</div>
                         <div id="hire-modal-title" class="text-xl font-bold text-rl-text mt-1" style="font-family: var(--rl27-display);">{{ $pacerName }}</div>
-                        <p class="text-xs text-rl-secondary mt-1">Lengkapi detail lomba dan pilih titik kumpul di peta OpenStreetMap sebelum lanjut ke Midtrans.</p>
+                        <p class="text-xs text-rl-secondary mt-1">Cek ketersediaan jadwal terlebih dahulu. Belum ada pembayaran sekarang sampai pacer menyetujui jadwal &amp; rincian biaya.</p>
                     </div>
                     <button id="btnCloseHireModal" type="button" aria-label="Tutup modal" class="w-9 h-9 rounded-md bg-rl-surface-2 border border-rl-border text-rl-text flex items-center justify-center cursor-pointer shrink-0">&times;</button>
                 </div>
@@ -788,16 +788,27 @@
                     <input type="hidden" id="hireMeetLat" name="meeting_lat" value="{{ old('meeting_lat') }}">
                     <input type="hidden" id="hireMeetLng" name="meeting_lng" value="{{ old('meeting_lng') }}">
 
-                    {{-- Section 01: Paket & Detail Lomba --}}
+                    @if($errors->any() || session('error'))
+                        <div class="rounded-md bg-rose-950 border border-rose-800 px-3.5 py-2.5 text-xs text-rose-200 space-y-1">
+                            @if(session('error'))
+                                <div>{{ session('error') }}</div>
+                            @endif
+                            @foreach($errors->all() as $err)
+                                <div>{{ $err }}</div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Section 01: Paket, Jenis Sesi & Jadwal --}}
                     <div class="rl27-booking-section space-y-3.5">
                         <div class="rl27-booking-section-head">
-                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">01 / PAKET &amp; DETAIL LOMBA</span>
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">01 / PAKET &amp; JADWAL SESI</span>
                             <span class="rl27-mono text-[10px] text-rl-muted">WAJIB DIISI</span>
                         </div>
 
                         @if($activeRates->isNotEmpty())
                             <div>
-                                <label for="hireRateSelect" class="block text-xs font-bold text-rl-text mb-1.5">Pilih Paket / Tarif</label>
+                                <label for="hireRateSelect" class="block text-xs font-bold text-rl-text mb-1.5">Pilih Paket / Tarif Jasa</label>
                                 <select id="hireRateSelect" name="pacer_rate_id" required class="rl27-tool-field">
                                     @foreach($activeRates as $rate)
                                         <option value="{{ $rate->id }}" @selected((string) old('pacer_rate_id') === (string) $rate->id)>
@@ -807,13 +818,46 @@
                                 </select>
                             </div>
                             <div id="hireAddonsWrapper" class="hidden">
-                                <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
+                                <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional Pacer</div>
                                 <div id="hireAddonsContainer" class="space-y-2"></div>
                             </div>
+                            @if(!$hasConfiguredAddons && !empty($presetAddons))
+                                <div>
+                                    <div class="text-xs font-bold text-rl-text mb-1">Dokumentasi Foto / Video (Opsional)</div>
+                                    <p class="text-[11px] text-rl-muted mb-2">Harga ditentukan bersama. Isi usulan nominal kamu atau kosongkan / isi 0 agar ditentukan oleh pacer.</p>
+                                    <div id="hirePresetAddonsContainer" class="space-y-2">
+                                        @foreach($presetAddons as $pIdx => $preset)
+                                            @php $pChecked = in_array((string) $pIdx, array_map('strval', (array) old('preset_addon_indexes', [])), true); @endphp
+                                            <div class="p-3 rounded-md bg-rl-surface border border-rl-border space-y-2">
+                                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                                    <input type="checkbox"
+                                                           name="preset_addon_indexes[]"
+                                                           value="{{ $pIdx }}"
+                                                           data-preset-addon-toggle="{{ $pIdx }}"
+                                                           @checked($pChecked)
+                                                           class="rounded">
+                                                    <span class="text-xs font-semibold text-rl-text">{{ $preset['name'] }}</span>
+                                                </label>
+                                                <div data-preset-price-wrap="{{ $pIdx }}" class="{{ $pChecked ? '' : 'hidden' }} pl-6">
+                                                    <input type="number"
+                                                           name="preset_addon_prices[{{ $pIdx }}]"
+                                                           data-preset-addon-price="{{ $pIdx }}"
+                                                           min="0"
+                                                           max="5000000"
+                                                           step="5000"
+                                                           value="{{ old('preset_addon_prices.'.$pIdx) }}"
+                                                           placeholder="Usulan nominal (Rp) — kosong / 0 = nego pacer"
+                                                           class="rl27-tool-field !min-h-[36px] !text-xs font-mono">
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         @else
                             <div>
                                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                                    <label for="hireCustomPrice" class="block text-xs font-bold text-rl-text">Nominal yang Diajukan (Rp) <span class="text-rose-500">*</span></label>
+                                    <label for="hireCustomPrice" class="block text-xs font-bold text-rl-text">Nominal Jasa yang Diajukan (Rp) <span class="text-rose-500">*</span></label>
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         @foreach([100000 => '100rb', 150000 => '150rb', 250000 => '250rb', 500000 => '500rb'] as $pVal => $pLbl)
                                             <button type="button" data-custom-price-preset="{{ $pVal }}" class="px-2 py-0.5 rounded bg-rl-surface border border-rl-border hover:border-rl-accent text-[11px] font-mono text-rl-text cursor-pointer transition-colors">
@@ -831,7 +875,7 @@
                                        step="10000"
                                        value="{{ old('custom_price', $fallbackPrice) }}"
                                        class="rl27-tool-field !min-h-[42px] font-mono">
-                                <span class="block text-[11px] text-rl-muted mt-1">Minimal Rp {{ number_format(\App\Models\PacerRate::MIN_PRICE, 0, ',', '.') }}. Total akan dijumlahkan dengan add-on jika dipilih.</span>
+                                <span class="block text-[11px] text-rl-muted mt-1">Minimal Rp {{ number_format(\App\Models\PacerRate::MIN_PRICE, 0, ',', '.') }}. Pacer dapat menyetujui atau mengajukan penyesuaian sebelum pembayaran.</span>
                             </div>
 
                             @if($globalAddons->isNotEmpty())
@@ -853,7 +897,7 @@
                                                     </span>
                                                 </span>
                                                 <span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">
-                                                    + Rp {{ number_format((int) round((float) $addon->price), 0, ',', '.') }}
+                                                    {{ (float) $addon->price > 0 ? '+ Rp '.number_format((int) round((float) $addon->price), 0, ',', '.') : 'Gratis / Nego' }}
                                                 </span>
                                             </label>
                                         @endforeach
@@ -861,37 +905,68 @@
                                 </div>
                             @elseif(!$hasConfiguredAddons && !empty($presetAddons))
                                 <div>
-                                    <div class="text-xs font-bold text-rl-text mb-1.5">Add-on Opsional</div>
+                                    <div class="text-xs font-bold text-rl-text mb-1">Dokumentasi Foto / Video (Opsional)</div>
+                                    <p class="text-[11px] text-rl-muted mb-2">Harga ditentukan bersama. Isi usulan nominal kamu atau kosongkan / isi 0 agar ditentukan oleh pacer.</p>
                                     <div id="hirePresetAddonsContainer" class="space-y-2">
                                         @foreach($presetAddons as $pIdx => $preset)
-                                            <label class="flex items-start justify-between gap-3 p-3 rounded-md bg-rl-surface border border-rl-border hover:border-rl-accent cursor-pointer">
-                                                <span class="flex items-start gap-2.5">
+                                            @php $pChecked = in_array((string) $pIdx, array_map('strval', (array) old('preset_addon_indexes', [])), true); @endphp
+                                            <div class="p-3 rounded-md bg-rl-surface border border-rl-border space-y-2">
+                                                <label class="flex items-center gap-2.5 cursor-pointer">
                                                     <input type="checkbox"
                                                            name="preset_addon_indexes[]"
                                                            value="{{ $pIdx }}"
-                                                           data-addon-price="{{ (int) $preset['suggested_price'] }}"
-                                                           @checked(in_array((string) $pIdx, array_map('strval', (array) old('preset_addon_indexes', [])), true))
-                                                           class="mt-0.5 rounded">
+                                                           data-preset-addon-toggle="{{ $pIdx }}"
+                                                           @checked($pChecked)
+                                                           class="rounded">
                                                     <span class="text-xs font-semibold text-rl-text">{{ $preset['name'] }}</span>
-                                                </span>
-                                                <span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">
-                                                    + Rp {{ number_format((int) $preset['suggested_price'], 0, ',', '.') }}
-                                                </span>
-                                            </label>
+                                                </label>
+                                                <div data-preset-price-wrap="{{ $pIdx }}" class="{{ $pChecked ? '' : 'hidden' }} pl-6">
+                                                    <input type="number"
+                                                           name="preset_addon_prices[{{ $pIdx }}]"
+                                                           data-preset-addon-price="{{ $pIdx }}"
+                                                           min="0"
+                                                           max="5000000"
+                                                           step="5000"
+                                                           value="{{ old('preset_addon_prices.'.$pIdx) }}"
+                                                           placeholder="Usulan nominal (Rp) — kosong / 0 = nego pacer"
+                                                           class="rl27-tool-field !min-h-[36px] !text-xs font-mono">
+                                                </div>
+                                            </div>
                                         @endforeach
                                     </div>
                                 </div>
                             @endif
                         @endif
 
+                        {{-- Jenis Sesi --}}
+                        <div>
+                            <span class="block text-xs font-bold text-rl-text mb-1.5">Jenis Sesi</span>
+                            @php $oldBookingType = old('booking_type', $activeRates->first()?->pricing_type === 'race_package' ? 'race' : 'training'); @endphp
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="flex items-center gap-2 p-2.5 rounded-md bg-rl-surface border border-rl-border cursor-pointer">
+                                    <input type="radio" name="booking_type" value="training" @checked($oldBookingType === 'training')>
+                                    <span class="text-xs font-semibold text-rl-text">Sesi Latihan / Pacing</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-md bg-rl-surface border border-rl-border cursor-pointer">
+                                    <input type="radio" name="booking_type" value="race" @checked($oldBookingType === 'race')>
+                                    <span class="text-xs font-semibold text-rl-text">Race / Lomba</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="hireRaceName" class="block text-xs font-bold text-rl-text mb-1.5">Nama Sesi / Lomba <span class="text-rose-500">*</span></label>
+                            <input id="hireRaceName" name="event_name" type="text" required value="{{ old('event_name') }}" class="rl27-tool-field !min-h-[40px]" placeholder="Contoh: Easy Long Run GBK / Borobudur Marathon">
+                        </div>
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label for="hireRaceName" class="block text-xs font-bold text-rl-text mb-1.5">Nama Race / Sesi <span class="text-rose-500">*</span></label>
-                                <input id="hireRaceName" name="event_name" type="text" required value="{{ old('event_name') }}" class="rl27-tool-field !min-h-[40px]" placeholder="Contoh: Borobudur Marathon">
+                                <label for="hireSessionDate" class="block text-xs font-bold text-rl-text mb-1.5">Tanggal Sesi <span class="text-rose-500">*</span></label>
+                                <input id="hireSessionDate" name="session_date" type="date" required min="{{ now()->toDateString() }}" value="{{ old('session_date', old('race_date')) }}" class="rl27-tool-field !min-h-[40px]">
                             </div>
                             <div>
-                                <label for="hireRaceDate" class="block text-xs font-bold text-rl-text mb-1.5">Tanggal Race <span class="text-rose-500">*</span></label>
-                                <input id="hireRaceDate" name="race_date" type="date" required min="{{ now()->toDateString() }}" value="{{ old('race_date') }}" class="rl27-tool-field !min-h-[40px]">
+                                <label for="hireSessionTime" class="block text-xs font-bold text-rl-text mb-1.5">Jam Mulai Sesi (WIB) <span class="text-rose-500">*</span></label>
+                                <input id="hireSessionTime" name="session_time" type="time" required value="{{ old('session_time', '05:30') }}" class="rl27-tool-field !min-h-[40px] font-mono">
                             </div>
                         </div>
 
@@ -908,10 +983,59 @@
                         </div>
                     </div>
 
-                    {{-- Section 02: Titik Kumpul (OpenStreetMap Picker) --}}
+                    {{-- Biaya Slot Race (Hanya tampil bila Jenis Sesi = Race) & Transportasi/Akomodasi --}}
+                    <div class="rl27-booking-section space-y-3.5">
+                        <div class="rl27-booking-section-head">
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">02 / SLOT RACE &amp; TRANSPORTASI</span>
+                            <span class="rl27-mono text-[10px] text-rl-muted">DI LUAR FEE RUANGLARI</span>
+                        </div>
+                        <p class="text-[11px] text-rl-muted leading-relaxed">
+                            RuangLari hanya memproses pembayaran jasa pacer melalui escrow. Biaya slot race serta transportasi &amp; akomodasi dikoordinasikan langsung antara runner dan pacer (0% fee RuangLari).
+                        </p>
+
+                        <div id="hireRaceSlotSection" class="{{ $oldBookingType === 'race' ? '' : 'hidden' }} space-y-2 p-3 rounded-md bg-rl-surface border border-rl-border">
+                            <div class="text-xs font-bold text-rl-text">Biaya Slot Race Pacer</div>
+                            @php $oldSlotStatus = old('race_slot_status', 'provided_by_runner'); @endphp
+                            <div class="space-y-1.5">
+                                <label class="flex items-center gap-2 text-xs text-rl-text cursor-pointer">
+                                    <input type="radio" name="race_slot_status" value="provided_by_runner" @checked($oldSlotStatus !== 'direct_settlement')>
+                                    <span>Sudah disediakan runner / pacer sudah punya slot</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-xs text-rl-text cursor-pointer">
+                                    <input type="radio" name="race_slot_status" value="direct_settlement" @checked($oldSlotStatus === 'direct_settlement')>
+                                    <span>Perlu biaya slot race (koordinasi langsung berdua)</span>
+                                </label>
+                            </div>
+                            <div id="hireRaceSlotDetails" class="{{ $oldSlotStatus === 'direct_settlement' ? '' : 'hidden' }} grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5">
+                                <input id="hireRaceSlotAmount" name="race_slot_amount" type="number" min="0" max="50000000" step="10000" value="{{ old('race_slot_amount') }}" placeholder="Estimasi nominal (Rp)" class="rl27-tool-field !min-h-[36px] !text-xs font-mono">
+                                <input name="race_slot_note" type="text" maxlength="255" value="{{ old('race_slot_note') }}" placeholder="Catatan (mis. slot 10K / Early Bird)" class="rl27-tool-field !min-h-[36px] !text-xs">
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 p-3 rounded-md bg-rl-surface border border-rl-border">
+                            <div class="text-xs font-bold text-rl-text">Transportasi &amp; Akomodasi</div>
+                            @php $oldTravelStatus = old('travel_accommodation_status', 'none'); @endphp
+                            <div class="space-y-1.5">
+                                <label class="flex items-center gap-2 text-xs text-rl-text cursor-pointer">
+                                    <input type="radio" name="travel_accommodation_status" value="none" @checked($oldTravelStatus !== 'direct_settlement')>
+                                    <span>Tidak diperlukan / sudah ditanggung</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-xs text-rl-text cursor-pointer">
+                                    <input type="radio" name="travel_accommodation_status" value="direct_settlement" @checked($oldTravelStatus === 'direct_settlement')>
+                                    <span>Ada biaya transport / akomodasi (koordinasi langsung berdua)</span>
+                                </label>
+                            </div>
+                            <div id="hireTravelDetails" class="{{ $oldTravelStatus === 'direct_settlement' ? '' : 'hidden' }} grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5">
+                                <input id="hireTravelAmount" name="travel_accommodation_amount" type="number" min="0" max="50000000" step="10000" value="{{ old('travel_accommodation_amount') }}" placeholder="Estimasi nominal (Rp)" class="rl27-tool-field !min-h-[36px] !text-xs font-mono">
+                                <input name="travel_accommodation_note" type="text" maxlength="255" value="{{ old('travel_accommodation_note') }}" placeholder="Rincian (bensin, tol, kereta, hotel)" class="rl27-tool-field !min-h-[36px] !text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Section 03: Titik Kumpul (OpenStreetMap Picker) --}}
                     <div class="rl27-booking-section space-y-3">
                         <div class="rl27-booking-section-head">
-                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">02 / TITIK KUMPUL (OPENSTREETMAP)</span>
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">03 / TITIK KUMPUL (OPENSTREETMAP)</span>
                             <button type="button" id="btnMeetUseGps" class="text-xs font-bold underline cursor-pointer bg-transparent border-0" style="color: var(--rl27-accent-text);">
                                 Gunakan GPS Saya
                             </button>
@@ -947,11 +1071,42 @@
                         </div>
                     </div>
 
-                    {{-- Section 03: Catatan & Ringkasan Pembayaran --}}
+                    {{-- Section 04: Skema Pembayaran, Catatan & Ringkasan --}}
                     <div class="rl27-booking-section space-y-3.5">
                         <div class="rl27-booking-section-head">
-                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">03 / CATATAN &amp; RINGKASAN</span>
+                            <span class="rl27-mono text-[10px] font-bold" style="color: var(--rl27-accent-text);">04 / PEMBAYARAN &amp; RINGKASAN</span>
                             <span class="rl27-mono text-[10px] text-rl-muted">ESCROW RUANGLARI</span>
+                        </div>
+
+                        <div>
+                            <span class="block text-xs font-bold text-rl-text mb-1.5">Pilihan Pembayaran Jasa (Setelah Pacer Menyetujui)</span>
+                            @php $oldScheme = old('payment_scheme', 'dp_50'); @endphp
+                            <div class="grid grid-cols-3 gap-2">
+                                <label data-dp-label class="flex flex-col gap-0.5 p-2.5 rounded-md bg-rl-surface border border-rl-border cursor-pointer">
+                                    <span class="flex items-center gap-1.5 text-xs font-bold text-rl-text">
+                                        <input type="radio" name="payment_scheme" value="dp_30" @checked($oldScheme === 'dp_30')>
+                                        DP 30%
+                                    </span>
+                                    <span class="text-[11px] text-rl-muted">Lunas H-1</span>
+                                </label>
+                                <label data-dp-label class="flex flex-col gap-0.5 p-2.5 rounded-md bg-rl-surface border border-rl-border cursor-pointer">
+                                    <span class="flex items-center gap-1.5 text-xs font-bold text-rl-text">
+                                        <input type="radio" name="payment_scheme" value="dp_50" @checked($oldScheme === 'dp_50')>
+                                        DP 50%
+                                    </span>
+                                    <span class="text-[11px] text-rl-muted">Lunas H-1</span>
+                                </label>
+                                <label class="flex flex-col gap-0.5 p-2.5 rounded-md bg-rl-surface border border-rl-border cursor-pointer">
+                                    <span class="flex items-center gap-1.5 text-xs font-bold text-rl-text">
+                                        <input type="radio" name="payment_scheme" value="full" @checked($oldScheme === 'full')>
+                                        Lunas 100%
+                                    </span>
+                                    <span class="text-[11px] text-rl-muted">Sekali bayar</span>
+                                </label>
+                            </div>
+                            <p id="hireDpHint" class="text-[11px] text-rl-muted mt-1">
+                                DP dihitung dari biaya jasa RuangLari saja. Sisa pelunasan jatuh tempo H-1 (24 jam sebelum sesi).
+                            </p>
                         </div>
 
                         <div>
@@ -961,19 +1116,31 @@
 
                         <div class="rounded-md bg-rl-surface border border-rl-border p-3.5 space-y-2">
                             <div class="flex items-center justify-between text-xs text-rl-secondary">
-                                <span id="hireSummaryRateLabel">Tarif Pacer</span>
+                                <span id="hireSummaryRateLabel">Tarif Jasa Pacer</span>
                                 <span id="hireSummaryRatePrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
                             </div>
                             <div id="hireSummaryAddonsRow" class="hidden flex items-center justify-between text-xs text-rl-secondary">
-                                <span>Add-on dipilih</span>
+                                <span id="hireSummaryAddonsLabel">Add-on dipilih</span>
                                 <span id="hireSummaryAddonsPrice" class="font-mono tabular-nums font-semibold text-rl-text">Rp 0</span>
                             </div>
                             <div class="pt-2 border-t border-rl-border flex items-center justify-between">
-                                <span class="text-xs font-bold text-rl-text">Total Pembayaran</span>
+                                <span class="text-xs font-bold text-rl-text">Total Jasa di RuangLari</span>
                                 <span id="hireSummaryTotal" class="text-lg font-mono tabular-nums font-bold text-rl-text">Rp {{ number_format($startingPrice, 0, ',', '.') }}</span>
                             </div>
-                            <p class="text-xs text-rl-muted pt-0.5">
-                                Dana ditahan aman di escrow RuangLari hingga sesi selesai. Tidak ada biaya tambahan di luar total ini.
+                            <div id="hireSummaryDpRow" class="hidden flex items-center justify-between text-xs text-rl-secondary">
+                                <span id="hireSummaryDpLabel">DP nanti setelah disetujui</span>
+                                <span id="hireSummaryDpAmount" class="font-mono tabular-nums font-bold text-rl-text">Rp 0</span>
+                            </div>
+                            <div id="hireSummaryBalanceRow" class="hidden flex items-center justify-between text-xs text-rl-muted">
+                                <span>Sisa pelunasan H-1</span>
+                                <span id="hireSummaryBalanceAmount" class="font-mono tabular-nums">Rp 0</span>
+                            </div>
+                            <div id="hireSummaryDirectRow" class="hidden pt-2 border-t border-rl-border flex items-center justify-between text-xs text-rl-muted">
+                                <span>Estimasi langsung runner &amp; pacer (luar escrow)</span>
+                                <span id="hireSummaryDirectAmount" class="font-mono tabular-nums">Rp 0</span>
+                            </div>
+                            <p class="text-[11px] text-rl-muted pt-0.5">
+                                Sekarang bayar Rp 0. Pembayaran baru diminta setelah pacer menyetujui ketersediaan jadwal &amp; rincian biaya.
                             </p>
                         </div>
                     </div>
@@ -982,14 +1149,14 @@
                 <div class="px-5 py-4 sm:px-6 border-t border-rl-border space-y-2 shrink-0">
                     @auth
                         <button id="btnProceedPayment" type="button" {{ $isPacerActive ? '' : 'disabled' }} class="rl27-btn rl27-btn-primary w-full">
-                            Lanjutkan Pembayaran <span class="rl27-arrow">&rarr;</span>
+                            Ajukan &amp; Cek Ketersediaan <span class="rl27-arrow">&rarr;</span>
                         </button>
                     @else
                         <a href="{{ route('login') }}" class="rl27-btn rl27-btn-primary w-full">
-                            Login untuk Melanjutkan Booking
+                            Login untuk Mengajukan Jadwal
                         </a>
                     @endauth
-                    <div class="text-xs text-rl-muted text-center">Kontak koordinasi terbuka di Booking Saya setelah pacer menyetujui jadwal.</div>
+                    <div class="text-xs text-rl-muted text-center">Belum ada pembayaran sekarang. Kontak WhatsApp terbuka setelah pacer menyetujui jadwal &amp; pembayaran DP/Lunas masuk.</div>
                 </div>
             </div>
         </div>
@@ -1033,9 +1200,25 @@ document.addEventListener('DOMContentLoaded', function(){
     var hireSummaryRateLabel = document.getElementById('hireSummaryRateLabel');
     var hireSummaryRatePrice = document.getElementById('hireSummaryRatePrice');
     var hireSummaryAddonsRow = document.getElementById('hireSummaryAddonsRow');
+    var hireSummaryAddonsLabel = document.getElementById('hireSummaryAddonsLabel');
     var hireSummaryAddonsPrice = document.getElementById('hireSummaryAddonsPrice');
     var hireSummaryTotal = document.getElementById('hireSummaryTotal');
+    var hireSummaryDpRow = document.getElementById('hireSummaryDpRow');
+    var hireSummaryDpLabel = document.getElementById('hireSummaryDpLabel');
+    var hireSummaryDpAmount = document.getElementById('hireSummaryDpAmount');
+    var hireSummaryBalanceRow = document.getElementById('hireSummaryBalanceRow');
+    var hireSummaryBalanceAmount = document.getElementById('hireSummaryBalanceAmount');
+    var hireSummaryDirectRow = document.getElementById('hireSummaryDirectRow');
+    var hireSummaryDirectAmount = document.getElementById('hireSummaryDirectAmount');
     var hireDistance = document.getElementById('hireDistance');
+    var hireSessionDate = document.getElementById('hireSessionDate');
+    var hireSessionTime = document.getElementById('hireSessionTime');
+    var hireRaceSlotSection = document.getElementById('hireRaceSlotSection');
+    var hireRaceSlotDetails = document.getElementById('hireRaceSlotDetails');
+    var hireRaceSlotAmount = document.getElementById('hireRaceSlotAmount');
+    var hireTravelDetails = document.getElementById('hireTravelDetails');
+    var hireTravelAmount = document.getElementById('hireTravelAmount');
+    var hireDpHint = document.getElementById('hireDpHint');
 
     var pacerName = @json($pacerName);
     var isPacerActive = @json((bool) $isPacerActive);
@@ -1058,41 +1241,151 @@ document.addEventListener('DOMContentLoaded', function(){
         return ratesData.find(function(r){ return Number(r.id) === id; }) || ratesData[0] || null;
     }
 
+    function getBookingType(){
+        var checked = document.querySelector('input[name="booking_type"]:checked');
+        return checked ? checked.value : 'training';
+    }
+
+    function syncSessionTypeSections(){
+        var isRace = getBookingType() === 'race';
+        if (hireRaceSlotSection) hireRaceSlotSection.classList.toggle('hidden', !isRace);
+
+        var slotChecked = document.querySelector('input[name="race_slot_status"]:checked');
+        if (hireRaceSlotDetails) {
+            hireRaceSlotDetails.classList.toggle('hidden', !(isRace && slotChecked && slotChecked.value === 'direct_settlement'));
+        }
+
+        var travelChecked = document.querySelector('input[name="travel_accommodation_status"]:checked');
+        if (hireTravelDetails) {
+            hireTravelDetails.classList.toggle('hidden', !(travelChecked && travelChecked.value === 'direct_settlement'));
+        }
+    }
+
+    function syncDpAvailability(){
+        var dpAllowed = true;
+        if (hireSessionDate && hireSessionDate.value) {
+            var timeVal = (hireSessionTime && hireSessionTime.value) ? hireSessionTime.value : '05:30';
+            var sessionDt = new Date(hireSessionDate.value + 'T' + timeVal + ':00');
+            if (!isNaN(sessionDt.getTime())) {
+                var diffHours = (sessionDt.getTime() - Date.now()) / 3600000;
+                dpAllowed = diffHours >= 48;
+            }
+        }
+        document.querySelectorAll('input[name="payment_scheme"]').forEach(function(r){
+            if (r.value === 'dp_30' || r.value === 'dp_50') {
+                r.disabled = !dpAllowed;
+                var lbl = r.closest('[data-dp-label]');
+                if (lbl) lbl.classList.toggle('opacity-50', !dpAllowed);
+            }
+        });
+        if (!dpAllowed) {
+            var fullRadio = document.querySelector('input[name="payment_scheme"][value="full"]');
+            if (fullRadio) fullRadio.checked = true;
+            if (hireDpHint) hireDpHint.textContent = 'Jadwal kurang dari 48 jam dari sekarang — gunakan pembayaran Lunas 100%.';
+        } else if (hireDpHint) {
+            hireDpHint.textContent = 'DP dihitung dari biaya jasa RuangLari saja. Sisa pelunasan jatuh tempo H-1 (24 jam sebelum sesi).';
+        }
+    }
+
     function updatePriceSummary(){
+        syncSessionTypeSections();
+        syncDpAvailability();
+
         var rate = getSelectedRate();
         var base = rate
             ? Number(rate.price)
             : Math.max({{ \App\Models\PacerRate::MIN_PRICE }}, Number(hireCustomPrice ? hireCustomPrice.value : fallbackPrice) || fallbackPrice);
         var addonsTotal = 0;
+        var hasNegoAddon = false;
+        var selectedAddonCount = 0;
+
         if (hireAddonsContainer) {
             hireAddonsContainer.querySelectorAll('input[name="addon_ids[]"]:checked').forEach(function(cb){
-                addonsTotal += Number(cb.getAttribute('data-addon-price') || 0);
+                selectedAddonCount++;
+                var price = Number(cb.getAttribute('data-addon-price') || 0);
+                addonsTotal += price;
+                if (price === 0) hasNegoAddon = true;
             });
         }
         if (hirePresetAddonsContainer) {
-            hirePresetAddonsContainer.querySelectorAll('input[name="addon_ids[]"]:checked, input[name="preset_addon_indexes[]"]:checked').forEach(function(cb){
-                addonsTotal += Number(cb.getAttribute('data-addon-price') || 0);
+            hirePresetAddonsContainer.querySelectorAll('input[name="addon_ids[]"]:checked').forEach(function(cb){
+                selectedAddonCount++;
+                var price = Number(cb.getAttribute('data-addon-price') || 0);
+                addonsTotal += price;
+                if (price === 0) hasNegoAddon = true;
+            });
+            hirePresetAddonsContainer.querySelectorAll('input[name="preset_addon_indexes[]"]:checked').forEach(function(cb){
+                selectedAddonCount++;
+                var idx = cb.value;
+                var priceInput = hirePresetAddonsContainer.querySelector('input[data-preset-addon-price="' + idx + '"]');
+                var price = priceInput && priceInput.value !== '' ? Math.max(0, Number(priceInput.value) || 0) : 0;
+                addonsTotal += price;
+                if (price === 0) hasNegoAddon = true;
             });
         }
+
+        var totalService = base + addonsTotal;
+
         if (hireSummaryRateLabel) {
-            hireSummaryRateLabel.textContent = rate ? rate.label : 'Nominal Tawaran Pelari';
+            hireSummaryRateLabel.textContent = rate ? rate.label : 'Nominal Jasa Usulan';
         }
         if (hireSummaryRatePrice) {
             hireSummaryRatePrice.textContent = formatIdr(base);
         }
         if (hireSummaryAddonsRow && hireSummaryAddonsPrice) {
-            hireSummaryAddonsRow.classList.toggle('hidden', addonsTotal <= 0);
-            hireSummaryAddonsPrice.textContent = formatIdr(addonsTotal);
+            hireSummaryAddonsRow.classList.toggle('hidden', selectedAddonCount === 0);
+            if (hireSummaryAddonsLabel) {
+                hireSummaryAddonsLabel.textContent = hasNegoAddon ? 'Add-on dipilih (termasuk nego)' : 'Add-on dipilih';
+            }
+            hireSummaryAddonsPrice.textContent = addonsTotal > 0 ? formatIdr(addonsTotal) : 'Nego / tentukan pacer';
         }
         if (hireSummaryTotal) {
-            hireSummaryTotal.textContent = formatIdr(base + addonsTotal);
+            hireSummaryTotal.textContent = formatIdr(totalService);
+        }
+
+        var schemeRadio = document.querySelector('input[name="payment_scheme"]:checked');
+        var scheme = schemeRadio ? schemeRadio.value : 'full';
+        var dpPct = scheme === 'dp_30' ? 30 : (scheme === 'dp_50' ? 50 : 0);
+        if (hireSummaryDpRow && hireSummaryDpAmount && hireSummaryBalanceRow && hireSummaryBalanceAmount) {
+            if (dpPct > 0) {
+                var dpAmt = Math.round(totalService * (dpPct / 100));
+                hireSummaryDpRow.classList.remove('hidden');
+                hireSummaryBalanceRow.classList.remove('hidden');
+                if (hireSummaryDpLabel) hireSummaryDpLabel.textContent = 'DP ' + dpPct + '% nanti setelah disetujui';
+                hireSummaryDpAmount.textContent = formatIdr(dpAmt);
+                hireSummaryBalanceAmount.textContent = formatIdr(Math.max(0, totalService - dpAmt));
+            } else {
+                hireSummaryDpRow.classList.add('hidden');
+                hireSummaryBalanceRow.classList.add('hidden');
+            }
+        }
+
+        var directTotal = 0;
+        if (getBookingType() === 'race') {
+            var slotChecked = document.querySelector('input[name="race_slot_status"]:checked');
+            if (slotChecked && slotChecked.value === 'direct_settlement' && hireRaceSlotAmount) {
+                directTotal += Math.max(0, Number(hireRaceSlotAmount.value) || 0);
+            }
+        }
+        var travelChecked = document.querySelector('input[name="travel_accommodation_status"]:checked');
+        if (travelChecked && travelChecked.value === 'direct_settlement' && hireTravelAmount) {
+            directTotal += Math.max(0, Number(hireTravelAmount.value) || 0);
+        }
+        if (hireSummaryDirectRow && hireSummaryDirectAmount) {
+            hireSummaryDirectRow.classList.toggle('hidden', directTotal <= 0);
+            hireSummaryDirectAmount.textContent = formatIdr(directTotal);
         }
     }
 
-    function renderRateAddons(){
+    function renderRateAddons(skipTypeSync){
         var rate = getSelectedRate();
         if (rate && rate.distance_code && hireDistance) {
             hireDistance.value = String(rate.distance_code).toUpperCase();
+        }
+        if (!skipTypeSync && rate && rate.pricing_type) {
+            var targetType = rate.pricing_type === 'race_package' ? 'race' : 'training';
+            var typeRadio = document.querySelector('input[name="booking_type"][value="' + targetType + '"]');
+            if (typeRadio) typeRadio.checked = true;
         }
         if (!hireAddonsWrapper || !hireAddonsContainer) {
             updatePriceSummary();
@@ -1107,13 +1400,15 @@ document.addEventListener('DOMContentLoaded', function(){
         }
         hireAddonsWrapper.classList.remove('hidden');
         hireAddonsContainer.innerHTML = addons.map(function(a){
+            var priceNum = Number(a.price || 0);
+            var priceLabel = priceNum > 0 ? '+ ' + formatIdr(priceNum) : 'Gratis / Nego';
             return '<label class="flex items-start justify-between gap-3 p-3 rounded-md bg-rl-surface-2 border border-rl-border hover:border-rl-accent cursor-pointer">'
                 + '<span class="flex items-start gap-2.5">'
-                + '<input type="checkbox" name="addon_ids[]" value="' + Number(a.id) + '" data-addon-price="' + Number(a.price) + '" class="mt-0.5 rounded">'
+                + '<input type="checkbox" name="addon_ids[]" value="' + Number(a.id) + '" data-addon-price="' + priceNum + '" class="mt-0.5 rounded">'
                 + '<span><span class="block text-xs font-semibold text-rl-text">' + escapeHtml(a.name) + '</span>'
                 + (a.description ? '<span class="block text-xs text-rl-muted mt-0.5">' + escapeHtml(a.description) + '</span>' : '')
                 + '</span></span>'
-                + '<span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">+ ' + formatIdr(a.price) + '</span>'
+                + '<span class="text-xs font-mono tabular-nums font-bold text-rl-text shrink-0">' + priceLabel + '</span>'
                 + '</label>';
         }).join('');
         hireAddonsContainer.querySelectorAll('input[name="addon_ids[]"]').forEach(function(cb){
@@ -1134,10 +1429,27 @@ document.addEventListener('DOMContentLoaded', function(){
         });
     });
     if (hirePresetAddonsContainer) {
-        hirePresetAddonsContainer.querySelectorAll('input[name="addon_ids[]"], input[name="preset_addon_indexes[]"]').forEach(function(cb){
+        hirePresetAddonsContainer.querySelectorAll('input[name="addon_ids[]"]').forEach(function(cb){
             cb.addEventListener('change', updatePriceSummary);
         });
+        hirePresetAddonsContainer.querySelectorAll('input[data-preset-addon-toggle]').forEach(function(cb){
+            cb.addEventListener('change', function(){
+                var wrap = hirePresetAddonsContainer.querySelector('[data-preset-price-wrap="' + cb.getAttribute('data-preset-addon-toggle') + '"]');
+                if (wrap) wrap.classList.toggle('hidden', !cb.checked);
+                updatePriceSummary();
+            });
+        });
+        hirePresetAddonsContainer.querySelectorAll('input[data-preset-addon-price]').forEach(function(inp){
+            inp.addEventListener('input', updatePriceSummary);
+        });
     }
+    document.querySelectorAll('input[name="booking_type"], input[name="race_slot_status"], input[name="travel_accommodation_status"], input[name="payment_scheme"]').forEach(function(el){
+        el.addEventListener('change', updatePriceSummary);
+    });
+    if (hireSessionDate) hireSessionDate.addEventListener('change', updatePriceSummary);
+    if (hireSessionTime) hireSessionTime.addEventListener('change', updatePriceSummary);
+    if (hireRaceSlotAmount) hireRaceSlotAmount.addEventListener('input', updatePriceSummary);
+    if (hireTravelAmount) hireTravelAmount.addEventListener('input', updatePriceSummary);
 
     async function shareProfile(){
         var shareData = {
@@ -1175,7 +1487,7 @@ document.addEventListener('DOMContentLoaded', function(){
         if (preselectRateId && hireRateSelect) {
             hireRateSelect.value = String(preselectRateId);
         }
-        renderRateAddons();
+        renderRateAddons(!preselectRateId);
         hireModal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
         setTimeout(initMeetingMap, 60);
@@ -1346,9 +1658,12 @@ document.addEventListener('DOMContentLoaded', function(){
     });
 
     if (hireRateSelect) {
-        hireRateSelect.addEventListener('change', renderRateAddons);
+        hireRateSelect.addEventListener('change', function(){ renderRateAddons(false); });
     }
-    renderRateAddons();
+    renderRateAddons(@json(old('booking_type') !== null));
+    @if($errors->any() || session('error'))
+        openHireModal();
+    @endif
 
     if (btnProceedPayment) btnProceedPayment.addEventListener('click', function(){
         if (!hireBookingForm || !isPacerActive) return;

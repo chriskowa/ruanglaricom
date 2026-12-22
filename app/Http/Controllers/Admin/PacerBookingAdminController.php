@@ -43,7 +43,8 @@ class PacerBookingAdminController extends Controller
             PacerBookingStatus::ACCEPTED->value,
             PacerBookingStatus::CONFIRMED->value,
             PacerBookingStatus::DISPUTED->value,
-        ])->sum('total_amount');
+        ])->get(['paid_amount', 'total_amount', 'status'])
+            ->sum(fn (PacerBooking $b) => $b->escrowAmount());
 
         $platformFeeEarned = (float) PacerBooking::where('status', PacerBookingStatus::COMPLETED->value)
             ->sum('platform_fee_amount');

@@ -14,10 +14,11 @@ class PacerAddon extends Model
         'per_hour' => 'Per Jam',
     ];
 
+    // Label templates only — prices are set by the pacer or proposed by the runner.
     public const SYSTEM_PRESETS = [
-        ['name' => 'Dokumentasi Foto', 'unit' => 'per_race', 'suggested_price' => 150000],
-        ['name' => 'Dokumentasi Foto (Per Jam)', 'unit' => 'per_hour', 'suggested_price' => 100000],
-        ['name' => 'Dokumentasi Video', 'unit' => 'per_race', 'suggested_price' => 250000],
+        ['name' => 'Dokumentasi Foto', 'unit' => 'per_race', 'suggested_price' => 0],
+        ['name' => 'Dokumentasi Foto (Per Jam)', 'unit' => 'per_hour', 'suggested_price' => 0],
+        ['name' => 'Dokumentasi Video', 'unit' => 'per_race', 'suggested_price' => 0],
     ];
 
     protected $fillable = [
