@@ -119,7 +119,7 @@
 
                         <div class="rounded-xl border border-slate-700 bg-slate-900/40 p-4 text-xs text-slate-300 space-y-2">
                             <div class="font-bold text-white">Kolom CSV</div>
-                            <div class="text-slate-400">Wajib: group_key, pic_name, pic_email, pic_phone, name, email, phone, gender, category_id, id_card, address, payment_status. Opsional: coupon_code, city, province, postal_code, emergency_contact_name, emergency_contact_number, date_of_birth, target_time, jersey_size, bib_number (jika dikosongi, sistem otomatis mengisi nomor BIB yang kosong berurutan).</div>
+                            <div class="text-slate-400">Wajib: name (dan jersey_size jika official jersey aktif). Opsional: group_key, pic_name, pic_email, pic_phone, category_id (otomatis ke kategori pertama jika kosong), email, phone, gender, id_card, address, emergency_contact_name, emergency_contact_number, payment_status (default pending), coupon_code, city, province, postal_code, date_of_birth, target_time, jersey_size, blood_type, bib_number (otomatis mengisi nomor BIB yang kosong berurutan).</div>
                             <div class="flex flex-wrap gap-2 pt-2">
                                 <a href="{{ route('eo.events.participants.import-template', $event) }}" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>

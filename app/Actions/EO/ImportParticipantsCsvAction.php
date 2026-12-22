@@ -64,24 +64,15 @@ class ImportParticipantsCsvAction
         }
 
         $required = [
-            'group_key',
-            'pic_name',
-            'pic_email',
-            'pic_phone',
             'name',
-            'email',
-            'phone',
-            'gender',
-            'category_id',
-            'id_card',
-            'address',
-            'payment_status',
         ];
         foreach ($required as $col) {
             if (! in_array($col, $header, true)) {
                 throw ValidationException::withMessages(['file' => ["Kolom wajib tidak ditemukan: {$col}"]]);
             }
         }
+
+        $defaultCategoryId = (int) ($event->categories()->orderBy('id')->value('id') ?? 0);
 
         $errors = [];
         $byGroup = [];
@@ -101,9 +92,14 @@ class ImportParticipantsCsvAction
 
             $categoryId = (int) ($r['category_id'] ?? 0);
             if ($categoryId <= 0) {
-                $errors[] = $this->err($rn, 'category_id tidak valid.');
-                continue;
+                if ($defaultCategoryId > 0) {
+                    $categoryId = $defaultCategoryId;
+                } else {
+                    $errors[] = $this->err($rn, 'category_id tidak valid dan event belum memiliki kategori.');
+                    continue;
+                }
             }
+            $r['category_id'] = $categoryId;
 
             $name = (string) ($r['name'] ?? '');
             if ($name === '' || mb_strlen($name) > 255) {
@@ -112,13 +108,13 @@ class ImportParticipantsCsvAction
             }
 
             $email = (string) ($r['email'] ?? '');
-            if ($email === '' || mb_strlen($email) > 255 || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            if ($email !== '' && (mb_strlen($email) > 255 || ! filter_var($email, FILTER_VALIDATE_EMAIL))) {
                 $errors[] = $this->err($rn, 'email peserta tidak valid atau terlalu panjang.');
                 continue;
             }
 
             $phone = (string) ($r['phone'] ?? '');
-            if ($phone === '' || ! preg_match('/^[0-9]+$/', $phone) || mb_strlen($phone) < 10 || mb_strlen($phone) > 15) {
+            if ($phone !== '' && (! preg_match('/^[0-9]+$/', $phone) || mb_strlen($phone) < 10 || mb_strlen($phone) > 15)) {
                 $errors[] = $this->err($rn, 'phone peserta harus angka, min 10 dan max 15 digit.');
                 continue;
             }
@@ -133,14 +129,14 @@ class ImportParticipantsCsvAction
             }
 
             $idCard = (string) ($r['id_card'] ?? '');
-            if ($idCard === '' || mb_strlen($idCard) > 50) {
-                $errors[] = $this->err($rn, 'id_card wajib diisi dan maksimal 50 karakter.');
+            if ($idCard !== '' && mb_strlen($idCard) > 50) {
+                $errors[] = $this->err($rn, 'id_card maksimal 50 karakter.');
                 continue;
             }
 
             $address = (string) ($r['address'] ?? '');
-            if ($address === '' || mb_strlen($address) > 500) {
-                $errors[] = $this->err($rn, 'address wajib diisi dan maksimal 500 karakter.');
+            if ($address !== '' && mb_strlen($address) > 500) {
+                $errors[] = $this->err($rn, 'address maksimal 500 karakter.');
                 continue;
             }
 
@@ -191,13 +187,13 @@ class ImportParticipantsCsvAction
                 }
             }
 
+            $jsz = strtoupper(trim((string) ($r['jersey_size'] ?? '')));
+            if ($jsz === 'XXL') {
+                $jsz = '2XL';
+            } elseif ($jsz === 'XXXL') {
+                $jsz = '3XL';
+            }
             if ($event->premium_amenities['jersey']['enabled'] ?? false) {
-                $jsz = strtoupper(trim((string) ($r['jersey_size'] ?? '')));
-                if ($jsz === 'XXL') {
-                    $jsz = '2XL';
-                } elseif ($jsz === 'XXXL') {
-                    $jsz = '3XL';
-                }
                 if ($jsz === '') {
                     $errors[] = $this->err($rn, 'jersey_size wajib diisi karena official jersey aktif.');
                     continue;
@@ -208,7 +204,7 @@ class ImportParticipantsCsvAction
                 }
                 $r['jersey_size'] = $jsz;
             } else {
-                $r['jersey_size'] = null;
+                $r['jersey_size'] = $jsz !== '' ? $jsz : null;
             }
 
             $bt = strtoupper(trim((string) ($r['blood_type'] ?? '')));
@@ -236,12 +232,14 @@ class ImportParticipantsCsvAction
                 }
             }
 
-            $keyInFile = strtolower($idCard).'|'.$categoryId;
-            if (isset($seenInFile[$keyInFile])) {
-                $errors[] = $this->err($rn, 'Duplikat id_card + category_id di CSV.');
-                continue;
+            if ($idCard !== '' && $idCard !== '-') {
+                $keyInFile = strtolower($idCard).'|'.$categoryId;
+                if (isset($seenInFile[$keyInFile])) {
+                    $errors[] = $this->err($rn, 'Duplikat id_card + category_id di CSV.');
+                    continue;
+                }
+                $seenInFile[$keyInFile] = true;
             }
-            $seenInFile[$keyInFile] = true;
 
             $status = (string) ($r['payment_status'] ?? 'pending');
             $status = strtolower(trim($status));
@@ -316,15 +314,15 @@ class ImportParticipantsCsvAction
                 $rPicName = trim((string) ($r['pic_name'] ?? ''));
                 $rPicPhone = preg_replace('/\D+/', '', (string) ($r['pic_phone'] ?? ''));
 
-                if ($rPicEmail === '' || mb_strlen($rPicEmail) > 255 || ! filter_var($rPicEmail, FILTER_VALIDATE_EMAIL)) {
+                if ($rPicEmail !== '' && (mb_strlen($rPicEmail) > 255 || ! filter_var($rPicEmail, FILTER_VALIDATE_EMAIL))) {
                     $errors[] = $this->err($rn, 'pic_email tidak valid atau terlalu panjang.');
                     continue 2;
                 }
-                if ($rPicName === '' || mb_strlen($rPicName) > 255) {
-                    $errors[] = $this->err($rn, 'pic_name wajib diisi dan maksimal 255 karakter.');
+                if ($rPicName !== '' && mb_strlen($rPicName) > 255) {
+                    $errors[] = $this->err($rn, 'pic_name maksimal 255 karakter.');
                     continue 2;
                 }
-                if ($rPicPhone === '' || ! preg_match('/^[0-9]+$/', $rPicPhone) || mb_strlen($rPicPhone) < 10 || mb_strlen($rPicPhone) > 15) {
+                if ($rPicPhone !== '' && (! preg_match('/^[0-9]+$/', $rPicPhone) || mb_strlen($rPicPhone) < 10 || mb_strlen($rPicPhone) > 15)) {
                     $errors[] = $this->err($rn, 'pic_phone harus angka, min 10 dan max 15 digit.');
                     continue 2;
                 }
@@ -356,7 +354,7 @@ class ImportParticipantsCsvAction
 
             $groups[] = [
                 'group_key' => $groupKey,
-                'pic_name' => $picName,
+                'pic_name' => $picName !== '' ? $picName : (string) ($operator->name ?: 'Import CSV'),
                 'pic_email' => $picEmail,
                 'pic_phone' => $picPhone,
                 'payment_status' => $paymentStatus,
@@ -488,15 +486,17 @@ class ImportParticipantsCsvAction
                         $cat = $categories->get($cid);
 
                         $idCard = (string) $r['id_card'];
-                        $already = Participant::where('race_category_id', $cid)
-                            ->where('id_card', $idCard)
-                            ->whereHas('transaction', function ($q) use ($event) {
-                                $q->where('event_id', $event->id);
-                            })
-                            ->exists();
-                        if ($already) {
-                            $skippedExisting++;
-                            continue;
+                        if ($idCard !== '' && $idCard !== '-') {
+                            $already = Participant::where('race_category_id', $cid)
+                                ->where('id_card', $idCard)
+                                ->whereHas('transaction', function ($q) use ($event) {
+                                    $q->where('event_id', $event->id);
+                                })
+                                ->exists();
+                            if ($already) {
+                                $skippedExisting++;
+                                continue;
+                            }
                         }
 
                         $priceInfo = $this->getCategoryPrice($cat);
@@ -518,10 +518,10 @@ class ImportParticipantsCsvAction
                             'race_category_id' => $cid,
                             'name' => (string) $r['name'],
                             'gender' => $r['gender'] !== '' ? $r['gender'] : null,
-                            'phone' => (string) $r['phone'],
-                            'email' => (string) $r['email'],
-                            'id_card' => (string) $r['id_card'],
-                            'address' => (string) $r['address'],
+                            'phone' => $r['phone'] !== '' ? (string) $r['phone'] : '-',
+                            'email' => $r['email'] !== '' ? (string) $r['email'] : '-',
+                            'id_card' => $idCard !== '' ? $idCard : '-',
+                            'address' => $r['address'] !== '' ? (string) $r['address'] : null,
                             'city' => $r['city'] !== '' ? (string) $r['city'] : null,
                             'province' => $r['province'] !== '' ? (string) $r['province'] : null,
                             'postal_code' => $r['postal_code'] !== '' ? (string) $r['postal_code'] : null,
@@ -598,12 +598,16 @@ class ImportParticipantsCsvAction
                 $createdTransactions++;
 
                 if ($sendEmailIfPaid && $transaction->payment_status === 'paid') {
-                    if ($useQueue) {
-                        ProcessPaidEventTransaction::dispatch($transaction);
-                    } else {
-                        ProcessPaidEventTransaction::dispatchSync($transaction);
+                    $hasValidEmail = filter_var($g['pic_email'], FILTER_VALIDATE_EMAIL)
+                        || collect($g['items'])->contains(fn ($it) => filter_var($it['email'] ?? '', FILTER_VALIDATE_EMAIL));
+                    if ($hasValidEmail) {
+                        if ($useQueue) {
+                            ProcessPaidEventTransaction::dispatch($transaction);
+                        } else {
+                            ProcessPaidEventTransaction::dispatchSync($transaction);
+                        }
+                        $emailedPaid++;
                     }
-                    $emailedPaid++;
                 }
             } catch (ValidationException $e) {
                 foreach ($g['items'] as $it) {
@@ -765,7 +769,7 @@ class ImportParticipantsCsvAction
         $r['address'] = trim((string) ($r['address'] ?? ''));
         $r['coupon_code'] = trim((string) ($r['coupon_code'] ?? ''));
 
-        foreach (['city', 'province', 'postal_code', 'emergency_contact_name', 'emergency_contact_number', 'date_of_birth', 'target_time', 'jersey_size', 'blood_type', 'bib_number'] as $k) {
+        foreach (['group_key', 'pic_name', 'pic_email', 'pic_phone', 'category_id', 'id_card', 'payment_status', 'city', 'province', 'postal_code', 'emergency_contact_name', 'emergency_contact_number', 'date_of_birth', 'target_time', 'jersey_size', 'blood_type', 'bib_number'] as $k) {
             if (! array_key_exists($k, $r)) {
                 $r[$k] = '';
             } else {
