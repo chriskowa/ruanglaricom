@@ -239,6 +239,97 @@
     body.theme-light #report-page-container .text-slate-500 {
         color: var(--rep-muted) !important;
     }
+    /* Accent & Semantic Status Helpers (Theme-aware across Dark, Editorial 2027, & Light) */
+    .rep-badge-ok {
+        background-color: rgba(199, 255, 0, 0.14);
+        color: #d9f99d;
+        border: 1px solid rgba(199, 255, 0, 0.35);
+    }
+    .rep-badge-warn {
+        background-color: rgba(245, 158, 11, 0.14);
+        color: #fcd34d;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .rep-badge-err {
+        background-color: rgba(244, 63, 94, 0.14);
+        color: #fda4af;
+        border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+    .rep-badge-info {
+        background-color: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .rep-badge-neutral {
+        background-color: var(--rep-btn-bg);
+        color: var(--rep-btn-text);
+        border: 1px solid var(--rep-btn-border);
+    }
+    .rep-popup-header-ok {
+        background-color: var(--rl-accent, #c7ff00) !important;
+        color: var(--rl-accent-fg, #050a14) !important;
+    }
+    .rep-popup-header-warn {
+        background-color: #f59e0b !important;
+        color: #0f172a !important;
+    }
+    .rep-popup-header-err {
+        background-color: #dc2626 !important;
+        color: #ffffff !important;
+    }
+    html[data-rl-mode="light"] .rep-badge-ok,
+    body.theme-light .rep-badge-ok {
+        background-color: #ecfccb !important;
+        color: #365314 !important;
+        border-color: #a3e635 !important;
+    }
+    html[data-rl-mode="light"] .rep-badge-warn,
+    body.theme-light .rep-badge-warn {
+        background-color: #fef3c7 !important;
+        color: #92400e !important;
+        border-color: #f59e0b !important;
+    }
+    html[data-rl-mode="light"] .rep-badge-err,
+    body.theme-light .rep-badge-err {
+        background-color: #ffe4e6 !important;
+        color: #9f1239 !important;
+        border-color: #fb7185 !important;
+    }
+    html[data-rl-mode="light"] .rep-badge-info,
+    body.theme-light .rep-badge-info {
+        background-color: #e0f2fe !important;
+        color: #075985 !important;
+        border-color: #38bdf8 !important;
+    }
+
+    /* Standalone proof modal (appended to document.body) */
+    #report-proof-modal .rep-modal-card {
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
+        color: var(--rep-body) !important;
+    }
+    #report-proof-modal .rep-modal-surface {
+        background-color: var(--rep-card-subtle) !important;
+        border-color: var(--rep-border) !important;
+    }
+    #report-proof-modal .text-white {
+        color: var(--rep-head) !important;
+    }
+    #report-proof-modal .text-slate-300 {
+        color: var(--rep-body) !important;
+    }
+    #report-proof-modal .text-slate-400 {
+        color: var(--rep-muted) !important;
+    }
+    #report-proof-modal .bg-slate-800 {
+        background-color: var(--rep-btn-bg) !important;
+        border: 1px solid var(--rep-btn-border) !important;
+        color: var(--rep-btn-text) !important;
+    }
+    #report-proof-modal .bg-slate-800:hover {
+        background-color: var(--rep-btn-hover) !important;
+    }
+
     html[data-rl-mode="light"] #report-page-container .text-lime-300,
     html[data-rl-mode="light"] #report-page-container .text-lime-400,
     body.theme-light #report-page-container .text-lime-300,
@@ -247,25 +338,37 @@
     }
     html[data-rl-mode="light"] #report-page-container .text-amber-300,
     html[data-rl-mode="light"] #report-page-container .text-amber-400,
+    html[data-rl-mode="light"] #report-page-container .text-yellow-300,
+    html[data-rl-mode="light"] #report-page-container .text-yellow-400,
     body.theme-light #report-page-container .text-amber-300,
-    body.theme-light #report-page-container .text-amber-400 {
-        color: #b45309 !important;
+    body.theme-light #report-page-container .text-amber-400,
+    body.theme-light #report-page-container .text-yellow-300,
+    body.theme-light #report-page-container .text-yellow-400 {
+        color: #92400e !important;
     }
     html[data-rl-mode="light"] #report-page-container .text-emerald-300,
     html[data-rl-mode="light"] #report-page-container .text-emerald-400,
     body.theme-light #report-page-container .text-emerald-300,
     body.theme-light #report-page-container .text-emerald-400 {
-        color: #15803d !important;
+        color: #166534 !important;
     }
     html[data-rl-mode="light"] #report-page-container .text-cyan-300,
     html[data-rl-mode="light"] #report-page-container .text-cyan-400,
+    html[data-rl-mode="light"] #report-page-container .text-sky-300,
+    html[data-rl-mode="light"] #report-page-container .text-sky-400,
     body.theme-light #report-page-container .text-cyan-300,
-    body.theme-light #report-page-container .text-cyan-400 {
+    body.theme-light #report-page-container .text-cyan-400,
+    body.theme-light #report-page-container .text-sky-300,
+    body.theme-light #report-page-container .text-sky-400 {
         color: #0369a1 !important;
     }
+    html[data-rl-mode="light"] #report-page-container .text-rose-300,
     html[data-rl-mode="light"] #report-page-container .text-rose-400,
+    html[data-rl-mode="light"] #report-page-container .text-red-300,
     html[data-rl-mode="light"] #report-page-container .text-red-400,
+    body.theme-light #report-page-container .text-rose-300,
     body.theme-light #report-page-container .text-rose-400,
+    body.theme-light #report-page-container .text-red-300,
     body.theme-light #report-page-container .text-red-400 {
         color: #b91c1c !important;
     }
@@ -298,35 +401,69 @@
         background-color: var(--rep-card-subtle) !important;
     }
 
-    /* Modal surfaces in light mode */
+    /* Modal surfaces in dark, Editorial 2027, and light modes */
+    #report-page-container #doorprizeModalCard,
+    #report-page-container #edit-modal > .rep-modal-card,
+    #report-page-container #detail-modal > .rep-modal-card,
+    #report-page-container #staffIdentityModal .rep-modal-card,
+    #report-page-container #qrScanModal .rep-modal-card,
+    #report-page-container #qrResultPopupModal .rep-modal-card,
+    #report-page-container #coupon-report-modal > .rep-modal-card,
+    #report-page-container #activityLogModal .rep-modal-card {
+        background-color: var(--rep-card) !important;
+        border-color: var(--rep-border) !important;
+        color: var(--rep-body) !important;
+    }
     html[data-rl-mode="light"] #report-page-container #doorprizeModalCard,
-    html[data-rl-mode="light"] #report-page-container #edit-modal > div,
-    html[data-rl-mode="light"] #report-page-container #detail-modal > div,
-    html[data-rl-mode="light"] #report-page-container #qrScanModal .relative,
-    html[data-rl-mode="light"] #report-page-container #coupon-report-modal > div,
-    html[data-rl-mode="light"] #report-page-container #activityLogModal .pointer-events-auto,
+    html[data-rl-mode="light"] #report-page-container #edit-modal > .rep-modal-card,
+    html[data-rl-mode="light"] #report-page-container #detail-modal > .rep-modal-card,
+    html[data-rl-mode="light"] #report-page-container #staffIdentityModal .rep-modal-card,
+    html[data-rl-mode="light"] #report-page-container #qrScanModal .rep-modal-card,
+    html[data-rl-mode="light"] #report-page-container #qrResultPopupModal .rep-modal-card,
+    html[data-rl-mode="light"] #report-page-container #coupon-report-modal > .rep-modal-card,
+    html[data-rl-mode="light"] #report-page-container #activityLogModal .rep-modal-card,
     body.theme-light #report-page-container #doorprizeModalCard,
-    body.theme-light #report-page-container #edit-modal > div,
-    body.theme-light #report-page-container #detail-modal > div,
-    body.theme-light #report-page-container #qrScanModal .relative,
-    body.theme-light #report-page-container #coupon-report-modal > div,
-    body.theme-light #report-page-container #activityLogModal .pointer-events-auto {
+    body.theme-light #report-page-container #edit-modal > .rep-modal-card,
+    body.theme-light #report-page-container #detail-modal > .rep-modal-card,
+    body.theme-light #report-page-container #staffIdentityModal .rep-modal-card,
+    body.theme-light #report-page-container #qrScanModal .rep-modal-card,
+    body.theme-light #report-page-container #qrResultPopupModal .rep-modal-card,
+    body.theme-light #report-page-container #coupon-report-modal > .rep-modal-card,
+    body.theme-light #report-page-container #activityLogModal .rep-modal-card {
         background-color: var(--rep-card) !important;
         border-color: var(--rep-border) !important;
         color: var(--rep-head) !important;
         box-shadow: 0 16px 32px rgba(16, 23, 19, 0.14) !important;
     }
-    body.theme-light #report-page-container #doorprizeModalCard .border-b,
-    body.theme-light #report-page-container #edit-modal .border-b,
-    body.theme-light #report-page-container #detail-modal .border-b,
-    body.theme-light #report-page-container #qrScanModal .border-b,
-    body.theme-light #report-page-container #coupon-report-modal .border-b,
-    body.theme-light #report-page-container #activityLogModal .border-b {
-        border-color: #e2e8f0 !important;
+    html[data-rl-mode="light"] #report-page-container .rep-modal-card .border-b,
+    html[data-rl-mode="light"] #report-page-container .rep-modal-card .border-t,
+    body.theme-light #report-page-container .rep-modal-card .border-b,
+    body.theme-light #report-page-container .rep-modal-card .border-t {
+        border-color: var(--rep-border) !important;
+    }
+    html[data-rl-mode="light"] #report-page-container #qrPopupHeader.rep-popup-header-ok *,
+    body.theme-light #report-page-container #qrPopupHeader.rep-popup-header-ok * {
+        color: var(--rl-accent-fg, #050a14) !important;
+    }
+    html[data-rl-mode="light"] #report-page-container #qrPopupHeader.rep-popup-header-warn *,
+    body.theme-light #report-page-container #qrPopupHeader.rep-popup-header-warn * {
+        color: #0f172a !important;
+    }
+    html[data-rl-mode="light"] #report-page-container #qrPopupHeader.rep-popup-header-err *,
+    body.theme-light #report-page-container #qrPopupHeader.rep-popup-header-err * {
+        color: #ffffff !important;
+    }
+    html[data-rl-mode="light"] #report-page-container #doorprizeModal .text-slate-500,
+    html[data-rl-mode="light"] #report-page-container #doorprizeModal .text-slate-600,
+    html[data-rl-mode="light"] #report-page-container #activityLogModal .text-slate-500,
+    body.theme-light #report-page-container #doorprizeModal .text-slate-500,
+    body.theme-light #report-page-container #doorprizeModal .text-slate-600,
+    body.theme-light #report-page-container #activityLogModal .text-slate-500 {
+        color: var(--rep-muted) !important;
     }
 
     #doorprizeModalCard:fullscreen {
-        background-color: #020617 !important;
+        background-color: var(--rep-canvas) !important;
         padding: 2.5rem !important;
         width: 100vw !important;
         height: 100vh !important;
@@ -1214,16 +1351,16 @@
     <div class="fixed inset-0 bg-slate-950/80 transition-opacity" onclick="closeDoorprizeModal()"></div>
     <div class="fixed inset-0 z-10 overflow-y-auto">
         <div class="flex min-h-full items-center justify-center p-4 text-center">
-            <div id="doorprizeModalCard" class="relative transform overflow-hidden rounded-lg bg-slate-900 border border-slate-800 text-left shadow-2xl transition-all w-full max-w-4xl p-6">
+            <div id="doorprizeModalCard" class="rep-modal-card relative transform overflow-hidden rounded-lg bg-slate-900 border border-slate-800 text-left shadow-xl transition-all w-full max-w-4xl p-6">
                 
                 <!-- Action Controls -->
                 <div class="absolute top-4 right-4 flex items-center gap-2 z-30">
-                    <button type="button" onclick="toggleDoorprizeFullscreen()" class="p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Toggle Fullscreen">
+                    <button type="button" onclick="toggleDoorprizeFullscreen()" class="p-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition" title="Toggle Fullscreen">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" id="fullscreenIcon">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
                         </svg>
                     </button>
-                    <button type="button" onclick="closeDoorprizeModal()" class="p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Tutup">
+                    <button type="button" onclick="closeDoorprizeModal()" class="p-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition" title="Tutup">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -1235,7 +1372,7 @@
                     <h3 class="font-brand-heading text-xl font-bold text-white flex items-center gap-2">
                         <span>Undian Doorprize Peserta</span>
                     </h3>
-                    <p class="text-xs text-slate-400 mt-1">Mengundi pemenang secara acak dari peserta berstatus lunas (Paid) untuk event <strong>{{ $event->name }}</strong>.</p>
+                    <p class="text-xs text-slate-300 mt-1">Mengundi pemenang secara acak dari peserta berstatus lunas (Paid) untuk event <strong>{{ $event->name }}</strong>.</p>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -1244,17 +1381,17 @@
                         
                         <!-- Draw Name Input -->
                         <div class="mb-4">
-                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Nama Undian / Hadiah</label>
-                            <input type="text" id="doorprizeDrawName" placeholder="Masukkan nama undian (misal: Sepeda Lipat, Smartwatch, Voucher)" class="w-full px-3 py-2 rounded-md border border-slate-800 bg-slate-900 text-white text-xs focus:outline-none focus:border-slate-600 placeholder-slate-500 transition">
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Nama Undian / Hadiah</label>
+                            <input type="text" id="doorprizeDrawName" placeholder="Masukkan nama undian (misal: Sepeda Lipat, Smartwatch, Voucher)" class="w-full px-3 py-2 rounded-md border border-slate-800 bg-slate-900 text-white text-xs focus:outline-none focus:border-slate-600 placeholder-slate-400 transition">
                         </div>
 
                         <!-- Draw Display Board -->
                         <div class="flex flex-col items-center justify-center min-h-[220px] text-center">
-                            <div id="doorprizeDrawBoard" class="w-full flex flex-col items-center justify-center p-6 rounded-lg border border-slate-800 transition-colors">
+                            <div id="doorprizeDrawBoard" class="w-full flex flex-col items-center justify-center p-6 rounded-lg bg-slate-900 border border-slate-800 transition-colors">
                                 
                                 <!-- Placeholder -->
-                                <div id="doorprizePlaceholder" class="text-slate-500 flex flex-col items-center gap-2">
-                                    <i class="fa-solid fa-gift text-4xl text-slate-600 mb-1"></i>
+                                <div id="doorprizePlaceholder" class="text-slate-300 flex flex-col items-center gap-2">
+                                    <i class="fa-solid fa-gift text-4xl text-slate-400 mb-1"></i>
                                     <p class="text-xs font-semibold tracking-wide uppercase">Siap untuk memutar undian doorprize</p>
                                 </div>
 
@@ -1262,12 +1399,12 @@
                                 <div id="doorprizeLiveSpin" class="hidden w-full space-y-3">
                                     <div class="text-xs font-bold uppercase tracking-wider text-sky-400" id="liveDrawName"></div>
                                     <div class="text-6xl font-extrabold text-white tracking-widest font-mono select-none" id="liveBib">0</div>
-                                    <div class="text-xs text-slate-400 font-medium" id="liveStatus">Memutar acak nomor peserta...</div>
+                                    <div class="text-xs text-slate-300 font-medium" id="liveStatus">Memutar acak nomor peserta...</div>
                                 </div>
 
                                 <!-- Winner State -->
                                 <div id="doorprizeWinner" class="hidden w-full space-y-4">
-                                    <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                                    <div class="rep-badge-ok inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold uppercase tracking-wider">
                                         Pemenang Terpilih
                                     </div>
                                     <div class="text-sm font-bold text-amber-400 uppercase tracking-wider" id="winnerDrawName"></div>
@@ -1281,21 +1418,21 @@
 
                         <!-- Exclude winners checkbox -->
                         <div class="mt-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-1">
-                            <label class="inline-flex items-center gap-2 text-xs text-slate-400 cursor-pointer hover:text-slate-200 transition">
-                                <input type="checkbox" id="doorprizeExcludeWinners" checked class="rounded border-slate-700 bg-slate-900 text-sky-500 focus:ring-0 cursor-pointer">
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer hover:text-white transition">
+                                <input type="checkbox" id="doorprizeExcludeWinners" checked class="rounded border-slate-700 bg-slate-900 text-lime-400 focus:ring-0 cursor-pointer">
                                 Saring pemenang yang sudah terpilih sebelumnya
                             </label>
-                            <div class="text-xs text-slate-500">
-                                Total Peserta Paid: <span id="doorprizeTotalPaid" class="font-bold text-slate-300">-</span>
+                            <div class="text-xs text-slate-400">
+                                Total Peserta Paid: <span id="doorprizeTotalPaid" class="font-bold font-mono text-white">-</span>
                             </div>
                         </div>
 
                         <!-- Action Controls -->
                         <div class="mt-5 flex gap-2.5">
-                            <button type="button" id="btnStartDoorprize" onclick="startDoorprizeDraw()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-md font-bold text-xs tracking-wider uppercase transition flex items-center justify-center gap-1.5">
+                            <button type="button" id="btnStartDoorprize" onclick="startDoorprizeDraw()" class="flex-1 py-3 bg-lime-400 hover:bg-lime-300 text-slate-950 rounded-md font-bold text-xs tracking-wider uppercase transition flex items-center justify-center gap-1.5">
                                 <span>Mulai Undian</span>
                             </button>
-                            <button type="button" id="btnStopDoorprize" onclick="stopDoorprizeDraw()" disabled class="flex-1 py-3 bg-slate-800 text-slate-500 rounded-md font-bold text-xs tracking-wider uppercase transition cursor-not-allowed flex items-center justify-center gap-1.5">
+                            <button type="button" id="btnStopDoorprize" onclick="stopDoorprizeDraw()" disabled class="flex-1 py-3 bg-slate-800 text-slate-300 border border-slate-700 rounded-md font-bold text-xs tracking-wider uppercase transition cursor-not-allowed flex items-center justify-center gap-1.5">
                                 <span>Hentikan Undian</span>
                             </button>
                         </div>
@@ -1305,18 +1442,17 @@
                     <!-- Winner History Sidebar -->
                     <div id="doorprizeHistorySidebar" class="flex flex-col bg-slate-950 border border-slate-800 rounded-lg p-4 h-[380px] lg:h-auto">
                         <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
-                            <h4 class="text-xs font-bold uppercase text-slate-400 tracking-wider">Daftar Pemenang Terpilih</h4>
-                            <button type="button" onclick="clearDoorprizeWinners()" class="text-[10px] text-rose-400 hover:underline font-bold transition">Reset</button>
+                            <h4 class="text-xs font-bold uppercase text-slate-300 tracking-wider">Daftar Pemenang Terpilih</h4>
+                            <button type="button" onclick="clearDoorprizeWinners()" class="text-[11px] text-rose-400 hover:underline font-bold transition">Reset</button>
                         </div>
 
                         <!-- Scrollable Winner List -->
                         <div id="doorprizeWinnerList" class="flex-1 overflow-y-auto space-y-2 pr-1 text-left text-xs">
-                            <div class="text-xs text-slate-500 text-center py-8">Belum ada pemenang yang ditarik.</div>
+                            <div class="text-xs text-slate-400 text-center py-8">Belum ada pemenang yang ditarik.</div>
                         </div>
 
                         <!-- Export Button -->
                         <button type="button" onclick="exportDoorprizeWinners()" class="mt-3 w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 border border-slate-700">
-                            <i class="fa-solid fa-download text-xs"></i>
                             <span>Unduh Pemenang (CSV)</span>
                         </button>
                     </div>
@@ -1328,11 +1464,11 @@
 </div>
 
 <!-- Edit Modal -->
-<div id="edit-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4">
-    <div class="bg-card w-full max-w-lg rounded-lg border border-slate-800 shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900/50">
-            <h3 class="text-base font-bold text-white">Edit Peserta</h3>
-            <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-white transition">
+<div id="edit-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4" style="z-index: 9998;">
+    <div class="rep-modal-card bg-slate-900 w-full max-w-lg rounded-lg border border-slate-800 shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950">
+            <h3 class="font-brand-heading text-base font-bold text-white">Edit Peserta</h3>
+            <button type="button" onclick="closeEditModal()" class="text-slate-300 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -1341,12 +1477,12 @@
             <input type="hidden" name="participant_id" id="edit-participant-id">
             
             <div>
-                <label class="block text-slate-400 mb-1 font-semibold">Nama Peserta</label>
+                <label class="block text-slate-300 mb-1 font-semibold">Nama Peserta</label>
                 <div id="edit-name" class="text-sm font-bold text-white"></div>
             </div>
 
             <div>
-                <label class="block text-slate-400 mb-1 font-semibold">Status Approved</label>
+                <label class="block text-slate-300 mb-1.5 font-semibold">Status Approved</label>
                 <select name="isApproved" id="edit-isApproved" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-slate-600">
                     <option value="1">Yes (Approved)</option>
                     <option value="0">No (Not Approved)</option>
@@ -1354,40 +1490,40 @@
             </div>
 
             <div>
-                <label class="block text-slate-400 mb-1 font-semibold">Target Time</label>
-                <input type="text" name="target_time" id="edit-target-time" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-slate-600" placeholder="HH:MM:SS">
+                <label class="block text-slate-300 mb-1.5 font-semibold">Target Time</label>
+                <input type="text" name="target_time" id="edit-target-time" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-slate-600" placeholder="HH:MM:SS">
             </div>
 
             <div>
-                <label class="block text-slate-400 mb-1 font-semibold">Foto</label>
+                <label class="block text-slate-300 mb-1.5 font-semibold">Foto</label>
                 <div class="flex items-center gap-3">
                     <img id="edit-photo-preview" src="" class="w-14 h-14 object-cover rounded-md bg-slate-800 border border-slate-700 hidden">
-                    <input type="file" name="photo" id="edit-photo" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-1.5 text-xs text-slate-300">
+                    <input type="file" name="photo" id="edit-photo" class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-1.5 text-xs text-slate-200">
                 </div>
             </div>
 
             <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                <button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition font-semibold">Batal</button>
-                <button type="submit" class="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition font-semibold">Simpan Perubahan</button>
+                <button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-md bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 transition font-bold">Simpan Perubahan</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- Detail Modal -->
-<div id="detail-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4">
-    <div class="bg-card w-full max-w-2xl rounded-lg border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+<div id="detail-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4" style="z-index: 9998;">
+    <div class="rep-modal-card bg-slate-900 w-full max-w-2xl rounded-lg border border-slate-800 shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
         <!-- Header -->
-        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900/50">
+        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950">
             <div>
-                <h3 class="text-base font-bold text-white">Detail Lengkap Peserta</h3>
-                <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                    <span>No. Registrasi: <span id="dm-public-ref" class="font-mono font-bold text-yellow-400 select-all cursor-pointer hover:underline" onclick="copyDmRef()" title="Klik untuk salin">-</span></span>
-                    <span class="text-slate-600">•</span>
-                    <span>ID: <span id="dm-participant-id" class="font-mono text-slate-300">-</span></span>
+                <h3 class="font-brand-heading text-base font-bold text-white">Detail Lengkap Peserta</h3>
+                <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
+                    <span>No. Registrasi: <span id="dm-public-ref" class="font-mono font-bold text-amber-300 select-all cursor-pointer hover:underline" onclick="copyDmRef()" title="Klik untuk salin">-</span></span>
+                    <span class="text-slate-400">·</span>
+                    <span>ID: <span id="dm-participant-id" class="font-mono text-slate-200">-</span></span>
                 </div>
             </div>
-            <button type="button" onclick="closeDetailModal()" class="text-slate-400 hover:text-white transition">
+            <button type="button" onclick="closeDetailModal()" class="text-slate-300 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -1492,7 +1628,7 @@
                     <div>
                         <div class="text-[11px] text-slate-400">No. Registrasi / Invoice</div>
                         <div class="flex items-center gap-2 mt-0.5">
-                            <span class="text-yellow-400 font-mono font-bold text-xs select-all" id="dm-trx-ref">-</span>
+                            <span class="text-amber-300 font-mono font-bold text-xs select-all" id="dm-trx-ref">-</span>
                             <button type="button" onclick="copyDmRef()" class="px-2 py-0.5 text-[10px] rounded bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">Salin</button>
                         </div>
                     </div>
@@ -1522,23 +1658,23 @@
         </div>
 
         <!-- Footer -->
-        <div class="bg-slate-900/50 px-5 py-3 flex justify-end border-t border-slate-800">
-            <button type="button" onclick="closeDetailModal()" class="px-4 py-1.5 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition text-xs font-semibold">Tutup</button>
+        <div class="bg-slate-950 px-5 py-3 flex justify-end border-t border-slate-800">
+            <button type="button" onclick="closeDetailModal()" class="px-4 py-1.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition text-xs font-semibold">Tutup</button>
         </div>
     </div>
 </div>
 
 <!-- Global Staff Identity Modal -->
-<div id="staffIdentityModal" class="fixed inset-0 z-50 hidden overflow-y-auto" style="z-index: 9999;" aria-labelledby="staff-modal-title" role="dialog" aria-modal="true">
+<div id="staffIdentityModal" class="fixed inset-0 z-50 hidden overflow-y-auto" style="z-index: 10000;" aria-labelledby="staff-modal-title" role="dialog" aria-modal="true">
     <div class="flex items-center justify-center min-h-screen px-4 py-8">
         <div class="fixed inset-0 bg-slate-950/80" onclick="closeStaffIdentityModal()"></div>
-        <div class="relative z-10 w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg p-5 shadow-xl">
+        <div class="rep-modal-card relative z-10 w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg p-5 shadow-xl">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
                 <div>
                     <h3 id="staff-modal-title" class="font-brand-heading text-base font-bold text-white">Identitas Petugas &amp; Meja</h3>
                     <p id="staff-modal-desc" class="text-xs text-slate-300 mt-1 leading-relaxed">Nama petugas dan meja otomatis dicatat setiap kali Anda menandai pengambilan racepack lewat tabel, detail peserta, maupun Scan QR.</p>
                 </div>
-                <button type="button" onclick="closeStaffIdentityModal()" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
+                <button type="button" onclick="closeStaffIdentityModal()" class="text-slate-300 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -1554,13 +1690,13 @@
                     <input type="text" id="global-staff-name-input" autocomplete="off" placeholder="Contoh: Budi, Rina"
                         class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-600">
                 </div>
-                <p class="text-[11px] text-slate-400 leading-relaxed">Tersimpan di perangkat ini. Anda cukup mengisi satu kali dan bisa mengubahnya kapan saja lewat tombol Petugas di atas tabel.</p>
+                <p class="text-[11px] text-slate-300 leading-relaxed">Tersimpan di perangkat ini. Anda cukup mengisi satu kali dan bisa mengubahnya kapan saja lewat tombol Petugas di atas tabel.</p>
 
                 <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
-                    <button type="button" id="btn-skip-staff-identity" onclick="skipStaffIdentityOnce()" class="hidden px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                    <button type="button" id="btn-skip-staff-identity" onclick="skipStaffIdentityOnce()" class="hidden px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
                         Lewati (Admin)
                     </button>
-                    <button type="button" onclick="closeStaffIdentityModal()" class="px-3 py-2 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold transition">
+                    <button type="button" onclick="closeStaffIdentityModal()" class="px-3 py-2 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold transition">
                         Batal
                     </button>
                     <button type="submit" id="btn-save-staff-identity" class="px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition">
@@ -1573,18 +1709,18 @@
 </div>
 
 <!-- QR Scan Modal -->
-<div id="qrScanModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+<div id="qrScanModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true" style="z-index: 9998;">
     <div class="fixed inset-0 bg-slate-950/80 transition-opacity" onclick="closeQrScanModal()"></div>
     <div class="fixed inset-0 z-10 overflow-y-auto">
         <div class="flex min-h-full items-center justify-center p-4 text-center">
-            <div class="relative transform overflow-hidden rounded-lg bg-slate-900 border border-slate-800 text-left shadow-2xl transition-all w-full max-w-lg">
+            <div class="rep-modal-card relative transform overflow-hidden rounded-lg bg-slate-900 border border-slate-800 text-left shadow-xl transition-all w-full max-w-lg">
                 <div class="p-6">
                     <div class="flex items-center justify-between pb-4 border-b border-slate-800">
                         <div>
-                            <h3 class="text-base font-bold text-white">Verifikasi & Scan QR Pickup</h3>
-                            <p class="text-xs text-slate-400 mt-0.5">Scan tiket atau masukkan nomor BIB/ID peserta untuk mencatat pengambilan race pack.</p>
+                            <h3 class="font-brand-heading text-base font-bold text-white">Verifikasi &amp; Scan QR Pickup</h3>
+                            <p class="text-xs text-slate-300 mt-0.5">Scan tiket atau masukkan nomor BIB/ID peserta untuk mencatat pengambilan race pack.</p>
                         </div>
-                        <button type="button" onclick="closeQrScanModal()" class="text-slate-400 hover:text-white p-1 rounded-md hover:bg-slate-800 transition">
+                        <button type="button" onclick="closeQrScanModal()" class="text-slate-300 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                     </div>
@@ -1618,7 +1754,7 @@
                             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
                                 <div class="w-48 h-48 sm:w-52 sm:h-52 border-2 border-lime-400/80 rounded-lg" style="box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);"></div>
                             </div>
-                            <div id="qrEngineBadge" class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/90 border border-slate-800 text-[10px] font-mono font-semibold text-lime-300">
+                            <div id="qrEngineBadge" class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-mono font-semibold text-lime-300">
                                 Fast Scanner
                             </div>
                         </div>
@@ -1676,12 +1812,12 @@
 <div id="qrResultPopupModal" class="fixed inset-0 z-50 hidden overflow-y-auto" style="z-index: 10010;" role="dialog" aria-modal="true" aria-labelledby="qrPopupStatusTitle">
     <div class="fixed inset-0 bg-slate-950/85" onclick="closeQrResultPopup()"></div>
     <div class="relative z-10 flex min-h-screen items-center justify-center p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg shadow-2xl overflow-hidden">
+        <div class="rep-modal-card w-full max-w-md bg-slate-900 border border-slate-800 rounded-lg shadow-xl overflow-hidden">
             <!-- Status Banner -->
-            <div id="qrPopupHeader" class="px-5 py-3.5 bg-lime-400 text-slate-950 flex items-center justify-between gap-3">
+            <div id="qrPopupHeader" class="rep-popup-header-ok px-5 py-3.5 flex items-center justify-between gap-3">
                 <div>
                     <div id="qrPopupStatusTitle" class="font-brand-heading text-base font-bold uppercase tracking-tight">Verifikasi Pickup Berhasil</div>
-                    <div id="qrPopupStatusSub" class="text-xs font-semibold opacity-90 mt-0.5">Race pack siap diserahkan ke peserta</div>
+                    <div id="qrPopupStatusSub" class="text-xs font-semibold mt-0.5">Race pack siap diserahkan ke peserta</div>
                 </div>
                 <button type="button" onclick="closeQrResultPopup()" aria-label="Tutup hasil scan" class="p-1 rounded-md hover:bg-black/10 transition">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -1747,14 +1883,14 @@
 </div>
 
 <!-- Coupon Report Modal -->
-<div id="coupon-report-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4">
-    <div class="bg-card w-full max-w-2xl rounded-lg border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900/50">
+<div id="coupon-report-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/80 p-4" style="z-index: 9998;">
+    <div class="rep-modal-card bg-slate-900 w-full max-w-2xl rounded-lg border border-slate-800 shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950">
             <div>
-                <h3 class="text-base font-bold text-white">Laporan Filter Kupon</h3>
-                <div class="text-xs text-slate-400" id="coupon-modal-subtitle"></div>
+                <h3 class="font-brand-heading text-base font-bold text-white">Laporan Filter Kupon</h3>
+                <div class="text-xs text-slate-300 mt-0.5" id="coupon-modal-subtitle"></div>
             </div>
-            <button type="button" onclick="closeCouponReportModal()" class="text-slate-400 hover:text-white transition">
+            <button type="button" onclick="closeCouponReportModal()" class="text-slate-300 hover:text-white p-1 rounded-md hover:bg-slate-800 transition" aria-label="Tutup">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
@@ -1793,53 +1929,47 @@
             </div>
         </div>
 
-        <div class="bg-slate-900/50 px-5 py-3 flex justify-end border-t border-slate-800">
-            <button type="button" onclick="closeCouponReportModal()" class="px-4 py-1.5 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 transition text-xs font-semibold">Tutup</button>
+        <div class="bg-slate-950 px-5 py-3 flex justify-end border-t border-slate-800">
+            <button type="button" onclick="closeCouponReportModal()" class="px-4 py-1.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition text-xs font-semibold">Tutup</button>
         </div>
     </div>
 </div>
 
 <!-- Activity Log Modal -->
-<div id="activityLogModal" class="fixed inset-0 z-[100] hidden overflow-y-auto p-3 sm:p-4">
+<div id="activityLogModal" class="fixed inset-0 hidden overflow-y-auto p-3 sm:p-4" style="z-index: 10005;">
     <div class="fixed inset-0 bg-slate-950/80" onclick="closeActivityLogModal()"></div>
     <div class="flex min-h-full items-center justify-center relative pointer-events-none">
-        <div class="pointer-events-auto relative bg-slate-900 border border-slate-800 rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-200">
+        <div class="rep-modal-card pointer-events-auto relative bg-slate-900 border border-slate-800 rounded-lg w-full max-w-2xl shadow-xl overflow-hidden flex flex-col max-h-[85vh] text-slate-200">
             <!-- Header -->
-            <div class="p-4 border-b border-slate-800 bg-slate-900 flex justify-between items-center shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-md bg-slate-800 text-slate-300 flex items-center justify-center font-bold">
-                        <i class="fa-solid fa-clock-rotate-left text-sm"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-white font-bold text-sm sm:text-base">
-                            Log Aktivitas Operator
-                        </h3>
-                        <p class="text-[11px] text-slate-400">Histori scan QR, pengubahan status & approval sesi ini</p>
-                    </div>
+            <div class="p-4 border-b border-slate-800 bg-slate-950 flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="font-brand-heading text-white font-bold text-sm sm:text-base">
+                        Log Aktivitas Operator
+                    </h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">Histori scan QR, pengubahan status &amp; approval sesi ini</p>
                 </div>
-                <button type="button" onclick="closeActivityLogModal()" class="w-7 h-7 rounded-md bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark text-xs"></i>
+                <button type="button" onclick="closeActivityLogModal()" class="p-1.5 rounded-md bg-slate-800 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center transition" aria-label="Tutup">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
 
             <!-- Sub Header -->
-            <div class="p-3 bg-slate-950/50 border-b border-slate-800 space-y-2.5 shrink-0">
+            <div class="p-3 bg-slate-950 border-b border-slate-800 space-y-2.5 shrink-0">
                 <div class="flex items-center gap-1.5 p-1 bg-slate-900 rounded-md border border-slate-800">
-                    <button type="button" id="tab-log-server" onclick="switchActivityLogTab('server')" class="flex-1 py-1.5 px-3 rounded text-xs font-semibold bg-slate-800 text-white transition">Semua Petugas (Server)</button>
-                    <button type="button" id="tab-log-local" onclick="switchActivityLogTab('local')" class="flex-1 py-1.5 px-3 rounded text-xs font-semibold text-slate-400 hover:text-white transition">Perangkat Ini (Lokal)</button>
+                    <button type="button" id="tab-log-server" onclick="switchActivityLogTab('server')" class="flex-1 py-1.5 px-3 rounded-md text-xs font-semibold bg-slate-800 text-white transition">Semua Petugas (Server)</button>
+                    <button type="button" id="tab-log-local" onclick="switchActivityLogTab('local')" class="flex-1 py-1.5 px-3 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition">Perangkat Ini (Lokal)</button>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2 justify-between items-center">
                     <div class="relative w-full sm:w-64">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
-                        <input type="text" id="activity-log-search" oninput="renderActiveLogTab(this.value)" placeholder="Cari BIB / Nama / Petugas..." class="w-full bg-slate-950 border border-slate-800 rounded-md pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-slate-600 transition">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                        <input type="text" id="activity-log-search" oninput="renderActiveLogTab(this.value)" placeholder="Cari BIB / Nama / Petugas..." class="w-full bg-slate-900 border border-slate-800 rounded-md pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none focus:border-slate-600 transition">
                     </div>
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                        <span id="activity-log-count-summary" class="text-xs text-slate-400 font-mono">0 Log tercatat</span>
+                        <span id="activity-log-count-summary" class="text-xs text-slate-300 font-mono">0 Log tercatat</span>
                         <button type="button" id="btn-refresh-server-logs" onclick="fetchServerScans()" class="px-2.5 py-1 text-xs rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold transition">
                             Muat Ulang
                         </button>
-                        <button type="button" id="btn-clear-local-logs" onclick="clearActivityLogs()" class="hidden px-2.5 py-1 text-xs rounded-md bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 border border-rose-500/30 font-semibold transition flex items-center gap-1">
-                            <i class="fa-solid fa-trash-can text-[10px]"></i>
+                        <button type="button" id="btn-clear-local-logs" onclick="clearActivityLogs()" class="hidden px-2.5 py-1 text-xs rounded-md bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 font-semibold transition flex items-center gap-1">
                             <span>Hapus Log</span>
                         </button>
                     </div>
@@ -1850,8 +1980,8 @@
             <div class="flex-1 overflow-y-auto p-4 space-y-2" id="activity-log-list-container"></div>
 
             <!-- Footer -->
-            <div class="p-3 border-t border-slate-800 bg-slate-900 flex justify-end shrink-0">
-                <button type="button" onclick="closeActivityLogModal()" class="px-4 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition">
+            <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-end shrink-0">
+                <button type="button" onclick="closeActivityLogModal()" class="px-4 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition">
                     Tutup
                 </button>
             </div>
@@ -2101,16 +2231,16 @@
                 <div>
                     <div class="text-xs font-bold text-white flex flex-wrap items-center gap-2">
                         <span>${item.name}</span>
-                        <span class="px-1.5 py-0.5 bg-slate-800 text-slate-200 rounded text-[10px] font-mono font-bold">BIB #${item.bib}</span>
-                        <span class="px-1.5 py-0.5 bg-emerald-950 text-emerald-300 rounded text-[10px] font-semibold">Jersey ${item.jersey_size}</span>
+                        <span class="rep-badge-neutral px-1.5 py-0.5 rounded text-[10px] font-mono font-bold">BIB #${item.bib}</span>
+                        <span class="rep-badge-ok px-1.5 py-0.5 rounded text-[10px] font-semibold">Jersey ${item.jersey_size}</span>
                     </div>
-                    <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                    <div class="text-[11px] text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                         <span>${item.category}</span>
-                        <span>•</span>
+                        <span>·</span>
                         <span class="text-lime-300 font-semibold">Petugas/Meja: ${item.picked_up_by}</span>
                     </div>
                 </div>
-                <div class="text-[11px] font-mono text-slate-400 self-end sm:self-center shrink-0">
+                <div class="text-[11px] font-mono text-slate-300 self-end sm:self-center shrink-0">
                     ${item.picked_up_at}
                 </div>
             </div>
@@ -2139,8 +2269,8 @@
 
         if (filtered.length === 0) {
             container.innerHTML = `
-                <div class="text-center py-10 text-slate-500">
-                    <i class="fa-solid fa-list-check text-2xl mb-2 text-slate-600 block"></i>
+                <div class="text-center py-10 text-slate-400">
+                    <i class="fa-solid fa-list-check text-2xl mb-2 text-slate-400 block"></i>
                     <p class="text-xs font-semibold">Belum ada log aktivitas ${query ? 'yang cocok' : 'tercatat'}.</p>
                 </div>
             `;
@@ -2148,24 +2278,24 @@
         }
 
         container.innerHTML = filtered.map(log => {
-            let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
+            let badgeClass = 'rep-badge-neutral';
             let badgeText = 'ACTIVITY';
             let iconClass = 'fa-info-circle';
 
             if (log.type === 'pickup_on') {
-                badgeClass = 'bg-emerald-950/60 text-emerald-400 border-emerald-500/30';
+                badgeClass = 'rep-badge-ok';
                 badgeText = 'PICKED UP (Sudah Diambil)';
                 iconClass = 'fa-circle-check';
             } else if (log.type === 'pickup_off') {
-                badgeClass = 'bg-amber-950/60 text-amber-400 border-amber-500/30';
+                badgeClass = 'rep-badge-warn';
                 badgeText = 'NOT PICKED (Batal Picked)';
                 iconClass = 'fa-rotate-left';
             } else if (log.type === 'qr_scan') {
-                badgeClass = 'bg-sky-950/60 text-sky-300 border-sky-500/30';
+                badgeClass = 'rep-badge-info';
                 badgeText = 'SCAN QR SUCCESS';
                 iconClass = 'fa-qrcode';
             } else if (log.type === 'status_update') {
-                badgeClass = 'bg-slate-800 text-slate-200 border-slate-700';
+                badgeClass = 'rep-badge-neutral';
                 badgeText = 'STATUS UPDATE';
                 iconClass = 'fa-pen-to-square';
             }
@@ -2173,24 +2303,24 @@
             return `
                 <div class="bg-slate-950 border border-slate-800 rounded-md p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 hover:border-slate-700 transition">
                     <div class="flex items-start gap-2.5">
-                        <div class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold uppercase ${badgeClass} shrink-0 mt-0.5 sm:mt-0 flex items-center gap-1">
+                        <div class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${badgeClass} shrink-0 mt-0.5 sm:mt-0 flex items-center gap-1">
                             <i class="fa-solid ${iconClass} text-[9px]"></i>
                             <span>${badgeText}</span>
                         </div>
                         <div>
                             <div class="text-xs font-bold text-white flex items-center gap-2">
                                 <span>${log.name}</span>
-                                <span class="px-1.5 py-0.2 bg-slate-800 text-slate-200 rounded text-[10px] font-mono font-bold">BIB #${log.bib}</span>
+                                <span class="rep-badge-neutral px-1.5 py-0.5 rounded text-[10px] font-mono font-bold">BIB #${log.bib}</span>
                             </div>
-                            <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                            <div class="text-[11px] text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                                 <span>${log.category}</span>
-                                <span>•</span>
-                                <span class="text-slate-500">${log.email !== '-' ? log.email : log.phone}</span>
-                                ${log.extra ? `<span class="text-slate-500">• ${log.extra}</span>` : ''}
+                                <span>·</span>
+                                <span class="text-slate-400">${log.email !== '-' ? log.email : log.phone}</span>
+                                ${log.extra ? `<span class="text-slate-400">· ${log.extra}</span>` : ''}
                             </div>
                         </div>
                     </div>
-                    <div class="text-[10px] font-mono text-slate-500 self-end sm:self-center shrink-0">
+                    <div class="text-[11px] font-mono text-slate-300 self-end sm:self-center shrink-0">
                         ${log.date} ${log.timestamp}
                     </div>
                 </div>
@@ -2377,7 +2507,7 @@
 
         if (!p) {
             playQrBeep('error');
-            if (header) header.className = 'px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between gap-3';
+            if (header) header.className = 'rep-popup-header-err px-5 py-3.5 flex items-center justify-between gap-3';
             if (statusTitle) statusTitle.textContent = 'Verifikasi Gagal';
             if (statusSub) statusSub.textContent = 'Kode tidak ditemukan atau tidak valid';
             if (pBody) pBody.classList.add('hidden');
@@ -2394,17 +2524,17 @@
 
         if (!isError && !isAlready) {
             playQrBeep('success');
-            if (header) header.className = 'px-5 py-3.5 bg-lime-400 text-slate-950 flex items-center justify-between gap-3';
+            if (header) header.className = 'rep-popup-header-ok px-5 py-3.5 flex items-center justify-between gap-3';
             if (statusTitle) statusTitle.textContent = isOffline ? 'Pickup Dicatat (Mode Offline)' : 'Verifikasi Pickup Berhasil';
             if (statusSub) statusSub.textContent = isOffline ? 'Akan otomatis sinkron saat online' : 'Race pack siap diserahkan ke peserta';
         } else if (isAlready) {
             playQrBeep('error');
-            if (header) header.className = 'px-5 py-3.5 bg-amber-500 text-slate-950 flex items-center justify-between gap-3';
+            if (header) header.className = 'rep-popup-header-warn px-5 py-3.5 flex items-center justify-between gap-3';
             if (statusTitle) statusTitle.textContent = 'Sudah Pernah Diambil';
             if (statusSub) statusSub.textContent = 'Periksa kembali sebelum menyerahkan race pack';
         } else {
             playQrBeep('error');
-            if (header) header.className = 'px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between gap-3';
+            if (header) header.className = 'rep-popup-header-err px-5 py-3.5 flex items-center justify-between gap-3';
             if (statusTitle) statusTitle.textContent = 'Tidak Bisa Pickup';
             if (statusSub) statusSub.textContent = message || 'Status pembayaran belum lunas';
         }
@@ -3157,13 +3287,13 @@
         
         var pStatus = (data.payment_status || '').toLowerCase();
         var pStatusEl = document.getElementById('dm-payment-status');
-        pStatusEl.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border';
+        pStatusEl.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold';
         if (pStatus === 'paid' || pStatus === 'settlement' || pStatus === 'capture' || pStatus === 'cod') {
-            pStatusEl.classList.add('bg-emerald-950/40', 'text-emerald-400', 'border-emerald-500/30');
+            pStatusEl.classList.add('rep-badge-ok');
         } else if (pStatus === 'pending') {
-            pStatusEl.classList.add('bg-amber-950/40', 'text-amber-400', 'border-amber-500/30');
+            pStatusEl.classList.add('rep-badge-warn');
         } else {
-            pStatusEl.classList.add('bg-rose-950/40', 'text-rose-400', 'border-rose-500/30');
+            pStatusEl.classList.add('rep-badge-err');
         }
         pStatusEl.textContent = pStatus.toUpperCase();
         
@@ -3172,10 +3302,10 @@
             addonsEl.innerHTML = data.addons.map(function(a) {
                 var name = a.name || a['name'] || '-';
                 var val = a.value || a['value'] || '-';
-                return '<div class="flex justify-between text-xs py-1 border-b border-slate-800 last:border-0"><span class="text-slate-400 font-medium">' + name + '</span><span class="text-white font-bold">' + val + '</span></div>';
+                return '<div class="flex justify-between text-xs py-1 border-b border-slate-800 last:border-0"><span class="text-slate-300 font-medium">' + name + '</span><span class="text-white font-bold">' + val + '</span></div>';
             }).join('');
         } else {
-            addonsEl.innerHTML = '<div class="text-slate-500 italic text-xs text-center py-2">Tidak ada addons</div>';
+            addonsEl.innerHTML = '<div class="text-slate-400 italic text-xs text-center py-2">Tidak ada addons</div>';
         }
         
         document.getElementById('detail-modal').classList.remove('hidden');
@@ -5253,14 +5383,14 @@
             if (!tbody) return;
 
             if (!participants.length) {
-                tbody.innerHTML = `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">Tidak ada data.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">Tidak ada data.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = participants.map(p => {
                 const pickedBadge = p.is_picked_up 
-                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/30">Picked Up</span>`
-                    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">Not Picked</span>`;
+                    ? `<span class="rep-badge-ok px-1.5 py-0.5 rounded text-[10px] font-bold">Picked Up</span>`
+                    : `<span class="rep-badge-neutral px-1.5 py-0.5 rounded text-[10px] font-bold">Not Picked</span>`;
 
                 return `
                     <tr class="hover:bg-slate-900/30">
@@ -5392,7 +5522,7 @@
             
             const board = document.getElementById('doorprizeDrawBoard');
             board.classList.add('border-sky-500');
-            board.classList.remove('border-emerald-500');
+            board.classList.remove('border-lime-400');
             
             const btnStart = document.getElementById('btnStartDoorprize');
             const btnStop = document.getElementById('btnStopDoorprize');
@@ -5401,7 +5531,7 @@
             btnStart.classList.add('opacity-50', 'cursor-not-allowed');
             
             btnStop.disabled = false;
-            btnStop.classList.remove('bg-slate-800', 'text-slate-500', 'cursor-not-allowed');
+            btnStop.classList.remove('bg-slate-800', 'text-slate-300', 'border', 'border-slate-700', 'cursor-not-allowed');
             btnStop.classList.add('bg-rose-600', 'hover:bg-rose-500', 'text-white');
             
             const liveBib = document.getElementById('liveBib');
@@ -5448,7 +5578,7 @@
             
             const board = document.getElementById('doorprizeDrawBoard');
             board.classList.remove('border-sky-500');
-            board.classList.add('border-emerald-500');
+            board.classList.add('border-lime-400');
             
             document.getElementById('winnerDrawName').textContent = drawName;
             
@@ -5470,7 +5600,7 @@
             
             btnStop.disabled = true;
             btnStop.classList.remove('bg-rose-600', 'hover:bg-rose-500', 'text-white');
-            btnStop.classList.add('bg-slate-800', 'text-slate-500', 'cursor-not-allowed');
+            btnStop.classList.add('bg-slate-800', 'text-slate-300', 'border', 'border-slate-700', 'cursor-not-allowed');
             
             saveWinnerToStorage(finalWinner, drawName);
             renderDoorprizeWinnersList();
@@ -5512,7 +5642,7 @@
             const list = getDoorprizeWinnersFromStorage();
             
             if (list.length === 0) {
-                container.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">Belum ada pemenang yang ditarik.</div>';
+                container.innerHTML = '<div class="text-xs text-slate-400 text-center py-8">Belum ada pemenang yang ditarik.</div>';
                 return;
             }
             
@@ -5521,12 +5651,12 @@
                 html += `
                 <div class="bg-slate-900 border border-slate-800 rounded-md p-2.5 flex flex-col gap-1 transition hover:border-slate-700">
                     <div class="flex justify-between items-center">
-                        <span class="text-[10px] bg-slate-800 text-slate-200 border border-slate-700 px-1.5 py-0.5 rounded font-bold font-mono">BIB ${w.bib_number}</span>
-                        <span class="text-[10px] text-slate-500 font-mono">${w.drawn_at}</span>
+                        <span class="rep-badge-neutral text-[10px] px-1.5 py-0.5 rounded font-bold font-mono">BIB ${w.bib_number}</span>
+                        <span class="text-[10px] text-slate-400 font-mono">${w.drawn_at}</span>
                     </div>
                     ${w.draw_name ? `<div class="text-[10px] text-amber-400 font-semibold tracking-wide uppercase">${w.draw_name}</div>` : ''}
                     <div class="text-xs font-bold text-white truncate" title="${w.name}">${w.name}</div>
-                    <div class="text-[10px] text-slate-400 flex flex-col gap-0.5 border-t border-slate-800 pt-1">
+                    <div class="text-[10px] text-slate-300 flex flex-col gap-0.5 border-t border-slate-800 pt-1">
                         <span class="truncate">Telp: ${w.phone}</span>
                         <span class="truncate" title="${w.address}">Alamat: ${w.address}</span>
                     </div>
@@ -5626,18 +5756,19 @@
                 if (!m) {
                     m = document.createElement('div');
                     m.id = 'report-proof-modal';
-                    m.className = 'fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-slate-950/85';
-                    m.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-lg max-w-lg w-full overflow-hidden shadow-xl">
-                        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-                            <div>
-                                <div class="text-sm font-bold text-white" id="rpm-title">Bukti Pembayaran</div>
-                                <div class="text-xs text-slate-400 font-mono" id="rpm-sub"></div>
+                    m.className = 'fixed inset-0 hidden items-center justify-center p-4 bg-slate-950/85';
+                    m.style.zIndex = '10020';
+                    m.innerHTML = `<div class="rep-modal-card bg-slate-900 border border-slate-800 rounded-lg max-w-lg w-full overflow-hidden shadow-xl">
+                        <div class="rep-modal-surface px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="font-brand-heading text-sm font-bold text-white truncate" id="rpm-title">Bukti Pembayaran</div>
+                                <div class="text-xs text-slate-400 font-mono mt-0.5" id="rpm-sub"></div>
                             </div>
-                            <button type="button" onclick="document.getElementById('report-proof-modal').classList.add('hidden');document.getElementById('report-proof-modal').classList.remove('flex');" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-slate-200 hover:bg-slate-700 cursor-pointer">Tutup</button>
+                            <button type="button" onclick="document.getElementById('report-proof-modal').classList.add('hidden');document.getElementById('report-proof-modal').classList.remove('flex');" class="px-2.5 py-1 rounded-md bg-slate-800 text-xs font-semibold text-slate-200 hover:bg-slate-700 cursor-pointer shrink-0">Tutup</button>
                         </div>
                         <div class="p-4 space-y-3">
-                            <div id="rpm-body" class="bg-slate-950 border border-slate-800 rounded-md p-2 flex items-center justify-center max-h-[65vh] overflow-auto"></div>
-                            <div id="rpm-notes" class="text-xs text-slate-300 hidden"></div>
+                            <div id="rpm-body" class="rep-modal-surface bg-slate-950 border border-slate-800 rounded-md p-2 flex items-center justify-center max-h-[65vh] overflow-auto"></div>
+                            <div id="rpm-notes" class="text-xs text-slate-300 hidden leading-relaxed"></div>
                             <div class="flex justify-end gap-2">
                                 <a id="rpm-open-new" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Buka Tab Baru</a>
                             </div>
