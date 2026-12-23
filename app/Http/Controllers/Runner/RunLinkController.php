@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Runner;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\RunLinkPublicController;
 use App\Models\AppSettings;
 use App\Models\RunLinkDigitalOrder;
 use App\Models\RunLinkDigitalProduct;
@@ -11,6 +12,7 @@ use App\Models\RunLinkPage;
 use App\Models\RunLinkService;
 use App\Models\RunLinkServiceOrder;
 use App\Models\RunLinkServicePackage;
+use App\Services\ImageUploadService;
 use App\Services\RunLinkModerationService;
 use App\Services\RunLinkOrderService;
 use App\Services\RunLinkServiceOrderService;
@@ -90,7 +92,7 @@ class RunLinkController extends Controller
             'social_threads' => ['nullable', 'url', 'max:255'],
             'seo_title' => ['nullable', 'string', 'max:120'],
             'seo_description' => ['nullable', 'string', 'max:255'],
-            'cover_image' => ['nullable', 'image', 'max:3072'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
         ], [
             'username.regex' => 'Username hanya boleh huruf, angka, titik, garis bawah, atau strip (diawali/diakhiri huruf/angka).',
             'accent_color.regex' => 'Format warna aksen harus hex 6 digit (mis. #CCFF00).',
@@ -101,6 +103,7 @@ class RunLinkController extends Controller
             return back()->withInput()->withErrors(['username' => 'Username "@'.$newUsername.'" dicadangkan sistem. Silakan pilih nama lain.']);
         }
 
+        $oldUsername = (string) $user->username;
         if ($newUsername !== strtolower((string) $user->username)) {
             if ($page->username_changed_at && $page->username_changed_at->diffInDays(now()) < 30 && ! $user->isAdmin()) {
                 $nextDate = $page->username_changed_at->copy()->addDays(30)->format('d M Y');
@@ -121,7 +124,12 @@ class RunLinkController extends Controller
             if ($coverPath) {
                 Storage::disk('public')->delete($coverPath);
             }
-            $coverPath = $request->file('cover_image')->store('runlink-covers/'.$user->id, 'public');
+            $coverPath = app(ImageUploadService::class)->uploadSingle(
+                $request->file('cover_image'),
+                'runlink-covers/'.$user->id,
+                1200,
+                70
+            );
         }
 
         // Build ordered sections config safely against whitelist
@@ -173,6 +181,9 @@ class RunLinkController extends Controller
             'seo_description' => isset($data['seo_description']) ? trim($data['seo_description']) : null,
         ]);
 
+        RunLinkPublicController::forgetPublicCache($oldUsername);
+        RunLinkPublicController::forgetPublicCache($user->username);
+
         return back()->with('success', 'Pengaturan RunLink @'.$user->username.' berhasil disimpan.');
     }
 
@@ -215,6 +226,8 @@ class RunLinkController extends Controller
             'ends_at' => $data['ends_at'] ?? null,
         ]);
 
+        RunLinkPublicController::forgetPublicCache($user->username);
+
         return back()->with('runlink_tab', 'links')->with('success', 'Tautan kustom berhasil ditambahkan ke RunLink.');
     }
 
@@ -255,6 +268,8 @@ class RunLinkController extends Controller
             'sort_order' => isset($data['sort_order']) ? (int) $data['sort_order'] : $link->sort_order,
         ]);
 
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
+
         return back()->with('runlink_tab', 'links')->with('success', 'Tautan berhasil diperbarui.');
     }
 
@@ -265,6 +280,7 @@ class RunLinkController extends Controller
         }
 
         $link->delete();
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
 
         return back()->with('runlink_tab', 'links')->with('success', 'Tautan berhasil dihapus.');
     }
@@ -287,7 +303,7 @@ class RunLinkController extends Controller
             'category' => ['required', Rule::in(array_keys(RunLinkDigitalProduct::CATEGORIES))],
             'price' => ['required', 'integer', 'min:0', 'max:10000000'],
             'preview_url' => ['nullable', 'url', 'max:500', 'regex:#^https?://#i'],
-            'thumbnail' => ['nullable', 'image', 'max:2048'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:3072'],
             'asset_file' => ['required', 'file', 'mimes:'.$allowedExt, 'max:'.$maxUploadKb],
         ], [
             'asset_file.mimes' => 'Format file yang didukung: '.strtoupper(implode(', ', RunLinkDigitalProduct::ALLOWED_EXTENSIONS)).'.',
@@ -297,7 +313,12 @@ class RunLinkController extends Controller
         $file = $request->file('asset_file');
         $filePath = $file->store('runlink-digital/'.$user->id, 'local');
         $thumbnailPath = $request->hasFile('thumbnail')
-            ? $request->file('thumbnail')->store('runlink-thumbs/'.$user->id, 'public')
+            ? app(ImageUploadService::class)->uploadSingle(
+                $request->file('thumbnail'),
+                'runlink-thumbs/'.$user->id,
+                750,
+                70
+            )
             : null;
 
         $baseSlug = Str::slug($data['title']) ?: 'produk-digital';
@@ -334,6 +355,8 @@ class RunLinkController extends Controller
             'moderation_meta' => $mod['meta'],
         ]);
 
+        RunLinkPublicController::forgetPublicCache($user->username);
+
         if ($product->moderation_status === 'approved') {
             return back()->with('runlink_tab', 'products')->with('success', 'Produk digital "'.$product->title.'" lolos filter dan langsung tayang di RunLink kamu.');
         }
@@ -363,7 +386,7 @@ class RunLinkController extends Controller
             'category' => ['required', Rule::in(array_keys(RunLinkDigitalProduct::CATEGORIES))],
             'price' => ['required', 'integer', 'min:0', 'max:10000000'],
             'preview_url' => ['nullable', 'url', 'max:500', 'regex:#^https?://#i'],
-            'thumbnail' => ['nullable', 'image', 'max:2048'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:3072'],
             'asset_file' => ['nullable', 'file', 'mimes:'.$allowedExt, 'max:'.$maxUploadKb],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -386,7 +409,12 @@ class RunLinkController extends Controller
             if ($thumbPath) {
                 Storage::disk('public')->delete($thumbPath);
             }
-            $thumbPath = $request->file('thumbnail')->store('runlink-thumbs/'.$product->user_id, 'public');
+            $thumbPath = app(ImageUploadService::class)->uploadSingle(
+                $request->file('thumbnail'),
+                'runlink-thumbs/'.$product->user_id,
+                750,
+                70
+            );
         }
 
         $mod = $moderation->moderateProduct(
@@ -414,6 +442,8 @@ class RunLinkController extends Controller
             'moderation_meta' => $mod['meta'],
         ]);
 
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
+
         return back()->with('runlink_tab', 'products')->with('success', 'Produk digital berhasil diperbarui.');
     }
 
@@ -424,6 +454,7 @@ class RunLinkController extends Controller
         }
 
         $product->delete(); // Soft delete so previous buyers retain download access
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
 
         return back()->with('runlink_tab', 'products')->with('success', 'Produk dihapus dari RunLink. Pembeli sebelumnya tetap dapat mengunduh file mereka.');
     }
@@ -454,7 +485,7 @@ class RunLinkController extends Controller
             'service_mode' => ['required', Rule::in(array_keys(RunLinkService::SERVICE_MODES))],
             'service_area' => ['nullable', 'string', 'max:120'],
             'booking_mode' => ['required', Rule::in(array_keys(RunLinkService::BOOKING_MODES))],
-            'thumbnail' => ['nullable', 'image', 'max:2048'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:3072'],
             'packages' => ['required', 'array', 'min:1', 'max:10'],
             'packages.*.name' => ['required', 'string', 'max:100'],
             'packages.*.price' => ['required', 'integer', 'min:1000', 'max:25000000'],
@@ -470,7 +501,12 @@ class RunLinkController extends Controller
         }
 
         $thumbPath = $request->hasFile('thumbnail')
-            ? $request->file('thumbnail')->store('runlink-services/'.$user->id, 'public')
+            ? app(ImageUploadService::class)->uploadSingle(
+                $request->file('thumbnail'),
+                'runlink-services/'.$user->id,
+                750,
+                70
+            )
             : null;
 
         $pkgText = collect($data['packages'])->pluck('name')->implode(', ');
@@ -509,6 +545,8 @@ class RunLinkController extends Controller
             ]);
         }
 
+        RunLinkPublicController::forgetPublicCache($user->username);
+
         if ($service->moderation_status === 'approved') {
             return back()->with('runlink_tab', 'services')->with('success', 'Layanan "'.$service->title.'" beserta '.count($data['packages']).' paket langsung tayang di RunLink.');
         }
@@ -523,6 +561,7 @@ class RunLinkController extends Controller
         }
         if ($request->has('toggle_only')) {
             $service->update(['is_active' => ! $service->is_active]);
+            RunLinkPublicController::forgetPublicCache(Auth::user()->username);
 
             return back()->with('runlink_tab', 'services')->with('success', 'Status layanan diperbarui.');
         }
@@ -536,6 +575,7 @@ class RunLinkController extends Controller
             abort(403);
         }
         $service->delete();
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
 
         return back()->with('runlink_tab', 'services')->with('success', 'Layanan dihapus dari etalase. Pesanan yang sudah ada tetap aman.');
     }
@@ -564,6 +604,8 @@ class RunLinkController extends Controller
             'is_active' => true,
         ]);
 
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
+
         return back()->with('runlink_tab', 'services')->with('success', 'Paket baru ditambahkan.');
     }
 
@@ -577,6 +619,7 @@ class RunLinkController extends Controller
             return back()->with('runlink_tab', 'services')->with('error', 'Layanan harus memiliki minimal 1 paket.');
         }
         $package->delete();
+        RunLinkPublicController::forgetPublicCache(Auth::user()->username);
 
         return back()->with('runlink_tab', 'services')->with('success', 'Paket dihapus.');
     }

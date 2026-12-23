@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\RunLinkPublicController;
+use Illuminate\Support\Facades\Cache;
 use App\Models\AppSettings;
 use App\Models\FeeConfig;
 use App\Models\Notification;
@@ -134,12 +136,15 @@ class RunLinkAdminController extends Controller
             // Non-blocking notification
         }
 
+        RunLinkPublicController::forgetPublicCache($page->user?->username);
+
         return back()->with('success', $disable ? 'RunLink berhasil dinonaktifkan.' : 'RunLink berhasil diaktifkan kembali.');
     }
 
     public function toggleFeaturedPage(RunLinkPage $page)
     {
         $page->update(['is_featured' => ! $page->is_featured]);
+        RunLinkPublicController::forgetPublicCache($page->user?->username);
 
         return back()->with('success', $page->is_featured ? 'RunLink ditandai Featured.' : 'Status Featured dilepas.');
     }
@@ -200,6 +205,8 @@ class RunLinkAdminController extends Controller
         } catch (\Throwable $e) {
             // Non-blocking
         }
+
+        RunLinkPublicController::forgetPublicCache($product->seller?->username);
 
         return back()->with('success', 'Produk "'.$product->title.'" ditandai sebagai '.$product->moderationLabel().'.');
     }
@@ -346,6 +353,7 @@ class RunLinkAdminController extends Controller
         AppSettings::set('runlink_max_links', (string) $data['max_links'], 'integer', 'runlink', 'Batas Maksimal Tautan');
         AppSettings::set('runlink_max_products', (string) $data['max_products'], 'integer', 'runlink', 'Batas Maksimal Produk Digital');
         AppSettings::set('runlink_reserved_usernames', (string) ($data['reserved_usernames'] ?? ''), 'text', 'runlink', 'Daftar Username Cadangan');
+        Cache::forget('runlink:global_enabled');
 
         return back()->with('success', 'Pengaturan global RunLink berhasil disimpan.');
     }
@@ -390,6 +398,8 @@ class RunLinkAdminController extends Controller
             'moderated_by' => Auth::id(),
             'moderated_at' => now(),
         ]);
+
+        RunLinkPublicController::forgetPublicCache($service->seller?->username);
 
         return back()->with('success', 'Layanan "'.$service->title.'" ditandai sebagai '.$service->moderationLabel().'.');
     }

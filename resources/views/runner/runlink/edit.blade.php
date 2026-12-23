@@ -297,7 +297,7 @@
 
                     {{-- Cover Banner Dropzone --}}
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Banner Cover (Opsional, maks 3 MB)</label>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Banner Cover (Opsional, maks 4 MB &bull; otomatis WebP 70%)</label>
                         <div @dragover.prevent="coverDrag = true"
                              @dragleave.prevent="coverDrag = false"
                              @drop.prevent="onCoverDrop($event)"
@@ -646,7 +646,7 @@
 
                         {{-- Thumbnail Dropzone --}}
                         <div>
-                            <label class="block text-xs text-slate-300 mb-1.5">Foto / Sampul Layanan (Opsional, maks 2 MB)</label>
+                            <label class="block text-xs text-slate-300 mb-1.5">Foto / Sampul Layanan (Opsional, maks 3 MB &bull; otomatis WebP 70%)</label>
                             <div @dragover.prevent="svcThumbDrag = true" @dragleave.prevent="svcThumbDrag = false" @drop.prevent="onSvcThumbDrop($event)" @click="$refs.svcThumbInput.click()"
                                  :class="svcThumbDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-950'"
                                  class="rounded-lg border-2 border-dashed p-3 cursor-pointer flex items-center gap-3">
@@ -912,7 +912,7 @@
                                     <template x-if="!thumbPreview">
                                         <div class="space-y-1">
                                             <div class="text-xs font-semibold text-white">Tarik gambar sampul</div>
-                                            <div class="text-[11px] text-slate-400">JPG/PNG/WebP &bull; Maks 2 MB</div>
+                                            <div class="text-[11px] text-slate-400">JPG/PNG/WebP &bull; Maks 3 MB &bull; Otomatis WebP 70%</div>
                                         </div>
                                     </template>
                                 </div>

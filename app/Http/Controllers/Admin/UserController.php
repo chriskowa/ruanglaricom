@@ -832,6 +832,7 @@ class UserController extends Controller
             'admin_disabled_at' => $disable ? now() : null,
             'admin_disabled_by' => $disable ? Auth::id() : null,
         ]);
+        \App\Http\Controllers\RunLinkPublicController::forgetPublicCache($user->username);
 
         try {
             Notification::create([

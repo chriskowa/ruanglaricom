@@ -252,7 +252,14 @@
     <script type="application/ld+json">{!! json_encode($jsonLdGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Sora:wght@600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    @php
+        $headingFontGoogleParam = match ($page->heading_font) {
+            'sora' => 'Sora:wght@600;700;800',
+            'space_grotesk' => 'Space+Grotesk:wght@600;700',
+            default => 'Inter+Tight:wght@600;700;800',
+        };
+    @endphp
+    <link href="https://fonts.googleapis.com/css2?family={{ $headingFontGoogleParam }}&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css'])
     <style>
         :root {
@@ -349,7 +356,7 @@
         <header class="rl-bio-card overflow-hidden">
             @if($page->cover_image)
                 <div class="h-32 w-full overflow-hidden" style="border-bottom: 1px solid var(--rl-bio-border);">
-                    <img src="{{ asset('storage/'.$page->cover_image) }}" alt="Banner {{ $user->name }}" class="w-full h-full object-cover">
+                    <img src="{{ asset('storage/'.$page->cover_image) }}" alt="Banner {{ $user->name }}" width="1200" height="320" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
                 </div>
             @endif
             <div class="p-5 sm:p-6 {{ $isLeft ? 'text-left' : 'text-center' }}">
@@ -357,6 +364,7 @@
                     <img src="{{ $user->avatar_url }}"
                          alt="Foto profil {{ $user->name }}"
                          width="80" height="80"
+                         fetchpriority="high" decoding="async"
                          class="w-20 h-20 rounded-full object-cover shrink-0"
                          style="border: 3px solid var(--rl-bio-surface); background: var(--rl-bio-surface-alt);">
                     <div class="min-w-0">
@@ -432,7 +440,7 @@
                             <a href="{{ route('runlink.service', [$user->username, $svc->slug]) }}" class="rl-bio-card p-3.5 block space-y-2.5" style="text-decoration: none; color: inherit;">
                                 <div class="flex items-start gap-3">
                                     @if($svc->thumbnail_path)
-                                        <img src="{{ asset('storage/'.$svc->thumbnail_path) }}" alt="{{ $svc->title }}" loading="lazy" class="w-16 h-16 rounded-md object-cover shrink-0" style="border: 1px solid var(--rl-bio-border);">
+                                        <img src="{{ asset('storage/'.$svc->thumbnail_path) }}" alt="{{ $svc->title }}" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 rounded-md object-cover shrink-0" style="border: 1px solid var(--rl-bio-border);">
                                     @else
                                         <div class="w-16 h-16 rounded-md flex items-center justify-center rl-bio-mono text-xs font-bold shrink-0" style="background: var(--rl-bio-surface-alt); border: 1px solid var(--rl-bio-border);">
                                             JASA
@@ -480,7 +488,7 @@
                         @foreach($digitalProducts as $dp)
                             <a href="{{ route('runlink.product', [$user->username, $dp->slug]) }}" class="rl-bio-card p-3.5 flex items-center gap-3.5" style="text-decoration: none; color: inherit;">
                                 @if($dp->thumbnail_path)
-                                    <img src="{{ asset('storage/'.$dp->thumbnail_path) }}" alt="{{ $dp->title }}" loading="lazy" class="w-16 h-16 rounded-md object-cover shrink-0" style="border: 1px solid var(--rl-bio-border);">
+                                    <img src="{{ asset('storage/'.$dp->thumbnail_path) }}" alt="{{ $dp->title }}" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 rounded-md object-cover shrink-0" style="border: 1px solid var(--rl-bio-border);">
                                 @else
                                     <div class="w-16 h-16 rounded-md flex items-center justify-center rl-bio-mono text-xs font-bold shrink-0" style="background: var(--rl-bio-surface-alt); border: 1px solid var(--rl-bio-border);">
                                         {{ strtoupper(pathinfo($dp->file_original_name, PATHINFO_EXTENSION) ?: 'FILE') }}
@@ -564,7 +572,7 @@
                             <a href="{{ route('marketplace.show', $mp->slug) }}" class="rl-bio-card overflow-hidden block" style="text-decoration: none; color: inherit;">
                                 <div class="aspect-square w-full overflow-hidden" style="background: var(--rl-bio-surface-alt);">
                                     @if($imgPath)
-                                        <img src="{{ str_starts_with($imgPath, 'http') ? $imgPath : asset('storage/'.$imgPath) }}" alt="{{ $mp->title }}" loading="lazy" class="w-full h-full object-cover">
+                                        <img src="{{ str_starts_with($imgPath, 'http') ? $imgPath : asset('storage/'.$imgPath) }}" alt="{{ $mp->title }}" width="300" height="300" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                     @endif
                                 </div>
                                 <div class="p-2.5 space-y-1">
@@ -632,7 +640,6 @@
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var shareBtn = document.getElementById('rlShareBtn');
@@ -643,6 +650,13 @@
             var reportToggle = document.getElementById('rlReportToggle');
             var reportForm = document.getElementById('rlReportForm');
             var reportCancel = document.getElementById('rlReportCancel');
+            var qrLoading = false;
+
+            function renderQrCode() {
+                if (qrContainer && !qrContainer.hasChildNodes() && typeof QRCode !== 'undefined') {
+                    new QRCode(qrContainer, { text: @json($canonicalUrl), width: 176, height: 176, colorDark: '#101713', colorLight: '#ffffff' });
+                }
+            }
 
             if (shareBtn) {
                 shareBtn.addEventListener('click', async function () {
@@ -658,8 +672,14 @@
                 qrBtn.addEventListener('click', function () {
                     qrModal.classList.remove('hidden');
                     qrModal.classList.add('flex');
-                    if (qrContainer && !qrContainer.hasChildNodes() && typeof QRCode !== 'undefined') {
-                        new QRCode(qrContainer, { text: @json($canonicalUrl), width: 176, height: 176, colorDark: '#101713', colorLight: '#ffffff' });
+                    if (typeof QRCode !== 'undefined') {
+                        renderQrCode();
+                    } else if (!qrLoading) {
+                        qrLoading = true;
+                        var s = document.createElement('script');
+                        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                        s.onload = renderQrCode;
+                        document.head.appendChild(s);
                     }
                 });
             }

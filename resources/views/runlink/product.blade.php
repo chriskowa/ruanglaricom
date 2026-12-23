@@ -79,7 +79,7 @@
         <article class="rl-card overflow-hidden">
             @if($product->thumbnail_path)
                 <div class="aspect-video w-full overflow-hidden" style="background: {{ $theme['surface_alt'] }}; border-bottom: 1px solid {{ $theme['border'] }};">
-                    <img src="{{ asset('storage/'.$product->thumbnail_path) }}" alt="{{ $product->title }}" class="w-full h-full object-cover">
+                    <img src="{{ asset('storage/'.$product->thumbnail_path) }}" alt="{{ $product->title }}" width="750" height="422" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
                 </div>
             @endif
             <div class="p-6 space-y-4">

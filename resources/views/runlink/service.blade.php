@@ -101,7 +101,7 @@
         <article class="rl-card overflow-hidden">
             @if($service->thumbnail_path)
                 <div class="aspect-video w-full overflow-hidden" style="background: {{ $theme['surface_alt'] }}; border-bottom: 1px solid {{ $theme['border'] }};">
-                    <img src="{{ asset('storage/'.$service->thumbnail_path) }}" alt="{{ $service->title }}" class="w-full h-full object-cover">
+                    <img src="{{ asset('storage/'.$service->thumbnail_path) }}" alt="{{ $service->title }}" width="750" height="422" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
                 </div>
             @endif
 

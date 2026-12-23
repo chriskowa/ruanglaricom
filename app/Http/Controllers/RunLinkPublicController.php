@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PacerStatus;
+use App\Models\AppSettings;
 use App\Models\Marketplace\MarketplaceProduct;
 use App\Models\Pacer;
 use App\Models\Program;
@@ -20,6 +21,7 @@ use App\Services\RunLinkServiceOrderService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,87 +52,140 @@ class RunLinkPublicController extends Controller
         return $user;
     }
 
-    public function show(string $username)
+    public const PUBLIC_CACHE_TTL_SECONDS = 300;
+
+    public static function cacheKeyFor(string $username): string
     {
-        $user = $this->resolveUser($username);
+        return 'runlink:page:v1:'.strtolower(ltrim(trim($username), '@'));
+    }
+
+    public static function forgetPublicCache(?string $username): void
+    {
+        if ($username) {
+            Cache::forget(self::cacheKeyFor($username));
+        }
+    }
+
+    public function show(Request $request, string $username)
+    {
+        $clean = ltrim(trim($username), '@');
+        $cacheKey = self::cacheKeyFor($clean);
+
+        $globalEnabled = Cache::remember('runlink:global_enabled', 300, function () {
+            return (bool) AppSettings::get('runlink_global_enabled', true);
+        });
+
+        $payload = Cache::remember($cacheKey, self::PUBLIC_CACHE_TTL_SECONDS, function () use ($clean) {
+            $user = $this->resolveUser($clean);
+            $page = RunLinkPage::getOrCreateForUser($user);
+
+            $links = RunLinkLink::where('user_id', $user->id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+
+            $digitalProducts = RunLinkDigitalProduct::where('user_id', $user->id)
+                ->where('is_active', true)
+                ->where('moderation_status', 'approved')
+                ->orderByDesc('is_featured')
+                ->latest('id')
+                ->limit(12)
+                ->get();
+
+            $services = RunLinkService::with('activePackages')
+                ->where('user_id', $user->id)
+                ->where('is_active', true)
+                ->where('moderation_status', 'approved')
+                ->orderByDesc('is_featured')
+                ->latest('id')
+                ->limit(12)
+                ->get();
+
+            $marketplaceProducts = MarketplaceProduct::with('primaryImage')
+                ->publicListing()
+                ->where('user_id', $user->id)
+                ->where(function ($q) {
+                    $q->whereNull('is_sold')->orWhere('is_sold', false);
+                })
+                ->latest('id')
+                ->limit(8)
+                ->get();
+
+            $coachPrograms = Program::where('coach_id', $user->id)
+                ->where('is_published', true)
+                ->where('is_active', true)
+                ->latest('id')
+                ->limit(6)
+                ->get();
+
+            $pacer = $user->is_pacer
+                ? Pacer::with('activeRates')
+                    ->where('user_id', $user->id)
+                    ->where('status', PacerStatus::ACTIVE->value)
+                    ->where('verified', true)
+                    ->first()
+                : null;
+
+            return [
+                'user' => $user,
+                'page' => $page,
+                'theme' => $page->resolvedTheme(),
+                'sections' => $page->orderedSections(),
+                'links' => $links,
+                'services' => $services,
+                'digitalProducts' => $digitalProducts,
+                'marketplaceProducts' => $marketplaceProducts,
+                'coachPrograms' => $coachPrograms,
+                'pacer' => $pacer,
+            ];
+        });
+
+        /** @var User $user */
+        $user = $payload['user'];
+        /** @var RunLinkPage $page */
+        $page = $payload['page'];
+
         if ($user->username && $username !== $user->username) {
             return redirect()->route('runlink.show', $user->username, 301);
         }
 
-        $page = RunLinkPage::getOrCreateForUser($user);
-        if (! $page->isPubliclyVisible()) {
+        if (! $globalEnabled || ! $page->is_enabled || $page->admin_disabled) {
             return response()->view('runlink.unavailable', compact('user', 'page'), 404);
         }
 
-        $page->increment('view_count');
+        // Session-deduped view counter (cuts DB write contention & refresh spam)
+        $viewSessionKey = 'rl_viewed_'.$page->id;
+        $lastViewedAt = (int) $request->session()->get($viewSessionKey, 0);
+        if (time() - $lastViewedAt >= 600) {
+            RunLinkPage::whereKey($page->id)->increment('view_count');
+            $request->session()->put($viewSessionKey, time());
+        }
 
-        $links = RunLinkLink::where('user_id', $user->id)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (RunLinkLink $l) => $l->isLiveNow())
-            ->values();
+        // Re-apply time window filter in memory so scheduled links flip accurately
+        $links = collect($payload['links'])->filter(fn (RunLinkLink $l) => $l->isLiveNow())->values();
 
-        $digitalProducts = RunLinkDigitalProduct::where('user_id', $user->id)
-            ->where('is_active', true)
-            ->where('moderation_status', 'approved')
-            ->orderByDesc('is_featured')
-            ->latest('id')
-            ->limit(12)
-            ->get();
+        $response = response()->view('runlink.show', [
+            'user' => $user,
+            'page' => $page,
+            'theme' => $payload['theme'],
+            'sections' => $payload['sections'],
+            'links' => $links,
+            'services' => $payload['services'],
+            'digitalProducts' => $payload['digitalProducts'],
+            'marketplaceProducts' => $payload['marketplaceProducts'],
+            'coachPrograms' => $payload['coachPrograms'],
+            'pacer' => $payload['pacer'],
+            'isPreview' => false,
+        ]);
 
-        $services = RunLinkService::with('activePackages')
-            ->where('user_id', $user->id)
-            ->where('is_active', true)
-            ->where('moderation_status', 'approved')
-            ->orderByDesc('is_featured')
-            ->latest('id')
-            ->limit(12)
-            ->get();
+        if (! Auth::check()) {
+            $response->headers->set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+        } else {
+            $response->headers->set('Cache-Control', 'private, no-cache');
+        }
 
-        $marketplaceProducts = MarketplaceProduct::with('primaryImage')
-            ->publicListing()
-            ->where('user_id', $user->id)
-            ->where(function ($q) {
-                $q->whereNull('is_sold')->orWhere('is_sold', false);
-            })
-            ->latest('id')
-            ->limit(8)
-            ->get();
-
-        $coachPrograms = Program::where('coach_id', $user->id)
-            ->where('is_published', true)
-            ->where('is_active', true)
-            ->latest('id')
-            ->limit(6)
-            ->get();
-
-        $pacer = $user->is_pacer
-            ? Pacer::with('activeRates')
-                ->where('user_id', $user->id)
-                ->where('status', PacerStatus::ACTIVE->value)
-                ->where('verified', true)
-                ->first()
-            : null;
-
-        $theme = $page->resolvedTheme();
-        $sections = $page->orderedSections();
-        $isPreview = false;
-
-        return view('runlink.show', compact(
-            'user',
-            'page',
-            'theme',
-            'sections',
-            'links',
-            'services',
-            'digitalProducts',
-            'marketplaceProducts',
-            'coachPrograms',
-            'pacer',
-            'isPreview'
-        ));
+        return $response;
     }
 
     public function go(string $username, RunLinkLink $link)
