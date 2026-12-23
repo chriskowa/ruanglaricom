@@ -186,6 +186,7 @@
         onAvatarFile(file) {
             if (!file || !file.type.startsWith('image/')) return;
             const url = URL.createObjectURL(file);
+            if (this.$refs.avatarPicker) this.$refs.avatarPicker.value = '';
             this.openCropper('avatar', url);
         },
         onAvatarDrop(e) {
@@ -197,6 +198,7 @@
         onCoverFile(file) {
             if (!file || !file.type.startsWith('image/')) return;
             const url = URL.createObjectURL(file);
+            if (this.$refs.coverPicker) this.$refs.coverPicker.value = '';
             this.openCropper('cover', url);
         },
         onCoverDrop(e) {
@@ -477,57 +479,78 @@
                                   class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">{{ old('bio', $page->bio) }}</textarea>
                     </div>
 
-                    {{-- Avatar & Cover Banner Dropzones with Crop / Zoom / Drag --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                        <div class="sm:col-span-5 space-y-1.5">
-                            <label class="block text-xs font-medium text-slate-300">Foto Profil (1:1 &bull; bisa Crop/Zoom/Geser)</label>
-                            <div @dragover.prevent="avatarDrag = true"
-                                 @dragleave.prevent="avatarDrag = false"
-                                 @drop.prevent="onAvatarDrop($event)"
-                                 @click="$refs.avatarInput.click()"
-                                 :class="avatarDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-500'"
-                                 class="rounded-lg border-2 border-dashed p-3 cursor-pointer transition flex items-center gap-3">
-                                <input x-ref="avatarInput" type="file" name="avatar_image" accept="image/*" class="hidden" @change="onAvatarFile($event.target.files[0])">
-                                <img :src="avatarPreview" alt="Foto profil" class="w-16 h-16 rounded-full object-cover border border-slate-800 shrink-0 bg-slate-900">
-                                <div class="text-xs text-slate-300 min-w-0">
-                                    <div class="font-semibold text-white">Ganti Foto Profil</div>
-                                    <div class="text-slate-400 mt-0.5">Klik atau drop gambar (JPG/PNG/WebP, maks 4 MB).</div>
-                                </div>
+                    {{-- Banner Cover (Full-Width 3:1) & Foto Profil (1:1) --}}
+                    <div class="space-y-4 pt-2 border-t border-slate-800">
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="text-xs font-semibold text-white">Banner Cover (Rasio 3:1 &bull; 1200 x 400 px)</label>
+                                <span class="text-xs text-slate-400">JPG / PNG / WebP, maks 4 MB</span>
                             </div>
-                            <button type="button" @click="openCropper('avatar', avatarPreview)" class="text-xs font-semibold text-lime-300 hover:underline cursor-pointer">
-                                Sesuaikan Posisi / Zoom / Crop
-                            </button>
-                        </div>
-
-                        <div class="sm:col-span-7 space-y-1.5">
-                            <label class="block text-xs font-medium text-slate-300">Banner Cover (3:1 &bull; bisa Crop/Zoom/Geser)</label>
+                            <input x-ref="coverInput" type="file" name="cover_image" accept="image/*" class="hidden">
+                            <input x-ref="coverPicker" type="file" accept="image/*" class="hidden" @change="onCoverFile($event.target.files[0])">
                             <div @dragover.prevent="coverDrag = true"
                                  @dragleave.prevent="coverDrag = false"
                                  @drop.prevent="onCoverDrop($event)"
-                                 @click="$refs.coverInput.click()"
+                                 @click="$refs.coverPicker.click()"
                                  :class="coverDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-500'"
-                                 class="rounded-lg border-2 border-dashed p-3 cursor-pointer transition flex flex-col sm:flex-row items-center gap-3">
-                                <input x-ref="coverInput" type="file" name="cover_image" accept="image/*" class="hidden" @change="onCoverFile($event.target.files[0])">
+                                 class="w-full rounded-lg border-2 border-dashed overflow-hidden cursor-pointer transition relative flex items-center justify-center"
+                                 style="aspect-ratio: 3 / 1; max-height: 220px;">
                                 <template x-if="coverPreview">
-                                    <img :src="coverPreview" alt="Preview banner" class="w-full sm:w-36 h-16 rounded-md object-cover border border-slate-800 shrink-0">
+                                    <img :src="coverPreview" alt="Preview banner" class="w-full h-full object-cover">
                                 </template>
-                                <div class="text-xs text-slate-300 text-center sm:text-left">
-                                    <div class="font-semibold text-white">Tarik &amp; lepas banner, atau klik</div>
-                                    <div class="text-slate-400 mt-0.5">Rekomendasi 1200 x 400 px (otomatis WebP).</div>
-                                </div>
+                                <template x-if="!coverPreview">
+                                    <div class="p-4 text-center space-y-1">
+                                        <div class="text-xs font-semibold text-white">Tarik &amp; lepas gambar banner di sini, atau klik untuk memilih</div>
+                                        <div class="text-xs text-slate-400">Otomatis dipotong pas 3:1 dan dikonversi ke WebP.</div>
+                                    </div>
+                                </template>
                             </div>
-                            <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" @click="$refs.coverPicker.click()"
+                                        class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer transition">
+                                    <span x-text="coverPreview ? 'Ganti Banner' : 'Pilih Banner'"></span>
+                                </button>
                                 <template x-if="coverPreview">
-                                    <button type="button" @click="openCropper('cover', coverPreview)" class="text-xs font-semibold text-lime-300 hover:underline cursor-pointer">
+                                    <button type="button" @click="openCropper('cover', coverPreview)"
+                                            class="px-3 py-1.5 rounded-md bg-slate-950 border border-slate-700 hover:border-lime-400 text-xs font-semibold text-lime-300 cursor-pointer transition">
                                         Sesuaikan Posisi / Zoom / Crop
                                     </button>
                                 </template>
                                 @if($page->cover_image)
-                                    <label class="inline-flex items-center gap-1.5 text-xs text-rose-300 cursor-pointer">
+                                    <label class="inline-flex items-center gap-1.5 text-xs text-rose-300 ml-auto cursor-pointer">
                                         <input type="checkbox" name="remove_cover" value="1">
                                         <span>Hapus banner</span>
                                     </label>
                                 @endif
+                            </div>
+                        </div>
+
+                        <div class="rounded-lg bg-slate-950 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                            <input x-ref="avatarInput" type="file" name="avatar_image" accept="image/*" class="hidden">
+                            <input x-ref="avatarPicker" type="file" accept="image/*" class="hidden" @change="onAvatarFile($event.target.files[0])">
+                            <div @dragover.prevent="avatarDrag = true"
+                                 @dragleave.prevent="avatarDrag = false"
+                                 @drop.prevent="onAvatarDrop($event)"
+                                 @click="$refs.avatarPicker.click()"
+                                 :class="avatarDrag ? 'ring-2 ring-lime-400' : ''"
+                                 class="relative shrink-0 cursor-pointer self-start sm:self-center rounded-full">
+                                <img :src="avatarPreview" alt="Foto profil" class="w-20 h-20 rounded-full object-cover border border-slate-700 bg-slate-900">
+                            </div>
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <div>
+                                    <div class="text-xs font-semibold text-white">Foto Profil (Rasio 1:1 &bull; 512 x 512 px)</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">Tampil di header RunLink dan profil RuangLari. Format JPG/PNG/WebP, maks 4 MB.</div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" @click="$refs.avatarPicker.click()"
+                                            class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer transition">
+                                        Ganti Foto Profil
+                                    </button>
+                                    <button type="button" @click="openCropper('avatar', avatarPreview)"
+                                            class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-700 hover:border-lime-400 text-xs font-semibold text-lime-300 cursor-pointer transition">
+                                        Sesuaikan Posisi / Zoom / Crop
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1383,16 +1406,18 @@
                         <template x-if="bgType === 'image' && bgImagePreview && bgOverlay > 0">
                             <div class="absolute inset-0 pointer-events-none" :style="'background: rgba(8,10,13,' + (bgOverlay/100) + ')'"></div>
                         </template>
-                        <div class="relative">
-                            <template x-if="coverPreview">
-                                <img :src="coverPreview" alt="Preview cover" class="w-full h-24 object-cover">
-                            </template>
-                            <div class="p-4 space-y-3 min-h-[360px]">
-                                <div class="rounded-md p-4"
-                                     :class="layout === 'left' ? 'text-left' : 'text-center'"
-                                     :style="'background:' + activeTheme.surface + '; border:1px solid ' + activeTheme.border">
-                                    <div :class="layout === 'left' ? 'flex items-center gap-3' : 'flex flex-col items-center gap-2'">
-                                        <img :src="avatarPreview" alt="{{ $user->name }}" class="w-14 h-14 rounded-full object-cover shrink-0">
+                        <div class="relative p-4 space-y-3 min-h-[360px]">
+                            <div class="rounded-md overflow-hidden"
+                                 :class="layout === 'left' ? 'text-left' : 'text-center'"
+                                 :style="'background:' + activeTheme.surface + '; border:1px solid ' + activeTheme.border">
+                                <template x-if="coverPreview">
+                                    <div class="w-full overflow-hidden" :style="'aspect-ratio: 3 / 1; border-bottom:1px solid ' + activeTheme.border">
+                                        <img :src="coverPreview" alt="Preview cover" class="w-full h-full object-cover">
+                                    </div>
+                                </template>
+                                <div class="p-4">
+                                    <div :class="[layout === 'left' ? 'flex items-center gap-3' : 'flex flex-col items-center gap-2', (coverPreview && layout !== 'left') ? '-mt-10' : '']">
+                                        <img :src="avatarPreview" alt="{{ $user->name }}" class="w-14 h-14 rounded-full object-cover shrink-0" :style="'border:3px solid ' + activeTheme.surface + '; background:' + activeTheme.surface_alt">
                                         <div>
                                             <div class="font-bold text-base leading-tight">{{ $user->name }}</div>
                                             <div class="font-mono text-xs mt-0.5" :style="'color:' + activeTheme.muted">{{ '@'.$user->username }}</div>
@@ -1401,6 +1426,7 @@
                                     <div class="text-xs font-semibold mt-2.5" x-show="headline" x-text="headline"></div>
                                     <div class="text-xs mt-1 leading-relaxed" :style="'color:' + activeTheme.muted" x-show="bio" x-text="bio"></div>
                                 </div>
+                            </div>
 
                             <div class="space-y-2">
                                 <div class="px-3.5 py-2.5 text-xs font-bold text-center"
@@ -1416,7 +1442,6 @@
                                     Marketplace &amp; Program Coach
                                 </div>
                             </div>
-                        </div>
                         </div>
                     </div>
                 </div>

@@ -362,8 +362,8 @@
         {{-- Identity Header --}}
         <header class="rl-bio-card overflow-hidden">
             @if($page->cover_image)
-                <div class="h-32 w-full overflow-hidden" style="border-bottom: 1px solid var(--rl-bio-border);">
-                    <img src="{{ asset('storage/'.$page->cover_image) }}" alt="Banner {{ $user->name }}" width="1200" height="320" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
+                <div class="w-full overflow-hidden" style="aspect-ratio: 3 / 1; border-bottom: 1px solid var(--rl-bio-border);">
+                    <img src="{{ asset('storage/'.$page->cover_image) }}" alt="Banner {{ $user->name }}" width="1200" height="400" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
                 </div>
             @endif
             <div class="p-5 sm:p-6 {{ $isLeft ? 'text-left' : 'text-center' }}">
