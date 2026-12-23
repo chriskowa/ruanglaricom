@@ -468,51 +468,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function getNotificationUrl(notif) {
-        if (notif.reference_type === 'Post' && notif.reference_id) {
-            return @json(route('feed.index')) + '#post-' + notif.reference_id;
-        }
-        if (notif.reference_type === 'EventSubmission' && notif.reference_id && userRole === 'admin') {
-            return @json(route('admin.event-submissions.show', ':id')).replace(':id', notif.reference_id);
-        }
-        if ((notif.reference_type === 'MasterGpx' || notif.type === 'gpx_submission' || notif.type === 'gpx_published' || notif.type === 'gpx_approved' || notif.type === 'gpx_title_suggestion') && notif.reference_id) {
-            if (userRole === 'admin') {
-                if (notif.type === 'gpx_title_suggestion') {
-                    return @json(route('admin.master-gpx.index', ['tab' => 'suggestions']));
-                }
-                return @json(route('admin.master-gpx.index'));
-            }
-            return @json(route('gpx.show', ':id')).replace(':id', notif.reference_id);
-        }
-        if (notif.reference_type === 'App\\Models\\Marketplace\\MarketplaceOrder' || notif.reference_type === 'MarketplaceOrder' || notif.type === 'marketplace_order_paid' || notif.type === 'marketplace_sale') {
-            if (userRole === 'admin' && notif.reference_id) {
-                return @json(route('admin.marketplace.orders.show', ':id')).replace(':id', notif.reference_id);
-            }
-            if (notif.reference_id) {
-                return @json(route('marketplace.orders.show', ':id')).replace(':id', notif.reference_id);
-            }
-        }
-        if (notif.reference_type === 'App\\Models\\RunningAnalysis\\AnalysisRequest') {
-            if (userRole === 'admin' && notif.reference_id) {
-                return @json(route('admin.running-analysis.requests.show', ':id')).replace(':id', notif.reference_id);
-            }
-            if (notif.reference_id) {
-                return @json(route('runner.analysis-requests.index'));
-            }
-        }
-        if (notif.reference_type === 'CoachInvoice' || notif.reference_type === 'App\\Models\\CoachInvoice' || notif.type === 'coach_invoice' || notif.type === 'coach_invoice_paid' || notif.type === 'coach_invoice_cancelled') {
-            if (notif.reference_id) {
-                return @json(route('runner.invoices.show', ':id')).replace(':id', notif.reference_id);
-            }
-            return @json(route('runner.invoices.index'));
-        }
-        if (notif.reference_type === 'App\\Models\\PacerBooking' || notif.reference_type === 'PacerBooking' || notif.type === 'pacer_booking') {
-            if (userRole === 'admin') {
-                return @json(route('admin.pacer-bookings.index'));
-            }
-            if (String(notif.title || '').toLowerCase().includes('permintaan') || String(notif.title || '').toLowerCase().includes('sengketa')) {
-                return @json(route('pacer.bookings.inbox'));
-            }
-            return @json(route('runner.pacer-bookings.my'));
+        if (notif && notif.url) {
+            return notif.url;
         }
         return @json(route('notifications.index'));
     }

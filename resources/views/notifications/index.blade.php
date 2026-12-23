@@ -39,47 +39,11 @@
                         @endif
                     </div>
                     <div class="flex-1">
+                        @php $notifHref = $notification->resolveUrl(auth()->user()); @endphp
                         <div class="flex items-start justify-between gap-4">
                             <div class="space-y-1">
-                                @if($notification->reference_type === 'Post' && $notification->reference_id)
-                                    <a href="{{ route('feed.index') }}#post-{{ $notification->reference_id }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @elseif($notification->reference_type === 'EventSubmission' && $notification->reference_id && auth()->user()?->role === 'admin')
-                                    <a href="{{ route('admin.event-submissions.show', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @elseif(($notification->reference_type === 'MasterGpx' || in_array($notification->type, ['gpx_submission', 'gpx_published', 'gpx_approved', 'gpx_title_suggestion'])) && $notification->reference_id)
-                                    <a href="{{ auth()->user()?->role === 'admin' ? ($notification->type === 'gpx_title_suggestion' ? route('admin.master-gpx.index', ['tab' => 'suggestions']) : route('admin.master-gpx.index')) : route('gpx.show', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @elseif(($notification->reference_type === 'App\Models\Marketplace\MarketplaceOrder' || $notification->reference_type === 'MarketplaceOrder' || $notification->type === 'marketplace_order_paid' || $notification->type === 'marketplace_sale') && $notification->reference_id)
-                                    <a href="{{ auth()->user()?->role === 'admin' ? route('admin.marketplace.orders.show', $notification->reference_id) : route('marketplace.orders.show', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @elseif(($notification->reference_type === 'App\Models\RunningAnalysis\Trial' || $notification->reference_type === 'running_analysis') && $notification->reference_id)
-                                    <a href="{{ route('runner.running-analysis.trials.review', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @elseif((in_array($notification->type, ['coach_invoice', 'coach_invoice_paid', 'coach_invoice_cancelled']) || in_array($notification->reference_type, ['CoachInvoice', 'App\Models\CoachInvoice'])) && $notification->reference_id)
-                                    <a href="{{ route('runner.invoices.show', $notification->reference_id) }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @elseif($notification->type === 'pacer_booking' || in_array($notification->reference_type, ['PacerBooking', 'App\Models\PacerBooking']))
-                                    @php
-                                        $pacerNotifHref = auth()->user()?->role === 'admin'
-                                            ? route('admin.pacer-bookings.index')
-                                            : (str_contains(strtolower($notification->title), 'permintaan') ? route('pacer.bookings.inbox') : route('runner.pacer-bookings.my'));
-                                    @endphp
-                                    <a href="{{ $pacerNotifHref }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @else
-                                    <a href="javascript:void(0)" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
-                                @endif
-                                @if($notification->reference_type === 'Post' && $notification->reference_id)
-                                    <a href="{{ route('feed.index') }}#post-{{ $notification->reference_id }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @elseif($notification->reference_type === 'EventSubmission' && $notification->reference_id && auth()->user()?->role === 'admin')
-                                    <a href="{{ route('admin.event-submissions.show', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @elseif(($notification->reference_type === 'MasterGpx' || in_array($notification->type, ['gpx_submission', 'gpx_published', 'gpx_approved'])) && $notification->reference_id)
-                                    <a href="{{ auth()->user()?->role === 'admin' && $notification->type === 'gpx_submission' ? route('admin.master-gpx.index') : route('gpx.show', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @elseif(($notification->reference_type === 'App\Models\Marketplace\MarketplaceOrder' || $notification->reference_type === 'MarketplaceOrder' || $notification->type === 'marketplace_order_paid' || $notification->type === 'marketplace_sale') && $notification->reference_id)
-                                    <a href="{{ auth()->user()?->role === 'admin' ? route('admin.marketplace.orders.show', $notification->reference_id) : route('marketplace.orders.show', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @elseif(($notification->reference_type === 'App\Models\RunningAnalysis\Trial' || $notification->reference_type === 'running_analysis') && $notification->reference_id)
-                                    <a href="{{ route('runner.running-analysis.trials.review', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @elseif((in_array($notification->type, ['coach_invoice', 'coach_invoice_paid', 'coach_invoice_cancelled']) || in_array($notification->reference_type, ['CoachInvoice', 'App\Models\CoachInvoice'])) && $notification->reference_id)
-                                    <a href="{{ route('runner.invoices.show', $notification->reference_id) }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @elseif($notification->type === 'pacer_booking' || in_array($notification->reference_type, ['PacerBooking', 'App\Models\PacerBooking']))
-                                    <a href="{{ $pacerNotifHref }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @else
-                                    <a href="javascript:void(0)" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
-                                @endif
+                                <a href="{{ $notifHref }}" class="notification-link text-white font-bold hover:text-neon transition" data-notification-id="{{ $notification->id }}">{{ $notification->title }}</a>
+                                <a href="{{ $notifHref }}" class="notification-link block text-slate-300 text-sm hover:text-white transition" data-notification-id="{{ $notification->id }}">{{ $notification->message }}</a>
                                 <div class="text-xs text-slate-500 font-medium">{{ $notification->created_at->format('d/m/Y, H.i.s') }}</div>
                             </div>
                             @if(!$notification->is_read)

@@ -53,13 +53,20 @@ class NotificationApiController extends BaseApiController
             ->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 20));
 
+        $items = collect($notifications->items())->map(function (Notification $n) use ($user) {
+            $arr = $n->toArray();
+            $arr['url'] = $n->resolveUrl($user);
+
+            return $arr;
+        })->all();
+
         $unreadCount = Notification::where('user_id', $user->id)
             ->where('is_read', false)
             ->count();
 
         return $this->successResponse([
             'unread_count' => $unreadCount,
-            'notifications' => $notifications->items(),
+            'notifications' => $items,
             'pagination' => [
                 'total' => $notifications->total(),
                 'per_page' => $notifications->perPage(),

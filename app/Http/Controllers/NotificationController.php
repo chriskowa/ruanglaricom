@@ -18,11 +18,12 @@ class NotificationController extends Controller
 
     public function getUnread()
     {
-        $notifications = Auth::user()->unreadNotifications()
+        $viewer = Auth::user();
+        $notifications = $viewer->unreadNotifications()
             ->orderBy('created_at', 'desc')
             ->take(10)
             ->get()
-            ->map(function ($notification) {
+            ->map(function ($notification) use ($viewer) {
                 return [
                     'id' => $notification->id,
                     'type' => $notification->type,
@@ -30,6 +31,7 @@ class NotificationController extends Controller
                     'message' => $notification->message,
                     'reference_type' => $notification->reference_type,
                     'reference_id' => $notification->reference_id,
+                    'url' => $notification->resolveUrl($viewer),
                     'is_read' => $notification->is_read,
                     'created_at' => $notification->created_at->toISOString(),
                 ];
@@ -37,7 +39,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'notifications' => $notifications,
-            'count' => Auth::user()->unreadNotifications()->count(),
+            'count' => $viewer->unreadNotifications()->count(),
         ]);
     }
 

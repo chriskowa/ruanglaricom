@@ -1104,10 +1104,18 @@ class RunConnectController extends Controller
             return response()->json(['notifications' => []]);
         }
 
-        $notifications = Notification::where('user_id', Auth::id())
+        $viewer = Auth::user();
+        $notifications = Notification::where('user_id', $viewer->id)
             ->orderBy('created_at', 'desc')
             ->take(20)
-            ->get();
+            ->get()
+            ->map(function (Notification $n) use ($viewer) {
+                $arr = $n->toArray();
+                $arr['url'] = $n->resolveUrl($viewer);
+
+                return $arr;
+            })
+            ->values();
 
         return response()->json(['notifications' => $notifications]);
     }

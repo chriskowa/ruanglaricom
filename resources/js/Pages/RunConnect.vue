@@ -469,24 +469,28 @@ const requestNotificationPermission = () => {
     }
 };
 
+const navigateFromNotification = async (notification) => {
+    if (notification.reference_type === 'RunThread' && notification.reference_id) {
+        await openThreadFromNotification(notification);
+        return;
+    }
+    if (notification.url && !notification.url.endsWith('/notifications')) {
+        window.location.href = notification.url;
+    }
+};
+
 const markNotificationRead = async (notification) => {
     if (notification.is_read) {
-        // Even if already read, still handle the click action for navigation
-        if (notification.reference_type === 'RunThread' && notification.reference_id) {
-            await openThreadFromNotification(notification);
-        }
+        await navigateFromNotification(notification);
         return;
     }
     try {
         await axios.post(`/api/notifications/${notification.id}/read`);
         notification.is_read = true;
-        
-        // Navigate to the referenced thread
-        if (notification.reference_type === 'RunThread' && notification.reference_id) {
-            await openThreadFromNotification(notification);
-        }
+        await navigateFromNotification(notification);
     } catch (err) {
         console.error('Error marking notification read:', err);
+        await navigateFromNotification(notification);
     }
 };
 

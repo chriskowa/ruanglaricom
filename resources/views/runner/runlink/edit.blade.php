@@ -5,7 +5,9 @@
     $sections = $page->orderedSections();
     $presetsJson = \App\Models\RunLinkPage::THEME_PRESETS;
     $socials = is_array($page->social_links) ? $page->social_links : [];
-    $initialTab = session('runlink_tab', 'design');
+    $initialTab = in_array(request('tab'), ['design', 'links', 'services', 'service_orders', 'products', 'sales'], true)
+        ? request('tab')
+        : session('runlink_tab', 'design');
     $quickSwatches = ['#294D3B', '#CCFF00', '#D5FF58', '#E63946', '#F97316', '#C2410C', '#0F172A', '#38BDF8'];
 @endphp
 
