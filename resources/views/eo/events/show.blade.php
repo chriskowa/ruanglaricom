@@ -67,9 +67,9 @@
                     <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                     Kelola Peserta
                 </a>
-                <a href="{{ $event->public_url }}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-md bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5">
+                <a href="{{ $event->canonicalPublicUrl() }}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-md bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                    Halaman Publik
+                    {{ $event->hasApprovedSubdomain() ? $event->custom_subdomain.'.ruanglari.com' : 'Halaman Publik' }}
                 </a>
             </div>
         </div>

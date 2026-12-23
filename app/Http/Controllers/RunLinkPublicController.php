@@ -551,4 +551,135 @@ class RunLinkPublicController extends Controller
 
         return view('runlink.service-pay', compact('order'));
     }
+
+    /**
+     * @return array{type:string,identifier:string}
+     */
+    protected function resolveSubdomainTarget(string $subdomain): array
+    {
+        $clean = strtolower(trim($subdomain));
+        abort_if(in_array($clean, RunLinkPage::DEFAULT_RESERVED_SUBDOMAINS, true), 404);
+
+        $map = RunLinkPage::approvedSubdomainMap();
+        abort_unless(isset($map[$clean]), 404, 'Subdomain belum aktif atau tidak ditemukan.');
+
+        $target = $map[$clean];
+        if (is_string($target)) {
+            return ['type' => 'runlink', 'identifier' => $target];
+        }
+
+        return $target;
+    }
+
+    protected function resolveUsernameBySubdomain(string $subdomain): string
+    {
+        $target = $this->resolveSubdomainTarget($subdomain);
+        abort_unless($target['type'] === 'runlink', 404);
+
+        return $target['identifier'];
+    }
+
+    public function showSubdomain(Request $request, string $subdomain)
+    {
+        $target = $this->resolveSubdomainTarget($subdomain);
+        if ($target['type'] === 'community') {
+            return app(CommunityProfileController::class)->show($target['identifier']);
+        }
+        if ($target['type'] === 'event') {
+            return app(PublicEventController::class)->show($target['identifier']);
+        }
+
+        return $this->show($request, $target['identifier']);
+    }
+
+    public function subdomainEventRegister(string $subdomain)
+    {
+        $target = $this->resolveSubdomainTarget($subdomain);
+        abort_unless($target['type'] === 'event', 404);
+
+        return app(EventRegistrationController::class)->show($target['identifier']);
+    }
+
+    public function subdomainEventAction(Request $request)
+    {
+        $subdomain = (string) $request->route('subdomain');
+        $action = (string) ($request->route()?->defaults['action'] ?? '');
+        $target = $this->resolveSubdomainTarget($subdomain);
+        abort_unless($target['type'] === 'event', 404);
+        $slug = $target['identifier'];
+
+        return match ($action) {
+            'register.show' => app(EventRegistrationController::class)->show($slug),
+            'register.store' => app(EventRegistrationController::class)->store($request, $slug),
+            'register.coupon' => app(EventRegistrationController::class)->applyCoupon($request),
+            'register.quota' => app(EventRegistrationController::class)->checkQuota($request, $slug),
+            'register.check-unique' => app(EventRegistrationController::class)->checkUnique($request, $slug),
+            'payment.show' => app(EventRegistrationController::class)->payment(
+                $slug,
+                \App\Models\Transaction::findOrFail($request->route('transaction'))
+            ),
+            'payment.proof' => app(EventRegistrationController::class)->uploadProof(
+                $request,
+                $slug,
+                \App\Models\Transaction::findOrFail($request->route('transaction'))
+            ),
+            'payment.continue' => app(EventPaymentRecoveryController::class)->show($slug),
+            'participants' => app(PublicEventController::class)->getParticipants($request, $slug),
+            'bib.show' => app(EventBibCheckController::class)->show($request, $slug, $request->route('bib')),
+            'bib.lookup' => app(EventBibCheckController::class)->lookup($request, $slug),
+            'waiting-room' => app(PublicEventController::class)->waitingRoomStatus($request, $slug),
+            'support' => app(PublicEventController::class)->storeSupport($request, $slug),
+            default => abort(404),
+        };
+    }
+
+    public function subdomainCommunityJoin(Request $request, string $subdomain, string $slug)
+    {
+        $target = $this->resolveSubdomainTarget($subdomain);
+        abort_unless($target['type'] === 'community', 404);
+
+        return app(CommunityProfileController::class)->join($request, $target['identifier']);
+    }
+
+    public function subdomainGo(string $subdomain, RunLinkLink $link)
+    {
+        $username = $this->resolveUsernameBySubdomain($subdomain);
+
+        return $this->go($username, $link);
+    }
+
+    public function subdomainProduct(string $subdomain, string $slug)
+    {
+        $username = $this->resolveUsernameBySubdomain($subdomain);
+
+        return $this->product($username, $slug);
+    }
+
+    public function subdomainPurchase(Request $request, string $subdomain, string $slug, RunLinkOrderService $orderService)
+    {
+        $username = $this->resolveUsernameBySubdomain($subdomain);
+
+        return $this->purchase($request, $username, $slug, $orderService);
+    }
+
+    public function subdomainService(string $subdomain, string $slug)
+    {
+        $username = $this->resolveUsernameBySubdomain($subdomain);
+
+        return $this->service($username, $slug);
+    }
+
+    public function subdomainOrderService(Request $request, string $subdomain, string $slug, RunLinkServiceOrderService $serviceOrderService)
+    {
+        $username = $this->resolveUsernameBySubdomain($subdomain);
+
+        return $this->orderService($request, $username, $slug, $serviceOrderService);
+    }
+
+    public function subdomainReport(Request $request, string $subdomain)
+    {
+        $username = $this->resolveUsernameBySubdomain($subdomain);
+
+        return $this->report($request, $username);
+    }
 }

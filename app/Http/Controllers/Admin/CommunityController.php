@@ -187,6 +187,7 @@ class CommunityController extends Controller
         }
 
         $community->update($data);
+        \App\Models\RunLinkPage::forgetSubdomainMapCache();
 
         return redirect()->route('admin.communities.index')
             ->with('success', 'Community updated successfully.');
@@ -195,6 +196,7 @@ class CommunityController extends Controller
     public function destroy(Community $community)
     {
         $community->delete();
+        \App\Models\RunLinkPage::forgetSubdomainMapCache();
 
         return redirect()->route('admin.communities.index')
             ->with('success', 'Community deleted successfully.');

@@ -6209,6 +6209,96 @@ class EventController extends Controller
             'category_subtitle' => $cleanSubtitle,
         ];
     }
+
+    public function requestSubdomain(Request $request, Event $event)
+    {
+        $this->authorizeEvent($event);
+
+        $raw = strtolower(trim((string) $request->input('custom_subdomain')));
+        $raw = preg_replace('/\.ruanglari\.(com|id)$/i', '', $raw);
+        $request->merge(['custom_subdomain' => $raw]);
+
+        $data = $request->validate([
+            'custom_subdomain' => [
+                'required',
+                'string',
+                'min:3',
+                'max:30',
+                'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/',
+                Rule::unique('events', 'custom_subdomain')->ignore($event->id),
+            ],
+        ], [
+            'custom_subdomain.required' => 'Subdomain wajib diisi.',
+            'custom_subdomain.min' => 'Subdomain minimal 3 karakter.',
+            'custom_subdomain.max' => 'Subdomain maksimal 30 karakter.',
+            'custom_subdomain.regex' => 'Subdomain hanya boleh huruf kecil, angka, dan tanda strip (-) tanpa titik/spasi.',
+            'custom_subdomain.unique' => 'Subdomain ini sudah digunakan atau sedang diajukan event lain.',
+        ]);
+
+        $sub = strtolower($data['custom_subdomain']);
+        if (in_array($sub, \App\Models\RunLinkPage::reservedSubdomains(), true)) {
+            return back()->withInput()->withErrors([
+                'custom_subdomain' => 'Subdomain "'.$sub.'.ruanglari.com" dicadangkan sistem dan tidak dapat diajukan.',
+            ]);
+        }
+
+        if (\App\Models\RunLinkPage::isSubdomainTaken($sub, null, null, $event->id)) {
+            return back()->withInput()->withErrors([
+                'custom_subdomain' => 'Subdomain ini sudah digunakan atau sedang diajukan oleh pengguna, komunitas, atau event lain.',
+            ]);
+        }
+
+        if ($event->subdomain_status === 'approved' && $event->custom_subdomain === $sub) {
+            return back()->with('info', 'Subdomain '.$sub.'.ruanglari.com sudah aktif untuk event ini.');
+        }
+
+        $event->update([
+            'custom_subdomain' => $sub,
+            'subdomain_status' => 'pending',
+            'subdomain_note' => null,
+            'subdomain_requested_at' => now(),
+            'subdomain_reviewed_by' => null,
+            'subdomain_reviewed_at' => null,
+        ]);
+
+        \App\Models\RunLinkPage::forgetSubdomainMapCache();
+
+        try {
+            \App\Models\User::where('role', 'admin')->pluck('id')->each(function (int $adminId) use ($event, $sub) {
+                \App\Models\Notification::create([
+                    'user_id' => $adminId,
+                    'type' => 'event_subdomain',
+                    'title' => 'Pengajuan Subdomain Event Baru',
+                    'message' => 'Event '.$event->name.' mengajukan '.$sub.'.ruanglari.com. Tinjau di Admin RunLink → Subdomain.',
+                    'reference_type' => Event::class,
+                    'reference_id' => $event->id,
+                    'is_read' => false,
+                ]);
+            });
+        } catch (\Throwable $e) {
+            // Non-blocking notification
+        }
+
+        return back()->with('success', 'Pengajuan subdomain '.$sub.'.ruanglari.com untuk event '.$event->name.' berhasil dikirim. Menunggu persetujuan admin RuangLari.');
+    }
+
+    public function cancelSubdomain(Event $event)
+    {
+        $this->authorizeEvent($event);
+
+        $event->update([
+            'custom_subdomain' => null,
+            'subdomain_status' => 'none',
+            'subdomain_note' => null,
+            'subdomain_requested_at' => null,
+            'subdomain_reviewed_by' => null,
+            'subdomain_reviewed_at' => null,
+        ]);
+
+        \App\Models\RunLinkPage::forgetSubdomainMapCache();
+
+        return back()->with('success', 'Subdomain event dilepas. Halaman event tetap aktif di /event/'.$event->slug.'.');
+    }
 }
 
 class SafeTCPDF extends \TCPDF

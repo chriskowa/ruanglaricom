@@ -419,6 +419,9 @@
                                     @php
                                         $runlinkQueueCount = \App\Models\RunLinkDigitalProduct::where('moderation_status', 'pending')->count()
                                             + \App\Models\RunLinkService::where('moderation_status', 'pending')->count()
+                                            + \App\Models\RunLinkPage::where('subdomain_status', 'pending')->count()
+                                            + \App\Models\Community::where('subdomain_status', 'pending')->count()
+                                            + \App\Models\Event::where('subdomain_status', 'pending')->count()
                                             + \App\Models\RunLinkReport::where('status', 'open')->count()
                                             + \App\Models\RunLinkDigitalOrder::where('status', 'disputed')->count()
                                             + \App\Models\RunLinkServiceOrder::where('status', 'disputed')->count();

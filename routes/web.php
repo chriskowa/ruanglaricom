@@ -494,6 +494,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [App\Http\Controllers\Runner\CommunityManageController::class, 'store'])->name('store');
         Route::get('/{community}/edit', [App\Http\Controllers\Runner\CommunityManageController::class, 'edit'])->name('edit');
         Route::put('/{community}', [App\Http\Controllers\Runner\CommunityManageController::class, 'update'])->name('update');
+        Route::post('/{community}/subdomain', [App\Http\Controllers\Runner\CommunityManageController::class, 'requestSubdomain'])->name('subdomain.request');
+        Route::delete('/{community}/subdomain', [App\Http\Controllers\Runner\CommunityManageController::class, 'cancelSubdomain'])->name('subdomain.cancel');
         Route::post('/{community}/upload-media', [App\Http\Controllers\Runner\CommunityManageController::class, 'uploadMedia'])->name('media.upload');
         Route::delete('/{community}/gallery-item', [App\Http\Controllers\Runner\CommunityManageController::class, 'destroyGalleryItem'])->name('gallery.destroy');
         Route::get('/{community}/search-runners', [App\Http\Controllers\Runner\CommunityManageController::class, 'searchRunners'])->name('runners.search');
@@ -1203,6 +1205,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/pages', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'pages'])->name('pages');
             Route::post('/pages/{page}/toggle', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'togglePage'])->name('pages.toggle');
             Route::post('/pages/{page}/featured', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'toggleFeaturedPage'])->name('pages.featured');
+            Route::get('/subdomains', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'subdomains'])->name('subdomains');
+            Route::post('/subdomains/{page}/handle', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'handleSubdomain'])->name('subdomains.handle');
+            Route::post('/subdomains/community/{community}/handle', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'handleCommunitySubdomain'])->name('subdomains.community.handle');
+            Route::post('/subdomains/event/{event}/handle', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'handleEventSubdomain'])->name('subdomains.event.handle');
             Route::get('/products', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'products'])->name('products');
             Route::post('/products/{product}/moderate', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'moderateProduct'])->name('products.moderate');
             Route::get('/products/{product}/download', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'downloadProductFile'])->name('products.download');
@@ -1647,6 +1653,8 @@ Route::middleware('auth')->group(function () {
         Route::get('events/{event}/preview', [App\Http\Controllers\EO\EventController::class, 'preview'])->name('events.preview');
         Route::post('events/{event}/duplicate', [App\Http\Controllers\EO\EventController::class, 'duplicate'])->name('events.duplicate');
         Route::post('events/{event}/toggle-active', [App\Http\Controllers\EO\EventController::class, 'toggleActive'])->name('events.toggle-active');
+        Route::post('events/{event}/subdomain', [App\Http\Controllers\EO\EventController::class, 'requestSubdomain'])->name('events.subdomain.request');
+        Route::delete('events/{event}/subdomain', [App\Http\Controllers\EO\EventController::class, 'cancelSubdomain'])->name('events.subdomain.cancel');
         Route::post('events/{event}/preview-email', [App\Http\Controllers\EO\EventController::class, 'previewEmail'])->name('events.preview-email');
         Route::resource('events', App\Http\Controllers\EO\EventController::class);
         Route::post('events/{event}/send-test-email', [App\Http\Controllers\EO\EventController::class, 'sendTestEmail'])->name('events.send-test-email');
@@ -1880,6 +1888,8 @@ require __DIR__.'/kalender-pelari.php';
 Route::middleware('auth')->prefix('runlink')->name('runlink.')->group(function () {
     Route::get('/', [App\Http\Controllers\Runner\RunLinkController::class, 'edit'])->name('edit');
     Route::post('/page', [App\Http\Controllers\Runner\RunLinkController::class, 'updatePage'])->name('page.update');
+    Route::post('/subdomain', [App\Http\Controllers\Runner\RunLinkController::class, 'requestSubdomain'])->name('subdomain.request');
+    Route::delete('/subdomain', [App\Http\Controllers\Runner\RunLinkController::class, 'cancelSubdomain'])->name('subdomain.cancel');
     Route::post('/links', [App\Http\Controllers\Runner\RunLinkController::class, 'storeLink'])->name('links.store');
     Route::put('/links/{link}', [App\Http\Controllers\Runner\RunLinkController::class, 'updateLink'])->name('links.update');
     Route::delete('/links/{link}', [App\Http\Controllers\Runner\RunLinkController::class, 'destroyLink'])->name('links.destroy');
@@ -1905,6 +1915,37 @@ Route::middleware('auth')->prefix('runlink')->name('runlink.')->group(function (
 
 // RunLink Midtrans Webhook (no auth)
 Route::post('/runlink/webhook', [App\Http\Controllers\RunLinkPublicController::class, 'webhook'])->name('runlink.webhook');
+
+// RunLink Approved Custom Subdomains ({subdomain}.ruanglari.com / .id)
+foreach (['ruanglari.com', 'ruanglari.id'] as $rlBaseDomain) {
+    Route::domain('{subdomain}.'.$rlBaseDomain)
+        ->where(['subdomain' => '^(?!(www|app|chris|mail|mailserver|ftp|rsend|send|cpanel|webmail|whm|autodiscover|autoconfig|ns1|ns2|cdn|assets|static|staging|dev|api|admin)$)[a-z0-9][a-z0-9-]*[a-z0-9]$'])
+        ->group(function () {
+            Route::get('/', [App\Http\Controllers\RunLinkPublicController::class, 'showSubdomain']);
+            Route::get('/register', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventRegister']);
+            Route::get('/event/{slug}/register', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'register.show');
+            Route::post('/event/{slug}/register', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'register.store')->middleware('throttle:20,1');
+            Route::post('/event/{slug}/register/coupon', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'register.coupon')->middleware('throttle:20,1');
+            Route::post('/event/{slug}/register/quota', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'register.quota')->middleware('throttle:60,1');
+            Route::post('/event/{slug}/register/check-unique', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'register.check-unique')->middleware('throttle:30,1');
+            Route::get('/event/{slug}/payment/{transaction}', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'payment.show');
+            Route::post('/event/{slug}/payment/{transaction}/upload-proof', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'payment.proof')->middleware('throttle:30,1');
+            Route::get('/event/{slug}/lanjutkan-pembayaran', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'payment.continue');
+            Route::get('/event/{slug}/participants-list', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'participants');
+            Route::get('/event/{slug}/bib-check', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'bib.show');
+            Route::get('/event/{slug}/bib/{bib}', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'bib.show')->where('bib', '[^/]+');
+            Route::get('/api/events/{slug}/bib-check', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'bib.lookup')->middleware('throttle:120,1');
+            Route::get('/api/events/{slug}/waiting-room/status', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'waiting-room')->middleware('throttle:180,1');
+            Route::post('/event/{slug}/support', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainEventAction'])->defaults('action', 'support');
+            Route::post('/komunitas/{slug}/join', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainCommunityJoin'])->middleware('auth');
+            Route::get('/go/{link}', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainGo']);
+            Route::get('/d/{slug}', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainProduct']);
+            Route::post('/d/{slug}/buy', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainPurchase'])->middleware(['auth', 'throttle:20,60']);
+            Route::get('/s/{slug}', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainService']);
+            Route::post('/s/{slug}/order', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainOrderService'])->middleware(['auth', 'throttle:20,60']);
+            Route::post('/report', [App\Http\Controllers\RunLinkPublicController::class, 'subdomainReport'])->middleware('throttle:5,10');
+        });
+}
 
 // RunLink Public Pages (/@username) — placed before catch-all CMS /{slug}
 Route::get('/@{username}', [App\Http\Controllers\RunLinkPublicController::class, 'show'])

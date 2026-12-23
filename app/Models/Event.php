@@ -33,6 +33,12 @@ class Event extends Model
         'rpc_latitude',
         'rpc_longitude',
         'slug',
+        'custom_subdomain',
+        'subdomain_status',
+        'subdomain_note',
+        'subdomain_requested_at',
+        'subdomain_reviewed_by',
+        'subdomain_reviewed_at',
         'hardcoded',
         'hero_image_url',
         'hero_image',
@@ -90,6 +96,8 @@ class Event extends Model
         'end_at' => 'datetime',
         'registration_open_at' => 'datetime',
         'registration_close_at' => 'datetime',
+        'subdomain_requested_at' => 'datetime',
+        'subdomain_reviewed_at' => 'datetime',
         'facilities' => 'array',
         'addons' => 'array',
         'jersey_sizes' => 'array',
@@ -863,5 +871,44 @@ class Event extends Model
             'nav_label' => "Kategori {$term}",
             'subtitle' => $subtitle !== '' ? $subtitle : 'Pilih tantangan yang sesuai dengan target kecepatan dan jarak Anda.',
         ];
+    }
+
+    public function hasApprovedSubdomain(): bool
+    {
+        return $this->subdomain_status === 'approved' && ! empty($this->custom_subdomain);
+    }
+
+    public function canonicalPublicUrl(): string
+    {
+        $host = request()?->getHost() ?? 'ruanglari.com';
+        $isProdDomain = str_ends_with($host, 'ruanglari.com') || str_ends_with($host, 'ruanglari.id');
+        if ($this->hasApprovedSubdomain() && $isProdDomain) {
+            $base = str_ends_with($host, '.id') ? 'ruanglari.id' : 'ruanglari.com';
+
+            return 'https://'.$this->custom_subdomain.'.'.$base;
+        }
+
+        return $this->public_url;
+    }
+
+    public function subdomainStatusLabel(): string
+    {
+        return match ($this->subdomain_status) {
+            'pending' => 'Menunggu Approval Admin',
+            'approved' => 'Aktif',
+            'rejected' => 'Ditolak',
+            'revoked' => 'Dicabut Admin',
+            default => 'Belum Diajukan',
+        };
+    }
+
+    public function subdomainBadgeClass(): string
+    {
+        return match ($this->subdomain_status) {
+            'approved' => 'bg-lime-950 text-lime-300 border-lime-800',
+            'pending' => 'bg-amber-950 text-amber-300 border-amber-800',
+            'rejected', 'revoked' => 'bg-rose-950 text-rose-300 border-rose-800',
+            default => 'bg-slate-800 text-slate-300 border-slate-700',
+        };
     }
 }

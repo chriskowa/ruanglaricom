@@ -788,6 +788,7 @@ class EventController extends Controller
             ];
 
             $this->writeAudit($request, $locked, 'set_status', $before, $after);
+            \App\Models\RunLinkPage::forgetSubdomainMapCache();
 
             return response()->json([
                 'ok' => true,

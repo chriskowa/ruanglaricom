@@ -120,9 +120,9 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
                 @if($isEdit)
-                    <a href="{{ route('community.profile', $community->slug) }}" target="_blank"
+                    <a href="{{ $community->canonicalPublicUrl() }}" target="_blank"
                        class="px-4 py-2 rounded-md bg-rl-surface border border-rl-border text-xs font-bold text-rl-text hover:border-rl-accent transition">
-                        Lihat Landing Page
+                        {{ $community->hasApprovedSubdomain() ? $community->custom_subdomain.'.ruanglari.com' : 'Lihat Landing Page' }}
                     </a>
                 @endif
                 <a href="{{ route('runner.communities.index') }}"
@@ -714,6 +714,75 @@
                     </button>
                 </div>
             </form>
+
+            @if($isEdit)
+                <div id="subdomain-settings" class="mt-6 rounded-lg bg-rl-surface border border-rl-border p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-rl-border pb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-rl-text font-display">Subdomain Komunitas (Opsional)</h2>
+                            <p class="text-xs text-rl-muted mt-0.5">Ajukan alamat pendek resmi <span class="font-mono text-rl-text">namakomunitas.ruanglari.com</span> agar mudah dibagikan. Memerlukan persetujuan admin RuangLari.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded text-xs font-mono border {{ $community->subdomainBadgeClass() }}">
+                            {{ $community->subdomainStatusLabel() }}
+                        </span>
+                    </div>
+
+                    @if($community->custom_subdomain)
+                        <div class="rounded-md bg-rl-surface-2 border border-rl-border px-4 py-3 text-xs space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-rl-muted">Subdomain saat ini:</span>
+                                @if($community->hasApprovedSubdomain())
+                                    <a href="https://{{ $community->custom_subdomain }}.ruanglari.com" target="_blank" rel="noopener"
+                                       class="font-mono font-bold text-rl-accent hover:underline">
+                                        https://{{ $community->custom_subdomain }}.ruanglari.com
+                                    </a>
+                                @else
+                                    <span class="font-mono font-bold text-rl-text">{{ $community->custom_subdomain }}.ruanglari.com</span>
+                                @endif
+                            </div>
+                            @if($community->subdomain_requested_at)
+                                <div class="text-rl-muted">Diajukan: {{ $community->subdomain_requested_at->format('d M Y H:i') }}</div>
+                            @endif
+                            @if($community->subdomain_note)
+                                <div class="text-amber-500">Catatan admin: {{ $community->subdomain_note }}</div>
+                            @endif
+                        </div>
+                    @endif
+
+                    <form method="POST" action="{{ route('runner.communities.subdomain.request', $community->id) }}" class="flex flex-col sm:flex-row gap-3">
+                        @csrf
+                        <div class="flex items-center flex-1 rounded-md bg-rl-surface-2 border border-rl-border overflow-hidden focus-within:border-rl-accent">
+                            <input type="text" name="custom_subdomain"
+                                   value="{{ old('custom_subdomain', $community->custom_subdomain ?: \Illuminate\Support\Str::limit($community->slug, 30, '')) }}"
+                                   minlength="3" maxlength="30" required placeholder="nama-komunitas"
+                                   class="flex-1 bg-transparent px-3 py-2 text-sm font-mono text-rl-text focus:outline-none">
+                            <span class="px-3 text-xs font-mono text-rl-muted bg-rl-surface border-l border-rl-border h-full flex items-center">.ruanglari.com</span>
+                        </div>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-md bg-rl-accent text-rl-accent-fg text-xs font-bold hover:opacity-90 transition cursor-pointer shrink-0">
+                            {{ $community->subdomain_status === 'pending' ? 'Ubah Pengajuan' : 'Ajukan Subdomain' }}
+                        </button>
+                    </form>
+
+                    @error('custom_subdomain')
+                        <p class="text-xs text-red-500">{{ $message }}</p>
+                    @enderror
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-rl-muted">
+                        <span>Hanya huruf kecil, angka, dan tanda strip (-), 3–30 karakter. Halaman <span class="font-mono">/komunitas/{{ $community->slug }}</span> tetap aktif meski subdomain belum/tidak digunakan.</span>
+                        @if($community->custom_subdomain)
+                            <form method="POST" action="{{ route('runner.communities.subdomain.cancel', $community->id) }}"
+                                  onsubmit="return confirm('Lepas atau batalkan subdomain komunitas ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="px-3 py-1.5 rounded-md border border-rose-500/40 text-rose-500 hover:bg-rose-500/10 text-xs font-semibold cursor-pointer">
+                                    {{ $community->subdomain_status === 'pending' ? 'Batalkan Pengajuan' : 'Lepas Subdomain' }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- TAB 3: ANGGOTA & GALERI KOMUNITAS --}}

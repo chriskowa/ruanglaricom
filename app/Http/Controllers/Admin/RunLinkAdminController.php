@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\RunLinkPublicController;
 use Illuminate\Support\Facades\Cache;
 use App\Models\AppSettings;
+use App\Models\Community;
+use App\Models\Event;
 use App\Models\FeeConfig;
 use App\Models\Notification;
 use App\Models\RunLinkDigitalOrder;
@@ -37,6 +39,9 @@ class RunLinkAdminController extends Controller
         $pendingProductsCount = RunLinkDigitalProduct::where('moderation_status', 'pending')->count()
             + RunLinkService::where('moderation_status', 'pending')->count();
         $openReportsCount = RunLinkReport::where('status', 'open')->count();
+        $pendingSubdomainsCount = RunLinkPage::where('subdomain_status', 'pending')->count()
+            + Community::where('subdomain_status', 'pending')->count()
+            + Event::where('subdomain_status', 'pending')->count();
         $disputedOrdersCount = RunLinkDigitalOrder::where('status', 'disputed')->count()
             + RunLinkServiceOrder::where('status', 'disputed')->count();
 
@@ -67,6 +72,7 @@ class RunLinkAdminController extends Controller
             'totalClicks',
             'totalProducts',
             'pendingProductsCount',
+            'pendingSubdomainsCount',
             'openReportsCount',
             'disputedOrdersCount',
             'gmv',
@@ -136,6 +142,7 @@ class RunLinkAdminController extends Controller
             // Non-blocking notification
         }
 
+        RunLinkPage::forgetSubdomainMapCache();
         RunLinkPublicController::forgetPublicCache($page->user?->username);
 
         return back()->with('success', $disable ? 'RunLink berhasil dinonaktifkan.' : 'RunLink berhasil diaktifkan kembali.');
@@ -435,5 +442,194 @@ class RunLinkAdminController extends Controller
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function subdomains(Request $request)
+    {
+        $status = (string) $request->query('status', 'pending');
+        $search = trim((string) $request->query('q', ''));
+        $query = RunLinkPage::with(['user', 'disabledByAdmin'])->whereNotNull('custom_subdomain');
+        $communityQuery = Community::with(['owner', 'city'])->whereNotNull('custom_subdomain');
+        $eventQuery = Event::with(['user', 'city'])->whereNotNull('custom_subdomain');
+
+        if (in_array($status, ['pending', 'approved', 'rejected', 'revoked'], true)) {
+            $query->where('subdomain_status', $status);
+            $communityQuery->where('subdomain_status', $status);
+            $eventQuery->where('subdomain_status', $status);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('custom_subdomain', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+            });
+            $communityQuery->where(function ($q) use ($search) {
+                $q->where('custom_subdomain', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhereHas('owner', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+            });
+            $eventQuery->where(function ($q) use ($search) {
+                $q->where('custom_subdomain', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+            });
+        }
+
+        $pages = $query->orderByDesc('subdomain_requested_at')->paginate(25)->withQueryString();
+        $communityPages = $communityQuery->orderByDesc('subdomain_requested_at')->get();
+        $eventPages = $eventQuery->orderByDesc('subdomain_requested_at')->get();
+        $reserved = RunLinkPage::reservedSubdomains();
+
+        return view('admin.runlink.subdomains', compact('pages', 'communityPages', 'eventPages', 'status', 'search', 'reserved'));
+    }
+
+    public function handleSubdomain(Request $request, RunLinkPage $page)
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approved,rejected,revoked'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $sub = strtolower((string) $page->custom_subdomain);
+        if ($data['action'] === 'approved' && ($sub === '' || in_array($sub, RunLinkPage::reservedSubdomains(), true))) {
+            return back()->with('error', 'Subdomain ini kosong atau masuk daftar reserved sistem sehingga tidak boleh diaktifkan.');
+        }
+
+        if ($data['action'] === 'approved' && RunLinkPage::isSubdomainTaken($sub, $page->id, null)) {
+            return back()->with('error', 'Subdomain '.$sub.'.ruanglari.com bentrok dengan pengguna atau komunitas lain.');
+        }
+
+        $page->update([
+            'subdomain_status' => $data['action'],
+            'subdomain_note' => isset($data['note']) ? trim($data['note']) : null,
+            'subdomain_reviewed_by' => Auth::id(),
+            'subdomain_reviewed_at' => now(),
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+        RunLinkPublicController::forgetPublicCache($page->user?->username);
+
+        $msg = match ($data['action']) {
+            'approved' => 'Subdomain '.$sub.'.ruanglari.com disetujui dan langsung aktif!',
+            'rejected' => 'Pengajuan subdomain '.$sub.'.ruanglari.com ditolak.',
+            default => 'Subdomain '.$sub.'.ruanglari.com dicabut.',
+        };
+
+        try {
+            Notification::create([
+                'user_id' => $page->user_id,
+                'type' => 'runlink_subdomain',
+                'title' => 'Status Subdomain RunLink: '.$page->subdomainStatusLabel(),
+                'message' => $msg.($page->subdomain_note ? ' Catatan: '.$page->subdomain_note : ''),
+                'reference_type' => RunLinkPage::class,
+                'reference_id' => $page->id,
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    public function handleCommunitySubdomain(Request $request, Community $community)
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approved,rejected,revoked'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $sub = strtolower((string) $community->custom_subdomain);
+        if ($data['action'] === 'approved' && ($sub === '' || in_array($sub, RunLinkPage::reservedSubdomains(), true))) {
+            return back()->with('error', 'Subdomain komunitas ini kosong atau masuk daftar reserved sistem sehingga tidak boleh diaktifkan.');
+        }
+
+        if ($data['action'] === 'approved' && RunLinkPage::isSubdomainTaken($sub, null, $community->id)) {
+            return back()->with('error', 'Subdomain '.$sub.'.ruanglari.com bentrok dengan pengguna RunLink atau komunitas lain.');
+        }
+
+        $community->update([
+            'subdomain_status' => $data['action'],
+            'subdomain_note' => isset($data['note']) ? trim($data['note']) : null,
+            'subdomain_reviewed_by' => Auth::id(),
+            'subdomain_reviewed_at' => now(),
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+
+        $msg = match ($data['action']) {
+            'approved' => 'Subdomain komunitas '.$sub.'.ruanglari.com ('.$community->name.') disetujui dan langsung aktif!',
+            'rejected' => 'Pengajuan subdomain komunitas '.$sub.'.ruanglari.com ditolak.',
+            default => 'Subdomain komunitas '.$sub.'.ruanglari.com dicabut.',
+        };
+
+        if ($community->owner_user_id) {
+            try {
+                Notification::create([
+                    'user_id' => $community->owner_user_id,
+                    'type' => 'community_subdomain',
+                    'title' => 'Status Subdomain Komunitas: '.$community->subdomainStatusLabel(),
+                    'message' => $msg.($community->subdomain_note ? ' Catatan: '.$community->subdomain_note : ''),
+                    'reference_type' => Community::class,
+                    'reference_id' => $community->id,
+                    'is_read' => false,
+                ]);
+            } catch (\Throwable $e) {
+                // Non-blocking
+            }
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    public function handleEventSubdomain(Request $request, Event $event)
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approved,rejected,revoked'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $sub = strtolower((string) $event->custom_subdomain);
+        if ($data['action'] === 'approved' && ($sub === '' || in_array($sub, RunLinkPage::reservedSubdomains(), true))) {
+            return back()->with('error', 'Subdomain event ini kosong atau masuk daftar reserved sistem sehingga tidak boleh diaktifkan.');
+        }
+
+        if ($data['action'] === 'approved' && RunLinkPage::isSubdomainTaken($sub, null, null, $event->id)) {
+            return back()->with('error', 'Subdomain '.$sub.'.ruanglari.com bentrok dengan pengguna RunLink, komunitas, atau event lain.');
+        }
+
+        $event->update([
+            'subdomain_status' => $data['action'],
+            'subdomain_note' => isset($data['note']) ? trim($data['note']) : null,
+            'subdomain_reviewed_by' => Auth::id(),
+            'subdomain_reviewed_at' => now(),
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+
+        $msg = match ($data['action']) {
+            'approved' => 'Subdomain event '.$sub.'.ruanglari.com ('.$event->name.') disetujui dan langsung aktif!',
+            'rejected' => 'Pengajuan subdomain event '.$sub.'.ruanglari.com ditolak.',
+            default => 'Subdomain event '.$sub.'.ruanglari.com dicabut.',
+        };
+
+        if ($event->user_id) {
+            try {
+                Notification::create([
+                    'user_id' => $event->user_id,
+                    'type' => 'event_subdomain',
+                    'title' => 'Status Subdomain Event: '.$event->subdomainStatusLabel(),
+                    'message' => $msg.($event->subdomain_note ? ' Catatan: '.$event->subdomain_note : ''),
+                    'reference_type' => Event::class,
+                    'reference_id' => $event->id,
+                    'is_read' => false,
+                ]);
+            } catch (\Throwable $e) {
+                // Non-blocking
+            }
+        }
+
+        return back()->with('success', $msg);
     }
 }

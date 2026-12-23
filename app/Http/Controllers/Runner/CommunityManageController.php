@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use App\Models\Notification;
+use App\Models\RunLinkPage;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 
@@ -132,6 +135,7 @@ class CommunityManageController extends Controller
         }
 
         $community->update($data);
+        RunLinkPage::forgetSubdomainMapCache();
 
         return redirect()
             ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'profile'])
@@ -769,5 +773,99 @@ class CommunityManageController extends Controller
         } catch (\Throwable $e) {
             return $file->store($folder, 'public');
         }
+    }
+
+    public function requestSubdomain(Request $request, Community $community)
+    {
+        $this->authorizeOwner($community);
+
+        $raw = strtolower(trim((string) $request->input('custom_subdomain')));
+        $raw = preg_replace('/\.ruanglari\.(com|id)$/i', '', $raw);
+        $request->merge(['custom_subdomain' => $raw]);
+
+        $data = $request->validate([
+            'custom_subdomain' => [
+                'required',
+                'string',
+                'min:3',
+                'max:30',
+                'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/',
+                Rule::unique('communities', 'custom_subdomain')->ignore($community->id),
+            ],
+        ], [
+            'custom_subdomain.required' => 'Subdomain wajib diisi.',
+            'custom_subdomain.min' => 'Subdomain minimal 3 karakter.',
+            'custom_subdomain.max' => 'Subdomain maksimal 30 karakter.',
+            'custom_subdomain.regex' => 'Subdomain hanya boleh huruf kecil, angka, dan tanda strip (-) tanpa titik/spasi.',
+            'custom_subdomain.unique' => 'Subdomain ini sudah digunakan atau sedang diajukan komunitas lain.',
+        ]);
+
+        $sub = strtolower($data['custom_subdomain']);
+        if (in_array($sub, RunLinkPage::reservedSubdomains(), true)) {
+            return back()->withInput()->withErrors([
+                'custom_subdomain' => 'Subdomain "'.$sub.'.ruanglari.com" dicadangkan sistem dan tidak dapat diajukan.',
+            ]);
+        }
+
+        if (RunLinkPage::isSubdomainTaken($sub, null, $community->id)) {
+            return back()->withInput()->withErrors([
+                'custom_subdomain' => 'Subdomain ini sudah digunakan atau sedang diajukan oleh pengguna atau komunitas lain.',
+            ]);
+        }
+
+        if ($community->subdomain_status === 'approved' && $community->custom_subdomain === $sub) {
+            return back()->with('info', 'Subdomain '.$sub.'.ruanglari.com sudah aktif untuk komunitas ini.');
+        }
+
+        $community->update([
+            'custom_subdomain' => $sub,
+            'subdomain_status' => 'pending',
+            'subdomain_note' => null,
+            'subdomain_requested_at' => now(),
+            'subdomain_reviewed_by' => null,
+            'subdomain_reviewed_at' => null,
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+
+        try {
+            User::where('role', 'admin')->pluck('id')->each(function (int $adminId) use ($community, $sub) {
+                Notification::create([
+                    'user_id' => $adminId,
+                    'type' => 'community_subdomain',
+                    'title' => 'Pengajuan Subdomain Komunitas Baru',
+                    'message' => 'Komunitas '.$community->name.' mengajukan '.$sub.'.ruanglari.com. Tinjau di Admin RunLink → Subdomain.',
+                    'reference_type' => Community::class,
+                    'reference_id' => $community->id,
+                    'is_read' => false,
+                ]);
+            });
+        } catch (\Throwable $e) {
+            // Non-blocking notification
+        }
+
+        return redirect()
+            ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'profile'])
+            ->with('success', 'Pengajuan subdomain '.$sub.'.ruanglari.com untuk '.$community->name.' berhasil dikirim. Menunggu persetujuan admin RuangLari.');
+    }
+
+    public function cancelSubdomain(Community $community)
+    {
+        $this->authorizeOwner($community);
+
+        $community->update([
+            'custom_subdomain' => null,
+            'subdomain_status' => 'none',
+            'subdomain_note' => null,
+            'subdomain_requested_at' => null,
+            'subdomain_reviewed_by' => null,
+            'subdomain_reviewed_at' => null,
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+
+        return redirect()
+            ->route('runner.communities.edit', ['community' => $community->id, 'tab' => 'profile'])
+            ->with('success', 'Subdomain komunitas dilepas. Halaman tetap aktif di /komunitas/'.$community->slug.'.');
     }
 }

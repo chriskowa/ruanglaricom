@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class RunLinkPage extends Model
@@ -169,6 +170,43 @@ class RunLinkPage extends Model
         'space_grotesk' => 'Space Grotesk',
     ];
 
+    public const BG_TYPES = [
+        'theme' => 'Ikut Tema',
+        'solid' => 'Warna Solid',
+        'gradient' => 'Gradien',
+        'image' => 'Foto / Pola',
+    ];
+
+    public const BG_IMAGE_MODES = [
+        'cover' => 'Penuh (Cover)',
+        'contain' => 'Pas / Utuh (Fit)',
+        'repeat' => 'Berulang (Tile / Pola)',
+    ];
+
+    public const BG_GRADIENT_ANGLES = [
+        '180deg' => 'Atas ke Bawah',
+        '135deg' => 'Diagonal',
+        '90deg' => 'Kiri ke Kanan',
+        'radial' => 'Radial (Tengah ke Tepi)',
+    ];
+
+    public const SUBDOMAIN_MAP_CACHE_KEY = 'runlink:subdomains:map:v3';
+
+    // Permanently reserved infrastructure, DNS (from Cloudflare), brand, and anti-phishing subdomains
+    public const DEFAULT_RESERVED_SUBDOMAINS = [
+        'app', 'chris', 'mail', 'mailserver', 'ftp', 'rsend', 'send', 'www',
+        'cpanel', 'webmail', 'whm', 'autodiscover', 'autoconfig', 'ns1', 'ns2',
+        'mx', 'smtp', 'imap', 'pop', 'pop3', 'dns', 'cdn', 'assets', 'static',
+        'media', 'img', 'images', 'files', 'staging', 'dev', 'test', 'beta',
+        'alpha', 'status', 'docs', 'help', 'support', 'official', 'security',
+        'admin', 'administrator', 'api', 'auth', 'login', 'logout', 'register',
+        'account', 'billing', 'checkout', 'pay', 'payment', 'midtrans', 'wallet',
+        'bank', 'bca', 'bri', 'bni', 'mandiri', 'cimb', 'bsi', 'qris', 'gopay',
+        'ovo', 'dana', 'shopeepay', 'eo', 'event', 'events', 'coach', 'coaches',
+        'pacer', 'pacers', 'marketplace', 'shop', 'store', 'blog', 'journal',
+        'runlink', 'runconnect', 'runner', 'runners', 'ruanglari', 'jadwal-lari',
+    ];
+
     protected $fillable = [
         'user_id',
         'is_enabled',
@@ -178,6 +216,12 @@ class RunLinkPage extends Model
         'admin_disabled_by',
         'is_featured',
         'username_changed_at',
+        'custom_subdomain',
+        'subdomain_status',
+        'subdomain_note',
+        'subdomain_requested_at',
+        'subdomain_reviewed_by',
+        'subdomain_reviewed_at',
         'headline',
         'bio',
         'cover_image',
@@ -186,6 +230,13 @@ class RunLinkPage extends Model
         'button_style',
         'heading_font',
         'header_layout',
+        'bg_type',
+        'bg_color',
+        'bg_color_end',
+        'bg_gradient_angle',
+        'bg_image',
+        'bg_image_mode',
+        'bg_overlay_opacity',
         'sections_config',
         'social_links',
         'seo_title',
@@ -201,8 +252,11 @@ class RunLinkPage extends Model
             'admin_disabled_at' => 'datetime',
             'is_featured' => 'boolean',
             'username_changed_at' => 'datetime',
+            'subdomain_requested_at' => 'datetime',
+            'subdomain_reviewed_at' => 'datetime',
             'sections_config' => 'array',
             'social_links' => 'array',
+            'bg_overlay_opacity' => 'integer',
             'view_count' => 'integer',
         ];
     }
@@ -263,6 +317,74 @@ class RunLinkPage extends Model
         return $preset;
     }
 
+    /**
+     * @return array{mode:string,css:string,overlay_alpha:float,is_custom:bool}
+     */
+    public function resolvedBackground(): array
+    {
+        $theme = $this->resolvedTheme();
+        $baseBg = $theme['bg'];
+        $type = in_array($this->bg_type, array_keys(self::BG_TYPES), true) ? $this->bg_type : 'theme';
+        $c1 = (! empty($this->bg_color) && preg_match('/^#[0-9a-fA-F]{6}$/', $this->bg_color))
+            ? strtoupper($this->bg_color)
+            : $baseBg;
+        $c2 = (! empty($this->bg_color_end) && preg_match('/^#[0-9a-fA-F]{6}$/', $this->bg_color_end))
+            ? strtoupper($this->bg_color_end)
+            : '#101713';
+
+        if ($type === 'solid') {
+            return [
+                'mode' => 'solid',
+                'css' => "background-color: {$c1};",
+                'overlay_alpha' => 0.0,
+                'is_custom' => true,
+            ];
+        }
+
+        if ($type === 'gradient') {
+            $angle = array_key_exists($this->bg_gradient_angle ?? '', self::BG_GRADIENT_ANGLES)
+                ? $this->bg_gradient_angle
+                : '135deg';
+            $grad = $angle === 'radial'
+                ? "radial-gradient(circle at center, {$c1} 0%, {$c2} 100%)"
+                : "linear-gradient({$angle}, {$c1} 0%, {$c2} 100%)";
+
+            return [
+                'mode' => 'gradient',
+                'css' => "background-color: {$c1}; background-image: {$grad};",
+                'overlay_alpha' => 0.0,
+                'is_custom' => true,
+            ];
+        }
+
+        if ($type === 'image' && ! empty($this->bg_image)) {
+            $url = e(asset('storage/'.$this->bg_image));
+            $mode = array_key_exists($this->bg_image_mode ?? '', self::BG_IMAGE_MODES)
+                ? $this->bg_image_mode
+                : 'cover';
+            $sizeRepeat = match ($mode) {
+                'contain' => 'background-size: contain; background-repeat: no-repeat; background-position: center;',
+                'repeat' => 'background-size: auto; background-repeat: repeat; background-position: top left;',
+                default => 'background-size: cover; background-repeat: no-repeat; background-position: center;',
+            };
+            $opacity = max(0, min(80, (int) ($this->bg_overlay_opacity ?? 35)));
+
+            return [
+                'mode' => 'image',
+                'css' => "background-color: {$c1}; background-image: url('{$url}'); {$sizeRepeat}",
+                'overlay_alpha' => round($opacity / 100, 2),
+                'is_custom' => true,
+            ];
+        }
+
+        return [
+            'mode' => 'theme',
+            'css' => "background-color: {$baseBg};",
+            'overlay_alpha' => 0.0,
+            'is_custom' => false,
+        ];
+    }
+
     public static function pickContrastingText(string $hex): string
     {
         $hex = ltrim($hex, '#');
@@ -321,5 +443,179 @@ class RunLinkPage extends Model
         ));
 
         return array_values(array_unique(array_merge(self::DEFAULT_RESERVED_USERNAMES, $extra)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function reservedSubdomains(): array
+    {
+        return array_values(array_unique(array_merge(
+            self::DEFAULT_RESERVED_SUBDOMAINS,
+            self::reservedUsernames()
+        )));
+    }
+
+    /**
+     * Check whether a custom subdomain is already used or pending across RunLink pages, Communities, and Events.
+     */
+    public static function isSubdomainTaken(string $subdomain, ?int $ignorePageId = null, ?int $ignoreCommunityId = null, ?int $ignoreEventId = null): bool
+    {
+        $clean = strtolower(trim($subdomain));
+        if ($clean === '') {
+            return true;
+        }
+
+        $pageExists = self::query()
+            ->whereRaw('LOWER(custom_subdomain) = ?', [$clean])
+            ->when($ignorePageId !== null, fn ($q) => $q->where('id', '!=', $ignorePageId))
+            ->exists();
+
+        if ($pageExists) {
+            return true;
+        }
+
+        $communityExists = Community::query()
+            ->whereRaw('LOWER(custom_subdomain) = ?', [$clean])
+            ->when($ignoreCommunityId !== null, fn ($q) => $q->where('id', '!=', $ignoreCommunityId))
+            ->exists();
+
+        if ($communityExists) {
+            return true;
+        }
+
+        try {
+            return Event::query()
+                ->whereRaw('LOWER(custom_subdomain) = ?', [$clean])
+                ->when($ignoreEventId !== null, fn ($q) => $q->where('id', '!=', $ignoreEventId))
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Cached map of approved custom subdomains for RunLink pages, Communities, and Events.
+     * Format: [ 'slug' => ['type' => 'runlink'|'community'|'event', 'identifier' => 'username-or-slug'] ].
+     * Works safely across file, database, and redis cache stores.
+     *
+     * @return array<string, array{type:string,identifier:string}>
+     */
+    public static function approvedSubdomainMap(): array
+    {
+        try {
+            return Cache::remember(self::SUBDOMAIN_MAP_CACHE_KEY, 600, function () {
+                $map = [];
+
+                $runlinkRows = self::query()
+                    ->join('users', 'users.id', '=', 'runlink_pages.user_id')
+                    ->where('runlink_pages.subdomain_status', 'approved')
+                    ->where('runlink_pages.admin_disabled', false)
+                    ->where('runlink_pages.is_enabled', true)
+                    ->whereNotNull('runlink_pages.custom_subdomain')
+                    ->whereNotNull('users.username')
+                    ->get(['runlink_pages.custom_subdomain', 'users.username']);
+
+                foreach ($runlinkRows as $row) {
+                    $sub = strtolower((string) $row->custom_subdomain);
+                    $map[$sub] = [
+                        'type' => 'runlink',
+                        'identifier' => (string) $row->username,
+                    ];
+                }
+
+                try {
+                    $communityRows = Community::query()
+                        ->where('subdomain_status', 'approved')
+                        ->whereNotNull('custom_subdomain')
+                        ->whereNotNull('slug')
+                        ->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'active'))
+                        ->get(['custom_subdomain', 'slug']);
+
+                    foreach ($communityRows as $row) {
+                        $sub = strtolower((string) $row->custom_subdomain);
+                        if (! isset($map[$sub])) {
+                            $map[$sub] = [
+                                'type' => 'community',
+                                'identifier' => (string) $row->slug,
+                            ];
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Graceful fallback if community subdomain columns aren't migrated yet
+                }
+
+                try {
+                    $eventRows = Event::query()
+                        ->where('subdomain_status', 'approved')
+                        ->where('is_active', true)
+                        ->whereNotNull('custom_subdomain')
+                        ->whereNotNull('slug')
+                        ->get(['custom_subdomain', 'slug']);
+
+                    foreach ($eventRows as $row) {
+                        $sub = strtolower((string) $row->custom_subdomain);
+                        if (! isset($map[$sub])) {
+                            $map[$sub] = [
+                                'type' => 'event',
+                                'identifier' => (string) $row->slug,
+                            ];
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Graceful fallback if event subdomain columns aren't migrated yet
+                }
+
+                return $map;
+            });
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public static function forgetSubdomainMapCache(): void
+    {
+        Cache::forget(self::SUBDOMAIN_MAP_CACHE_KEY);
+        Cache::forget('runlink:subdomains:map:v2');
+        Cache::forget('runlink:subdomains:map');
+    }
+
+    public function hasApprovedSubdomain(): bool
+    {
+        return $this->subdomain_status === 'approved' && ! empty($this->custom_subdomain);
+    }
+
+    public function canonicalPublicUrl(string $username): string
+    {
+        $host = request()?->getHost() ?? 'ruanglari.com';
+        $isProdDomain = str_ends_with($host, 'ruanglari.com') || str_ends_with($host, 'ruanglari.id');
+        if ($this->hasApprovedSubdomain() && $isProdDomain) {
+            $base = str_ends_with($host, '.id') ? 'ruanglari.id' : 'ruanglari.com';
+
+            return 'https://'.$this->custom_subdomain.'.'.$base;
+        }
+
+        return route('runlink.show', $username);
+    }
+
+    public function subdomainStatusLabel(): string
+    {
+        return match ($this->subdomain_status) {
+            'pending' => 'Menunggu Approval Admin',
+            'approved' => 'Aktif',
+            'rejected' => 'Ditolak',
+            'revoked' => 'Dicabut Admin',
+            default => 'Belum Diajukan',
+        };
+    }
+
+    public function subdomainBadgeClass(): string
+    {
+        return match ($this->subdomain_status) {
+            'approved' => 'bg-lime-950 text-lime-300 border-lime-800',
+            'pending' => 'bg-amber-950 text-amber-300 border-amber-800',
+            'rejected', 'revoked' => 'bg-rose-950 text-rose-300 border-rose-800',
+            default => 'bg-slate-800 text-slate-300 border-slate-700',
+        };
     }
 }

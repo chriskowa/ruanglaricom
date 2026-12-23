@@ -11,6 +11,7 @@
     };
     $isOutlineBtn = $page->button_style === 'outline';
     $isLeft = $page->header_layout === 'left';
+    $bg = $page->resolvedBackground();
     $socialLinks = is_array($page->social_links) ? $page->social_links : [];
     $socialLabels = [
         'instagram' => 'Instagram',
@@ -31,7 +32,7 @@
         'eo' => 'Official EO',
         default => 'Runner',
     };
-    $canonicalUrl = route('runlink.show', $user->username);
+    $canonicalUrl = $page->canonicalPublicUrl($user->username);
     $ogImage = $page->cover_image ? asset('storage/'.$page->cover_image) : $user->avatar_url;
 
     // Rich SEO promoting bio, services, and products
@@ -324,10 +325,16 @@
     </style>
 </head>
 <body class="min-h-screen antialiased">
+    @if($bg['is_custom'])
+        <div aria-hidden="true" style="position: fixed; inset: 0; z-index: -2; pointer-events: none; {{ $bg['css'] }}"></div>
+        @if($bg['overlay_alpha'] > 0)
+            <div aria-hidden="true" style="position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgba(8, 10, 13, {{ $bg['overlay_alpha'] }});"></div>
+        @endif
+    @endif
     <main class="mx-auto w-full max-w-xl px-4 pt-4 pb-16 space-y-5">
         {{-- Top utility bar --}}
         <nav aria-label="Utilitas halaman" class="flex items-center justify-between gap-2 text-xs">
-            <a href="{{ url('/') }}" class="rl-bio-mono font-bold tracking-tight" style="color: var(--rl-bio-muted); text-decoration: none;">
+            <a href="{{ url('/') }}" class="rl-bio-mono font-bold tracking-tight {{ $bg['is_custom'] ? 'rl-bio-pill px-2.5 py-1 rounded' : '' }}" style="color: {{ $bg['is_custom'] ? 'var(--rl-bio-text)' : 'var(--rl-bio-muted)' }}; text-decoration: none;">
                 RUANGLARI / RUNLINK
             </a>
             <div class="flex items-center gap-2">

@@ -25,6 +25,7 @@ class RedirectAppToCanonicalDomain
             'membership/webhook',
             'wallet/topup/callback',
             'pacer-bookings/webhook',
+            'runlink/webhook',
             'webhook/*',
             'api/moota/webhook'
         )) {
@@ -51,6 +52,15 @@ class RedirectAppToCanonicalDomain
 
         if (in_array($subdomain, $allowed, true)) {
             return $next($request);
+        }
+
+        // Allow approved RunLink personal subdomains (cached in file/db store, zero extra DB hit per request)
+        $cleanSub = strtolower($subdomain);
+        if (! in_array($cleanSub, \App\Models\RunLinkPage::DEFAULT_RESERVED_SUBDOMAINS, true)) {
+            $approvedSubdomains = \App\Models\RunLinkPage::approvedSubdomainMap();
+            if (array_key_exists($cleanSub, $approvedSubdomains)) {
+                return $next($request);
+            }
         }
 
         $isSecure = $request->isSecure()

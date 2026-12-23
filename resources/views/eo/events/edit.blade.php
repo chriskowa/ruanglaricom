@@ -1062,6 +1062,74 @@
                 </button>
             </div>
         </form>
+
+        <!-- Subdomain Event (Opsional, memerlukan persetujuan admin) -->
+        <div id="subdomain-settings" class="mt-8 rounded-lg bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                <div>
+                    <h2 class="text-base font-semibold text-white" style="font-family: 'Inter Tight', 'Sora', sans-serif;">Subdomain Khusus Event (Opsional)</h2>
+                    <p class="text-xs text-slate-300 mt-0.5">Ajukan alamat pendek resmi <span class="font-mono text-lime-300">namaevent.ruanglari.com</span> untuk microsite event ini. Memerlukan persetujuan admin RuangLari.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded text-xs font-mono border {{ $event->subdomainBadgeClass() }}">
+                    {{ $event->subdomainStatusLabel() }}
+                </span>
+            </div>
+
+            @if($event->custom_subdomain)
+                <div class="rounded-md bg-slate-950 border border-slate-800 px-4 py-3 text-xs space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-slate-400">Subdomain saat ini:</span>
+                        @if($event->hasApprovedSubdomain())
+                            <a href="https://{{ $event->custom_subdomain }}.ruanglari.com" target="_blank" rel="noopener noreferrer"
+                               class="font-mono font-bold text-lime-300 hover:underline">
+                                https://{{ $event->custom_subdomain }}.ruanglari.com
+                            </a>
+                        @else
+                            <span class="font-mono font-bold text-white">{{ $event->custom_subdomain }}.ruanglari.com</span>
+                        @endif
+                    </div>
+                    @if($event->subdomain_requested_at)
+                        <div class="text-slate-400">Diajukan: {{ $event->subdomain_requested_at->format('d M Y H:i') }}</div>
+                    @endif
+                    @if($event->subdomain_note)
+                        <div class="text-amber-300">Catatan admin: {{ $event->subdomain_note }}</div>
+                    @endif
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('eo.events.subdomain.request', $event->id) }}" class="flex flex-col sm:flex-row gap-3">
+                @csrf
+                <div class="flex items-center flex-1 rounded-md bg-slate-950 border border-slate-800 overflow-hidden focus-within:border-lime-400">
+                    <input type="text" name="custom_subdomain"
+                           value="{{ old('custom_subdomain', $event->custom_subdomain ?: \Illuminate\Support\Str::limit($event->slug, 30, '')) }}"
+                           minlength="3" maxlength="30" required placeholder="nama-event"
+                           class="flex-1 bg-transparent px-3 py-2.5 text-sm font-mono text-white focus:outline-none">
+                    <span class="px-3 text-xs font-mono text-slate-300 bg-slate-800 border-l border-slate-700 h-full flex items-center">.ruanglari.com</span>
+                </div>
+                <button type="submit"
+                        class="px-4 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition cursor-pointer shrink-0">
+                    {{ $event->subdomain_status === 'pending' ? 'Ubah Pengajuan' : 'Ajukan Subdomain' }}
+                </button>
+            </form>
+
+            @error('custom_subdomain')
+                <p class="text-xs text-rose-300">{{ $message }}</p>
+            @enderror
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>Hanya huruf kecil, angka, dan tanda strip (-), 3–30 karakter. Alamat <span class="font-mono text-slate-200">/event/{{ $event->slug }}</span> tetap aktif meski subdomain belum/tidak digunakan.</span>
+                @if($event->custom_subdomain)
+                    <form method="POST" action="{{ route('eo.events.subdomain.cancel', $event->id) }}"
+                          onsubmit="return confirm('Lepas atau batalkan subdomain event ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="px-3 py-1.5 rounded-md border border-rose-800 bg-rose-950 text-rose-300 text-xs font-semibold cursor-pointer">
+                            {{ $event->subdomain_status === 'pending' ? 'Batalkan Pengajuan' : 'Lepas Subdomain' }}
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
     </div>
 </div>
 

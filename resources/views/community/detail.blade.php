@@ -11,14 +11,15 @@
         ?: \Illuminate\Support\Str::limit(strip_tags((string) $community->description), 155)
         ?: 'Halaman resmi komunitas lari ' . $community->name . ' di ' . $cityName . '. Lihat jadwal lari harian & mingguan via Run Connect dan gabung lari bersama.';
     $currentUserId = auth()->id();
+    $communityCanonicalUrl = $community->canonicalPublicUrl();
 
     $jsonLdGraph = [
         [
             '@type' => 'SportsClub',
-            '@id' => route('community.profile', $community->slug) . '#club',
+            '@id' => $communityCanonicalUrl . '#club',
             'name' => $community->name,
             'description' => $seoDesc,
-            'url' => route('community.profile', $community->slug),
+            'url' => $communityCanonicalUrl,
             'sport' => 'Running',
             'address' => array_filter([
                 '@type' => 'PostalAddress',
@@ -37,7 +38,7 @@
             'itemListElement' => [
                 ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => url('/')],
                 ['@type' => 'ListItem', 'position' => 2, 'name' => 'Komunitas Lari', 'item' => route('community.index')],
-                ['@type' => 'ListItem', 'position' => 3, 'name' => $community->name, 'item' => route('community.profile', $community->slug)],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $community->name, 'item' => $communityCanonicalUrl],
             ],
         ],
     ];
@@ -66,7 +67,7 @@
 @section('title', $seoTitle)
 @section('meta_title', $seoTitle)
 @section('meta_description', $seoDesc)
-@section('canonical_url', route('community.profile', $community->slug))
+@section('canonical_url', $communityCanonicalUrl)
 @if($community->hero_image_url || $community->logo_url)
     @section('meta_image', $community->hero_image_url ?: $community->logo_url)
 @endif
@@ -681,7 +682,7 @@
                                                             </button>
                                                         @endif
                                                     @else
-                                                        <a href="{{ route('login', ['redirect' => route('community.profile', $community->slug)]) }}"
+                                                        <a href="{{ route('login', ['redirect' => $communityCanonicalUrl]) }}"
                                                            class="flex-1 text-center py-2 px-3 rounded-md bg-rl-accent text-rl-accent-fg text-xs font-bold hover:opacity-90 transition">
                                                             Login untuk Gabung
                                                         </a>

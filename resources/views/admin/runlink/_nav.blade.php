@@ -2,6 +2,7 @@
     @foreach([
         'admin.runlink.index' => 'Ringkasan',
         'admin.runlink.pages' => 'Halaman RunLink',
+        'admin.runlink.subdomains' => 'Subdomain',
         'admin.runlink.services' => 'Layanan & Jasa',
         'admin.runlink.service-orders' => 'Order Jasa',
         'admin.runlink.products' => 'Produk Digital',

@@ -83,6 +83,14 @@ class RunLinkController extends Controller
             'button_style' => ['required', Rule::in(array_keys(RunLinkPage::BUTTON_STYLES))],
             'heading_font' => ['required', Rule::in(array_keys(RunLinkPage::HEADING_FONTS))],
             'header_layout' => ['required', 'in:center,left'],
+            'bg_type' => ['nullable', Rule::in(array_keys(RunLinkPage::BG_TYPES))],
+            'bg_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'bg_color_end' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'bg_gradient_angle' => ['nullable', Rule::in(array_keys(RunLinkPage::BG_GRADIENT_ANGLES))],
+            'bg_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:6144'],
+            'bg_image_mode' => ['nullable', Rule::in(array_keys(RunLinkPage::BG_IMAGE_MODES))],
+            'bg_overlay_opacity' => ['nullable', 'integer', 'min:0', 'max:80'],
+            'avatar_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
             'sections_order' => ['nullable', 'array'],
             'sections_enabled' => ['nullable', 'array'],
             'social_instagram' => ['nullable', 'url', 'max:255'],
@@ -96,6 +104,8 @@ class RunLinkController extends Controller
         ], [
             'username.regex' => 'Username hanya boleh huruf, angka, titik, garis bawah, atau strip (diawali/diakhiri huruf/angka).',
             'accent_color.regex' => 'Format warna aksen harus hex 6 digit (mis. #CCFF00).',
+            'bg_color.regex' => 'Format warna latar harus hex 6 digit (mis. #080A0D).',
+            'bg_color_end.regex' => 'Format warna akhir gradien harus hex 6 digit (mis. #294D3B).',
         ]);
 
         $newUsername = strtolower(trim($data['username']));
@@ -115,6 +125,22 @@ class RunLinkController extends Controller
             $page->username_changed_at = now();
         }
 
+        $imgService = app(ImageUploadService::class);
+
+        if ($request->hasFile('avatar_image')) {
+            $oldAvatar = (string) ($user->avatar ?? '');
+            if ($oldAvatar !== '' && ! str_starts_with($oldAvatar, 'http') && (str_starts_with($oldAvatar, 'avatars/') || str_starts_with($oldAvatar, 'runlink-avatars/'))) {
+                Storage::disk('public')->delete($oldAvatar);
+            }
+            $user->avatar = $imgService->uploadSingle(
+                $request->file('avatar_image'),
+                'runlink-avatars/'.$user->id,
+                512,
+                78
+            );
+            $user->save();
+        }
+
         $coverPath = $page->cover_image;
         if ($request->boolean('remove_cover') && $coverPath) {
             Storage::disk('public')->delete($coverPath);
@@ -124,11 +150,28 @@ class RunLinkController extends Controller
             if ($coverPath) {
                 Storage::disk('public')->delete($coverPath);
             }
-            $coverPath = app(ImageUploadService::class)->uploadSingle(
+            $coverPath = $imgService->uploadSingle(
                 $request->file('cover_image'),
                 'runlink-covers/'.$user->id,
                 1200,
-                70
+                75
+            );
+        }
+
+        $bgImagePath = $page->bg_image;
+        if ($request->boolean('remove_bg_image') && $bgImagePath) {
+            Storage::disk('public')->delete($bgImagePath);
+            $bgImagePath = null;
+        }
+        if ($request->hasFile('bg_image')) {
+            if ($bgImagePath) {
+                Storage::disk('public')->delete($bgImagePath);
+            }
+            $bgImagePath = $imgService->uploadSingle(
+                $request->file('bg_image'),
+                'runlink-backgrounds/'.$user->id,
+                1400,
+                72
             );
         }
 
@@ -175,6 +218,13 @@ class RunLinkController extends Controller
             'button_style' => $data['button_style'],
             'heading_font' => $data['heading_font'],
             'header_layout' => $data['header_layout'],
+            'bg_type' => $data['bg_type'] ?? $page->bg_type ?? 'theme',
+            'bg_color' => ! empty($data['bg_color']) ? strtoupper($data['bg_color']) : null,
+            'bg_color_end' => ! empty($data['bg_color_end']) ? strtoupper($data['bg_color_end']) : null,
+            'bg_gradient_angle' => $data['bg_gradient_angle'] ?? $page->bg_gradient_angle ?? '135deg',
+            'bg_image' => $bgImagePath,
+            'bg_image_mode' => $data['bg_image_mode'] ?? $page->bg_image_mode ?? 'cover',
+            'bg_overlay_opacity' => isset($data['bg_overlay_opacity']) ? (int) $data['bg_overlay_opacity'] : (int) ($page->bg_overlay_opacity ?? 35),
             'sections_config' => $sectionsConfig,
             'social_links' => $socialLinks,
             'seo_title' => isset($data['seo_title']) ? trim($data['seo_title']) : null,
@@ -728,5 +778,103 @@ class RunLinkController extends Controller
         ]);
 
         return back()->with('success', 'Komplain diterima. Dana ditahan di escrow hingga admin RuangLari meninjau.');
+    }
+
+    public function requestSubdomain(Request $request)
+    {
+        $user = Auth::user();
+        $page = RunLinkPage::getOrCreateForUser($user);
+
+        if ($page->admin_disabled) {
+            return back()->with('error', 'RunLink kamu sedang dinonaktifkan admin, tidak dapat mengajukan subdomain.');
+        }
+
+        $raw = strtolower(trim((string) $request->input('custom_subdomain')));
+        $raw = preg_replace('/\.ruanglari\.(com|id)$/i', '', $raw);
+        $request->merge(['custom_subdomain' => $raw]);
+
+        $data = $request->validate([
+            'custom_subdomain' => [
+                'required',
+                'string',
+                'min:3',
+                'max:30',
+                'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/',
+                Rule::unique('runlink_pages', 'custom_subdomain')->ignore($page->id),
+            ],
+        ], [
+            'custom_subdomain.required' => 'Subdomain wajib diisi.',
+            'custom_subdomain.min' => 'Subdomain minimal 3 karakter.',
+            'custom_subdomain.max' => 'Subdomain maksimal 30 karakter.',
+            'custom_subdomain.regex' => 'Subdomain hanya boleh huruf kecil, angka, dan tanda strip (-) tanpa titik/spasi.',
+            'custom_subdomain.unique' => 'Subdomain ini sudah digunakan atau sedang diajukan pengguna lain.',
+        ]);
+
+        $sub = strtolower($data['custom_subdomain']);
+        if (in_array($sub, RunLinkPage::reservedSubdomains(), true)) {
+            return back()->withInput()->withErrors([
+                'custom_subdomain' => 'Subdomain "'.$sub.'.ruanglari.com" dicadangkan sistem dan tidak dapat diajukan.',
+            ]);
+        }
+
+        if (RunLinkPage::isSubdomainTaken($sub, $page->id, null)) {
+            return back()->withInput()->withErrors([
+                'custom_subdomain' => 'Subdomain ini sudah digunakan atau sedang diajukan oleh pengguna atau komunitas lain.',
+            ]);
+        }
+
+        if ($page->subdomain_status === 'approved' && $page->custom_subdomain === $sub) {
+            return back()->with('info', 'Subdomain '.$sub.'.ruanglari.com sudah aktif.');
+        }
+
+        $page->update([
+            'custom_subdomain' => $sub,
+            'subdomain_status' => 'pending',
+            'subdomain_note' => null,
+            'subdomain_requested_at' => now(),
+            'subdomain_reviewed_by' => null,
+            'subdomain_reviewed_at' => null,
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+        RunLinkPublicController::forgetPublicCache($user->username);
+
+        try {
+            \App\Models\User::where('role', 'admin')->pluck('id')->each(function (int $adminId) use ($user, $page, $sub) {
+                \App\Models\Notification::create([
+                    'user_id' => $adminId,
+                    'type' => 'runlink_subdomain',
+                    'title' => 'Pengajuan Subdomain RunLink Baru',
+                    'message' => $user->name.' mengajukan '.$sub.'.ruanglari.com. Tinjau di Admin RunLink → Subdomain.',
+                    'reference_type' => RunLinkPage::class,
+                    'reference_id' => $page->id,
+                    'is_read' => false,
+                ]);
+            });
+        } catch (\Throwable $e) {
+            // Non-blocking notification
+        }
+
+        return back()->with('success', 'Pengajuan subdomain '.$sub.'.ruanglari.com berhasil dikirim. Menunggu persetujuan admin RuangLari.');
+    }
+
+    public function cancelSubdomain()
+    {
+        $user = Auth::user();
+        $page = RunLinkPage::getOrCreateForUser($user);
+
+        $page->update([
+            'custom_subdomain' => null,
+            'subdomain_status' => 'none',
+            'subdomain_note' => null,
+            'subdomain_requested_at' => null,
+            'subdomain_reviewed_by' => null,
+            'subdomain_reviewed_at' => null,
+        ]);
+
+        RunLinkPage::forgetSubdomainMapCache();
+        RunLinkPublicController::forgetPublicCache($user->username);
+
+        return back()->with('success', 'Subdomain dilepas. Halamanmu tetap aktif di /@'.$user->username.'.');
     }
 }

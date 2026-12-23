@@ -42,6 +42,33 @@
         thumbPreview: '',
         coverPreview: @js($page->cover_image ? asset('storage/'.$page->cover_image) : ''),
         coverDrag: false,
+        avatarPreview: @js($user->avatar_url),
+        avatarDrag: false,
+        bgType: @js($page->bg_type ?: 'theme'),
+        bgColor: @js($page->bg_color ?: ''),
+        bgColorEnd: @js($page->bg_color_end ?: '#101713'),
+        bgAngle: @js($page->bg_gradient_angle ?: '135deg'),
+        bgImagePreview: @js($page->bg_image ? asset('storage/'.$page->bg_image) : ''),
+        bgImageMode: @js($page->bg_image_mode ?: 'cover'),
+        bgOverlay: @js((int) ($page->bg_overlay_opacity ?? 35)),
+        bgImageDrag: false,
+        cropOpen: false,
+        cropTarget: 'avatar',
+        cropSrc: '',
+        cropError: '',
+        cropZoom: 1,
+        cropOffsetX: 0,
+        cropOffsetY: 0,
+        cropBaseScale: 1,
+        cropImgW: 0,
+        cropImgH: 0,
+        cropStageW: 280,
+        cropStageH: 280,
+        cropDragging: false,
+        cropStartX: 0,
+        cropStartY: 0,
+        cropStartOffX: 0,
+        cropStartOffY: 0,
         get activeTheme() {
             const base = this.presets[this.preset] || this.presets.editorial_paper;
             const out = Object.assign({}, base);
@@ -52,6 +79,39 @@
                 out.accent_fg = ((0.299*r + 0.587*g + 0.114*b)/255) > 0.58 ? '#101713' : '#FFFFFF';
             }
             return out;
+        },
+        get previewBgStart() {
+            return /^#[0-9a-fA-F]{6}$/.test(this.bgColor) ? this.bgColor.toUpperCase() : this.activeTheme.bg;
+        },
+        get previewBgEnd() {
+            return /^#[0-9a-fA-F]{6}$/.test(this.bgColorEnd) ? this.bgColorEnd.toUpperCase() : '#101713';
+        },
+        get previewBgStyle() {
+            if (this.bgType === 'solid') {
+                return 'background-color:' + this.previewBgStart + ';';
+            }
+            if (this.bgType === 'gradient') {
+                const g = this.bgAngle === 'radial'
+                    ? 'radial-gradient(circle at center, ' + this.previewBgStart + ' 0%, ' + this.previewBgEnd + ' 100%)'
+                    : 'linear-gradient(' + this.bgAngle + ', ' + this.previewBgStart + ' 0%, ' + this.previewBgEnd + ' 100%)';
+                return 'background-color:' + this.previewBgStart + '; background-image:' + g + ';';
+            }
+            if (this.bgType === 'image' && this.bgImagePreview) {
+                const sr = this.bgImageMode === 'contain'
+                    ? 'background-size:contain; background-repeat:no-repeat; background-position:center;'
+                    : (this.bgImageMode === 'repeat'
+                        ? 'background-size:auto; background-repeat:repeat; background-position:top left;'
+                        : 'background-size:cover; background-repeat:no-repeat; background-position:center;');
+                return 'background-color:' + this.previewBgStart + '; background-image:url(' + JSON.stringify(this.bgImagePreview) + '); ' + sr;
+            }
+            return 'background-color:' + this.activeTheme.bg + ';';
+        },
+        get cropImgStyle() {
+            const w = this.cropImgW * this.cropBaseScale * this.cropZoom;
+            const h = this.cropImgH * this.cropBaseScale * this.cropZoom;
+            const left = (this.cropStageW / 2) + this.cropOffsetX - (w / 2);
+            const top = (this.cropStageH / 2) + this.cropOffsetY - (h / 2);
+            return 'width:' + w + 'px; height:' + h + 'px; left:' + left + 'px; top:' + top + 'px;';
         },
         get pickerColor() {
             return /^#[0-9a-fA-F]{6}$/.test(this.accent) ? this.accent : this.activeTheme.accent;
@@ -123,18 +183,140 @@
             this.$refs.thumbInput.files = dt.files;
             this.onThumbFile(file);
         },
+        onAvatarFile(file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            const url = URL.createObjectURL(file);
+            this.openCropper('avatar', url);
+        },
+        onAvatarDrop(e) {
+            this.avatarDrag = false;
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (!file) return;
+            this.onAvatarFile(file);
+        },
         onCoverFile(file) {
             if (!file || !file.type.startsWith('image/')) return;
-            this.coverPreview = URL.createObjectURL(file);
+            const url = URL.createObjectURL(file);
+            this.openCropper('cover', url);
         },
         onCoverDrop(e) {
             this.coverDrag = false;
             const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
             if (!file) return;
+            this.onCoverFile(file);
+        },
+        onBgImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            this.bgImagePreview = URL.createObjectURL(file);
+            this.bgType = 'image';
+        },
+        onBgImageDrop(e) {
+            this.bgImageDrag = false;
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
             const dt = new DataTransfer();
             dt.items.add(file);
-            this.$refs.coverInput.files = dt.files;
-            this.onCoverFile(file);
+            this.$refs.bgImageInput.files = dt.files;
+            this.onBgImageFile(file);
+        },
+        openCropper(target, src) {
+            if (!src) return;
+            this.cropError = '';
+            this.cropTarget = target;
+            this.cropStageW = target === 'avatar' ? 280 : Math.min(480, Math.max(280, window.innerWidth - 72));
+            this.cropStageH = target === 'avatar' ? 280 : Math.round(this.cropStageW / 3);
+            this.cropZoom = 1;
+            this.cropOffsetX = 0;
+            this.cropOffsetY = 0;
+            this.cropImgW = 0;
+            this.cropImgH = 0;
+            this.cropSrc = src;
+            this.cropOpen = true;
+            const img = new Image();
+            if (!src.startsWith('blob:') && !src.startsWith('data:')) {
+                img.crossOrigin = 'anonymous';
+            }
+            img.onload = () => {
+                this.cropImgW = img.naturalWidth;
+                this.cropImgH = img.naturalHeight;
+                this.cropBaseScale = Math.max(this.cropStageW / img.naturalWidth, this.cropStageH / img.naturalHeight);
+                this._cropImgEl = img;
+                this.clampCrop();
+            };
+            img.onerror = () => {
+                this.cropError = 'Gambar tidak dapat dimuat untuk crop (kemungkinan dari server eksternal). Silakan pilih file gambar baru dari perangkat.';
+            };
+            img.src = src;
+        },
+        clampCrop() {
+            const w = this.cropImgW * this.cropBaseScale * this.cropZoom;
+            const h = this.cropImgH * this.cropBaseScale * this.cropZoom;
+            const maxX = Math.max(0, (w - this.cropStageW) / 2);
+            const maxY = Math.max(0, (h - this.cropStageH) / 2);
+            this.cropOffsetX = Math.max(-maxX, Math.min(maxX, this.cropOffsetX));
+            this.cropOffsetY = Math.max(-maxY, Math.min(maxY, this.cropOffsetY));
+        },
+        cropPointerDown(e) {
+            this.cropDragging = true;
+            this.cropStartX = e.clientX;
+            this.cropStartY = e.clientY;
+            this.cropStartOffX = this.cropOffsetX;
+            this.cropStartOffY = this.cropOffsetY;
+            if (e.currentTarget && e.currentTarget.setPointerCapture) {
+                e.currentTarget.setPointerCapture(e.pointerId);
+            }
+        },
+        cropPointerMove(e) {
+            if (!this.cropDragging) return;
+            this.cropOffsetX = this.cropStartOffX + (e.clientX - this.cropStartX);
+            this.cropOffsetY = this.cropStartOffY + (e.clientY - this.cropStartY);
+            this.clampCrop();
+        },
+        cropPointerUp() {
+            this.cropDragging = false;
+        },
+        resetCrop() {
+            this.cropZoom = 1;
+            this.cropOffsetX = 0;
+            this.cropOffsetY = 0;
+            this.clampCrop();
+        },
+        applyCrop() {
+            if (!this._cropImgEl || !this.cropImgW) return;
+            try {
+                const outW = this.cropTarget === 'avatar' ? 512 : 1200;
+                const outH = this.cropTarget === 'avatar' ? 512 : 400;
+                const canvas = document.createElement('canvas');
+                canvas.width = outW;
+                canvas.height = outH;
+                const ctx = canvas.getContext('2d');
+                const ratio = outW / this.cropStageW;
+                const w = this.cropImgW * this.cropBaseScale * this.cropZoom;
+                const h = this.cropImgH * this.cropBaseScale * this.cropZoom;
+                const dx = ((this.cropStageW / 2) + this.cropOffsetX - (w / 2)) * ratio;
+                const dy = ((this.cropStageH / 2) + this.cropOffsetY - (h / 2)) * ratio;
+                ctx.drawImage(this._cropImgEl, dx, dy, w * ratio, h * ratio);
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        this.cropError = 'Gagal memproses crop gambar.';
+                        return;
+                    }
+                    const file = new File([blob], this.cropTarget + '-cropped.webp', { type: blob.type || 'image/webp' });
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    const previewUrl = URL.createObjectURL(blob);
+                    if (this.cropTarget === 'avatar') {
+                        this.$refs.avatarInput.files = dt.files;
+                        this.avatarPreview = previewUrl;
+                    } else {
+                        this.$refs.coverInput.files = dt.files;
+                        this.coverPreview = previewUrl;
+                    }
+                    this.cropOpen = false;
+                }, 'image/webp', 0.85);
+            } catch (err) {
+                this.cropError = 'Tidak bisa memotong gambar eksternal. Pilih file gambar baru dari perangkat kamu.';
+            }
         },
         addSvcPackage() {
             if (this.svcPackages.length < 10) {
@@ -295,30 +477,194 @@
                                   class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400">{{ old('bio', $page->bio) }}</textarea>
                     </div>
 
-                    {{-- Cover Banner Dropzone --}}
-                    <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Banner Cover (Opsional, maks 4 MB &bull; otomatis WebP 70%)</label>
-                        <div @dragover.prevent="coverDrag = true"
-                             @dragleave.prevent="coverDrag = false"
-                             @drop.prevent="onCoverDrop($event)"
-                             @click="$refs.coverInput.click()"
-                             :class="coverDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-500'"
-                             class="rounded-lg border-2 border-dashed p-3 cursor-pointer transition flex flex-col sm:flex-row items-center gap-3">
-                            <input x-ref="coverInput" type="file" name="cover_image" accept="image/*" class="hidden" @change="onCoverFile($event.target.files[0])">
-                            <template x-if="coverPreview">
-                                <img :src="coverPreview" alt="Preview banner" class="w-full sm:w-40 h-20 rounded-md object-cover border border-slate-800 shrink-0">
-                            </template>
-                            <div class="text-xs text-slate-300 text-center sm:text-left">
-                                <div class="font-semibold text-white">Tarik &amp; lepas gambar cover di sini, atau klik untuk memilih</div>
-                                <div class="text-slate-400 mt-0.5">Rekomendasi rasio landscape 1200 x 400 px (JPG/PNG/WebP).</div>
+                    {{-- Avatar & Cover Banner Dropzones with Crop / Zoom / Drag --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div class="sm:col-span-5 space-y-1.5">
+                            <label class="block text-xs font-medium text-slate-300">Foto Profil (1:1 &bull; bisa Crop/Zoom/Geser)</label>
+                            <div @dragover.prevent="avatarDrag = true"
+                                 @dragleave.prevent="avatarDrag = false"
+                                 @drop.prevent="onAvatarDrop($event)"
+                                 @click="$refs.avatarInput.click()"
+                                 :class="avatarDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-500'"
+                                 class="rounded-lg border-2 border-dashed p-3 cursor-pointer transition flex items-center gap-3">
+                                <input x-ref="avatarInput" type="file" name="avatar_image" accept="image/*" class="hidden" @change="onAvatarFile($event.target.files[0])">
+                                <img :src="avatarPreview" alt="Foto profil" class="w-16 h-16 rounded-full object-cover border border-slate-800 shrink-0 bg-slate-900">
+                                <div class="text-xs text-slate-300 min-w-0">
+                                    <div class="font-semibold text-white">Ganti Foto Profil</div>
+                                    <div class="text-slate-400 mt-0.5">Klik atau drop gambar (JPG/PNG/WebP, maks 4 MB).</div>
+                                </div>
+                            </div>
+                            <button type="button" @click="openCropper('avatar', avatarPreview)" class="text-xs font-semibold text-lime-300 hover:underline cursor-pointer">
+                                Sesuaikan Posisi / Zoom / Crop
+                            </button>
+                        </div>
+
+                        <div class="sm:col-span-7 space-y-1.5">
+                            <label class="block text-xs font-medium text-slate-300">Banner Cover (3:1 &bull; bisa Crop/Zoom/Geser)</label>
+                            <div @dragover.prevent="coverDrag = true"
+                                 @dragleave.prevent="coverDrag = false"
+                                 @drop.prevent="onCoverDrop($event)"
+                                 @click="$refs.coverInput.click()"
+                                 :class="coverDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-500'"
+                                 class="rounded-lg border-2 border-dashed p-3 cursor-pointer transition flex flex-col sm:flex-row items-center gap-3">
+                                <input x-ref="coverInput" type="file" name="cover_image" accept="image/*" class="hidden" @change="onCoverFile($event.target.files[0])">
+                                <template x-if="coverPreview">
+                                    <img :src="coverPreview" alt="Preview banner" class="w-full sm:w-36 h-16 rounded-md object-cover border border-slate-800 shrink-0">
+                                </template>
+                                <div class="text-xs text-slate-300 text-center sm:text-left">
+                                    <div class="font-semibold text-white">Tarik &amp; lepas banner, atau klik</div>
+                                    <div class="text-slate-400 mt-0.5">Rekomendasi 1200 x 400 px (otomatis WebP).</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <template x-if="coverPreview">
+                                    <button type="button" @click="openCropper('cover', coverPreview)" class="text-xs font-semibold text-lime-300 hover:underline cursor-pointer">
+                                        Sesuaikan Posisi / Zoom / Crop
+                                    </button>
+                                </template>
+                                @if($page->cover_image)
+                                    <label class="inline-flex items-center gap-1.5 text-xs text-rose-300 cursor-pointer">
+                                        <input type="checkbox" name="remove_cover" value="1">
+                                        <span>Hapus banner</span>
+                                    </label>
+                                @endif
                             </div>
                         </div>
-                        @if($page->cover_image)
-                            <label class="inline-flex items-center gap-1.5 text-xs text-rose-300 mt-1.5 cursor-pointer">
-                                <input type="checkbox" name="remove_cover" value="1">
-                                <span>Hapus banner cover saat disimpan</span>
-                            </label>
-                        @endif
+                    </div>
+
+                    {{-- Background Customization (Theme / Solid / Gradient / Image) --}}
+                    <div class="space-y-3 pt-2 border-t border-slate-800">
+                        <div>
+                            <div class="text-xs font-semibold text-white">Latar Belakang Halaman (Background)</div>
+                            <p class="text-xs text-slate-400 mt-0.5">Pilih warna solid, gradien, atau foto/pola berulang untuk latar halaman publik RunLink.</p>
+                        </div>
+                        <input type="hidden" name="bg_type" :value="bgType">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            @foreach(\App\Models\RunLinkPage::BG_TYPES as $btk => $btl)
+                                <button type="button" @click="bgType = '{{ $btk }}'"
+                                        :class="bgType === '{{ $btk }}' ? 'bg-lime-400 text-slate-950 border-lime-400' : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'"
+                                        class="px-3 py-2 rounded-md border text-xs font-bold cursor-pointer transition">
+                                    {{ $btl }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        {{-- Solid color --}}
+                        <div x-show="bgType === 'solid'" x-cloak class="rounded-md bg-slate-950 border border-slate-800 p-3.5 space-y-2">
+                            <label class="block text-xs text-slate-300">Pilih Warna Latar Solid</label>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <input type="color" :value="previewBgStart" @input="bgColor = $event.target.value.toUpperCase()" class="w-11 h-9 rounded-md bg-slate-900 border border-slate-700 cursor-pointer p-0.5">
+                                <input type="text" :disabled="bgType !== 'solid'" name="bg_color" x-model="bgColor" maxlength="7" placeholder="#080A0D" class="w-32 px-3 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white">
+                                @foreach(['#F1F0E9', '#FFFFFF', '#080A0D', '#0F1F18', '#111827', '#1E1A15'] as $bgs)
+                                    <button type="button" @click="bgColor = '{{ $bgs }}'" title="{{ $bgs }}" class="w-6 h-6 rounded border border-slate-700 cursor-pointer" style="background: {{ $bgs }};"></button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        {{-- Gradient --}}
+                        <div x-show="bgType === 'gradient'" x-cloak class="rounded-md bg-slate-950 border border-slate-800 p-3.5 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-300 mb-1">Warna Awal</label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="color" :value="previewBgStart" @input="bgColor = $event.target.value.toUpperCase()" class="w-10 h-9 rounded-md bg-slate-900 border border-slate-700 cursor-pointer p-0.5 shrink-0">
+                                        <input type="text" :disabled="bgType !== 'gradient'" name="bg_color" x-model="bgColor" maxlength="7" placeholder="#0F1F18" class="w-full px-2.5 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-300 mb-1">Warna Akhir</label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="color" :value="previewBgEnd" @input="bgColorEnd = $event.target.value.toUpperCase()" class="w-10 h-9 rounded-md bg-slate-900 border border-slate-700 cursor-pointer p-0.5 shrink-0">
+                                        <input type="text" name="bg_color_end" x-model="bgColorEnd" maxlength="7" placeholder="#101713" class="w-full px-2.5 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-300 mb-1">Arah Gradien</label>
+                                    <select name="bg_gradient_angle" x-model="bgAngle" class="w-full px-2.5 py-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white">
+                                        @foreach(\App\Models\RunLinkPage::BG_GRADIENT_ANGLES as $ak => $al)
+                                            <option value="{{ $ak }}">{{ $al }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                                <span>Preset cepat:</span>
+                                @foreach([
+                                    ['#0F1F18', '#080A0D', 'Forest Dark'],
+                                    ['#1E293B', '#080A0D', 'Slate Night'],
+                                    ['#7C2D12', '#1C1917', 'Track Ember'],
+                                    ['#F1F0E9', '#DCE2D6', 'Paper Mist'],
+                                ] as [$g1, $g2, $gl])
+                                    <button type="button" @click="bgColor = '{{ $g1 }}'; bgColorEnd = '{{ $g2 }}'"
+                                            class="px-2.5 py-1 rounded border border-slate-700 text-slate-200 cursor-pointer text-xs"
+                                            style="background: linear-gradient(135deg, {{ $g1 }}, {{ $g2 }}); color: {{ $g1 === '#F1F0E9' ? '#101713' : '#FFFFFF' }};">
+                                        {{ $gl }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        {{-- Photo / Pattern --}}
+                        <div x-show="bgType === 'image'" x-cloak class="rounded-md bg-slate-950 border border-slate-800 p-3.5 space-y-3">
+                            <div @dragover.prevent="bgImageDrag = true"
+                                 @dragleave.prevent="bgImageDrag = false"
+                                 @drop.prevent="onBgImageDrop($event)"
+                                 @click="$refs.bgImageInput.click()"
+                                 :class="bgImageDrag ? 'border-lime-400 bg-slate-800' : 'border-slate-700 bg-slate-900 hover:border-slate-500'"
+                                 class="rounded-md border-2 border-dashed p-3 cursor-pointer transition flex items-center gap-3">
+                                <input x-ref="bgImageInput" type="file" name="bg_image" accept="image/*" class="hidden" @change="onBgImageFile($event.target.files[0])">
+                                <template x-if="bgImagePreview">
+                                    <img :src="bgImagePreview" alt="Preview background" class="w-16 h-12 rounded object-cover border border-slate-700 shrink-0">
+                                </template>
+                                <div class="text-xs text-slate-300">
+                                    <div class="font-semibold text-white">Upload / drop foto latar (maks 6 MB, otomatis WebP)</div>
+                                    <div class="text-slate-400 mt-0.5">Cocok untuk foto lintasan, siluet pelari, atau pola tekstur ringan.</div>
+                                </div>
+                            </div>
+                            @if($page->bg_image)
+                                <label class="inline-flex items-center gap-1.5 text-xs text-rose-300 cursor-pointer">
+                                    <input type="checkbox" name="remove_bg_image" value="1">
+                                    <span>Hapus foto background saat disimpan</span>
+                                </label>
+                            @endif
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-medium text-slate-300">Mode Ukuran &amp; Tampilan Foto</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    @foreach([
+                                        ['cover', 'Penuh (Cover)', 'Memenuhi layar, terpotong proporsional'],
+                                        ['contain', 'Pas / Utuh (Fit)', 'Seluruh gambar terlihat tanpa terpotong'],
+                                        ['repeat', 'Berulang (Tile / Pola)', 'Diulang berpola memenuhi latar'],
+                                    ] as [$mk, $ml, $md])
+                                        <label :class="bgImageMode === '{{ $mk }}' ? 'border-lime-400 bg-slate-900' : 'border-slate-800 bg-slate-950 hover:border-slate-600'"
+                                               class="rounded-md border p-2.5 cursor-pointer transition space-y-0.5 block">
+                                            <div class="flex items-center gap-2">
+                                                <input type="radio" name="bg_image_mode" value="{{ $mk }}" x-model="bgImageMode">
+                                                <span class="text-xs font-semibold text-white">{{ $ml }}</span>
+                                            </div>
+                                            <div class="text-xs text-slate-400 pl-5">{{ $md }}</div>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                                <div>
+                                    <div class="flex items-center justify-between text-xs mb-1">
+                                        <label class="text-slate-300">Lapisan Gelap (Overlay agar teks terbaca)</label>
+                                        <span class="font-mono text-white" x-text="bgOverlay + '%'"></span>
+                                    </div>
+                                    <input type="range" name="bg_overlay_opacity" min="0" max="80" step="5" x-model="bgOverlay" class="w-full">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-300 mb-1">Warna Dasar (saat Fit / Transparan)</label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="color" :value="previewBgStart" @input="bgColor = $event.target.value.toUpperCase()" class="w-10 h-8 rounded bg-slate-900 border border-slate-700 cursor-pointer p-0.5">
+                                        <input type="text" :disabled="bgType !== 'image'" name="bg_color" x-model="bgColor" maxlength="7" placeholder="#080A0D" class="w-28 px-2.5 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-xs font-mono text-white">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     {{-- Visual Theme Preset Picker (10 Presets) --}}
@@ -484,6 +830,52 @@
                         </button>
                     </div>
                 </form>
+
+                {{-- Request Custom Subdomain Card (Separate Form) --}}
+                <div x-show="tab === 'design'" class="rounded-lg bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div>
+                            <h2 class="text-base font-semibold text-white">Subdomain Pribadi (Opsional)</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Ajukan alamat singkat seperti <span class="font-mono text-slate-200">{{ $user->username }}.ruanglari.com</span> (perlu persetujuan admin).</p>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded text-xs font-mono border {{ $page->subdomainBadgeClass() }}">
+                            {{ $page->subdomainStatusLabel() }}
+                        </span>
+                    </div>
+
+                    @if($page->hasApprovedSubdomain())
+                        <div class="rounded-md bg-slate-950 border border-lime-500/40 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <a href="https://{{ $page->custom_subdomain }}.ruanglari.com" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-lime-300 hover:underline">
+                                https://{{ $page->custom_subdomain }}.ruanglari.com &nearr;
+                            </a>
+                            <form method="POST" action="{{ route('runlink.subdomain.cancel') }}" onsubmit="return confirm('Lepas subdomain ini? Halaman tetap aktif di /@{{ $user->username }}.')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="text-rose-300 hover:underline cursor-pointer">Lepas Subdomain</button>
+                            </form>
+                        </div>
+                    @endif
+
+                    @if($page->subdomain_note)
+                        <div class="text-xs text-amber-300">Catatan admin: {{ $page->subdomain_note }}</div>
+                    @endif
+
+                    <form method="POST" action="{{ route('runlink.subdomain.request') }}" class="flex flex-col sm:flex-row gap-2.5">
+                        @csrf
+                        <div class="flex flex-1">
+                            <input name="custom_subdomain" type="text" required minlength="3" maxlength="30"
+                                   value="{{ old('custom_subdomain', $page->custom_subdomain ?: $user->username) }}"
+                                   placeholder="nama-kamu"
+                                   class="w-full px-3 py-2.5 rounded-l-md bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:outline-none focus:border-lime-400">
+                            <span class="px-3 py-2.5 rounded-r-md bg-slate-800 border border-l-0 border-slate-700 text-xs font-mono text-slate-300 shrink-0">.ruanglari.com</span>
+                        </div>
+                        <button type="submit" class="px-4 py-2.5 rounded-md bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs cursor-pointer shrink-0">
+                            {{ $page->subdomain_status === 'pending' ? 'Perbarui Pengajuan' : 'Ajukan Subdomain' }}
+                        </button>
+                    </form>
+                    <p class="text-xs text-slate-400">
+                        Hanya huruf kecil, angka, dan tanda strip (`-`). Subdomain sistem/infrastruktur seperti `app`, `mail`, `www`, `ftp`, `chris`, `admin`, `bank` otomatis diblokir.
+                    </p>
+                </div>
 
                 {{-- TAB 2: CUSTOM LINKS --}}
                 <div x-show="tab === 'links'" x-cloak class="space-y-4">
@@ -986,25 +1378,29 @@
                         <span class="font-mono font-bold text-slate-300">LIVE PREVIEW</span>
                         <span class="font-mono text-slate-400">{{ '/@'.$user->username }}</span>
                     </div>
-                    <div class="rounded-lg border border-slate-800 overflow-hidden transition-colors"
-                         :style="'background:' + activeTheme.bg + '; color:' + activeTheme.text">
-                        <template x-if="coverPreview">
-                            <img :src="coverPreview" alt="Preview cover" class="w-full h-24 object-cover">
+                    <div class="rounded-lg border border-slate-800 overflow-hidden transition-colors relative"
+                         :style="previewBgStyle + ' color:' + activeTheme.text">
+                        <template x-if="bgType === 'image' && bgImagePreview && bgOverlay > 0">
+                            <div class="absolute inset-0 pointer-events-none" :style="'background: rgba(8,10,13,' + (bgOverlay/100) + ')'"></div>
                         </template>
-                        <div class="p-4 space-y-3 min-h-[360px]">
-                            <div class="rounded-md p-4"
-                                 :class="layout === 'left' ? 'text-left' : 'text-center'"
-                                 :style="'background:' + activeTheme.surface + '; border:1px solid ' + activeTheme.border">
-                                <div :class="layout === 'left' ? 'flex items-center gap-3' : 'flex flex-col items-center gap-2'">
-                                    <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-14 h-14 rounded-full object-cover shrink-0">
-                                    <div>
-                                        <div class="font-bold text-base leading-tight">{{ $user->name }}</div>
-                                        <div class="font-mono text-xs mt-0.5" :style="'color:' + activeTheme.muted">{{ '@'.$user->username }}</div>
+                        <div class="relative">
+                            <template x-if="coverPreview">
+                                <img :src="coverPreview" alt="Preview cover" class="w-full h-24 object-cover">
+                            </template>
+                            <div class="p-4 space-y-3 min-h-[360px]">
+                                <div class="rounded-md p-4"
+                                     :class="layout === 'left' ? 'text-left' : 'text-center'"
+                                     :style="'background:' + activeTheme.surface + '; border:1px solid ' + activeTheme.border">
+                                    <div :class="layout === 'left' ? 'flex items-center gap-3' : 'flex flex-col items-center gap-2'">
+                                        <img :src="avatarPreview" alt="{{ $user->name }}" class="w-14 h-14 rounded-full object-cover shrink-0">
+                                        <div>
+                                            <div class="font-bold text-base leading-tight">{{ $user->name }}</div>
+                                            <div class="font-mono text-xs mt-0.5" :style="'color:' + activeTheme.muted">{{ '@'.$user->username }}</div>
+                                        </div>
                                     </div>
+                                    <div class="text-xs font-semibold mt-2.5" x-show="headline" x-text="headline"></div>
+                                    <div class="text-xs mt-1 leading-relaxed" :style="'color:' + activeTheme.muted" x-show="bio" x-text="bio"></div>
                                 </div>
-                                <div class="text-xs font-semibold mt-2.5" x-show="headline" x-text="headline"></div>
-                                <div class="text-xs mt-1 leading-relaxed" :style="'color:' + activeTheme.muted" x-show="bio" x-text="bio"></div>
-                            </div>
 
                             <div class="space-y-2">
                                 <div class="px-3.5 py-2.5 text-xs font-bold text-center"
@@ -1021,6 +1417,7 @@
                                 </div>
                             </div>
                         </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1033,6 +1430,61 @@
                     <div class="text-xs font-mono text-slate-400 break-all">{{ $runlinkUrl }}</div>
                 </div>
             </aside>
+        </div>
+    </div>
+    {{-- Interactive Crop / Zoom / Drag Modal (Avatar 1:1 & Banner 3:1) --}}
+    <div x-show="cropOpen" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4"
+         @keydown.escape.window="cropOpen = false">
+        <div class="w-full max-w-xl rounded-lg bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-semibold text-white" x-text="cropTarget === 'avatar' ? 'Sesuaikan Foto Profil (1:1)' : 'Sesuaikan Banner Cover (3:1)'"></h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Geser gambar di dalam bingkai dan atur zoom untuk mendapatkan potongan terbaik.</p>
+                </div>
+                <button type="button" @click="cropOpen = false" class="px-2.5 py-1 rounded-md bg-slate-800 text-xs text-slate-200 cursor-pointer">Tutup</button>
+            </div>
+
+            <div x-show="cropError" class="rounded-md bg-rose-950 border border-rose-800 px-3 py-2 text-xs text-rose-200" x-text="cropError"></div>
+
+            <div class="flex justify-center">
+                <div class="relative overflow-hidden bg-slate-950 border border-slate-700 select-none cursor-move"
+                     :class="cropTarget === 'avatar' ? 'rounded-full' : 'rounded-md'"
+                     :style="'width:' + cropStageW + 'px; height:' + cropStageH + 'px; touch-action:none;'"
+                     @pointerdown="cropPointerDown($event)"
+                     @pointermove="cropPointerMove($event)"
+                     @pointerup="cropPointerUp()"
+                     @pointercancel="cropPointerUp()">
+                    <template x-if="cropImgW > 0">
+                        <img :src="cropSrc" alt="Crop preview" draggable="false"
+                             class="absolute max-w-none pointer-events-none select-none"
+                             :style="cropImgStyle">
+                    </template>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Zoom</label>
+                    <span class="font-mono text-white" x-text="Number(cropZoom).toFixed(2) + 'x'"></span>
+                </div>
+                <input type="range" min="1" max="3" step="0.02" x-model.number="cropZoom" @input="clampCrop()" class="w-full">
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <button type="button" @click="resetCrop()" class="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer">
+                    Reset Posisi
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="cropOpen = false" class="px-3.5 py-2 rounded-md bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="button" @click="applyCrop()" :disabled="!cropImgW || !!cropError"
+                            class="px-4 py-2 rounded-md bg-lime-400 hover:bg-lime-300 disabled:opacity-40 text-slate-950 text-xs font-bold cursor-pointer">
+                        Terapkan Crop
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </div>

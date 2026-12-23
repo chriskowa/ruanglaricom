@@ -112,6 +112,7 @@ class EventCacheService
         Cache::forget('home.hero_highlights_v2');
         Cache::forget('home.upcoming_events_ssr_v10');
         Cache::forget('events.landing.featured');
+        \App\Models\RunLinkPage::forgetSubdomainMapCache();
     }
 
     /**
