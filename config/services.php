@@ -46,6 +46,7 @@ return [
         'model' => env('OPENAI_MODEL', 'gpt-6-astra'),
         'chat_model' => env('OPENAI_CHAT_MODEL', 'gpt-4.1'),
         'vision_model' => env('OPENAI_VISION_MODEL', 'gpt-4o'),
+        'moderation_model' => env('OPENAI_MODERATION_MODEL', 'gpt-4o-mini'),
         'blog_model' => env('OPENAI_BLOG_MODEL', env('OPENAI_MODEL', 'gpt-6-astra')),
         'endpoint' => env('OPENAI_ENDPOINT', 'responses'),
         'timeout' => (int) env('OPENAI_TIMEOUT', 180),

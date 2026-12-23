@@ -37,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'events/transactions/webhook',
             'midtrans/webhook',
             'marketplace/webhook',
+            'runlink/webhook',
+            'pacer-bookings/webhook',
             'wallet/topup/callback',
             'membership/webhook',
             'webhook/moota',

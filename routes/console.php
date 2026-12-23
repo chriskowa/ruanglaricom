@@ -71,3 +71,13 @@ Schedule::command('pacer:auto-complete')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(30);
 
+// RunLink Digital Products: auto-release matured escrow funds to creator wallets
+Schedule::command('runlink:release-escrow')
+    ->hourly()
+    ->withoutOverlapping(10);
+
+// RunLink Services: auto-complete & release escrow H+3 after marked ready
+Schedule::command('runlink:release-service-escrow')
+    ->hourly()
+    ->withoutOverlapping(10);
+

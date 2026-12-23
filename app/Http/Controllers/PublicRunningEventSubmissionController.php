@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\EventSubmission;
 use App\Models\EventSubmissionOtp;
 use App\Models\Notification;
@@ -10,7 +11,10 @@ use App\Models\UserAchievement;
 use App\Models\RaceDistance;
 use App\Helpers\WhatsApp;
 use App\Mail\AdminEventSubmissionAlertMail;
+use App\Services\SubmissionAutoModerationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -243,6 +247,138 @@ class PublicRunningEventSubmissionController extends Controller
         $authUser = auth()->user();
         $rewardPoints = 0;
 
+        /** @var SubmissionAutoModerationService $autoMod */
+        $autoMod = app(SubmissionAutoModerationService::class);
+        $modResult = $autoMod->evaluateEventSubmission([
+            'event_name' => $validated['event_name'],
+            'event_date' => $validated['event_date'],
+            'location_name' => $validated['location_name'],
+            'city_id' => $validated['city_id'] ?? null,
+            'city_text' => $validated['city_text'] ?? null,
+            'registration_link' => $validated['registration_link'] ?? null,
+            'social_media_link' => $validated['social_media_link'] ?? null,
+            'organizer_name' => $validated['organizer_name'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        if ($modResult['auto_approve']) {
+            $submission = DB::transaction(function () use ($validated, $bannerPath, $distanceIds, $authUser, $email, $fingerprint, $ipHash, $uaHash, $modResult, &$rewardPoints) {
+                $submission = EventSubmission::create([
+                    'status' => 'approved',
+                    'user_id' => $authUser?->id,
+                    'points_awarded' => 0,
+                    'event_name' => $validated['event_name'],
+                    'banner' => $bannerPath,
+                    'event_date' => $validated['event_date'],
+                    'start_time' => $validated['start_time'] ?? null,
+                    'location_name' => $validated['location_name'],
+                    'location_address' => $validated['location_address'] ?? null,
+                    'city_id' => $validated['city_id'] ?? null,
+                    'city_text' => $validated['city_text'] ?? null,
+                    'race_type_id' => $validated['race_type_id'] ?? null,
+                    'race_distance_ids' => count($distanceIds) > 0 ? $distanceIds : null,
+                    'registration_link' => $validated['registration_link'] ?? null,
+                    'social_media_link' => $validated['social_media_link'] ?? null,
+                    'organizer_name' => $validated['organizer_name'] ?? null,
+                    'organizer_contact' => $validated['organizer_contact'] ?? null,
+                    'contributor_name' => $validated['contributor_name'] ?? $authUser?->name,
+                    'contributor_email' => $email,
+                    'contributor_phone' => $validated['contributor_phone'] ?? $authUser?->phone,
+                    'notes' => $validated['notes'] ?? null,
+                    'fingerprint' => $fingerprint,
+                    'ip_hash' => $ipHash,
+                    'ua_hash' => $uaHash,
+                    'reviewed_at' => now(),
+                    'review_note' => '[Auto-Approved] '.$modResult['reason'],
+                ]);
+
+                $startAt = Carbon::parse($submission->event_date);
+                if (! empty($submission->start_time)) {
+                    $startAt->setTimeFromTimeString((string) $submission->start_time);
+                }
+
+                $baseSlug = Str::slug($submission->event_name) ?: 'event-lari';
+                $slug = $baseSlug;
+                $i = 2;
+                while (Event::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug.'-'.$i++;
+                }
+
+                $event = Event::create([
+                    'user_id' => $authUser?->id ?? User::where('role', 'admin')->value('id') ?? 1,
+                    'name' => $submission->event_name,
+                    'slug' => $slug,
+                    'short_description' => $submission->notes,
+                    'full_description' => $submission->notes,
+                    'start_at' => $startAt,
+                    'city_id' => $submission->city_id,
+                    'location_name' => $submission->location_name,
+                    'location_address' => $submission->location_address,
+                    'race_type_id' => $submission->race_type_id,
+                    'hero_image_url' => $submission->banner,
+                    'external_registration_link' => $submission->registration_link,
+                    'social_media_link' => $submission->social_media_link,
+                    'organizer_name' => $submission->organizer_name,
+                    'organizer_contact' => $submission->organizer_contact,
+                    'contributor_contact' => $submission->contributor_email,
+                    'event_kind' => 'directory',
+                    'status' => 'published',
+                    'is_active' => true,
+                ]);
+
+                if ($distanceIds) {
+                    $event->raceDistances()->sync($distanceIds);
+                }
+
+                $submitter = $authUser ?: User::where('email', $email)->first();
+                if ($submitter) {
+                    $todayRewardCount = UserAchievement::where('user_id', $submitter->id)
+                        ->where('activity_type', 'submit_event')
+                        ->whereDate('created_at', now()->toDateString())
+                        ->count();
+
+                    if ($todayRewardCount < 3) {
+                        $rewardPoints = 100;
+                        $submitter->addPoints($rewardPoints);
+                        UserAchievement::create([
+                            'user_id' => $submitter->id,
+                            'activity_type' => 'submit_event',
+                            'points' => $rewardPoints,
+                            'reference_id' => (string) $submission->id,
+                        ]);
+                        $submission->update(['user_id' => $submitter->id, 'points_awarded' => $rewardPoints]);
+                    }
+
+                    Notification::create([
+                        'user_id' => $submitter->id,
+                        'type' => 'event_submission',
+                        'title' => 'Event Disetujui Otomatis!',
+                        'message' => $rewardPoints > 0
+                            ? 'Event "'.$submission->event_name.'" lolos verifikasi otomatis dan langsung tayang di Jadwal Lari. Kamu memperoleh +'.$rewardPoints.' poin runner.'
+                            : 'Event "'.$submission->event_name.'" lolos verifikasi otomatis dan langsung tayang di Jadwal Lari.',
+                        'reference_type' => EventSubmission::class,
+                        'reference_id' => $submission->id,
+                        'is_read' => false,
+                    ]);
+                }
+
+                return $submission;
+            });
+
+            $successMsg = $rewardPoints > 0
+                ? 'Submit berhasil & langsung tayang di Jadwal Lari! Kamu mendapatkan +'.$rewardPoints.' poin runner.'
+                : 'Submit berhasil! Event lolos verifikasi otomatis dan langsung tayang di Jadwal Lari.';
+
+            return response()->json([
+                'success' => true,
+                'auto_approved' => true,
+                'message' => $successMsg,
+                'points_earned' => $rewardPoints,
+                'pending_points' => 0,
+                'total_points' => $authUser ? (int) $authUser->fresh()->run_points : null,
+            ]);
+        }
+
         $submission = EventSubmission::create([
             'status' => 'pending',
             'user_id' => $authUser?->id,
@@ -268,13 +404,14 @@ class PublicRunningEventSubmissionController extends Controller
             'fingerprint' => $fingerprint,
             'ip_hash' => $ipHash,
             'ua_hash' => $uaHash,
+            'review_note' => '[Auto-Check] '.$modResult['reason'],
         ]);
 
         $admins = User::query()->where('role', 'admin')->get();
         $adminIds = $admins->pluck('id')->all();
         if ($adminIds) {
-            $title = 'Submit Event Lari Baru';
-            $message = $submission->event_name.' • '.optional($submission->event_date)->format('d M Y');
+            $title = 'Submit Event Lari Baru (Perlu Cek)';
+            $message = $submission->event_name.' • '.optional($submission->event_date)->format('d M Y').' • '.$modResult['reason'];
             $now = now();
             $rows = [];
             foreach ($adminIds as $adminId) {

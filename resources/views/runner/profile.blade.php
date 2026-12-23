@@ -99,6 +99,12 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                            @if($user->username)
+                                <a href="{{ route('runlink.show', $user->username) }}"
+                                   class="px-4 py-2.5 bg-rl-surface-2 hover:bg-rl-surface-hover border border-rl-border text-rl-text rounded-md text-xs font-semibold transition-colors">
+                                    RunLink {{ '@'.$user->username }}
+                                </a>
+                            @endif
                             @if(auth()->id() !== $user->id)
                                 @if(auth()->check())
                                     <button type="button"

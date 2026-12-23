@@ -30,7 +30,10 @@
                         $isRunnerPacer = (bool) (auth()->user()->is_pacer || $sidebarPacer);
                         $pacerInboxPendingCount = $sidebarPacer
                             ? \App\Models\PacerBooking::where('pacer_id', $sidebarPacer->id)
-                                ->where('status', \App\Enums\PacerBookingStatus::PAID->value)
+                                ->whereIn('status', [
+                                    \App\Enums\PacerBookingStatus::REQUESTED->value,
+                                    \App\Enums\PacerBookingStatus::PAID->value,
+                                ])
                                 ->count()
                             : 0;
                     @endphp
@@ -41,6 +44,17 @@
                         <a href="{{ route('runner.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.dashboard') ? $activeClass : $inactiveClass }}">
                             <span class="w-5 text-center text-xs"><i class="fas fa-th-large"></i></span>
                             <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('runlink.edit') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runlink.edit', 'runlink.purchases', 'runlink.orders.*') ? $activeClass : $inactiveClass }}">
+                            <span class="w-5 text-center text-xs"><i class="fas fa-link"></i></span>
+                            <span class="flex items-center justify-between w-full">
+                                <span>RunLink Saya</span>
+                                @if(auth()->user()->username)
+                                    <span class="text-[9px] bg-rl-surface-2 text-rl-secondary border border-rl-border px-1.5 py-0.5 rounded font-mono">{{ '@'.\Illuminate\Support\Str::limit(auth()->user()->username, 12, '') }}</span>
+                                @endif
+                            </span>
                         </a>
                     </li>
 
@@ -399,6 +413,22 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('admin.runlink.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.runlink.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-link"></i></span>
+                                    <span>RunLink Admin</span>
+                                    @php
+                                        $runlinkQueueCount = \App\Models\RunLinkDigitalProduct::where('moderation_status', 'pending')->count()
+                                            + \App\Models\RunLinkService::where('moderation_status', 'pending')->count()
+                                            + \App\Models\RunLinkReport::where('status', 'open')->count()
+                                            + \App\Models\RunLinkDigitalOrder::where('status', 'disputed')->count()
+                                            + \App\Models\RunLinkServiceOrder::where('status', 'disputed')->count();
+                                    @endphp
+                                    @if($runlinkQueueCount > 0)
+                                        <span class="ml-auto text-[10px] font-bold bg-amber-400 text-slate-950 rounded px-1.5 py-0.5 font-mono">{{ $runlinkQueueCount }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('admin.programs.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.programs.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-list-check"></i></span>
                                     <span>Program Management</span>
@@ -597,6 +627,12 @@
                                     <span>Penarikan Dana</span>
                                 </a>
                             </li>
+                            <li>
+                                <a href="{{ route('runlink.edit') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runlink.edit', 'runlink.purchases', 'runlink.orders.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-link"></i></span>
+                                    <span>RunLink Saya</span>
+                                </a>
+                            </li>
                         @elseif(auth()->user()->isEventOrganizer())
                             <li>
                                 <a href="{{ route('eo.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('eo.dashboard') ? $activeClass : $inactiveClass }}">
@@ -742,7 +778,7 @@
 
                 <!-- SECTION: COMMERCE -->
                 @php
-                    $isCommerceActive = request()->routeIs('marketplace.*', 'admin.marketplace.*');
+                    $isCommerceActive = request()->routeIs('marketplace.*', 'admin.marketplace.*', 'runlink.edit', 'runlink.purchases', 'runlink.orders.*');
                 @endphp
                 <li class="space-y-1" x-data="{ open: {{ $isCommerceActive ? 'true' : 'false' }} }">
                     <button type="button" @click="open = !open" class="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-rl-text uppercase tracking-wider hover:bg-rl-surface-2 rounded-md transition-colors group">
@@ -784,6 +820,12 @@
                             <a href="{{ route('marketplace.seller.products.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('marketplace.seller.*') ? $activeClass : $inactiveClass }}">
                                 <span class="w-5 text-center text-xs"><i class="fas fa-box-open"></i></span>
                                 <span>My Products</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('runlink.purchases') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runlink.purchases') ? $activeClass : $inactiveClass }}">
+                                <span class="w-5 text-center text-xs"><i class="fas fa-file-arrow-down"></i></span>
+                                <span>Pembelian Digital</span>
                             </a>
                         </li>
                         <li>

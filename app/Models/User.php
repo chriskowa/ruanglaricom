@@ -616,4 +616,24 @@ class User extends Authenticatable
         return $this->belongsToMany(MasterGpx::class, 'master_gpx_saves', 'user_id', 'master_gpx_id')
             ->withTimestamps();
     }
+
+    public function runlinkPage(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(RunLinkPage::class);
+    }
+
+    public function runlinkLinks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(RunLinkLink::class);
+    }
+
+    public function runlinkDigitalProducts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(RunLinkDigitalProduct::class);
+    }
+
+    public function runlinkServices(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(RunLinkService::class);
+    }
 }

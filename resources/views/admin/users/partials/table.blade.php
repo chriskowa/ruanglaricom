@@ -161,6 +161,17 @@
                                         @endif
                                     </div>
                                     <div class="text-xs text-slate-400">{{ $user->email }}</div>
+                                    @if($user->username)
+                                        @php $rlDisabled = (bool) ($user->runlinkPage?->admin_disabled ?? false); @endphp
+                                        <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                                            <a href="{{ route('runlink.show', $user->username) }}" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:underline" @click.stop>
+                                                /{{ '@'.$user->username }}
+                                            </a>
+                                            <span class="px-1.5 py-0.5 rounded {{ $rlDisabled ? 'bg-rose-950 text-rose-300' : 'bg-lime-950 text-lime-300' }}">
+                                                RunLink {{ $rlDisabled ? 'Off' : 'On' }}
+                                            </span>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </td>
@@ -312,6 +323,16 @@
                                             @csrf
                                             <button type="submit" class="p-2 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors" title="Login as {{ $user->name }}" onclick="return confirm('Are you sure you want to login as this user?')">
                                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" /></svg>
+                                            </button>
+                                        </form>
+
+                                        <!-- Toggle RunLink -->
+                                        <form action="{{ route('admin.users.toggle-runlink', $user) }}" method="POST" class="inline" onsubmit="return confirm('{{ ($user->runlinkPage?->admin_disabled ?? false) ? 'Aktifkan kembali RunLink user ini?' : 'Nonaktifkan halaman RunLink user ini?' }}')">
+                                            @csrf
+                                            <button type="submit"
+                                                class="px-2 py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer {{ ($user->runlinkPage?->admin_disabled ?? false) ? 'bg-lime-950 text-lime-300 hover:bg-lime-900' : 'bg-slate-800 text-rose-300 hover:bg-rose-950' }}"
+                                                title="{{ ($user->runlinkPage?->admin_disabled ?? false) ? 'Aktifkan RunLink' : 'Nonaktifkan RunLink' }}">
+                                                {{ ($user->runlinkPage?->admin_disabled ?? false) ? 'On RL' : 'Off RL' }}
                                             </button>
                                         </form>
 

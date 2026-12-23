@@ -6,6 +6,7 @@ use App\Models\GpxTitleSuggestion;
 use App\Models\MasterGpx;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\SubmissionAutoModerationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -524,6 +525,12 @@ class PublicGpxController extends Controller
         if ($request->filled('coordinates_json')) {
             $coords = json_decode($request->input('coordinates_json'), true);
         }
+        if (empty($coords) || ! is_array($coords)) {
+            $parsedCoords = $this->parseGpxCoordinates($fullPath);
+            if (! empty($parsedCoords)) {
+                $coords = $parsedCoords;
+            }
+        }
 
         // Validate that GPX file contains real route coordinates (anti-empty/corrupt file)
         if (! $distanceKm || $distanceKm <= 0 || (is_array($coords) && count($coords) < 2)) {
@@ -537,7 +544,28 @@ class PublicGpxController extends Controller
             }
         }
 
+        $startLat = null;
+        $startLng = null;
+        if (is_array($coords) && isset($coords[0]) && is_array($coords[0])) {
+            $startLat = $coords[0]['lat'] ?? ($coords[0][0] ?? null);
+            $startLng = $coords[0]['lng'] ?? ($coords[0]['lon'] ?? ($coords[0][1] ?? null));
+        }
+
+        /** @var SubmissionAutoModerationService $autoMod */
+        $autoMod = app(SubmissionAutoModerationService::class);
+        $modResult = $autoMod->evaluateGpxSubmission([
+            'title' => $request->input('title'),
+            'city' => $request->input('city'),
+            'description' => $request->input('description') ?? $request->input('notes'),
+            'notes' => $request->input('notes'),
+            'distance_km' => (float) $distanceKm,
+            'elevation_gain_m' => (float) ($gainM ?? 0),
+            'start_latitude' => $startLat,
+            'start_longitude' => $startLng,
+        ]);
+
         $user = auth()->user();
+        $isAutoPublished = (bool) $modResult['auto_approve'];
 
         $masterGpx = MasterGpx::create([
             'user_id' => $user->id,
@@ -550,7 +578,7 @@ class PublicGpxController extends Controller
             'elevation_gain_m' => $gainM,
             'elevation_loss_m' => $lossM,
             'coordinates_json' => $coords,
-            'is_published' => false, // Moderation queue (Pending review)
+            'is_published' => $isAutoPublished,
             'notes' => $request->input('notes'),
         ]);
 
@@ -559,6 +587,52 @@ class PublicGpxController extends Controller
             ->where('activity_type', 'submit_gpx')
             ->whereDate('created_at', now()->toDateString())
             ->count();
+
+        if ($isAutoPublished) {
+            if ($todayApprovedCount < 3) {
+                $rewardPoints = 10;
+                $user->addPoints($rewardPoints);
+                \App\Models\UserAchievement::create([
+                    'user_id' => $user->id,
+                    'activity_type' => 'submit_gpx',
+                    'points' => $rewardPoints,
+                    'reference_id' => (string) $masterGpx->id,
+                ]);
+            }
+
+            $message = $rewardPoints > 0
+                ? 'Rute GPX lolos verifikasi otomatis dan langsung tayang! Kamu mendapatkan +'.$rewardPoints.' poin runner.'
+                : 'Rute GPX lolos verifikasi otomatis dan langsung tayang di direktori rute!';
+
+            try {
+                Notification::create([
+                    'user_id' => $user->id,
+                    'type' => 'gpx_submission',
+                    'title' => 'Rute GPX Disetujui Otomatis!',
+                    'message' => 'Rute GPX "'.$masterGpx->title.'" ('.($masterGpx->city ?? 'Indonesia').') langsung dipublikasikan.'.($rewardPoints > 0 ? ' Kamu mendapatkan +'.$rewardPoints.' poin runner.' : ''),
+                    'reference_type' => 'MasterGpx',
+                    'reference_id' => $masterGpx->id,
+                    'is_read' => false,
+                ]);
+            } catch (\Throwable $e) {
+                Log::error('Failed to create GPX auto-approve notification: '.$e->getMessage());
+            }
+
+            return response()->json([
+                'success' => true,
+                'pending_approval' => false,
+                'auto_approved' => true,
+                'message' => $message,
+                'gpx_id' => $masterGpx->id,
+                'gpx' => [
+                    'title' => $masterGpx->title,
+                    'city' => $masterGpx->city ?: 'Indonesia',
+                    'distance_km' => $masterGpx->distance_km ? number_format((float) $masterGpx->distance_km, 2) . ' km' : '-',
+                ],
+                'points_earned' => $rewardPoints,
+                'total_points' => $user->fresh()->run_points,
+            ]);
+        }
 
         $message = $todayApprovedCount < 3
             ? 'Rute GPX berhasil dikirim dan menunggu peninjauan admin. Kamu akan mendapatkan +10 poin runner setelah rute disetujui (maks. 3 rute/hari).'
@@ -573,8 +647,8 @@ class PublicGpxController extends Controller
                 $notifRows[] = [
                     'user_id' => $admin->id,
                     'type' => 'gpx_submission',
-                    'title' => 'Pengajuan Rute GPX Baru',
-                    'message' => ($user->name ?? 'User') . ' mengunggah rute GPX baru: "' . $masterGpx->title . '" (' . number_format($masterGpx->distance_km ?? 0, 1) . ' km, ' . ($masterGpx->city ?? 'Indonesia') . '). Menunggu moderasi.',
+                    'title' => 'Pengajuan Rute GPX Baru (Perlu Cek)',
+                    'message' => ($user->name ?? 'User') . ' mengunggah "' . $masterGpx->title . '" (' . number_format($masterGpx->distance_km ?? 0, 1) . ' km, ' . ($masterGpx->city ?? 'Indonesia') . '). Catatan otomatis: ' . $modResult['reason'],
                     'reference_type' => 'MasterGpx',
                     'reference_id' => $masterGpx->id,
                     'is_read' => false,

@@ -1190,11 +1190,34 @@ Route::middleware('auth')->group(function () {
         Route::post('users/{user}/wallet', [App\Http\Controllers\Admin\UserController::class, 'adjustWallet'])->name('users.wallet');
         Route::post('users/{user}/reward', [App\Http\Controllers\Admin\UserController::class, 'grantReward'])->name('users.reward');
         Route::post('users/{user}/toggle-status', [App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
+        Route::post('users/{user}/toggle-runlink', [App\Http\Controllers\Admin\UserController::class, 'toggleRunLink'])->name('users.toggle-runlink');
         Route::post('users/{user}/toggle-wa', [App\Http\Controllers\Admin\UserController::class, 'toggleWaNotify'])->name('users.toggle-wa');
         Route::post('users/{user}/toggle-wa-whitelist', [App\Http\Controllers\Admin\UserController::class, 'toggleWaWhitelist'])->name('users.toggle-wa-whitelist');
         Route::post('users/{user}/impersonate', [App\Http\Controllers\Admin\UserController::class, 'impersonate'])->name('users.impersonate');
         Route::post('users/{user}/login-token', [App\Http\Controllers\Admin\UserController::class, 'generateLoginToken'])->name('users.login-token');
         Route::post('users/{user}/send-whatsapp', [App\Http\Controllers\Admin\UserController::class, 'sendWhatsApp'])->name('users.send-whatsapp');
+
+        // RunLink Ecosystem Admin Hub
+        Route::prefix('runlink')->name('runlink.')->group(function () {
+            Route::get('/', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'index'])->name('index');
+            Route::get('/pages', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'pages'])->name('pages');
+            Route::post('/pages/{page}/toggle', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'togglePage'])->name('pages.toggle');
+            Route::post('/pages/{page}/featured', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'toggleFeaturedPage'])->name('pages.featured');
+            Route::get('/products', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'products'])->name('products');
+            Route::post('/products/{product}/moderate', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'moderateProduct'])->name('products.moderate');
+            Route::get('/products/{product}/download', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'downloadProductFile'])->name('products.download');
+            Route::get('/services', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'services'])->name('services');
+            Route::post('/services/{service}/moderate', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'moderateService'])->name('services.moderate');
+            Route::get('/service-orders', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'serviceOrders'])->name('service-orders');
+            Route::post('/service-orders/{order}/resolve', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'resolveServiceOrder'])->name('service-orders.resolve');
+            Route::get('/orders', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'orders'])->name('orders');
+            Route::post('/orders/{order}/resolve', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'resolveOrder'])->name('orders.resolve');
+            Route::post('/orders/{order}/reset-download', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'resetDownloadLimit'])->name('orders.reset-download');
+            Route::get('/reports', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'reports'])->name('reports');
+            Route::post('/reports/{report}/handle', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'handleReport'])->name('reports.handle');
+            Route::get('/settings', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'settings'])->name('settings');
+            Route::post('/settings', [App\Http\Controllers\Admin\RunLinkAdminController::class, 'updateSettings'])->name('settings.update');
+        });
 
         Route::get('/marketplace/settings', [App\Http\Controllers\Admin\MarketplaceSettingsController::class, 'index'])->name('marketplace.settings');
         Route::post('/marketplace/settings', [App\Http\Controllers\Admin\MarketplaceSettingsController::class, 'update'])->name('marketplace.settings.update');
@@ -1853,4 +1876,60 @@ Route::get('/api/strength-exercises', function () {
 require __DIR__.'/kalender-pelari.php';
 
 // Dynamic pages with template support (must be at the end)
+// RunLink Runner/Coach Editor, Links, Digital Products & Purchases
+Route::middleware('auth')->prefix('runlink')->name('runlink.')->group(function () {
+    Route::get('/', [App\Http\Controllers\Runner\RunLinkController::class, 'edit'])->name('edit');
+    Route::post('/page', [App\Http\Controllers\Runner\RunLinkController::class, 'updatePage'])->name('page.update');
+    Route::post('/links', [App\Http\Controllers\Runner\RunLinkController::class, 'storeLink'])->name('links.store');
+    Route::put('/links/{link}', [App\Http\Controllers\Runner\RunLinkController::class, 'updateLink'])->name('links.update');
+    Route::delete('/links/{link}', [App\Http\Controllers\Runner\RunLinkController::class, 'destroyLink'])->name('links.destroy');
+    Route::post('/products', [App\Http\Controllers\Runner\RunLinkController::class, 'storeProduct'])->name('products.store');
+    Route::put('/products/{product}', [App\Http\Controllers\Runner\RunLinkController::class, 'updateProduct'])->name('products.update');
+    Route::delete('/products/{product}', [App\Http\Controllers\Runner\RunLinkController::class, 'destroyProduct'])->name('products.destroy');
+    Route::post('/services', [App\Http\Controllers\Runner\RunLinkController::class, 'storeService'])->name('services.store');
+    Route::put('/services/{service}', [App\Http\Controllers\Runner\RunLinkController::class, 'updateService'])->name('services.update');
+    Route::delete('/services/{service}', [App\Http\Controllers\Runner\RunLinkController::class, 'destroyService'])->name('services.destroy');
+    Route::post('/services/{service}/packages', [App\Http\Controllers\Runner\RunLinkController::class, 'storeServicePackage'])->name('services.packages.store');
+    Route::delete('/service-packages/{package}', [App\Http\Controllers\Runner\RunLinkController::class, 'destroyServicePackage'])->name('services.packages.destroy');
+    Route::post('/service-orders/{order}/approve', [App\Http\Controllers\Runner\RunLinkController::class, 'approveServiceOrder'])->name('service-orders.approve');
+    Route::post('/service-orders/{order}/decline', [App\Http\Controllers\Runner\RunLinkController::class, 'declineServiceOrder'])->name('service-orders.decline');
+    Route::post('/service-orders/{order}/progress', [App\Http\Controllers\Runner\RunLinkController::class, 'updateServiceOrderProgress'])->name('service-orders.progress');
+    Route::post('/service-orders/{order}/complete', [App\Http\Controllers\Runner\RunLinkController::class, 'completeServiceOrder'])->name('service-orders.complete');
+    Route::post('/service-orders/{order}/dispute', [App\Http\Controllers\Runner\RunLinkController::class, 'disputeServiceOrder'])->name('service-orders.dispute');
+    Route::get('/service-orders/{order}/pay', [App\Http\Controllers\RunLinkPublicController::class, 'payServiceOrder'])->name('service-orders.pay');
+    Route::get('/purchases', [App\Http\Controllers\Runner\RunLinkController::class, 'purchases'])->name('purchases');
+    Route::get('/orders/{order}/pay', [App\Http\Controllers\RunLinkPublicController::class, 'payOrder'])->name('orders.pay');
+    Route::post('/orders/{order}/dispute', [App\Http\Controllers\Runner\RunLinkController::class, 'disputeOrder'])->name('orders.dispute');
+    Route::get('/downloads/{order}', [App\Http\Controllers\RunLinkPublicController::class, 'download'])->name('orders.download');
+});
+
+// RunLink Midtrans Webhook (no auth)
+Route::post('/runlink/webhook', [App\Http\Controllers\RunLinkPublicController::class, 'webhook'])->name('runlink.webhook');
+
+// RunLink Public Pages (/@username) — placed before catch-all CMS /{slug}
+Route::get('/@{username}', [App\Http\Controllers\RunLinkPublicController::class, 'show'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->name('runlink.show');
+Route::get('/@{username}/go/{link}', [App\Http\Controllers\RunLinkPublicController::class, 'go'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->name('runlink.go');
+Route::get('/@{username}/d/{slug}', [App\Http\Controllers\RunLinkPublicController::class, 'product'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->name('runlink.product');
+Route::post('/@{username}/d/{slug}/buy', [App\Http\Controllers\RunLinkPublicController::class, 'purchase'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->middleware(['auth', 'throttle:20,60'])
+    ->name('runlink.product.buy');
+Route::get('/@{username}/s/{slug}', [App\Http\Controllers\RunLinkPublicController::class, 'service'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->name('runlink.service');
+Route::post('/@{username}/s/{slug}/order', [App\Http\Controllers\RunLinkPublicController::class, 'orderService'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->middleware(['auth', 'throttle:20,60'])
+    ->name('runlink.service.order');
+Route::post('/@{username}/report', [App\Http\Controllers\RunLinkPublicController::class, 'report'])
+    ->where('username', '[A-Za-z0-9._-]+')
+    ->middleware('throttle:5,10')
+    ->name('runlink.report');
+
 Route::get('/{slug}', [App\Http\Controllers\PageController::class, 'show'])->name('page.show');

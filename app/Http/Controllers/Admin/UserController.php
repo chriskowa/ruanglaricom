@@ -85,6 +85,7 @@ class UserController extends Controller
             ->selectRaw('user_id, COUNT(*) as challenge_count');
 
         $query = User::query()
+            ->with('runlinkPage')
             ->leftJoin('wallets as w', 'w.user_id', '=', 'users.id')
             ->leftJoinSub($walletTxAgg, 'wt_agg', fn ($join) => $join->on('wt_agg.user_id', '=', 'users.id'))
             ->leftJoinSub($stravaAgg, 'sa_agg', fn ($join) => $join->on('sa_agg.user_id', '=', 'users.id'))
@@ -814,5 +815,48 @@ class UserController extends Controller
         }
 
         return back()->with('success', 'Link login token untuk ' . $user->name . ': ' . $loginUrl);
+    }
+
+    /**
+     * Enable or disable a user's RunLink public page from Manage User.
+     */
+    public function toggleRunLink(Request $request, User $user)
+    {
+        $page = \App\Models\RunLinkPage::getOrCreateForUser($user);
+        $disable = ! $page->admin_disabled;
+        $reason = trim((string) $request->input('reason', ''));
+
+        $page->update([
+            'admin_disabled' => $disable,
+            'admin_disabled_reason' => $disable ? ($reason ?: 'Dinonaktifkan oleh admin dari Manage User.') : null,
+            'admin_disabled_at' => $disable ? now() : null,
+            'admin_disabled_by' => $disable ? Auth::id() : null,
+        ]);
+
+        try {
+            Notification::create([
+                'user_id' => $user->id,
+                'type' => 'runlink_moderation',
+                'title' => $disable ? 'RunLink Dinonaktifkan Admin' : 'RunLink Diaktifkan Kembali',
+                'message' => $disable
+                    ? 'Halaman RunLink kamu dinonaktifkan sementara oleh admin. Alasan: '.($reason ?: 'Tinjauan kebijakan RuangLari.')
+                    : 'Halaman RunLink kamu sudah aktif kembali dan dapat diakses publik.',
+                'reference_type' => \App\Models\RunLinkPage::class,
+                'reference_id' => $page->id,
+                'is_read' => false,
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking notification
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'admin_disabled' => $disable,
+                'message' => $disable ? 'RunLink user dinonaktifkan.' : 'RunLink user diaktifkan kembali.',
+            ]);
+        }
+
+        return back()->with('success', $disable ? 'RunLink '.$user->name.' dinonaktifkan.' : 'RunLink '.$user->name.' diaktifkan kembali.');
     }
 }
