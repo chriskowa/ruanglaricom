@@ -8639,8 +8639,6 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
               }
             }
             if (make && x.race && x.race < x.from) return err('Tanggal lomba utama sudah lewat atau mendahului tanggal mulai. Ubah di bagian Arah latihan.');
-...[truncated for diff preview]
-...[truncated for diff preview]
     if (x.splits && x.splits.trim().split(/[\s,;]+/).some(s => !natural(s))) return err('Gunakan split menit:detik untuk setiap kilometer, dipisahkan spasi.');
     if (x.refTime && (!x.refRace || !x.refDate)) return err('Lengkapi jarak dan tanggal hasil di Evaluasi lomba agar waktu tes bisa ditafsirkan.');
     if (x.ltOne && x.ltTwo && natural(x.ltOne) <= natural(x.ltTwo)) return err('Periksa kembali LT1 dan LT2. Pace LT1 biasanya lebih lambat.');
