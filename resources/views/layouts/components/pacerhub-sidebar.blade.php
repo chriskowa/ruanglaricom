@@ -11,7 +11,7 @@
     <div id="ph-sidebar-brand" class="h-16 flex items-center px-6 border-b shrink-0" style="background-color: var(--rl-nav-bg, #050a14); border-color: var(--rl-border, #1e293b); color: #ffffff;">
         <div class="flex items-center gap-2">
             <img src="{{ asset('images/logo saja ruang lari.png') }}" alt="RuangLari" class="h-8 w-auto">
-            <a href="{{ auth()->check() ? route(auth()->user()->role . '.dashboard') : route('home') }}" 
+            <a href="{{ auth()->check() ? route(auth()->user()->role === 'user' ? 'dashboard' : auth()->user()->role . '.dashboard') : route('home') }}"
                 class="text-lg font-black italic tracking-tighter flex items-center text-white">
                 RUANG<span class="pl-0.5" style="color: var(--rl-accent);">LARI</span>
             </a>
@@ -24,7 +24,7 @@
             @auth
                 @if(auth()->user()->isRunner())
                     @php
-                        $isTrainingActive = request()->routeIs('runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
+                        $isTrainingActive = request()->routeIs('self-coaching.*', 'runner.calendar*', 'runner.programs*', 'calculator', 'kalender-pelari.*');
                         $isActivityActive = request()->routeIs('activities.*', 'runner.analysis-requests.*', 'runner.gpx.*', 'runner.contributions.*', 'runner.strava.*', 'runner.integrations.*') || request()->is('calendar*');
                         $sidebarPacer = auth()->user()->pacer;
                         $isRunnerPacer = (bool) (auth()->user()->is_pacer || $sidebarPacer);
@@ -81,6 +81,12 @@
                                 <a href="{{ route('runner.calendar') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('runner.calendar.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs"><i class="fas fa-calendar-alt"></i></span>
                                     <span>Kalender Latihan</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('self-coaching.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('self-coaching.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+                                    <span>Self Coaching</span>
                                 </a>
                             </li>
                             <li>
@@ -592,6 +598,12 @@
                                 <a href="{{ route('coach.dashboard') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('coach.dashboard') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-th-large"></i></span>
                                     <span>Dashboard</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('self-coaching.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('self-coaching.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+                                    <span>Self Coaching</span>
                                 </a>
                             </li>
                             <li>

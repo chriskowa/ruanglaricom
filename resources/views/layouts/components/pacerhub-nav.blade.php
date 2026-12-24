@@ -202,7 +202,7 @@
                             <p class="text-xs text-rl-accent font-semibold uppercase tracking-wider mt-0.5">{{ auth()->user()->role }}</p>
                         </div>
                         <div class="p-2 space-y-1">
-                            <a href="{{ route(auth()->user()->role . '.dashboard') }}" class="flex items-center gap-3 px-3 py-2 text-sm text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
+                            <a href="{{ route(auth()->user()->role === 'user' ? 'dashboard' : auth()->user()->role . '.dashboard') }}" class="flex items-center gap-3 px-3 py-2 text-sm text-rl-secondary hover:bg-rl-surface-2 hover:text-rl-text rounded-md transition-colors">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
                                 Dashboard
                             </a>
@@ -328,7 +328,7 @@
             </div>
 
             <div class="text-xs font-bold text-rl-muted uppercase mb-2">Account</div>
-            <a href="{{ route(auth()->user()->role . '.dashboard') }}" class="block py-2 text-rl-secondary hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors">
+            <a href="{{ route(auth()->user()->role === 'user' ? 'dashboard' : auth()->user()->role . '.dashboard') }}" class="block py-2 text-rl-secondary hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors">
                 Dashboard
             </a>
             <a href="{{ Route::has(auth()->user()->role . '.profile') ? route(auth()->user()->role . '.profile') : route('profile.show') }}" class="block py-2 text-rl-secondary hover:text-rl-text pl-4 border-l border-rl-border hover:border-rl-accent transition-colors">

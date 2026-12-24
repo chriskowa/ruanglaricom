@@ -1056,6 +1056,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/follow/{user}', [App\Http\Controllers\FollowController::class, 'follow'])->name('follow');
     Route::post('/unfollow/{user}', [App\Http\Controllers\FollowController::class, 'unfollow'])->name('unfollow');
 
+    Route::middleware('role:runner|coach')->prefix('self-coaching')->name('self-coaching.')->group(function () {
+        Route::get('/', [App\Http\Controllers\SelfCoachingController::class, 'index'])->name('index');
+        Route::put('/', [App\Http\Controllers\SelfCoachingController::class, 'update'])->middleware('throttle:90,1')->name('update');
+    });
+
     // Chat routes
     Route::middleware('role:runner|coach|admin')->group(function () {
         Route::get('/chat', [App\Http\Controllers\ChatController::class, 'index'])->name('chat.index');
