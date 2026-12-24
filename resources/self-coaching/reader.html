@@ -1,8 +1,10 @@
 <!doctype html><html lang="id"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ruang Lari · Self-Coached Runner v10.1</title><style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
-html{background:#e6e4dd;scroll-behavior:smooth}
-body{margin:0;font:16px/1.46 'Segoe UI',Arial,sans-serif;color:#232828;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html{background:#e6e4dd;max-width:100%;overflow-x:clip;-webkit-overflow-scrolling:touch}
+@media(min-width:701px) and (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;max-width:100%;overflow-x:clip;font:16px/1.46 'Segoe UI',Arial,sans-serif;color:#232828;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+a,button,summary,input,select,label{touch-action:manipulation}
 section{--accent:#9f3a19;--tint:#faf1e9;--edge:#db5426;width:210mm;height:296.85mm;position:relative;background:#fff;margin:20px auto;break-after:page;box-shadow:0 2px 16px #0001;padding:12mm 15mm 13mm}
 section:last-child{break-after:auto}
 .part1{--accent:#14635b;--edge:#187e70;--tint:#eaf5f1}
@@ -491,9 +493,9 @@ body:not(.is-desk){background:#eaeae2;color:#12231a}
 #reader #p01,#contents{width:100%;margin:0}
 #reader #p01{grid-template-columns:1fr}
 #reader #p01>img{grid-row:1;grid-column:1;position:relative;height:clamp(260px,44vh,380px);object-fit:contain;object-position:center;background:#000}
-#reader #p01 .photo10{grid-row:1;grid-column:1;font-size:11px}
+#reader #p01 .photo10{grid-row:1;grid-column:1;font-size:10.5px;padding:8px 12px;max-width:100%;box-sizing:border-box;line-height:1.3}
 #reader #p01 .intro10{grid-row:2;padding:26px 22px 24px}
-#reader #p01 .intro10 h1{font-size:clamp(39px,12vw,65px);margin:14px 0}
+#reader #p01 .intro10 h1{font-size:clamp(36px,10.5vw,60px);margin:14px 0;overflow-wrap:break-word}
 #reader #p01 .intro10 p{font-size:16px}
 #reader #p01 .heroAct{gap:7px;margin:22px 0 0}
 #reader #p01 .heroAct a{padding:9px 12px;font-size:14px}
@@ -2644,10 +2646,11 @@ $('contents')?.addEventListener('click',e=>{
 });
 if('IntersectionObserver' in window){
   const obs=new IntersectionObserver(entries=>{
+    if(document.body.classList.contains('is-desk')) return;
     entries.forEach(en=>{
       if(en.isIntersecting&&en.target.id) markTocRead(en.target.id,true);
     });
-  },{threshold:0.25});
+  },{threshold:0.05});
   tocItems.forEach(it=>{const el=$(it.k);if(el) obs.observe(el);});
 }
 refreshTocProgress();

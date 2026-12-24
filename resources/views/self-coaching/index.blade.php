@@ -8,14 +8,16 @@
     <title>Self Coaching · Ruang Lari</title>
     @vite('resources/css/app.css')
     <style>
-        body { margin:0; display:flex; flex-direction:column; height:100vh; height:100dvh; background:var(--rl-bg); color:var(--rl-text); font-family:var(--rl-font-body, sans-serif) }
-        header { display:flex; align-items:center; flex-wrap:wrap; gap:4px 16px; padding:6px clamp(12px,3vw,40px); border-bottom:1px solid var(--rl-border); font-size:14px }
-        header a, header button { display:inline-flex; align-items:center; min-height:40px; color:inherit; text-decoration:underline; text-underline-offset:4px }
+        html, body { margin:0; padding:0; width:100%; height:100%; height:100dvh; overflow:hidden; }
+        body { display:flex; flex-direction:column; background:var(--rl-bg); color:var(--rl-text); font-family:var(--rl-font-body, sans-serif) }
+        header { flex:0 0 auto; display:flex; align-items:center; flex-wrap:wrap; gap:4px 16px; padding:6px clamp(12px,3vw,40px); border-bottom:1px solid var(--rl-border); font-size:14px }
+        header a, header button { display:inline-flex; align-items:center; min-height:40px; color:inherit; text-decoration:underline; text-underline-offset:4px; touch-action:manipulation }
         header :focus-visible { outline:2px solid currentColor; outline-offset:3px }
         header strong { margin-right:auto; font-family:var(--rl-font-heading,sans-serif) }
         #status { font-size:13px }
         #retry[hidden] { display:none }
-        iframe { border:0; flex:1; min-height:0; width:100%; background:white }
+        .reader-wrap { position:relative; flex:1 1 auto; min-height:0; width:100%; overflow:auto; -webkit-overflow-scrolling:touch; background:white }
+        iframe { display:block; border:0; width:100%; height:100%; background:white }
         @media (max-width:520px) { header { gap:0 12px } #status { flex-basis:100%; padding-bottom:4px } }
     </style>
 </head>
@@ -26,8 +28,10 @@
     <span id="status" role="status">Membuka buku…</span>
     <button id="retry" type="button" hidden>Coba lagi</button>
 </header>
-<iframe id="reader" title="Buku dan program latihan pribadi"
-        sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
+<div class="reader-wrap">
+    <iframe id="reader" title="Buku dan program latihan pribadi"
+            sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
+</div>
 <script>
 (() => {
     const frame = document.querySelector('#reader');
@@ -100,8 +104,8 @@
     const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
     frame.addEventListener('load', () => {
         frame.contentWindow.postMessage(last, '*', [channel.port2]);
-        URL.revokeObjectURL(url);
     }, {once:true});
+    window.addEventListener('pagehide', () => URL.revokeObjectURL(url), {once:true});
     frame.src = url;
 })();
 </script>
