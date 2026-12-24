@@ -3861,6 +3861,102 @@
       #ebBar, #ebDock, #ebPrefs, .eb-page-bar, #tocNotesPanel { display: none !important; }
     }
   </style>
+
+  <style id="ux-form-style">
+    /* P0: prevent layout jumps while typing or toggling alerts */
+    #coach #runnerForm { overflow-anchor: auto; }
+    #coach #weekAdvice:not(:empty) { min-height: 76px; }
+    #coach #finishHint { min-height: 40px; }
+    #coach #sessionHint { min-height: 60px; }
+    #coach #gateAlert { margin-top: 8px; }
+    #coach #gateAlert:empty { display: none; }
+
+    /* P1: compact mobile #coach header spacing */
+    @media (max-width: 640px) {
+      body.is-desk #rlbar > div { padding: 4px 8px; }
+      body.is-desk #rlbar nav a { padding: 6px 8px; font-size: 13px; min-height: 36px; }
+      body.is-desk #coach #tools { gap: 4px; padding: 6px 0; }
+      body.is-desk #coach #tools a { padding: 7px 10px; font-size: 13px; min-height: 36px; }
+      body.is-desk #coach { padding-bottom: 84px; }
+    }
+
+    /* P1: live compact readiness decision bar on Cek Harian */
+    #cekLiveBar {
+      position: sticky; top: var(--rlbar-h, 52px); z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; margin-bottom: 14px;
+      border-radius: 6px; border: 1px solid #2e4b3c;
+      background: #17271f; color: #f4f7ed;
+    }
+    #cekLiveBar.is-warn { border-color: #b45309; background: #2c1e12; color: #fef3c7; }
+    #cekLiveBar .cek-live-text { min-width: 0; }
+    #cekLiveBar small { display: block; font-size: 11px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.05em; }
+    #cekLiveBar strong { display: block; font-size: 14px; line-height: 1.25; }
+    #cekLiveBar a {
+      flex: 0 0 auto; padding: 7px 10px; border-radius: 6px;
+      background: #ccff00; color: #0f141a; font-size: 12px; font-weight: 700;
+      text-decoration: none; white-space: nowrap; min-height: 34px; display: inline-flex; align-items: center;
+    }
+    @media (min-width: 961px) {
+      #cekLiveBar { display: none; }
+    }
+
+    /* P1: sticky mobile action bar for Profil & Program */
+    .ux-sticky-act {
+      display: none;
+    }
+    @media (max-width: 960px) {
+      .ux-sticky-act {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: #101713; border-top: 1px solid #2c3a32;
+        box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.28);
+      }
+      .ux-sticky-act button {
+        flex: 1 1 0; min-height: 44px; border-radius: 6px; font-size: 14px; font-weight: 700;
+        touch-action: manipulation; cursor: pointer;
+      }
+      #coach #runnerForm .ux-sticky-act .ux-sec-btn {
+        background: #1b2820; color: #f4f7ed; border: 1px solid #35473c;
+      }
+      #coach #runnerForm .ux-sticky-act .ux-pri-btn {
+        background: #ccff00; color: #0f141a; border: 1px solid #ccff00;
+      }
+    }
+
+    /* P2: compact profile summary card on Program tab when profile is already complete */
+    .ux-prof-sum {
+      padding: 14px; margin: 12px 0; border-radius: 8px;
+      border: 1px solid #2c3a32; background: #16211b; color: #f4f7ed;
+    }
+    .ux-prof-sum-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    #coach .ux-prof-sum-head strong { font-size: 14px; color: #f4f7ed; }
+    .ux-prof-sum-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px;
+    }
+    .ux-prof-kv { padding: 8px 10px; border-radius: 6px; background: #101713; border: 1px solid #243129; }
+    .ux-prof-kv small { display: block; font-size: 11px; color: #a7b8ad; }
+    .ux-prof-kv span { display: block; font-size: 13px; font-weight: 700; color: #f4f7ed; margin-top: 2px; }
+    .ux-prof-fold {
+      margin: 12px 0; border: 1px solid #2c3a32; border-radius: 8px; background: #131c17;
+    }
+    .ux-prof-fold > summary {
+      cursor: pointer; padding: 12px 14px; font-size: 14px; font-weight: 700; color: #d9ff66;
+      list-style: none; touch-action: manipulation; display: flex; justify-content: space-between; align-items: center;
+    }
+    .ux-prof-fold > summary::-webkit-details-marker { display: none; }
+    @media (max-width: 960px) { #coach .ux-prof-sum-head button { display: none !important; } }
+    .ux-prof-fold-body { padding: 0 12px 12px; }
+
+    /* Align dark header cleanly while inside #coach */
+    body.is-desk #rlbar { background: #101713; border-color: #26332b; color: #f4f7ed; }
+    body.is-desk #rlbar .wordmark img { mix-blend-mode: normal; filter: brightness(0) invert(1); opacity: 0.96; }
+    body.is-desk #rlbar .version { color: #b7c6bc; border-color: #2c3a32; }
+    body.is-desk #rlbar nav a { color: #e6eee8; }
+    body.is-desk #rlbar nav a.active { background: #ccff00; color: #0f141a; }
+    body.is-desk #rlbar nav a:hover:not(.active) { background: #1b2820; color: #ffffff; }
+  </style>
 </head>
 
 <body>
@@ -8371,7 +8467,7 @@
             let r = evaluate(day, c), diff = c.pulse && p.basePulse ? +c.pulse - Number(p.basePulse) : null;
             $('result').className = 'hero' + (r.warn ? ' warn' : '');
             $('result').innerHTML = '<div class="eyebrow">Saran · ' + pretty(day, true) + '</div><strong>' + esc(r.title) + '</strong><p>' + esc(r.reason) + '</p>';
-            $('gateAlert').innerHTML = r.warn ? note('<b>' + r.title + '</b> · ' + r.reason, true) : '';
+            $('gateAlert').innerHTML = r.warn ? note('<b>' + r.title + '</b> · ' + r.reason, true) : ''; if ($('cekLiveBar')) { $('cekLiveBar').classList.toggle('is-warn', !!r.warn); $('cekLiveTitle').textContent = r.title; }
             $('pulseDelta').textContent = diff === null ? 'Nadi boleh kosong. Catat nilai biasa di Profil untuk membandingkan.' : 'Selisih nadi ' + (diff > 0 ? '+' : '') + diff + ' bpm dari biasanya. Pertimbangkan bersama kondisi tubuh.';
             $('decisionBottom').textContent = r.title + ' · ' + r.reason;
             readinessAdjustmentPanel(day, c, r);
@@ -8382,13 +8478,13 @@
           const session = forWeek(w).filter(s => s.date <= day && ['Kualitas', 'Lomba'].includes(s.kind)).length;
           const aKind = a.kind ? 'Kalender · ' + a.kind + (a.min ? ' ' + a.min + ' menit' : '') : 'Belum ada sesi di kalender.';
           const cField = (...v) => choice(...v, c);
-          view.innerHTML = split('<div class="row spread"><div><h2>Empat gerbang latihan</h2><div class="small">' + esc(aKind) + '</div>' + (a.detail ? '<p class="small">' + esc(byID(a.id)?.name || a.detail) + '</p>' : '')
+          view.innerHTML = '<div id="cekLiveBar" aria-live="polite"><div class="cek-live-text"><small>Keputusan saat ini</small><strong id="cekLiveTitle">-</strong></div><a href="#result">Detail ↓</a></div>' + split('<div class="row spread"><div><h2>Cek kesiapan harian</h2><div class="small">' + esc(aKind) + '</div>' + (a.detail ? '<p class="small">' + esc(byID(a.id)?.name || a.detail) + '</p>' : '')
             + ((c.intent && c.intent !== a.kind) || (c.stage && c.stage !== a.phase) ? '<small>Isian manual dipakai untuk keputusan hari ini. Pilih opsi Kalender untuk mengikuti jadwal.</small>' : '') + '</div><div>' + dateField('checkDate', 'Tanggal cek', day, true) + '</div></div>' +
             heading('01 &nbsp; Apakah ada tanda bahaya?') +
             '<p>Jika ada beberapa gejala, pilih yang paling berat. Nyeri dada, pingsan, sesak berat atau kebingungan perlu bantuan darurat.</p>' +
             cField('sign', 'Kondisi tubuh', ['Tidak ada gejala', 'Sakit / demam', 'Nyeri tajam atau pincang', 'Gejala darurat']) +
             cField('pain', 'Keluhan saat bergerak', ['Tidak ada / pegal biasa', 'Keluhan baru atau berulang', 'Makin nyeri / langkah berubah']) +
-            '<div id="gateAlert" role="alert"></div>' + fields(num('painScale', 'Nyeri 0–10 (opsional)', c.painScale, 0, 10), textField('painSite', 'Lokasi dan perubahan', c.painSite)) +
+            fields(num('painScale', 'Nyeri 0–10 (opsional)', c.painScale, 0, 10), textField('painSite', 'Lokasi dan perubahan', c.painSite)) + '<div id="gateAlert" role="alert"></div>' +
             heading('02 &nbsp; Bagaimana pemulihanmu?') +
             cField('sleep', 'Tidur dibanding biasanya', ['Cukup', 'Kurang', 'Sangat buruk']) + cField('energy', 'Tenaga dan stres hari ini', ['Seperti biasa', 'Agak lelah', 'Sangat lelah']) +
             fields(num('hours', 'Jam tidur (opsional)', c.hours, 0, 24, 0.1), num('pulse', 'Nadi pagi (bpm, opsional)', c.pulse, 20, 220)) + '<p class="small" id="pulseDelta"></p>' +
@@ -8946,9 +9042,27 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
         function editor(make = false) {
           const p = { ...(draft || db.profile) }, now = today(), m = mon(now), up = m === now ? now : shift(m, 7);
           if (+p.limit > 3) p.limit = '3'; const defaultDay = activeBlock(p) && p.planFrom > up ? p.planFrom : p.race >= now && p.race < up ? now : up;
+          const hasReadyProf = make && !!(p.level && +p.usual && p.slots);
+          const dayNamesShort = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+          const slotLabel = p.slots ? p.slots.split(',').filter(Boolean).map(i => dayNamesShort[+i] || i).join(', ') : '-';
+          const profSummaryHtml = hasReadyProf
+            ? '<div class="ux-prof-sum"><div class="ux-prof-sum-head"><strong>' + "Memakai profil tersimpan" + '</strong><button type="submit" class="primary">' + "Lihat pratinjau →" + '</button></div>'
+              + '<div class="ux-prof-sum-grid">'
+              + '<div class="ux-prof-kv"><small>' + "Jalur" + '</small><span>' + esc(p.level) + '</span></div>'
+              + '<div class="ux-prof-kv"><small>' + "Fokus" + '</small><span>' + esc(p.distance || p.programAim || '-') + '</span></div>'
+              + '<div class="ux-prof-kv"><small>' + "Volume pekan" + '</small><span>' + esc(p.usual) + ' min · ' + esc(p.freq || '-') + 'x</span></div>'
+              + '<div class="ux-prof-kv"><small>' + "Hari tersedia" + '</small><span>' + esc(slotLabel) + '</span></div>'
+              + '</div></div>'
+            : '';
+          const formBody = inputs(p) + supportForm(p);
+          const wrappedBody = hasReadyProf
+            ? profSummaryHtml + '<details class="ux-prof-fold" id="uxProfFold"><summary>' + "Ubah detail profil untuk program ini" + '</summary><div class="ux-prof-fold-body">' + formBody + '</div></details>'
+            : (make ? '<p class="small">' + "Perubahan di sini dipakai untuk pratinjau program baru. Profil dasar tersimpan di tab Profil." + '</p>' : '') + formBody;
           view.innerHTML = '<div id="editBox">' + split('<form id="runnerForm">' + (make ? fields(dateField('from', 'Mulai latihan', p.from >= now ? p.from : defaultDay)) : '') +
-            (make && p.level ? row('<button class="primary" type="submit">Tinjau dengan isian ini →</button>') : '') + inputs(p) + supportForm(p) +
-            '<div role="alert" id="inputAlert" tabindex="-1"></div>' + row('<button type="submit" class="primary">' + (make ? 'Lihat pratinjau →' : 'Simpan profil') + '</button>', make ? '' : act('nextPlan', 'Simpan & susun program')) + '</form>',
+            wrappedBody +
+            '<div role="alert" id="inputAlert" tabindex="-1"></div>' + row('<button type="submit" class="primary">' + (make ? 'Lihat pratinjau →' : 'Simpan profil') + '</button>', make ? '' : act('nextPlan', 'Simpan & susun program')) +
+            '<div class="ux-sticky-act">' + (make ? '<button type="button" class="ux-sec-btn" id="uxToProf">' + "Profil" + '</button>' : '<button type="button" class="ux-sec-btn" id="uxStickyNext">' + "Simpan & susun" + '</button>') + '<button type="button" class="ux-pri-btn" id="uxStickySubmit">' + (make ? "Lihat pratinjau →" : "Simpan profil") + '</button></div>' +
+            '</form>',
             '<p class="eyebrow">Ruang Lari · v10.1</p><div id="readback"></div>' + row(go('pustaka', 'Pustaka latihan'), go('data', 'Impor v9 / v10')) + '<p>Isian bebas seperti catatan pelatih disimpan untuk dibaca kembali. Generator memakai pilihan terstruktur.</p>') + '</div><div id="preview" hidden></div>';
           $('saved').textContent = make ? 'Pratinjau dulu. Profil dan jadwal berubah setelah kamu menerapkan program.' : 'Simpan profil sebelum beralih halaman. Kamu bisa langsung membuat program setelahnya.';
           const form = $('runnerForm'), v = id => $(id).value;
@@ -9080,14 +9194,23 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
             $('inputAlert').innerHTML = '';
           }
           if (make) { $('from').min = now; $('from').required = true }
-          on('runnerForm', update, 'input'); on('runnerForm', e => { if (!parts.includes(e.target) && !e.target.id.startsWith('ts')) update(e) }, 'change');
+          let updTimer;
+          on('runnerForm', e => {
+            if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio' || e.target.type === 'date') { clearTimeout(updTimer); update(e); return; }
+            clearTimeout(updTimer);
+            updTimer = setTimeout(() => update(e), 220);
+          }, 'input');
+          on('runnerForm', e => { clearTimeout(updTimer); if (!parts.includes(e.target) && !e.target.id.startsWith('ts')) update(e) }, 'change');
+          if ($('uxStickySubmit')) on('uxStickySubmit', () => form.requestSubmit());
+          if ($('uxStickyNext')) on('uxStickyNext', () => { if (form.reportValidity()) submit(true) });
+          if ($('uxToProf')) on('uxToProf', () => { location.hash = 'alat-profil' });
           if ($('fromDiary')) on('fromDiary', () => {
             const h = recentRuns(); $('freq').value = h.freq; $('usual').value = h.usual; $('long').value = Math.min(h.usual, Math.max(Math.ceil(h.usual / h.freq), h.long));
             if (!p.level && h.freq >= 3) $('level').value = levels[1];
             if (!p.maxLong) $('maxLong').value = Math.min(300, Math.max(60, +v('long')));
             update({ target: $('freq') }); notice('Pekan kosong dihitung nol. Koreksi jika log belum lengkap.')
           });
-          function err(s) { $('inputAlert').innerHTML = note(esc(s), true); $('inputAlert').focus() }
+          function err(s) { if ($('uxProfFold')) $('uxProfFold').open = true; $('inputAlert').innerHTML = note(esc(s), true); $('inputAlert').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('inputAlert').focus({ preventScroll: true }) }
           function submit(advance = false) {
             const x = read(), f = +x.freq, m = +x.usual, l = +x.long;
             if (!x.maxDay || !x.maxLong || !x.freq || !x.long || !x.usual) return err('Lengkapi kolom durasi dan riwayat. Masukkan nol bila belum rutin.');
@@ -9592,7 +9715,7 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
       $('tools').innerHTML = subs.map(k => '<a href="#alat-' + k + '" ' + (k === tab ? 'aria-current="page"' : '') + '>' + dict[k] + '</a>').join('');
       saving(); ({ cek: check, profil: () => editor(false), buat: () => editor(true), log, rencana: planner, pustaka: library, lomba: taper, data, evaluasi: analysisPanel })[tab](); topDesk();
     }
-    const jumps = { 3: ['profil', 'Mulai dari profil pelari'], 9: ['buat', 'Buat program dari targetmu'], 13: ['pustaka', 'Temukan variasi sesi'], 21: ['lomba', 'Hitung taper'], 25: ['cek', 'Coba empat gerbang'], 27: ['log', 'Hitung beban latihan'], 32: ['cek', 'Cek kesiapan'], 33: ['log', 'Buka log latihan'], 34: ['rencana', 'Isi kalender'], 35: ['lomba', 'Isi lembar lomba'] };
+    const jumps = { 3: ['profil', 'Mulai dari profil pelari'], 9: ['buat', 'Buat program dari targetmu'], 13: ['pustaka', 'Temukan variasi sesi'], 21: ['lomba', 'Hitung taper'], 25: ['cek', 'Cek kesiapan harian'], 27: ['log', 'Hitung beban latihan'], 32: ['cek', 'Cek kesiapan'], 33: ['log', 'Buka log latihan'], 34: ['rencana', 'Isi kalender'], 35: ['lomba', 'Isi lembar lomba'] };
     const toc = [
       ['01 / RUN', 3, 8, ['p02', 'x01', 'x02']],
       ['02 / FASTER', 9, 23, ['x03', 'x04', 'x05', 'x06', 'x07']],
@@ -10256,6 +10379,10 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
       if (!a) return;
       const href = a.getAttribute('href');
       if (!href || href.startsWith('#alat-') || href === '#') return;
+      if (document.body.classList.contains('is-desk')) {
+        if (href === '#result' && $('result')) { e.preventDefault(); $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        $('ebDock')?.classList.remove('is-open'); $('ebDockToggle')?.setAttribute('aria-expanded', 'false'); return;
+      }
       const target = $(href.slice(1));
       if (!target) return;
       e.preventDefault();
@@ -10268,7 +10395,7 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
       $('ebDockToggle')?.setAttribute('aria-expanded', 'false');
     });
     window.addEventListener('hashchange', () => {
-      setTimeout(() => { togglePrefs(false); updateReadingBar(); }, 60);
+      setTimeout(() => { togglePrefs(false); cacheScrollMetrics(); updateReadingBar(); }, 60);
     });
 
     if ('IntersectionObserver' in window) {
@@ -10288,6 +10415,11 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
     }
     window.addEventListener('scroll', () => { $('top10').hidden = window.scrollY < 950 }, { passive: true });
     if (activeBlock(db.profile)) planIndex = Math.max(0, Math.min(+db.profile.planSize - 1, dateGap(db.profile.planFrom, mon(today())) / 7));
+    $('coach')?.addEventListener('focusin', e => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'number') {
+        try { e.target.select(); } catch { }
+      }
+    });
     window.addEventListener('hashchange', route); route();
       }) ();
 
