@@ -30,7 +30,7 @@
 </header>
 <div class="reader-wrap">
     <iframe id="reader" title="Buku dan program latihan pribadi"
-            sandbox="allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
+            sandbox="allow-same-origin allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
 </div>
 <script>
 (() => {
@@ -103,7 +103,7 @@
     const html = @js($reader);
     const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
     frame.addEventListener('load', () => {
-        frame.contentWindow.postMessage(last, '*', [channel.port2]);
+        frame.contentWindow.postMessage(last, window.location.origin, [channel.port2]);
     }, {once:true});
     window.addEventListener('pagehide', () => URL.revokeObjectURL(url), {once:true});
     frame.src = url;
