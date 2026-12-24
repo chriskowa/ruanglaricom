@@ -13,15 +13,27 @@ class SelfCoachingController extends Controller
 {
     public function index(Request $request): Response
     {
+        $lang = $request->query('lang');
+        if (in_array($lang, ['id', 'en'], true)) {
+            $request->session()->put('self_coaching_lang', $lang);
+        } else {
+            $lang = $request->session()->get('self_coaching_lang', 'id');
+        }
+        $enPath = resource_path('self-coaching/reader.en.html');
+        $activeLang = ($lang === 'en' && is_file($enPath)) ? 'en' : 'id';
+        $readerPath = $activeLang === 'en' ? $enPath : resource_path('self-coaching/reader.html');
+
         $record = DB::table('self_coaching_workspaces')
             ->where('user_id', $request->user()->getKey())->first();
 
         return response()->view('self-coaching.index', [
             'theme' => AppSettings::resolvePageTheme(true, true),
             'dashboard' => $request->user()->isCoach() ? 'coach.dashboard' : 'runner.dashboard',
-            'reader' => file_get_contents(resource_path('self-coaching/reader.html')),
+            'reader' => file_get_contents($readerPath),
             'snapshot' => $record ? Crypt::decryptString($record->payload) : '{}',
             'revision' => $record->revision ?? 0,
+            'lang' => $activeLang,
+            'hasEnglish' => is_file($enPath),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -37,8 +49,18 @@ class SelfCoachingController extends Controller
         $snapshot = json_decode($input['snapshot']);
         $state = $snapshot->state ?? null;
         $draft = $snapshot->draft ?? null;
+        $reading = $snapshot->reading ?? null;
+        $readingValid = ! property_exists($snapshot, 'reading') || $reading === null || (
+            is_object($reading)
+            && (! property_exists($reading, 'last') || is_string($reading->last))
+            && (! property_exists($reading, 'read') || is_array($reading->read))
+            && (! property_exists($reading, 'bookmarks') || is_array($reading->bookmarks))
+            && (! property_exists($reading, 'notes') || is_object($reading->notes))
+            && (! property_exists($reading, 'prefs') || is_object($reading->prefs))
+        );
         abort_unless(is_object($snapshot)
             && property_exists($snapshot, 'state') && property_exists($snapshot, 'draft')
+            && $readingValid
             && ($draft === null || (is_object($draft->values ?? null)
                 && is_array($draft->slot ?? null) && is_array($draft->issue ?? null)
                 && is_array($draft->open ?? null)))

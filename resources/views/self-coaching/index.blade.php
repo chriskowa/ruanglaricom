@@ -14,19 +14,28 @@
         header a, header button { display:inline-flex; align-items:center; min-height:40px; color:inherit; text-decoration:underline; text-underline-offset:4px; touch-action:manipulation }
         header :focus-visible { outline:2px solid currentColor; outline-offset:3px }
         header strong { margin-right:auto; font-family:var(--rl-font-heading,sans-serif) }
+        .lang-switch { display:inline-flex; align-items:center; border:1px solid var(--rl-border); border-radius:6px; overflow:hidden; flex:0 0 auto }
+        .lang-switch a { min-height:32px; padding:0 10px; font-size:12px; font-weight:700; text-decoration:none; letter-spacing:.04em }
+        .lang-switch a[aria-current="true"] { background:var(--rl-text); color:var(--rl-bg) }
         #status { font-size:13px }
         #retry[hidden] { display:none }
         .reader-wrap { position:relative; flex:1 1 auto; min-height:0; width:100%; overflow:auto; -webkit-overflow-scrolling:touch; background:white }
         iframe { display:block; border:0; width:100%; height:100%; background:white }
-        @media (max-width:520px) { header { gap:0 12px } #status { flex-basis:100%; padding-bottom:4px } }
+        @media (max-width:520px) { header { gap:0 10px } #status { flex-basis:100%; padding-bottom:4px } }
     </style>
 </head>
 <body>
 <header>
     <a href="{{ route($dashboard) }}">← Dashboard</a>
     <strong>Self Coaching</strong>
-    <span id="status" role="status">Membuka buku…</span>
-    <button id="retry" type="button" hidden>Coba lagi</button>
+    @if($hasEnglish ?? false)
+    <nav class="lang-switch" aria-label="Bahasa buku">
+        <a href="{{ route('self-coaching.index', ['lang' => 'id']) }}" @if(($lang ?? 'id') === 'id') aria-current="true" @endif>ID</a>
+        <a href="{{ route('self-coaching.index', ['lang' => 'en']) }}" @if(($lang ?? 'id') === 'en') aria-current="true" @endif>EN</a>
+    </nav>
+    @endif
+    <span id="status" role="status">{{ ($lang ?? 'id') === 'en' ? 'Opening book…' : 'Membuka buku…' }}</span>
+    <button id="retry" type="button" hidden>{{ ($lang ?? 'id') === 'en' ? 'Retry' : 'Coba lagi' }}</button>
 </header>
 <div class="reader-wrap">
     <iframe id="reader" title="Buku dan program latihan pribadi"

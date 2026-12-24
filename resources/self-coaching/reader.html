@@ -3472,6 +3472,395 @@
       display: none
     }
   </style>
+
+  <style id="eb-style">
+    :root { --eb-scale: 1; --rlbar-h: 52px; --ebbar-h: 46px; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { -webkit-overflow-scrolling: touch; }
+
+    /* Sticky bars */
+    #rlbar { position: sticky; top: 0; z-index: 30; }
+    #ebBar {
+      position: sticky; top: var(--rlbar-h, 52px); z-index: 25;
+      background: #f8f5ec; color: #16291d;
+      border-bottom: 1px solid #d5d7ce;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    #ebBar[hidden], body.is-desk #ebBar { display: none !important; }
+    .eb-bar-inner {
+      max-width: 1210px; margin: 0 auto; padding: 6px clamp(12px, 3vw, 22px);
+      display: flex; align-items: center; gap: 10px; min-height: 40px;
+    }
+    .eb-bar-loc { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+    .eb-bar-title { font-size: 13px; font-weight: 700; color: #16291d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eb-bar-meta { font-size: 12px; color: #3d4d44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eb-bar-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .eb-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 36px; padding: 0 11px; border-radius: 6px;
+      border: 1px solid #c5cbc0; background: #ffffff; color: #16291d;
+      font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
+      touch-action: manipulation; white-space: nowrap; font-family: inherit;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .eb-btn:hover { background: #ecefe8; border-color: #9aa696; }
+    .eb-btn[aria-pressed="true"], .eb-btn.is-active {
+      background: #213c2e; border-color: #213c2e; color: #fbfcf7;
+    }
+    .eb-btn:focus-visible { outline: 2px solid #213c2e; outline-offset: 2px; }
+    .eb-progress-track { height: 3px; width: 100%; background: #dfe3da; overflow: hidden; }
+    .eb-progress-fill {
+      height: 100%; width: 100%; background: #213c2e;
+      transform: scaleX(0); transform-origin: left center;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    /* Hide legacy duplicate floating button when dock is active */
+    #reader #top10 { display: none !important; }
+
+    /* Right-side floating reading dock (Font size, Theme, Bookmark, Note, Top) */
+    #ebDock {
+      position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 36;
+      display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+      width: 58px; padding: 8px 6px;
+      background: #ffffff; color: #16291d;
+      border: 1px solid #c9d0c4; border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(16, 23, 19, 0.12);
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    body.is-desk #ebDock { display: none !important; }
+    .eb-dock-group { display: flex; flex-direction: column; gap: 4px; }
+    .eb-dock-sep { height: 1px; background: #dfe3da; margin: 2px 0; }
+    .eb-dock-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; min-height: 34px; padding: 0 2px; border-radius: 6px;
+      border: 1px solid #cfd5c9; background: #f5f6f2; color: #16291d;
+      font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+      touch-action: manipulation; font-family: inherit;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .eb-dock-btn:hover { background: #e8ece4; border-color: #9aa696; }
+    .eb-dock-btn[aria-pressed="true"], .eb-dock-btn.is-active {
+      background: #213c2e; border-color: #213c2e; color: #fbfcf7;
+    }
+    .eb-dock-btn:focus-visible { outline: 2px solid #213c2e; outline-offset: 2px; }
+    .eb-dock-size {
+      font-size: 10px; font-weight: 700; text-align: center; color: #3d4d44;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.02em; line-height: 1.2;
+    }
+    .eb-dock-swatches { display: flex; justify-content: space-between; gap: 4px; }
+    .eb-swatch {
+      width: 14px; height: 14px; border-radius: 4px; padding: 0; cursor: pointer;
+      border: 1px solid #8b9487; touch-action: manipulation; flex: 1 1 0;
+    }
+    .eb-swatch[data-theme="paper"] { background: #ffffff; }
+    .eb-swatch[data-theme="sepia"] { background: #efe3c8; border-color: #a9936d; }
+    .eb-swatch[data-theme="dark"] { background: #141b23; border-color: #3a495c; }
+    .eb-swatch[aria-pressed="true"] { outline: 2px solid #213c2e; outline-offset: 1px; }
+    .eb-dock-toggle { display: none; }
+    .eb-dock-body { display: flex; flex-direction: column; gap: 6px; }
+
+    /* Mobile / narrow viewport: compact corner button that opens the floating controls cleanly */
+    @media (max-width: 1060px) {
+      #ebDock {
+        top: auto; bottom: 16px; right: 12px; transform: none;
+        width: auto; padding: 0; background: transparent; border: 0; box-shadow: none;
+        align-items: flex-end; gap: 8px;
+      }
+      .eb-dock-toggle {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 44px; min-width: 52px; padding: 0 12px; border-radius: 8px;
+        border: 1px solid #213c2e; background: #213c2e; color: #fbfcf7;
+        font-size: 13px; font-weight: 700; cursor: pointer;
+        box-shadow: 0 4px 14px rgba(16, 23, 19, 0.22); touch-action: manipulation;
+        font-family: inherit;
+      }
+      .eb-dock-body {
+        display: none; width: 64px; padding: 8px 6px;
+        background: #ffffff; border: 1px solid #c9d0c4; border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(16, 23, 19, 0.18);
+      }
+      #ebDock.is-open .eb-dock-body { display: flex; }
+      .eb-bar-meta { display: none; }
+      .eb-bar-inner { gap: 6px; padding: 6px 10px; }
+      .eb-btn { padding: 0 9px; font-size: 12px; min-height: 36px; }
+    }
+
+    /* Reading comfort popover (kept synced for TOC button) */
+    #ebPrefs {
+      position: fixed; right: clamp(12px, 3vw, 84px); top: calc(var(--rlbar-h, 52px) + 54px); z-index: 42;
+      width: min(300px, calc(100vw - 24px)); padding: 14px;
+      background: #ffffff; color: #16291d; border: 1px solid #c5cbc0; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(16, 23, 19, 0.14);
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    #ebPrefs[hidden], body.is-desk #ebPrefs { display: none !important; }
+    .eb-prefs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .eb-prefs-head strong { font-size: 13px; }
+    .eb-prefs-group { margin-top: 10px; }
+    .eb-prefs-label { display: block; font-size: 12px; font-weight: 600; color: #3d4d44; margin-bottom: 6px; }
+    .eb-seg { display: grid; gap: 6px; }
+    .eb-seg.cols4 { grid-template-columns: repeat(4, 1fr); }
+    .eb-seg.cols3 { grid-template-columns: repeat(3, 1fr); }
+    .eb-seg button {
+      min-height: 36px; border-radius: 6px; border: 1px solid #c5cbc0;
+      background: #f5f6f2; color: #16291d; font-size: 12px; font-weight: 600;
+      cursor: pointer; touch-action: manipulation; font-family: inherit;
+    }
+    .eb-seg button[aria-pressed="true"] { background: #213c2e; border-color: #213c2e; color: #fbfcf7; }
+
+    /* CRITICAL FIX: Auto-height pages + static footer in screen mode so font scaling & notes NEVER overlap! */
+    @media screen {
+      #reader section[id], #reader .insert[id] { scroll-margin-top: calc(var(--rlbar-h, 52px) + 56px); }
+      #reader section:not(#p01) {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: visible !important;
+        padding-bottom: 18px !important;
+      }
+      #reader section:not(#p01) > header { flex: 0 0 auto !important; }
+      #reader section:not(#p01) > main {
+        flex: 1 0 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        font-size: calc(var(--fs, 16px) * var(--eb-scale, 1)) !important;
+        line-height: 1.62 !important;
+      }
+      #reader section:not(#p01) > footer {
+        position: static !important;
+        left: auto !important; right: auto !important; bottom: auto !important;
+        margin-top: 18px !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
+      }
+      #reader .insert {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        font-size: calc(16px * var(--eb-scale, 1)) !important;
+        line-height: 1.62 !important;
+      }
+      /* Keep page bar crisp and immune to compounding font-size scaling */
+      #reader .eb-page-bar { font-size: 13px !important; line-height: 1.4 !important; }
+    }
+
+    /* Enhanced TOC progress & notes panel */
+    #tocProgressWrap { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+    .toc-prog-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+    .toc-prog-info { flex: 1 1 240px; min-width: 0; }
+    #tocLastLine { margin-top: 6px; font-size: 13px; color: #2b3d34; line-height: 1.4; }
+    #tocLastLine strong { color: #16291d; }
+    .toc-prog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    #tocNotesPanel {
+      margin-top: 8px; padding: 14px; border: 1px solid #cfd5c9; border-radius: 8px;
+      background: #ffffff; color: #16291d; width: 100%; box-sizing: border-box;
+    }
+    #tocNotesPanel[hidden] { display: none !important; }
+    .toc-notes-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .toc-notes-head strong { font-size: 14px; margin-right: auto; }
+    #tocNotesSearch {
+      flex: 1 1 180px; min-width: 0; min-height: 36px; padding: 6px 10px;
+      border: 1px solid #c5cbc0; border-radius: 6px; font-size: 13px; background: #fbfcf7; color: #16291d;
+    }
+    .toc-notes-list { display: grid; gap: 10px; }
+    .toc-note-card {
+      padding: 11px 12px; border: 1px solid #dce1d7; border-radius: 6px; background: #f8f9f5;
+    }
+    .toc-note-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+    .toc-note-jump { font-size: 13px; font-weight: 700; color: #213c2e; text-decoration: underline; text-underline-offset: 3px; }
+    .toc-note-time { font-size: 12px; color: #47584f; font-variant-numeric: tabular-nums; }
+    .toc-note-body { font-size: 13px; line-height: 1.5; white-space: pre-wrap; color: #1d2c24; margin: 0 0 8px; }
+    .toc-note-empty { font-size: 13px; color: #47584f; margin: 4px 0; }
+    .toc-badge.is-bm { background: #4a3a18; color: #fff8e6; }
+    .toc-badge.is-note { background: #1e3547; color: #eef5fb; }
+    .toc-badge.is-time { background: #ecefe8; color: #2f3e35; font-variant-numeric: tabular-nums; }
+
+    /* Per-page interactive bar (sits cleanly above static <footer>) */
+    .eb-page-bar {
+      margin-top: 26px; padding-top: 14px; border-top: 1px solid #d5dbd1;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .eb-page-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .eb-page-time { font-size: 12px; color: #47584f; margin-left: auto; font-variant-numeric: tabular-nums; }
+    .eb-note-box {
+      margin-top: 10px; border: 1px solid #cfd5c9; border-radius: 6px; background: #f8f9f5; overflow: hidden;
+    }
+    .eb-note-box summary {
+      list-style: none; cursor: pointer; padding: 10px 12px; font-size: 13px; font-weight: 600;
+      color: #16291d; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      touch-action: manipulation;
+    }
+    .eb-note-box summary::-webkit-details-marker { display: none; }
+    .eb-note-inner { padding: 0 12px 12px; }
+    .eb-note-inner textarea {
+      width: 100%; min-height: 88px; box-sizing: border-box; resize: vertical;
+      padding: 9px 10px; border: 1px solid #c5cbc0; border-radius: 6px;
+      background: #ffffff; color: #16291d; font-size: 14px; line-height: 1.5; font-family: inherit;
+    }
+    .eb-note-inner textarea:focus-visible { outline: 2px solid #213c2e; outline-offset: 1px; }
+    .eb-note-foot {
+      margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: #47584f;
+    }
+    .eb-prevnext {
+      margin-top: 14px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch;
+    }
+    .eb-pn-link {
+      display: flex; flex-direction: column; justify-content: center; gap: 2px;
+      min-height: 44px; padding: 8px 11px; border-radius: 6px;
+      border: 1px solid #cfd5c9; background: #ffffff; color: #16291d;
+      text-decoration: none; touch-action: manipulation;
+    }
+    .eb-pn-link:hover { background: #ecefe8; border-color: #9aa696; }
+    .eb-pn-link small { font-size: 12px; color: #47584f; font-weight: 600; }
+    .eb-pn-link span { font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .eb-pn-next { text-align: right; }
+    .eb-pn-toc { align-items: center; justify-content: center; font-size: 12px; font-weight: 700; padding: 8px 14px; }
+    .eb-pn-empty { display: block; }
+
+    /* Sepia mode */
+    body[data-eb-theme="sepia"], body[data-eb-theme="sepia"] #reader { background: #ece2cc; }
+    body[data-eb-theme="sepia"] #rlbar,
+    body[data-eb-theme="sepia"] #ebBar { background: #f2e8d4; border-color: #cbbba0; color: #2a2117; }
+    body[data-eb-theme="sepia"] .eb-bar-title,
+    body[data-eb-theme="sepia"] .eb-bar-meta { color: #2a2117; }
+    body[data-eb-theme="sepia"] #reader #contents,
+    body[data-eb-theme="sepia"] #reader section:not(#p01),
+    body[data-eb-theme="sepia"] #reader .insert {
+      background: #f7efe0 !important; color: #2a2117 !important; border-color: #cbbba0 !important;
+    }
+    body[data-eb-theme="sepia"] #reader section:not(#p01) :is(h1,h2,h3,h4,strong,td:first-child,a),
+    body[data-eb-theme="sepia"] #reader .insert :is(h2,h3,h4,strong,a) { color: #261c12; }
+    body[data-eb-theme="sepia"] #reader td { border-color: #d6c8ae; }
+    body[data-eb-theme="sepia"] #reader tr:nth-child(even) td { background: #efe5d2; }
+    body[data-eb-theme="sepia"] #tocNotesPanel,
+    body[data-eb-theme="sepia"] .eb-note-box,
+    body[data-eb-theme="sepia"] .eb-pn-link,
+    body[data-eb-theme="sepia"] .eb-btn,
+    body[data-eb-theme="sepia"] #ebDock,
+    body[data-eb-theme="sepia"] .eb-dock-btn,
+    body[data-eb-theme="sepia"] .eb-dock-body,
+    body[data-eb-theme="sepia"] #ebPrefs { background: #fbf6eb; border-color: #c5b498; color: #2a2117; }
+    body[data-eb-theme="sepia"] .eb-note-inner textarea,
+    body[data-eb-theme="sepia"] #tocNotesSearch { background: #fffcf5; border-color: #c5b498; color: #2a2117; }
+    body[data-eb-theme="sepia"] .toc-note-card { background: #f2e8d4; border-color: #cbbba0; }
+    body[data-eb-theme="sepia"] .eb-dock-size { color: #544432; }
+    body[data-eb-theme="sepia"] .eb-dock-sep { background: #d6c8ae; }
+    @media (max-width: 1060px) {
+      body[data-eb-theme="sepia"] #ebDock { background: transparent; border: 0; }
+    }
+
+    /* Polish: keep TOC page numbers single-line & invert wordmark in dark mode */
+    #reader a.toc { gap: 12px; }
+    #reader a.toc b { white-space: nowrap !important; flex: 0 0 auto !important; font-variant-numeric: tabular-nums; }
+    body[data-eb-theme="dark"] #rlbar .wordmark img { mix-blend-mode: normal; filter: brightness(0) invert(1); opacity: 0.96; }
+    body[data-eb-theme="dark"] #rlbar .version { color: #cbd5e1; }
+    @media (max-width: 1060px) {
+      #ebDock { flex-direction: column-reverse !important; }
+    }
+
+        /* Dark mode (slate palette, zero white borders, high contrast) */
+    body[data-eb-theme="dark"], body[data-eb-theme="dark"] #reader { background: #0f141a; color: #e2e8f0; }
+    body[data-eb-theme="dark"] #rlbar,
+    body[data-eb-theme="dark"] #ebBar { background: #141b23; border-color: #263140; color: #f1f5f9; }
+    body[data-eb-theme="dark"] #rlbar nav a { color: #e2e8f0; }
+    body[data-eb-theme="dark"] #rlbar nav a[aria-current="page"] { background: #22303c; color: #ffffff; }
+    body[data-eb-theme="dark"] .eb-bar-title { color: #f8fafc; }
+    body[data-eb-theme="dark"] .eb-bar-meta { color: #cbd5e1; }
+    body[data-eb-theme="dark"] .eb-progress-track { background: #263140; }
+    body[data-eb-theme="dark"] .eb-progress-fill { background: #ccff00; }
+    body[data-eb-theme="dark"] #reader #contents,
+    body[data-eb-theme="dark"] #reader section:not(#p01),
+    body[data-eb-theme="dark"] #reader .insert {
+      background: #141b23 !important; color: #e2e8f0 !important; border-color: #263140 !important;
+    }
+    body[data-eb-theme="dark"] #reader section:not(#p01) header,
+    body[data-eb-theme="dark"] #reader section:not(#p01) footer {
+      color: #cbd5e1; border-color: #263140;
+    }
+    body[data-eb-theme="dark"] #reader section:not(#p01) :is(h1,h2,h3,h4,strong,b,summary),
+    body[data-eb-theme="dark"] #reader .insert :is(h2,h3,h4,strong,b,summary),
+    body[data-eb-theme="dark"] #reader #contents :is(h2,h3,strong,a) { color: #f8fafc; }
+    body[data-eb-theme="dark"] #reader section:not(#p01) a,
+    body[data-eb-theme="dark"] #reader .insert a { color: #d9ff66; }
+    body[data-eb-theme="dark"] #reader section:not(#p01) :is(p,li,span,small,td),
+    body[data-eb-theme="dark"] #reader .insert :is(p,li,span,small,td) { color: #e2e8f0; }
+    body[data-eb-theme="dark"] #reader section:not(#p01) blockquote,
+    body[data-eb-theme="dark"] #reader .insert aside,
+    body[data-eb-theme="dark"] #reader details {
+      background: #1b2430 !important; border-color: #2e3b4e !important; color: #e2e8f0;
+    }
+    body[data-eb-theme="dark"] #reader th { background: #1e293b; color: #f8fafc; }
+    body[data-eb-theme="dark"] #reader td { border-color: #263140; color: #e2e8f0; }
+    body[data-eb-theme="dark"] #reader td:first-child { color: #f8fafc; }
+    body[data-eb-theme="dark"] #reader tr:nth-child(even) td { background: #19222c; }
+    body[data-eb-theme="dark"] #reader .toc-paths a,
+    body[data-eb-theme="dark"] #reader .toc-item,
+    body[data-eb-theme="dark"] #reader #tocProgressWrap,
+    body[data-eb-theme="dark"] #tocNotesPanel,
+    body[data-eb-theme="dark"] .eb-note-box,
+    body[data-eb-theme="dark"] .eb-pn-link,
+    body[data-eb-theme="dark"] #ebPrefs,
+    body[data-eb-theme="dark"] #ebDock,
+    body[data-eb-theme="dark"] .eb-dock-body,
+    body[data-eb-theme="dark"] .eb-btn {
+      background: #1b2430; border-color: #2e3b4e; color: #f1f5f9;
+    }
+    body[data-eb-theme="dark"] .eb-dock-btn { background: #141b23; border-color: #2e3b4e; color: #f1f5f9; }
+    body[data-eb-theme="dark"] .eb-dock-btn:hover,
+    body[data-eb-theme="dark"] .eb-btn:hover,
+    body[data-eb-theme="dark"] .eb-pn-link:hover { background: #243040; border-color: #3f4f66; }
+    body[data-eb-theme="dark"] .eb-btn[aria-pressed="true"],
+    body[data-eb-theme="dark"] .eb-btn.is-active,
+    body[data-eb-theme="dark"] .eb-dock-btn[aria-pressed="true"],
+    body[data-eb-theme="dark"] .eb-dock-btn.is-active,
+    body[data-eb-theme="dark"] .eb-seg button[aria-pressed="true"] {
+      background: #ccff00; border-color: #ccff00; color: #0f141a;
+    }
+    body[data-eb-theme="dark"] .eb-dock-toggle {
+      background: #ccff00; border-color: #ccff00; color: #0f141a;
+    }
+    body[data-eb-theme="dark"] .eb-swatch[aria-pressed="true"] { outline-color: #ccff00; }
+    body[data-eb-theme="dark"] .eb-dock-size { color: #cbd5e1; }
+    body[data-eb-theme="dark"] .eb-dock-sep { background: #2e3b4e; }
+    body[data-eb-theme="dark"] .eb-seg button { background: #141b23; border-color: #2e3b4e; color: #e2e8f0; }
+    body[data-eb-theme="dark"] #reader #tocSearch,
+    body[data-eb-theme="dark"] #tocNotesSearch,
+    body[data-eb-theme="dark"] .eb-note-inner textarea {
+      background: #0f141a; border-color: #2e3b4e; color: #f8fafc;
+    }
+    body[data-eb-theme="dark"] .toc-note-card { background: #141b23; border-color: #2e3b4e; }
+    body[data-eb-theme="dark"] .toc-note-body,
+    body[data-eb-theme="dark"] #tocLastLine,
+    body[data-eb-theme="dark"] .toc-note-time,
+    body[data-eb-theme="dark"] .eb-page-time,
+    body[data-eb-theme="dark"] .eb-note-foot,
+    body[data-eb-theme="dark"] .eb-pn-link small,
+    body[data-eb-theme="dark"] .eb-prefs-label { color: #cbd5e1; }
+    body[data-eb-theme="dark"] .toc-note-jump { color: #d9ff66; }
+    body[data-eb-theme="dark"] .toc-note-empty { color: #cbd5e1; }
+    body[data-eb-theme="dark"] .eb-note-box summary { color: #f8fafc; }
+    body[data-eb-theme="dark"] .eb-page-bar { border-color: #263140; }
+    @media (max-width: 1060px) {
+      body[data-eb-theme="dark"] #ebDock { background: transparent; border: 0; }
+    }
+
+    @media (max-width: 640px) {
+      .eb-prevnext { grid-template-columns: 1fr 1fr; }
+      .eb-pn-toc { display: none; }
+      .eb-page-time { margin-left: 0; width: 100%; }
+    }
+    @media print {
+      #ebBar, #ebDock, #ebPrefs, .eb-page-bar, #tocNotesPanel { display: none !important; }
+    }
+  </style>
 </head>
 
 <body>
@@ -3485,6 +3874,65 @@
           href="#alat-evaluasi">Evaluasi</a></nav>
     </div>
   </div>
+
+  <div id="ebBar" hidden aria-label="Navigasi baca">
+    <div class="eb-bar-inner">
+      <div class="eb-bar-loc">
+        <div class="eb-bar-title" id="ebBarTitle">-</div>
+        <div class="eb-bar-meta" id="ebBarMeta"></div>
+      </div>
+      <div class="eb-bar-actions">
+        <button type="button" class="eb-btn" id="ebBarBm" aria-pressed="false">Tandai</button>
+        <button type="button" class="eb-btn" id="ebBarNote">Catatan</button>
+        <button type="button" class="eb-btn" id="ebPrefsBtn" aria-expanded="false" aria-controls="ebPrefs">Aa</button>
+      </div>
+    </div>
+    <div class="eb-progress-track" aria-hidden="true"><div class="eb-progress-fill" id="ebBarFill"></div></div>
+  </div>
+  <div id="ebPrefs" hidden role="dialog" aria-label="Pengaturan tampilan baca">
+    <div class="eb-prefs-head">
+      <strong>Tampilan baca</strong>
+      <button type="button" class="eb-btn" id="ebPrefsClose">Tutup</button>
+    </div>
+    <div class="eb-prefs-group">
+      <span class="eb-prefs-label">Ukuran teks</span>
+      <div class="eb-seg cols4" id="ebSizeSeg" role="group" aria-label="Ukuran teks">
+        <button type="button" data-size="sm" aria-pressed="false">A-</button>
+        <button type="button" data-size="md" aria-pressed="true">A</button>
+        <button type="button" data-size="lg" aria-pressed="false">A+</button>
+        <button type="button" data-size="xl" aria-pressed="false">A++</button>
+      </div>
+    </div>
+    <div class="eb-prefs-group">
+      <span class="eb-prefs-label">Latar baca</span>
+      <div class="eb-seg cols3" id="ebThemeSeg" role="group" aria-label="Latar baca">
+        <button type="button" data-theme="paper" aria-pressed="true">Kertas</button>
+        <button type="button" data-theme="sepia" aria-pressed="false">Sepia</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Gelap</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="ebDock" aria-label="Kontrol baca">
+    <button type="button" class="eb-dock-toggle" id="ebDockToggle" aria-expanded="false" aria-controls="ebDockBody">Aa</button>
+    <div class="eb-dock-body" id="ebDockBody">
+      <div class="eb-dock-group" role="group" aria-label="Ukuran teks">
+        <button type="button" class="eb-dock-btn" id="ebFontDown" title="Perkecil teks" aria-label="Perkecil teks">A-</button>
+        <div class="eb-dock-size" id="ebDockSizeLabel">100%</div>
+        <button type="button" class="eb-dock-btn" id="ebFontUp" title="Perbesar teks" aria-label="Perbesar teks">A+</button>
+      </div>
+      <div class="eb-dock-sep" aria-hidden="true"></div>
+      <div class="eb-dock-swatches" role="group" aria-label="Latar baca">
+        <button type="button" class="eb-swatch" data-theme="paper" aria-pressed="true" title="Kertas" aria-label="Latar kertas"></button>
+        <button type="button" class="eb-swatch" data-theme="sepia" aria-pressed="false" title="Sepia" aria-label="Latar sepia"></button>
+        <button type="button" class="eb-swatch" data-theme="dark" aria-pressed="false" title="Gelap" aria-label="Latar gelap"></button>
+      </div>
+      <div class="eb-dock-sep" aria-hidden="true"></div>
+      <button type="button" class="eb-dock-btn" id="ebDockBm" aria-pressed="false" title="Tandai halaman" aria-label="Tandai halaman">Tandai</button>
+      <button type="button" class="eb-dock-btn" id="ebDockNote" title="Catatan halaman" aria-label="Catatan halaman">Catat</button>
+      <a class="eb-dock-btn" href="#contents" id="ebDockToc" title="Daftar isi" aria-label="Daftar isi">↑ Isi</a>
+    </div>
+  </aside>
   <div id="coach" hidden data-rl-theme="editorial-2027">
     <div class="head">
       <div>
@@ -3518,19 +3966,32 @@
       <div class="over">ISI BUKU &nbsp; / &nbsp; EDISI INTERAKTIF</div>
       <h2>Mulai dari kebutuhanmu</h2>
       <div id="tocProgressWrap" aria-live="polite">
-        <div>
-          <div><strong id="tocProgressLabel">Progres baca: 0 dari 0 bagian</strong></div>
-          <div id="tocProgressBar" aria-hidden="true">
-            <div id="tocProgressFill"></div>
+        <div class="toc-prog-top">
+          <div class="toc-prog-info">
+            <div><strong id="tocProgressLabel">Progres baca: 0 dari 0 bagian</strong></div>
+            <div id="tocProgressBar" aria-hidden="true">
+              <div id="tocProgressFill"></div>
+            </div>
+            <div id="tocLastLine"></div>
+          </div>
+          <div class="toc-prog-actions">
+            <a id="tocResume" href="#p02" hidden>Lanjutkan membaca</a>
+            <button type="button" class="eb-btn" id="tocNotesBtn" aria-expanded="false" aria-controls="tocNotesPanel">Catatan saya (0)</button>
+            <button type="button" class="eb-btn" id="tocPrefsBtn">Tampilan</button>
           </div>
         </div>
-        <a id="tocResume" href="#p02" hidden>Lanjutkan membaca</a>
+        <div id="tocNotesPanel" hidden>
+          <div class="toc-notes-head">
+            <strong id="tocNotesTitle">Catatan saya</strong>
+            <input id="tocNotesSearch" type="search" placeholder="Cari catatan..." autocomplete="off">
+            <button type="button" class="eb-btn" id="tocNotesExport">Ekspor .txt</button>
+          </div>
+          <div class="toc-notes-list" id="tocNotesList"></div>
+        </div>
       </div>
       <div class="toc-paths" aria-label="Jalur cepat sesuai kebutuhan">
         <a href="#p02"><em>Baru mulai</em><strong>Pahami self-coaching</strong><span>Mulai dari Pengantar (02) dan cara
             pakai buku</span></a>
-        <a href="#p07"><em>Atur effort</em><strong>HR zones &amp; lari santai</strong><span>Kenali LT1, LT2, dan pace
-            ngobrolmu</span></a>
         <a href="#p07"><em>Atur effort</em><strong>HR zones &amp; lari santai</strong><span>Kenali LT1, LT2, dan pace
             lari
             santaimu</span></a>
@@ -3548,6 +4009,7 @@
           <button type="button" data-filter="case" aria-pressed="false">Studi kasus</button>
           <button type="button" data-filter="tool" aria-pressed="false">Dengan alat</button>
           <button type="button" data-filter="unread" aria-pressed="false">Belum dibaca</button>
+          <button type="button" data-filter="bookmark" aria-pressed="false">Ditandai</button>
         </div>
         <button type="button" id="tocToggleAll">Buka semua</button>
         <div id="tocMeta"></div>
@@ -7703,7 +8165,7 @@
         getItem(k) { const value = accountData[this.field(k)]; return value ? JSON.stringify(value) : null },
         setItem(k, v) { if (k.endsWith('.probe')) return; accountData[this.field(k)] = JSON.parse(v); this.send() },
         removeItem(k) { if (k.endsWith('.probe')) return; accountData[this.field(k)] = null; this.send() },
-        send() { accountPort.postMessage(JSON.stringify({ state: accountData.state ?? null, draft: accountData.draft ?? null })) }
+        send() { accountPort.postMessage(JSON.stringify({ state: accountData.state ?? null, draft: accountData.draft ?? null, reading: accountData.reading ?? null })) }
       };
       (() => {
         'use strict';
@@ -9136,38 +9598,195 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
       ['02 / FASTER', 9, 23, ['x03', 'x04', 'x05', 'x06', 'x07']],
       ['03 / COACH YOURSELF', 24, 42, ['x08', 'x09']]
     ];
+    const ebLang = document.documentElement.lang === 'en' ? 'en' : 'id';
+    const EBI = ebLang === 'en' ? {
+      pageLabel: n => 'Page ' + n,
+      caseLabel: n => 'Case ' + n,
+      readTime: m => m + ' min read',
+      progress: (d, t, pct) => 'Reading progress: ' + d + ' of ' + t + ' sections (' + pct + '%)',
+      lastPrefix: 'Last read:',
+      lastNone: 'Not started yet. Open the Introduction to begin.',
+      resume: 'Continue',
+      myNotes: n => 'My notes (' + n + ')',
+      startBadge: 'Start · Intro',
+      caseBadge: 'Case',
+      toolBadge: 'Tool',
+      readBadge: 'Read',
+      bmBadge: 'Saved',
+      noteBadge: 'Note',
+      bookmark: 'Bookmark',
+      bookmarked: 'Bookmarked',
+      noteOpen: 'Personal note',
+      noteSavedTag: 'Personal note · saved',
+      notePh: 'Write your takeaway, talk-test result, leg feel, or reminder for this page...',
+      noteHint: 'Synced privately to your Ruang Lari account.',
+      noteUnsaved: 'Saving...',
+      noteSaved: 'Saved to account',
+      deleteNote: 'Delete note',
+      prev: 'Previous',
+      next: 'Next',
+      toc: 'Contents',
+      noNotes: 'No notes yet. Open "Personal note" at the bottom of any page to jot down key points.',
+      noNotesMatch: 'No notes match your search.',
+      metaAll: (t) => t + ' sections total · Introduction is first under 01 / RUN.',
+      metaFilt: (v, t) => 'Showing ' + v + ' of ' + t + ' sections.',
+      openAll: 'Expand all',
+      closeAll: 'Collapse all',
+      pagesSummary: (l, h, c) => 'Pages ' + l + '–' + h + ' (' + c + ' chapters)',
+      exportHeader: 'Self-Coached Runner — Personal Reading Notes',
+      exportName: 'self-coaching-notes.txt',
+      bmCount: (b, n) => b + ' bookmarked · ' + n + ' notes',
+      jumpPage: 'Open page',
+      noteCountTitle: n => 'My notes (' + n + ')',
+      defaultTitle: p => 'Page ' + p,
+      topBarNote: n => n ? 'Note (1)' : 'Note',
+    } : {
+      pageLabel: n => 'Hal. ' + n,
+      caseLabel: n => 'Kasus K' + n,
+      readTime: m => m + ' mnt baca',
+      progress: (d, t, pct) => 'Progres baca: ' + d + ' dari ' + t + ' bagian (' + pct + '%)',
+      lastPrefix: 'Terakhir dibaca:',
+      lastNone: 'Belum mulai membaca. Buka Pengantar untuk memulai.',
+      resume: 'Lanjutkan',
+      myNotes: n => 'Catatan saya (' + n + ')',
+      startBadge: 'Mulai · Pengantar',
+      caseBadge: 'Kasus',
+      toolBadge: 'Alat',
+      readBadge: 'Dibaca',
+      bmBadge: 'Ditandai',
+      noteBadge: 'Catatan',
+      bookmark: 'Tandai',
+      bookmarked: 'Ditandai',
+      noteOpen: 'Catatan pribadi',
+      noteSavedTag: 'Catatan pribadi · tersimpan',
+      notePh: 'Tulis poin penting, hasil tes bicara, rasa kaki, atau pengingat latihan untuk halaman ini...',
+      noteHint: 'Tersimpan pribadi di akun Ruang Lari.',
+      noteUnsaved: 'Menyimpan...',
+      noteSaved: 'Tersimpan di akun',
+      deleteNote: 'Hapus catatan',
+      prev: 'Sebelumnya',
+      next: 'Berikutnya',
+      toc: 'Daftar isi',
+      noNotes: 'Belum ada catatan. Buka "Catatan pribadi" di bagian bawah halaman mana saja untuk menulis poin penting.',
+      noNotesMatch: 'Tidak ada catatan yang cocok dengan pencarian.',
+      metaAll: (t) => 'Total ' + t + ' bagian · Pengantar ada di urutan pertama 01 / RUN.',
+      metaFilt: (v, t) => 'Menampilkan ' + v + ' dari ' + t + ' bagian.',
+      openAll: 'Buka semua',
+      closeAll: 'Tutup semua',
+      pagesSummary: (l, h, c) => 'Halaman ' + l + '–' + h + ' (' + c + ' bab)',
+      exportHeader: 'Self-Coached Runner — Catatan Baca Pribadi',
+      exportName: 'catatan-self-coaching.txt',
+      bmCount: (b, n) => b + ' ditandai · ' + n + ' catatan',
+      jumpPage: 'Buka halaman',
+      noteCountTitle: n => 'Catatan saya (' + n + ')',
+      defaultTitle: p => 'Halaman ' + p,
+      topBarNote: n => n ? 'Catatan (1)' : 'Catatan',
+    };
+
     const tocReadKey = 'rl_sc_read_v1';
     const tocLastKey = 'rl_sc_last_v1';
-    let tocReadSet = new Set();
-    let tocLastId = '';
-    try {
-      const savedRead = JSON.parse(localStorage.getItem(tocReadKey) || '[]');
-      if (Array.isArray(savedRead)) savedRead.forEach(x => { if (typeof x === 'string') tocReadSet.add(x) });
-      tocLastId = localStorage.getItem(tocLastKey) || '';
-    } catch { }
-    function persistToc() {
+    const ebStoreKey = 'rl_sc_reading_v2';
+    const ebSizes = { sm: 0.92, md: 1, lg: 1.12, xl: 1.24 };
+    const ebState = { last: '', read: new Set(), bookmarks: new Set(), notes: {}, prefs: { size: 'md', theme: 'paper' } };
+
+    function hydrateReading(src) {
+      if (!src || typeof src !== 'object') return false;
+      if (typeof src.last === 'string' && src.last) ebState.last = src.last;
+      if (Array.isArray(src.read)) src.read.forEach(x => { if (typeof x === 'string') ebState.read.add(x) });
+      if (Array.isArray(src.bookmarks)) src.bookmarks.forEach(x => { if (typeof x === 'string') ebState.bookmarks.add(x) });
+      if (src.notes && typeof src.notes === 'object') {
+        Object.entries(src.notes).forEach(([k, v]) => {
+          if (v && typeof v === 'object' && typeof v.text === 'string' && v.text.trim()) {
+            ebState.notes[k] = { text: v.text, updated: typeof v.updated === 'string' ? v.updated : '' };
+          }
+        });
+      }
+      if (src.prefs && typeof src.prefs === 'object') {
+        if (ebSizes[src.prefs.size]) ebState.prefs.size = src.prefs.size;
+        if (['paper', 'sepia', 'dark'].includes(src.prefs.theme)) ebState.prefs.theme = src.prefs.theme;
+      }
+      return true;
+    }
+
+    const hadAccountReading = hydrateReading(accountData.reading);
+    if (!hadAccountReading) {
+      try { hydrateReading(JSON.parse(localStorage.getItem(ebStoreKey) || 'null')); } catch { }
       try {
-        localStorage.setItem(tocReadKey, JSON.stringify([...tocReadSet]));
-        if (tocLastId) localStorage.setItem(tocLastKey, tocLastId);
+        const legacyRead = JSON.parse(localStorage.getItem(tocReadKey) || '[]');
+        if (Array.isArray(legacyRead)) legacyRead.forEach(x => { if (typeof x === 'string') ebState.read.add(x) });
+        const legacyLast = localStorage.getItem(tocLastKey) || '';
+        if (legacyLast && !ebState.last) ebState.last = legacyLast;
       } catch { }
     }
+
+    let ebSyncTimer;
+    function serializeReading() {
+      return {
+        last: ebState.last || '',
+        read: [...ebState.read],
+        bookmarks: [...ebState.bookmarks],
+        notes: ebState.notes,
+        prefs: { size: ebState.prefs.size, theme: ebState.prefs.theme },
+      };
+    }
+    function persistToc(immediate = false) {
+      const payload = serializeReading();
+      try {
+        localStorage.setItem(ebStoreKey, JSON.stringify(payload));
+        localStorage.setItem(tocReadKey, JSON.stringify(payload.read));
+        if (payload.last) localStorage.setItem(tocLastKey, payload.last);
+      } catch { }
+      accountData.reading = payload;
+      clearTimeout(ebSyncTimer);
+      if (immediate) {
+        try { accountStorage.send(); } catch { }
+      } else {
+        ebSyncTimer = setTimeout(() => { try { accountStorage.send(); } catch { } }, 550);
+      }
+    }
+
+    function applyEbPrefs() {
+      const scale = ebSizes[ebState.prefs.size] || 1;
+      document.documentElement.style.setProperty('--eb-scale', String(scale));
+      if (ebState.prefs.theme === 'paper') delete document.body.dataset.ebTheme;
+      else document.body.dataset.ebTheme = ebState.prefs.theme;
+      document.querySelectorAll('#ebSizeSeg button[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === ebState.prefs.size ? 'true' : 'false'));
+      document.querySelectorAll('#ebThemeSeg button[data-theme], #ebDock .eb-swatch[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === ebState.prefs.theme ? 'true' : 'false'));
+      if ($('ebDockSizeLabel')) $('ebDockSizeLabel').textContent = Math.round(scale * 100) + '%';
+    }
+    applyEbPrefs();
+
     const tocItems = [];
+    const tocItemMap = new Map();
+    function estimateMinutes(el) {
+      const words = (el.textContent || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).length;
+      return Math.max(1, Math.round(words / 200));
+    }
+    function shortLoc(k) {
+      return k[0] === 'x' ? EBI.caseLabel(k.slice(1)) : EBI.pageLabel(k.slice(1));
+    }
     function tocEntry(k) {
       const el = $(k);
       if (!el) return '';
-      const title = el.querySelector('h2')?.textContent?.trim() || ('Halaman ' + k.slice(1));
+      const title = el.querySelector('h2')?.textContent?.trim() || EBI.defaultTitle(k.slice(1));
       const strap = el.querySelector('.strap')?.textContent?.trim() || '';
       const snippet = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 2600).toLowerCase();
+      const mins = estimateMinutes(el);
       const isCase = k[0] === 'x';
       const isStart = k === 'p02';
       const pNum = isCase ? null : Number(k.slice(1));
       const tool = pNum && jumps[pNum] ? jumps[pNum] : null;
-      tocItems.push({ k, title, strap, isCase, isStart, hasTool: !!tool, search: (k + ' ' + title + ' ' + strap + ' ' + snippet).toLowerCase() });
+      const item = { k, title, strap, mins, isCase, isStart, hasTool: !!tool, search: (k + ' ' + title + ' ' + strap + ' ' + snippet).toLowerCase() };
+      tocItems.push(item);
+      tocItemMap.set(k, item);
       const tags = [];
-      if (isStart) tags.push('<span class="toc-badge is-start">Mulai · Pengantar</span>');
-      if (isCase) tags.push('<span class="toc-badge is-case">Kasus</span>');
-      if (tool) tags.push('<span class="toc-badge is-tool">Alat</span>');
-      tags.push('<span class="toc-badge is-done" data-read-badge="' + k + '" hidden>Dibaca</span>');
+      if (isStart) tags.push('<span class="toc-badge is-start">' + esc(EBI.startBadge) + '</span>');
+      if (isCase) tags.push('<span class="toc-badge is-case">' + esc(EBI.caseBadge) + '</span>');
+      if (tool) tags.push('<span class="toc-badge is-tool">' + esc(EBI.toolBadge) + '</span>');
+      tags.push('<span class="toc-badge is-time">' + esc(EBI.readTime(mins)) + '</span>');
+      tags.push('<span class="toc-badge is-bm" data-bm-badge="' + k + '" hidden>' + esc(EBI.bmBadge) + '</span>');
+      tags.push('<span class="toc-badge is-note" data-note-badge="' + k + '" hidden>' + esc(EBI.noteBadge) + '</span>');
+      tags.push('<span class="toc-badge is-done" data-read-badge="' + k + '" hidden>' + esc(EBI.readBadge) + '</span>');
       if (tool) tags.push('<a class="toc-tool-link" href="#alat-' + tool[0] + '">' + esc(tool[1]) + ' →</a>');
       return '<div class="toc-item" data-toc-id="' + k + '" data-kind="' + (isCase ? 'case' : 'core') + '" data-tool="' + (tool ? '1' : '0') + '">'
         + '<a class="toc-main" href="#' + k + '" data-toc-link="' + k + '">'
@@ -9179,45 +9798,240 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
       const old = Array.from({ length: h - l + 1 }, (_, i) => 'p' + String(i + l).padStart(2, '0'));
       return '<div class="toc-group" data-toc-group><h3>' + title + '</h3>'
         + newer.map(tocEntry).join('')
-        + '<details data-toc-details><summary>Halaman ' + l + '–' + h + ' (' + old.length + ' bab)</summary>' + old.map(tocEntry).join('') + '</details></div>';
+        + '<details data-toc-details><summary>' + esc(EBI.pagesSummary(l, h, old.length)) + '</summary>' + old.map(tocEntry).join('') + '</details></div>';
     }).join('');
+
+    // Build actual DOM reading order for Prev/Next navigation
+    const orderedIds = [...document.querySelectorAll('#reader > section[id], #reader > .insert[id]')]
+      .map(el => el.id)
+      .filter(id => tocItemMap.has(id));
+
+    let activeReadId = ebState.last && tocItemMap.has(ebState.last) ? ebState.last : (orderedIds[0] || 'p02');
+
+    function measureBarOffset() {
+      const h = $('rlbar')?.offsetHeight || 52;
+      document.documentElement.style.setProperty('--rlbar-h', h + 'px');
+    }
+    measureBarOffset();
+    window.addEventListener('resize', measureBarOffset, { passive: true });
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString(ebLang === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      } catch { return ''; }
+    }
+
+    // Inject interactive controls at the bottom of every reading page
+    orderedIds.forEach((id, idx) => {
+      const host = $(id);
+      const it = tocItemMap.get(id);
+      if (!host || !it) return;
+      const prevId = idx > 0 ? orderedIds[idx - 1] : null;
+      const nextId = idx < orderedIds.length - 1 ? orderedIds[idx + 1] : null;
+      const prevIt = prevId ? tocItemMap.get(prevId) : null;
+      const nextIt = nextId ? tocItemMap.get(nextId) : null;
+      const sectionFooter = host.tagName === 'SECTION' ? host.querySelector(':scope > footer') : null;
+      const targetContainer = host.tagName === 'SECTION' ? host : host;
+      const bar = document.createElement('div');
+      bar.className = 'eb-page-bar';
+      bar.dataset.ebPage = id;
+      bar.innerHTML =
+        '<div class="eb-page-tools">'
+        + '<button type="button" class="eb-btn" data-eb-bm="' + id + '" aria-pressed="false">' + esc(EBI.bookmark) + '</button>'
+        + '<button type="button" class="eb-btn" data-eb-open-note="' + id + '">' + esc(EBI.noteOpen) + '</button>'
+        + '<span class="eb-page-time">' + esc(shortLoc(id) + ' · ' + EBI.readTime(it.mins)) + '</span>'
+        + '</div>'
+        + '<details class="eb-note-box" data-eb-note-box="' + id + '">'
+        + '<summary><span data-eb-note-sum="' + id + '">' + esc(EBI.noteOpen) + '</span><span data-eb-note-stamp="' + id + '"></span></summary>'
+        + '<div class="eb-note-inner">'
+        + '<textarea data-eb-note-input="' + id + '" maxlength="2000" placeholder="' + esc(EBI.notePh) + '"></textarea>'
+        + '<div class="eb-note-foot"><span data-eb-note-status="' + id + '">' + esc(EBI.noteHint) + '</span>'
+        + '<button type="button" class="eb-btn" data-eb-note-del="' + id + '" hidden>' + esc(EBI.deleteNote) + '</button>'
+        + '</div></div></details>'
+        + '<div class="eb-prevnext">'
+        + (prevIt ? '<a class="eb-pn-link" href="#' + prevId + '"><small>← ' + esc(EBI.prev + ' · ' + shortLoc(prevId)) + '</small><span>' + esc(prevIt.title) + '</span></a>' : '<span class="eb-pn-empty"></span>')
+        + '<a class="eb-pn-link eb-pn-toc" href="#contents">↑ ' + esc(EBI.toc) + '</a>'
+        + (nextIt ? '<a class="eb-pn-link eb-pn-next" href="#' + nextId + '"><small>' + esc(shortLoc(nextId) + ' · ' + EBI.next) + ' →</small><span>' + esc(nextIt.title) + '</span></a>' : '<span class="eb-pn-empty"></span>')
+        + '</div>';
+      if (sectionFooter) targetContainer.insertBefore(bar, sectionFooter);
+      else targetContainer.appendChild(bar);
+    });
+
+    function syncNoteUiFor(id) {
+      const n = ebState.notes[id];
+      const hasNote = !!(n && n.text && n.text.trim());
+      const ta = document.querySelector('[data-eb-note-input="' + id + '"]');
+      if (ta && document.activeElement !== ta) ta.value = hasNote ? n.text : '';
+      const sumEl = document.querySelector('[data-eb-note-sum="' + id + '"]');
+      if (sumEl) sumEl.textContent = hasNote ? EBI.noteSavedTag : EBI.noteOpen;
+      const stampEl = document.querySelector('[data-eb-note-stamp="' + id + '"]');
+      if (stampEl) stampEl.textContent = hasNote ? formatShortDate(n.updated) : '';
+      const delBtn = document.querySelector('[data-eb-note-del="' + id + '"]');
+      if (delBtn) delBtn.hidden = !hasNote;
+      const badge = document.querySelector('[data-note-badge="' + id + '"]');
+      if (badge) badge.hidden = !hasNote;
+    }
+
+    function updateReadingBar() {
+      const bar = $('ebBar');
+      if (!bar) return;
+      const inDesk = document.body.classList.contains('is-desk');
+      bar.hidden = inDesk || window.scrollY <= contentsTriggerY;
+      const it = tocItemMap.get(activeReadId);
+      if (!it) return;
+      if ($('ebBarTitle')) $('ebBarTitle').textContent = shortLoc(activeReadId) + ' · ' + it.title;
+      const total = tocItems.length;
+      const done = tocItems.filter(x => ebState.read.has(x.k)).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      if ($('ebBarMeta')) $('ebBarMeta').textContent = EBI.readTime(it.mins) + ' · ' + pct + '%';
+      if ($('ebBarFill')) $('ebBarFill').style.transform = 'scaleX(' + (pct / 100) + ')';
+      const isBm = ebState.bookmarks.has(activeReadId);
+      if ($('ebBarBm')) {
+        $('ebBarBm').setAttribute('aria-pressed', isBm ? 'true' : 'false');
+        $('ebBarBm').textContent = isBm ? EBI.bookmarked : EBI.bookmark;
+      }
+      if ($('ebDockBm')) {
+        $('ebDockBm').setAttribute('aria-pressed', isBm ? 'true' : 'false');
+      }
+      const hasNote = !!(ebState.notes[activeReadId] && ebState.notes[activeReadId].text.trim());
+      if ($('ebBarNote')) {
+        $('ebBarNote').classList.toggle('is-active', hasNote);
+        $('ebBarNote').textContent = EBI.topBarNote(hasNote ? 1 : 0);
+      }
+      if ($('ebDockNote')) {
+        $('ebDockNote').classList.toggle('is-active', hasNote);
+      }
+    }
+
+    let notesQuery = '';
+    function renderNotesPanel() {
+      const listEl = $('tocNotesList');
+      const keys = Object.keys(ebState.notes).filter(k => ebState.notes[k] && ebState.notes[k].text.trim());
+      keys.sort((a, b) => (ebState.notes[b].updated || '').localeCompare(ebState.notes[a].updated || ''));
+      const count = keys.length;
+      if ($('tocNotesBtn')) $('tocNotesBtn').textContent = EBI.myNotes(count);
+      if ($('tocNotesTitle')) $('tocNotesTitle').textContent = EBI.noteCountTitle(count);
+      if (!listEl) return;
+      if (!count) { listEl.innerHTML = '<p class="toc-note-empty">' + esc(EBI.noNotes) + '</p>'; return; }
+      const q = notesQuery.trim().toLowerCase();
+      const shown = keys.filter(k => {
+        if (!q) return true;
+        const it = tocItemMap.get(k);
+        return (ebState.notes[k].text + ' ' + (it ? it.title : '') + ' ' + shortLoc(k)).toLowerCase().includes(q);
+      });
+      if (!shown.length) { listEl.innerHTML = '<p class="toc-note-empty">' + esc(EBI.noNotesMatch) + '</p>'; return; }
+      listEl.innerHTML = shown.map(k => {
+        const it = tocItemMap.get(k);
+        const n = ebState.notes[k];
+        return '<div class="toc-note-card">'
+          + '<div class="toc-note-card-head">'
+          + '<a class="toc-note-jump" href="#' + k + '">' + esc(shortLoc(k) + ' · ' + (it ? it.title : k)) + '</a>'
+          + '<span class="toc-note-time">' + esc(formatShortDate(n.updated)) + '</span></div>'
+          + '<p class="toc-note-body">' + esc(n.text) + '</p>'
+          + '<div class="toc-prog-actions">'
+          + '<a class="eb-btn" href="#' + k + '" data-toc-edit-note="' + k + '">' + esc(EBI.jumpPage) + '</a>'
+          + '<button type="button" class="eb-btn" data-eb-note-del="' + k + '">' + esc(EBI.deleteNote) + '</button>'
+          + '</div></div>';
+      }).join('');
+    }
+
     let tocFilter = 'all';
     let tocQuery = '';
     function refreshTocProgress() {
       const total = tocItems.length;
-      const done = tocItems.filter(it => tocReadSet.has(it.k)).length;
+      const done = tocItems.filter(it => ebState.read.has(it.k)).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
-      if ($('tocProgressLabel')) $('tocProgressLabel').textContent = 'Progres baca: ' + done + ' dari ' + total + ' bagian (' + pct + '%)';
+      const bmCount = tocItems.filter(it => ebState.bookmarks.has(it.k)).length;
+      const noteCount = Object.keys(ebState.notes).filter(k => ebState.notes[k] && ebState.notes[k].text.trim()).length;
+      if ($('tocProgressLabel')) $('tocProgressLabel').textContent = EBI.progress(done, total, pct);
       if ($('tocProgressFill')) $('tocProgressFill').style.width = pct + '%';
+      const last = tocItemMap.get(ebState.last);
+      if ($('tocLastLine')) {
+        $('tocLastLine').innerHTML = last
+          ? esc(EBI.lastPrefix) + ' <strong>' + esc(shortLoc(last.k) + ' · ' + last.title) + '</strong> &nbsp;·&nbsp; ' + esc(EBI.bmCount(bmCount, noteCount))
+          : esc(EBI.lastNone) + ' &nbsp;·&nbsp; ' + esc(EBI.bmCount(bmCount, noteCount));
+      }
       document.querySelectorAll('#chapters .toc-item').forEach(el => {
         const id = el.dataset.tocId;
-        const isRead = tocReadSet.has(id);
+        const isRead = ebState.read.has(id);
+        const isBm = ebState.bookmarks.has(id);
         el.classList.toggle('is-read', isRead);
-        const badge = el.querySelector('[data-read-badge="' + id + '"]');
-        if (badge) badge.hidden = !isRead;
+        const rb = el.querySelector('[data-read-badge="' + id + '"]');
+        if (rb) rb.hidden = !isRead;
+        const bb = el.querySelector('[data-bm-badge="' + id + '"]');
+        if (bb) bb.hidden = !isBm;
       });
+      document.querySelectorAll('[data-eb-bm]').forEach(btn => {
+        const id = btn.dataset.ebBm;
+        const isBm = ebState.bookmarks.has(id);
+        btn.setAttribute('aria-pressed', isBm ? 'true' : 'false');
+        btn.textContent = isBm ? EBI.bookmarked : EBI.bookmark;
+      });
+      tocItems.forEach(it => syncNoteUiFor(it.k));
       const resume = $('tocResume');
       if (resume) {
-        const last = tocItems.find(it => it.k === tocLastId);
         if (last) {
           resume.href = '#' + last.k;
-          resume.textContent = 'Lanjutkan: ' + last.title.slice(0, 34) + (last.title.length > 34 ? '…' : '') + ' →';
+          resume.textContent = EBI.resume + ': ' + shortLoc(last.k) + ' →';
           resume.hidden = false;
         } else {
           resume.hidden = true;
         }
       }
+      renderNotesPanel();
+      updateReadingBar();
     }
+
     function markTocRead(k, asLast = true) {
-      if (!k || !tocItems.some(it => it.k === k)) return;
+      if (!k || !tocItemMap.has(k)) return;
       let changed = false;
-      if (!tocReadSet.has(k)) { tocReadSet.add(k); changed = true; }
-      if (asLast && tocLastId !== k) { tocLastId = k; changed = true; }
-      if (changed) { persistToc(); refreshTocProgress(); }
+      if (!ebState.read.has(k)) { ebState.read.add(k); changed = true; }
+      if (asLast && ebState.last !== k) { ebState.last = k; changed = true; }
+      if (asLast) activeReadId = k;
+      if (changed) { persistToc(false); refreshTocProgress(); }
+      else updateReadingBar();
     }
+
+    function toggleBookmark(id) {
+      if (!id || !tocItemMap.has(id)) return;
+      if (ebState.bookmarks.has(id)) ebState.bookmarks.delete(id);
+      else ebState.bookmarks.add(id);
+      persistToc(true);
+      refreshTocProgress();
+      if (tocFilter === 'bookmark') applyTocFilter();
+    }
+
+    function saveNote(id, text) {
+      const clean = String(text || '').slice(0, 2000);
+      const statusEl = document.querySelector('[data-eb-note-status="' + id + '"]');
+      if (clean.trim()) {
+        ebState.notes[id] = { text: clean, updated: new Date().toISOString() };
+      } else {
+        delete ebState.notes[id];
+      }
+      if (statusEl) statusEl.textContent = EBI.noteUnsaved;
+      persistToc(false);
+      syncNoteUiFor(id);
+      renderNotesPanel();
+      updateReadingBar();
+      setTimeout(() => { if (statusEl) statusEl.textContent = clean.trim() ? EBI.noteSaved : EBI.noteHint; }, 650);
+    }
+
+    function deleteNote(id) {
+      if (!ebState.notes[id]) return;
+      delete ebState.notes[id];
+      const ta = document.querySelector('[data-eb-note-input="' + id + '"]');
+      if (ta) ta.value = '';
+      const statusEl = document.querySelector('[data-eb-note-status="' + id + '"]');
+      if (statusEl) statusEl.textContent = EBI.noteHint;
+      persistToc(true);
+      refreshTocProgress();
+    }
+
     function applyTocFilter() {
       const q = tocQuery.trim().toLowerCase();
-      const itemMap = new Map(tocItems.map(it => [it.k, it]));
       let visible = 0;
       const filtering = q !== '' || tocFilter !== 'all';
       document.querySelectorAll('#chapters [data-toc-group]').forEach(group => {
@@ -9225,13 +10039,14 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
         let detailShown = 0;
         const det = group.querySelector('[data-toc-details]');
         group.querySelectorAll('.toc-item').forEach(el => {
-          const it = itemMap.get(el.dataset.tocId);
+          const it = tocItemMap.get(el.dataset.tocId);
           if (!it) return;
           let ok = true;
           if (tocFilter === 'core') ok = !it.isCase;
           else if (tocFilter === 'case') ok = it.isCase;
           else if (tocFilter === 'tool') ok = it.hasTool;
-          else if (tocFilter === 'unread') ok = !tocReadSet.has(it.k);
+          else if (tocFilter === 'bookmark') ok = ebState.bookmarks.has(it.k);
+          else if (tocFilter === 'unread') ok = !ebState.read.has(it.k);
           if (ok && q !== '') ok = it.search.includes(q);
           el.hidden = !ok;
           if (ok) {
@@ -9244,12 +10059,10 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
         if (det && filtering) det.open = detailShown > 0;
       });
       if ($('tocEmpty')) $('tocEmpty').hidden = visible > 0;
-      if ($('tocMeta')) {
-        $('tocMeta').textContent = filtering
-          ? ('Menampilkan ' + visible + ' dari ' + tocItems.length + ' bagian.')
-          : ('Total ' + tocItems.length + ' bagian · Pengantar ada di urutan pertama 01 / RUN.');
-      }
+      if ($('tocMeta')) $('tocMeta').textContent = filtering ? EBI.metaFilt(visible, tocItems.length) : EBI.metaAll(tocItems.length);
     }
+
+    // Event bindings
     $('tocSearch')?.addEventListener('input', e => { tocQuery = e.target.value || ''; applyTocFilter(); });
     $('tocFilters')?.addEventListener('click', e => {
       const btn = e.target.closest('button[data-filter]');
@@ -9262,23 +10075,212 @@ ${['Jam', 'Menit', 'Detik'].map((l, i) => { let sec = parseTime(p.goalTime), val
       const list = [...document.querySelectorAll('#chapters [data-toc-details]')];
       const anyClosed = list.some(d => !d.open);
       list.forEach(d => { d.open = anyClosed; });
-      $('tocToggleAll').textContent = anyClosed ? 'Tutup semua' : 'Buka semua';
+      $('tocToggleAll').textContent = anyClosed ? EBI.closeAll : EBI.openAll;
     });
-    $('contents')?.addEventListener('click', e => {
+    $('tocNotesBtn')?.addEventListener('click', () => {
+      const p = $('tocNotesPanel');
+      if (!p) return;
+      p.hidden = !p.hidden;
+      $('tocNotesBtn').setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+      if (!p.hidden) renderNotesPanel();
+    });
+    $('tocNotesSearch')?.addEventListener('input', e => { notesQuery = e.target.value || ''; renderNotesPanel(); });
+    $('tocNotesExport')?.addEventListener('click', () => {
+      const keys = Object.keys(ebState.notes).filter(k => ebState.notes[k] && ebState.notes[k].text.trim());
+      if (!keys.length) return;
+      const lines = [EBI.exportHeader, ''];
+      orderedIds.forEach(id => {
+        const n = ebState.notes[id];
+        if (!n || !n.text.trim()) return;
+        const it = tocItemMap.get(id);
+        lines.push('[' + shortLoc(id) + ' · ' + (it ? it.title : id) + ']');
+        if (n.updated) lines.push(formatShortDate(n.updated));
+        lines.push(n.text.trim(), '');
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = EBI.exportName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+
+    function togglePrefs(forceOpen) {
+      const pop = $('ebPrefs');
+      if (!pop) return;
+      const open = typeof forceOpen === 'boolean' ? forceOpen : pop.hidden;
+      pop.hidden = !open;
+      $('ebPrefsBtn')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    $('ebPrefsBtn')?.addEventListener('click', () => togglePrefs());
+    $('tocPrefsBtn')?.addEventListener('click', () => togglePrefs());
+    $('ebPrefsClose')?.addEventListener('click', () => togglePrefs(false));
+    $('ebSizeSeg')?.addEventListener('click', e => {
+      const b = e.target.closest('button[data-size]');
+      if (!b) return;
+      ebState.prefs.size = b.dataset.size;
+      applyEbPrefs();
+      persistToc(true);
+    });
+    $('ebThemeSeg')?.addEventListener('click', e => {
+      const b = e.target.closest('button[data-theme]');
+      if (!b) return;
+      ebState.prefs.theme = b.dataset.theme;
+      applyEbPrefs();
+      persistToc(true);
+    });
+    $('ebBarBm')?.addEventListener('click', () => toggleBookmark(activeReadId));
+    $('ebBarNote')?.addEventListener('click', () => {
+      const box = document.querySelector('[data-eb-note-box="' + activeReadId + '"]');
+      if (!box) return;
+      box.open = true;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ta = box.querySelector('textarea');
+      setTimeout(() => ta?.focus(), 200);
+    });
+
+    $('reader')?.addEventListener('click', e => {
+      const bm = e.target.closest('[data-eb-bm]');
+      if (bm) { toggleBookmark(bm.dataset.ebBm); return; }
+      const op = e.target.closest('[data-eb-open-note]');
+      if (op) {
+        const box = document.querySelector('[data-eb-note-box="' + op.dataset.ebOpenNote + '"]');
+        if (box) { box.open = !box.open; if (box.open) setTimeout(() => box.querySelector('textarea')?.focus(), 50); }
+        return;
+      }
+      const del = e.target.closest('[data-eb-note-del]');
+      if (del) { deleteNote(del.dataset.ebNoteDel); return; }
+      const jumpEdit = e.target.closest('[data-toc-edit-note]');
+      if (jumpEdit) {
+        const id = jumpEdit.dataset.tocEditNote;
+        setTimeout(() => {
+          const box = document.querySelector('[data-eb-note-box="' + id + '"]');
+          if (box) box.open = true;
+        }, 120);
+        return;
+      }
       const link = e.target.closest('a[href^="#"]');
-      if (!link) return;
-      const target = link.getAttribute('href').slice(1);
-      if (tocItems.some(it => it.k === target)) markTocRead(target, true);
+      if (link && !link.closest('.eb-prevnext')) {
+        const target = link.getAttribute('href').slice(1);
+        if (tocItemMap.has(target)) markTocRead(target, true);
+      }
     });
+
+    const noteTimers = {};
+    $('reader')?.addEventListener('input', e => {
+      const ta = e.target.closest('textarea[data-eb-note-input]');
+      if (!ta) return;
+      const id = ta.dataset.ebNoteInput;
+      clearTimeout(noteTimers[id]);
+      const statusEl = document.querySelector('[data-eb-note-status="' + id + '"]');
+      if (statusEl) statusEl.textContent = EBI.noteUnsaved;
+      noteTimers[id] = setTimeout(() => saveNote(id, ta.value), 350);
+    });
+
+    document.addEventListener('click', e => {
+      const pop = $('ebPrefs');
+      if (!pop || pop.hidden) return;
+      if (pop.contains(e.target) || e.target.closest('#ebPrefsBtn') || e.target.closest('#tocPrefsBtn')) return;
+      togglePrefs(false);
+    });
+
+    const sizeOrder = ['sm', 'md', 'lg', 'xl'];
+    function stepFont(delta) {
+      const idx = Math.max(0, sizeOrder.indexOf(ebState.prefs.size));
+      const next = Math.max(0, Math.min(sizeOrder.length - 1, idx + delta));
+      if (sizeOrder[next] === ebState.prefs.size) return;
+      ebState.prefs.size = sizeOrder[next];
+      applyEbPrefs();
+      persistToc(true);
+      scheduleBarUpdate();
+    }
+    $('ebFontDown')?.addEventListener('click', () => stepFont(-1));
+    $('ebFontUp')?.addEventListener('click', () => stepFont(1));
+    $('ebDock')?.addEventListener('click', e => {
+      const sw = e.target.closest('.eb-swatch[data-theme]');
+      if (sw) {
+        ebState.prefs.theme = sw.dataset.theme;
+        applyEbPrefs();
+        persistToc(true);
+        return;
+      }
+    });
+    $('ebDockToggle')?.addEventListener('click', () => {
+      const dock = $('ebDock');
+      if (!dock) return;
+      const open = dock.classList.toggle('is-open');
+      $('ebDockToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    $('ebDockBm')?.addEventListener('click', () => toggleBookmark(activeReadId));
+    $('ebDockNote')?.addEventListener('click', () => {
+      const box = document.querySelector('[data-eb-note-box="' + activeReadId + '"]');
+      if (!box) return;
+      box.open = true;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ta = box.querySelector('textarea');
+      setTimeout(() => ta?.focus(), 220);
+      $('ebDock')?.classList.remove('is-open');
+      $('ebDockToggle')?.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('click', e => {
+      const dock = $('ebDock');
+      if (!dock || !dock.classList.contains('is-open')) return;
+      if (dock.contains(e.target)) return;
+      dock.classList.remove('is-open');
+      $('ebDockToggle')?.setAttribute('aria-expanded', 'false');
+    });
+
+    // Smooth scroll with exact sticky-bar offset & cached threshold (zero layout thrash)
+    let contentsTriggerY = 400;
+    function cacheScrollMetrics() {
+      const c = $('contents');
+      contentsTriggerY = c ? (c.offsetTop + Math.min(240, c.offsetHeight * 0.4)) : 400;
+    }
+    cacheScrollMetrics();
+    window.addEventListener('resize', cacheScrollMetrics, { passive: true });
+    let scrollRaf = 0;
+    function scheduleBarUpdate() {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        const bar = $('ebBar');
+        if (!bar) return;
+        const inDesk = document.body.classList.contains('is-desk');
+        bar.hidden = inDesk || window.scrollY <= contentsTriggerY;
+        updateReadingBar();
+      });
+    }
+    window.addEventListener('scroll', scheduleBarUpdate, { passive: true });
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#alat-') || href === '#') return;
+      const target = $(href.slice(1));
+      if (!target) return;
+      e.preventDefault();
+      if (history.replaceState) history.replaceState(null, '', href);
+      const offset = ($('rlbar')?.offsetHeight || 52) + (href === '#contents' ? 10 : 54);
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+      window.scrollTo({ top, behavior: 'smooth' });
+      if (tocItemMap.has(href.slice(1))) markTocRead(href.slice(1), true);
+      $('ebDock')?.classList.remove('is-open');
+      $('ebDockToggle')?.setAttribute('aria-expanded', 'false');
+    });
+    window.addEventListener('hashchange', () => {
+      setTimeout(() => { togglePrefs(false); updateReadingBar(); }, 60);
+    });
+
     if ('IntersectionObserver' in window) {
       const obs = new IntersectionObserver(entries => {
         if (document.body.classList.contains('is-desk')) return;
         entries.forEach(en => {
           if (en.isIntersecting && en.target.id) markTocRead(en.target.id, true);
         });
-      }, { threshold: 0.05 });
+      }, { threshold: 0.08, rootMargin: '-80px 0px -45% 0px' });
       tocItems.forEach(it => { const el = $(it.k); if (el) obs.observe(el); });
     }
+
     refreshTocProgress();
     applyTocFilter();
     for (const [k, [id, title]] of Object.entries(jumps)) {

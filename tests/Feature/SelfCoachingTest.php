@@ -62,5 +62,20 @@ class SelfCoachingTest extends TestCase
             $this->assertStringNotContainsString('Nama Pribadi', $encrypted);
         }
     }
+
+    public function test_reading_state_is_validated_encrypted_and_persisted(): void
+    {
+        $this->asRole('runner', 7);
+        $valid = '{"state":{"edition":10,"profile":{},"plans":{},"checks":{},"sessions":[],"reviews":{},"races":{}},"draft":null,"reading":{"last":"p07","read":["p02","p07"],"bookmarks":["p07"],"notes":{"p07":{"text":"Catatan rahasia zona","updated":"2026-12-24T12:00:00Z"}},"prefs":{"size":"lg","theme":"sepia"}}}';
+        $bad = '{"state":null,"draft":null,"reading":{"notes":"bukan-objek"}}';
+        $this->putJson('/self-coaching', ['revision' => 0, 'snapshot' => $bad])->assertUnprocessable();
+        $this->putJson('/self-coaching', ['revision' => 0, 'snapshot' => $valid])->assertOk()->assertJsonPath('revision', 1);
+        $this->get('/self-coaching')->assertOk()->assertViewHas('snapshot', $valid);
+        $this->get('/self-coaching?lang=en')->assertOk()->assertViewHas('lang', 'en')->assertViewHas('hasEnglish', true);
+        $this->get('/self-coaching')->assertOk()->assertViewHas('lang', 'en');
+        $this->get('/self-coaching?lang=id')->assertOk()->assertViewHas('lang', 'id');
+        $payload = DB::table('self_coaching_workspaces')->where('user_id', 7)->value('payload');
+        $this->assertStringNotContainsString('Catatan rahasia zona', $payload);
+    }
 }
 
