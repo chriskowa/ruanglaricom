@@ -2482,7 +2482,7 @@ class RaceMasterApiController extends Controller
     }
 
     /**
-     * AI BIB Vision Recognition using OpenAI GPT-4o-mini
+     * AI BIB Vision Recognition using OpenAI GPT-6-luna
      */
     public function recognizeBibVision(Request $request)
     {
@@ -2503,38 +2503,45 @@ class RaceMasterApiController extends Controller
             ], 422);
         }
 
+        $model = (string) (config('services.openai.vision_model') ?: 'gpt-6-luna');
+        $payload = [
+            'model' => $model,
+            'response_format' => ['type' => 'json_object'],
+            'messages' => [
+                [
+                    'role' => 'system',
+                    'content' => 'Kamu adalah asisten OCR spesialis lomba lari. Deteksi nomor BIB (nomor dada pelari) dari foto. Format output WAJIB JSON: {"bib": "string", "all_bibs": ["string"], "confidence": "high"|"medium"|"low"}. Prioritaskan pelari utama di posisi depan/tengah. Sertakan huruf prefix jika ada (contoh: M31385, A102). Jika tidak ada nomor BIB yang terbaca, kembalikan {"bib": "", "all_bibs": [], "confidence": "none"}.'
+                ],
+                [
+                    'role' => 'user',
+                    'content' => [
+                        [
+                            'type' => 'text',
+                            'text' => 'Baca nomor BIB pelari dari foto lomba lari ini.'
+                        ],
+                        [
+                            'type' => 'image_url',
+                            'image_url' => [
+                                'url' => $imageBase64,
+                                'detail' => 'high'
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+        ];
+        if (preg_match('/^(gpt-5|gpt-6|o1|o3|o4)/i', trim($model))) {
+            $payload['max_completion_tokens'] = 120;
+        } else {
+            $payload['temperature'] = 0;
+            $payload['max_tokens'] = 120;
+        }
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type' => 'application/json',
-            ])->timeout(15)->post('https://api.openai.com/v1/chat/completions', [
-                'model' => 'gpt-4o-mini',
-                'temperature' => 0,
-                'response_format' => ['type' => 'json_object'],
-                'messages' => [
-                    [
-                        'role' => 'system',
-                        'content' => 'Kamu adalah asisten OCR spesialis lomba lari. Deteksi nomor BIB (nomor dada pelari) dari foto. Format output WAJIB JSON: {"bib": "string", "all_bibs": ["string"], "confidence": "high"|"medium"|"low"}. Prioritaskan pelari utama di posisi depan/tengah. Sertakan huruf prefix jika ada (contoh: M31385, A102). Jika tidak ada nomor BIB yang terbaca, kembalikan {"bib": "", "all_bibs": [], "confidence": "none"}.'
-                    ],
-                    [
-                        'role' => 'user',
-                        'content' => [
-                            [
-                                'type' => 'text',
-                                'text' => 'Baca nomor BIB pelari dari foto lomba lari ini.'
-                            ],
-                            [
-                                'type' => 'image_url',
-                                'image_url' => [
-                                    'url' => $imageBase64,
-                                    'detail' => 'high'
-                                ]
-                            ]
-                        ]
-                    ]
-                ],
-                'max_tokens' => 120
-            ]);
+            ])->timeout(15)->post('https://api.openai.com/v1/chat/completions', $payload);
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -2554,7 +2561,7 @@ class RaceMasterApiController extends Controller
                     'bib' => $bib,
                     'all_bibs' => $allBibs,
                     'confidence' => $parsed['confidence'] ?? ($bib ? 'high' : 'none'),
-                    'engine' => 'gpt-4o-mini'
+                    'engine' => $model
                 ]);
             }
 

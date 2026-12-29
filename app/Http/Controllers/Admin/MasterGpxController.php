@@ -235,10 +235,11 @@ class MasterGpxController extends Controller
                     ->whereDate('created_at', now()->toDateString())
                     ->count();
 
-                if ($todayGpxCount < 3) {
+                $pointCfg = \App\Models\PointRedemption::config();
+                if ($pointCfg['submit_gpx'] > 0 && \App\Models\PointRedemption::withinDailyLimit($pointCfg['submit_gpx_daily_limit'], $todayGpxCount)) {
                     $owner = \App\Models\User::find($masterGpx->user_id);
                     if ($owner) {
-                        $awarded = 10;
+                        $awarded = $pointCfg['submit_gpx'];
                         $owner->addPoints($awarded);
                         \App\Models\UserAchievement::create([
                             'user_id' => $owner->id,

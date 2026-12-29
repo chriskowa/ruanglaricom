@@ -19,7 +19,7 @@ class RunLinkModerationService
     ];
 
     /**
-     * Evaluate a RunLink digital product (Layer 1: regex negative words, Layer 2: gpt-4o-mini running relevance).
+     * Evaluate a RunLink digital product (Layer 1: regex negative words, Layer 2: gpt-6-luna running relevance).
      *
      * @return array{status:string,note:?string,meta:array<string,mixed>}
      */
@@ -169,7 +169,7 @@ class RunLinkModerationService
     }
 
     /**
-     * Verify running relevance and content safety using cheap OpenAI gpt-4o-mini model.
+     * Verify running relevance and content safety using cheap OpenAI gpt-6-luna model.
      *
      * @return array{checked:bool,model?:string,is_running_related?:bool,is_safe?:bool,confidence?:float,reason?:string,error?:string}
      */
@@ -180,7 +180,7 @@ class RunLinkModerationService
             return ['checked' => false, 'error' => 'missing_api_key'];
         }
 
-        $model = (string) config('services.openai.moderation_model', 'gpt-4o-mini');
+        $model = (string) config('services.openai.moderation_model', 'gpt-6-luna');
         $snippet = mb_substr(trim(strip_tags((string) $description)), 0, 800);
 
         $systemPrompt = 'Kamu adalah moderator marketplace RunLink milik RuangLari (platform olahraga lari Indonesia). '
@@ -193,19 +193,25 @@ class RunLinkModerationService
 
         $userPrompt = "Judul: {$title}\nRingkasan: ".($summary ?: '-')."\nDeskripsi: ".($snippet ?: '-');
 
+        $payload = [
+            'model' => $model,
+            'response_format' => ['type' => 'json_object'],
+            'messages' => [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $userPrompt],
+            ],
+        ];
+        if (preg_match('/^(gpt-5|gpt-6|o1|o3|o4)/i', trim($model))) {
+            $payload['max_completion_tokens'] = 120;
+        } else {
+            $payload['temperature'] = 0.1;
+            $payload['max_tokens'] = 120;
+        }
+
         try {
             $response = Http::withToken($apiKey)
                 ->timeout(12)
-                ->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => $model,
-                    'temperature' => 0.1,
-                    'max_tokens' => 120,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages' => [
-                        ['role' => 'system', 'content' => $systemPrompt],
-                        ['role' => 'user', 'content' => $userPrompt],
-                    ],
-                ]);
+                ->post('https://api.openai.com/v1/chat/completions', $payload);
 
             if (! $response->successful()) {
                 Log::warning('RunLink AI moderation non-200', ['status' => $response->status()]);

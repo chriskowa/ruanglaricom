@@ -588,6 +588,12 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('admin.point.settings') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.point.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-coins"></i></span>
+                                    <span>Poin Kontribusi</span>
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('admin.transactions.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.transactions.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-exchange-alt"></i></span>
                                     <span>Transactions</span>

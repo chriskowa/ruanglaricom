@@ -1000,7 +1000,7 @@ class AthleteController extends Controller
                 ."}\n\n"
                 ."Data workout lengkap (termasuk detak jantung zona, laps, dan split telemetri):\n".json_encode($metrics, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-            $aiRaw = app(\App\Services\OpenAiService::class)->getAiResponse($userPrompt, $systemPrompt, 'gpt-4o');
+            $aiRaw = app(\App\Services\OpenAiService::class)->getAiResponse($userPrompt, $systemPrompt, 'gpt-6-luna');
             if (! $aiRaw) {
                 return response()->json(['success' => false, 'message' => 'AI tidak mengembalikan respons.'], 502);
             }
@@ -1065,7 +1065,7 @@ class AthleteController extends Controller
             $decoded['splits_interval_analysis'] = data_get($metrics, 'activity.splits_interval_analysis');
 
             $raw['ai_analysis'] = [
-                'model' => 'gpt-4o',
+                'model' => 'gpt-6-luna',
                 'created_at' => now()->toIso8601String(),
                 'input_hash' => $inputHash,
                 'result' => $decoded,

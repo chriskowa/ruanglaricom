@@ -337,8 +337,9 @@ class PublicRunningEventSubmissionController extends Controller
                         ->whereDate('created_at', now()->toDateString())
                         ->count();
 
-                    if ($todayRewardCount < 3) {
-                        $rewardPoints = 100;
+                    $pointCfg = \App\Models\PointRedemption::config();
+                    if ($pointCfg['submit_event'] > 0 && \App\Models\PointRedemption::withinDailyLimit($pointCfg['submit_event_daily_limit'], $todayRewardCount)) {
+                        $rewardPoints = $pointCfg['submit_event'];
                         $submitter->addPoints($rewardPoints);
                         UserAchievement::create([
                             'user_id' => $submitter->id,

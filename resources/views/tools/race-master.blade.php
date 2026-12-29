@@ -1630,7 +1630,7 @@
                         <div>
                             <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Engine AI Vision BIB</label>
                             <select v-model="raceSettings.aiVisionEngine" class="w-full bg-slate-950 text-white font-medium px-2.5 py-1.5 rounded border border-slate-700 outline-none text-xs">
-                                <option value="gpt_preferred">GPT-4o-mini Vision (Server API) + Fallback Lokal</option>
+                                <option value="gpt_preferred">GPT-6-luna Vision (Server API) + Fallback Lokal</option>
                                 <option value="local_only">PaddleOCR Lokal Saja (100% Offline, Bebas Token)</option>
                             </select>
                         </div>
@@ -1670,7 +1670,7 @@
                         <div v-if="raceSettings.enableOcr" class="sm:col-span-2 md:col-span-4 flex items-center justify-between flex-wrap gap-2 text-xs pt-1 border-t border-slate-800">
                             <span class="text-slate-400 font-bold text-[11px]">Pipeline Vision:</span>
                             <span class="text-green-400 font-bold text-[11px]">
-                                @{{ raceSettings.aiVisionEngine === 'gpt_preferred' ? 'GPT-4o-mini Vision (Server)' : 'PaddleOCR AI' }} • 
+                                @{{ raceSettings.aiVisionEngine === 'gpt_preferred' ? 'GPT-6-luna Vision (Server)' : 'PaddleOCR AI' }} • 
                                 @{{ raceSettings.ocrTriggerMode === 'crossing' ? 'Event Lewat Garis/Kotak (Hemat Token)' : (raceSettings.ocrTriggerMode === 'manual' ? 'Manual Capture Saja' : 'Full Frame 450ms') }} •
                                 Sensor: @{{ raceSettings.gateType === 'box' ? 'Kotak Gate (Overhead ROI)' : 'Garis Finish' }}
                             </span>
@@ -3431,7 +3431,7 @@
                 ocrScope: 'torso',
                 ocrTriggerMode: 'crossing', // 'crossing' (hemat & akurat) | 'continuous' | 'manual'
                 gateType: 'line', // 'line' | 'box'
-                aiVisionEngine: 'gpt_preferred', // 'gpt_preferred' (GPT-4o-mini + fallback PaddleOCR) | 'local_only' (PaddleOCR)
+                aiVisionEngine: 'gpt_preferred', // 'gpt_preferred' (GPT-6-luna + fallback PaddleOCR) | 'local_only' (PaddleOCR)
             });
 
             // Manual BIB Rapid Entry & Validation State
@@ -7840,10 +7840,10 @@
                         } catch (e) {}
                     }
 
-                    // 2. GPT-4o-mini Vision (via Backend API endpoint)
+                    // 2. GPT-6-luna Vision (via Backend API endpoint)
                     if (!participant && raceSettings.value.enableOcr && raceSettings.value.aiVisionEngine !== 'local_only') {
                         try {
-                            camera.value.lastScanMsg = 'AI Vision: Membaca BIB via GPT-4o-mini...';
+                            camera.value.lastScanMsg = 'AI Vision: Membaca BIB via GPT-6-luna...';
                             const res = await apiFetchJson(`${apiBase}/ai-bib-vision`, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
@@ -7855,14 +7855,14 @@
                                 if (resolved.participant) {
                                     participant = resolved.participant;
                                     detectedBib = normalizeBib(participant.bib) || participant.bib;
-                                    matchMethod = 'gpt-4o-mini';
+                                    matchMethod = 'gpt-6-luna';
                                 } else {
                                     detectedBib = res.bib;
-                                    matchMethod = 'gpt-4o-mini (unregistered)';
+                                    matchMethod = 'gpt-6-luna (unregistered)';
                                 }
                             }
                         } catch (err) {
-                            console.warn('[BibQueue] GPT-4o-mini error, falling back to local PaddleOCR:', err);
+                            console.warn('[BibQueue] GPT-6-luna error, falling back to local PaddleOCR:', err);
                         }
                     }
 
@@ -8026,7 +8026,7 @@
 
                 camera.value.lastScanMsg = `Crossing terdeteksi • ${formattedTimeStr} • Memproses BIB...`;
 
-                // 4. Send to Background Queue for asynchronous recognition (QR -> GPT-4o-mini / PaddleOCR -> Face AI)
+                // 4. Send to Background Queue for asynchronous recognition (QR -> GPT-6-luna / PaddleOCR -> Face AI)
                 enqueueBibRecognitionJob({
                     feedItem,
                     video,
@@ -8850,7 +8850,7 @@
                         feedItem.bib = res.bib;
                         feedItem.allBibs = allBibs;
                         feedItem.ocrConfidence = res.confidence === 'high' ? 95 : (res.confidence === 'medium' ? 70 : 40);
-                        feedItem.matchMethod = `gpt-4o-mini (${res.confidence})`;
+                        feedItem.matchMethod = `gpt-6-luna (${res.confidence})`;
 
                         if (resolved.participant) {
                             feedItem.name = resolved.participant.name;
@@ -8859,7 +8859,7 @@
 
                             if (timer.value.running) {
                                 const timingLock = { capturedAt, elapsedMs };
-                                const recorded = recordLap(resolved.participant.id, 'gpt-4o-mini', timingLock);
+                                const recorded = recordLap(resolved.participant.id, 'gpt-6-luna', timingLock);
                                 if (recorded) {
                                     triggerTvFinisherFlash(resolved.participant);
                                 }

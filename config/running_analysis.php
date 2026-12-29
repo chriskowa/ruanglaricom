@@ -9,7 +9,7 @@ return [
     */
 
     'openai' => [
-        'model'   => env('OPENAI_RUNNING_ANALYSIS_MODEL', 'gpt-4o'),
+        'model'   => env('OPENAI_RUNNING_ANALYSIS_MODEL', 'gpt-6-luna'),
         'enabled' => (bool) env('OPENAI_RUNNING_ANALYSIS_ENABLED', true),
         'store'   => (bool) env('OPENAI_RUNNING_ANALYSIS_STORE', false),
     ],

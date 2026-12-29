@@ -270,13 +270,16 @@ class CommunityManageController extends Controller
             }
 
             if ($parentId) {
-                UserAchievement::create([
-                    'user_id' => $user->id,
-                    'activity_type' => 'create_thread',
-                    'points' => 50,
-                    'reference_id' => (string) $parentId,
-                ]);
-                $user->increment('run_points', 50);
+                $createPts = \App\Models\PointRedemption::reward('create_thread');
+                if ($createPts > 0) {
+                    UserAchievement::create([
+                        'user_id' => $user->id,
+                        'activity_type' => 'create_thread',
+                        'points' => $createPts,
+                        'reference_id' => (string) $parentId,
+                    ]);
+                    $user->increment('run_points', $createPts);
+                }
             }
         });
 

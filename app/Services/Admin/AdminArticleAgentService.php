@@ -19,8 +19,8 @@ class AdminArticleAgentService
     private InternalLinkService $internalLinkService;
 
     private string $modelBrainstorm = 'gpt-6-astra';
-    private string $modelSummary    = 'gpt-4o-mini';
-    private string $modelTranslate  = 'gpt-4o-mini';
+    private string $modelSummary    = 'gpt-6-luna';
+    private string $modelTranslate  = 'gpt-6-luna';
     private string $modelWriting    = 'gpt-6-astra';
 
     /**

@@ -47,19 +47,26 @@ EOT;
 
         $userPrompt = "Titik Start: Lat {$startLat}, Lng {$startLng}. Jarak target: {$targetDistanceKm} km. Bentuk/Prompt Rute: '{$promptOrShape}'. Hasilkan waypoints JSON.";
 
+        $model = (string) config('services.openai.model', 'gpt-6-luna');
+        $payload = [
+            'model' => $model,
+            'messages' => [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $userPrompt],
+            ],
+        ];
+        if (preg_match('/^(gpt-5|gpt-6|o1|o3|o4)/i', trim($model))) {
+            $payload['max_completion_tokens'] = 1000;
+        } else {
+            $payload['temperature'] = 0.7;
+            $payload['max_tokens'] = 1000;
+        }
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $key,
                 'Content-Type' => 'application/json',
-            ])->timeout(15)->post('https://api.openai.com/v1/chat/completions', [
-                'model' => config('services.openai.model', 'gpt-4o-mini'),
-                'messages' => [
-                    ['role' => 'system', 'content' => $systemPrompt],
-                    ['role' => 'user', 'content' => $userPrompt],
-                ],
-                'temperature' => 0.7,
-                'max_tokens' => 1000,
-            ]);
+            ])->timeout(15)->post('https://api.openai.com/v1/chat/completions', $payload);
 
             if ($response->failed()) {
                 Log::error('OpenAI Route API Failed: ' . $response->body());

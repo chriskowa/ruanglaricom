@@ -589,8 +589,9 @@ class PublicGpxController extends Controller
             ->count();
 
         if ($isAutoPublished) {
-            if ($todayApprovedCount < 3) {
-                $rewardPoints = 10;
+            $pointCfg = \App\Models\PointRedemption::config();
+            if ($pointCfg['submit_gpx'] > 0 && \App\Models\PointRedemption::withinDailyLimit($pointCfg['submit_gpx_daily_limit'], $todayApprovedCount)) {
+                $rewardPoints = $pointCfg['submit_gpx'];
                 $user->addPoints($rewardPoints);
                 \App\Models\UserAchievement::create([
                     'user_id' => $user->id,

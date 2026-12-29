@@ -101,8 +101,9 @@ class EventContributionController extends Controller
             $user->update(['wallet_id' => $wallet->id]);
         }
 
+        $pointCfg = PointRedemption::config();
         $totalPoints = (int) ($user->run_points ?? 0);
-        $rateIdr = PointRedemption::RATE_IDR;
+        $rateIdr = $pointCfg['rate_idr'];
 
         $stats = [
             'total_points' => $totalPoints,
@@ -144,7 +145,7 @@ class EventContributionController extends Controller
             'recentGpx' => $recentGpx,
             'recentWithdrawals' => $recentWithdrawals,
             'rateIdr' => $rateIdr,
-            'minRedeemPoints' => PointRedemption::MIN_REDEEM_POINTS,
+            'minRedeemPoints' => $pointCfg['min_redeem'],
             'minWdIdr' => 50000,
             'activeTab' => $activeTab,
             'status' => $status,
@@ -154,8 +155,9 @@ class EventContributionController extends Controller
 
     public function redeem(Request $request): RedirectResponse
     {
-        $minPoints = PointRedemption::MIN_REDEEM_POINTS;
-        $rateIdr = PointRedemption::RATE_IDR;
+        $pointCfg = PointRedemption::config();
+        $minPoints = $pointCfg['min_redeem'];
+        $rateIdr = $pointCfg['rate_idr'];
 
         $validated = $request->validate([
             'points' => ['required', 'integer', 'min:'.$minPoints],

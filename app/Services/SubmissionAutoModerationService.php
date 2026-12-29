@@ -29,7 +29,7 @@ class SubmissionAutoModerationService
     ) {}
 
     /**
-     * Evaluate a public running event submission for anti-duplicate, anti-scam regex, and gpt-4o-mini check.
+     * Evaluate a public running event submission for anti-duplicate, anti-scam regex, and gpt-6-luna check.
      *
      * @param  array<string, mixed>  $data
      * @return array{auto_approve:bool,layer:string,reason:string,duplicate_of:?string,regex_hits:list<string>,ai:array<string,mixed>}
@@ -100,7 +100,7 @@ class SubmissionAutoModerationService
             }
         }
 
-        // 4. Layer 2: OpenAI gpt-4o-mini scam & running-event legitimacy verification
+        // 4. Layer 2: OpenAI gpt-6-luna scam & running-event legitimacy verification
         $prompt = "Evaluasi apakah pengajuan EVENT LARI di Indonesia ini ASLI/WAJAR, AMAN (bukan scam, penipuan, judi, giveaway palsu, phishing, spam, atau teks acak), dan relevan dengan olahraga lari.\n"
             ."Jawab HANYA JSON valid:\n"
             .'{"is_legitimate_running": boolean, "is_safe": boolean, "confidence": number (0..1), "reason": "alasan singkat Bahasa Indonesia maksimal 18 kata"}';
@@ -142,7 +142,7 @@ class SubmissionAutoModerationService
     }
 
     /**
-     * Evaluate a public GPX route submission for anti-duplicate (geospatial + title), sanity bounds, regex, and gpt-4o-mini check.
+     * Evaluate a public GPX route submission for anti-duplicate (geospatial + title), sanity bounds, regex, and gpt-6-luna check.
      *
      * @param  array<string, mixed>  $data
      * @return array{auto_approve:bool,layer:string,reason:string,duplicate_of:?string,regex_hits:list<string>,ai:array<string,mixed>}
@@ -197,7 +197,7 @@ class SubmissionAutoModerationService
             ];
         }
 
-        // 4. Layer 2: OpenAI gpt-4o-mini quality & safety check
+        // 4. Layer 2: OpenAI gpt-6-luna quality & safety check
         $prompt = "Evaluasi apakah kontribusi RUTE GPX LARI ini wajar, informatif, AMAN (bukan spam, iklan judi/scam, tautan berbahaya, teks asal-asalan seperti 'asdf'/'test 123', atau promosi non-lari).\n"
             ."Jawab HANYA JSON valid:\n"
             .'{"is_legitimate_running": boolean, "is_safe": boolean, "confidence": number (0..1), "reason": "alasan singkat Bahasa Indonesia maksimal 18 kata"}';
@@ -338,21 +338,27 @@ class SubmissionAutoModerationService
             return ['checked' => false, 'error' => 'missing_api_key'];
         }
 
-        $model = (string) config('services.openai.moderation_model', 'gpt-4o-mini');
+        $model = (string) config('services.openai.moderation_model', 'gpt-6-luna');
+
+        $payload = [
+            'model' => $model,
+            'response_format' => ['type' => 'json_object'],
+            'messages' => [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $userPrompt],
+            ],
+        ];
+        if (preg_match('/^(gpt-5|gpt-6|o1|o3|o4)/i', trim($model))) {
+            $payload['max_completion_tokens'] = 120;
+        } else {
+            $payload['temperature'] = 0.1;
+            $payload['max_tokens'] = 120;
+        }
 
         try {
             $response = Http::withToken($apiKey)
                 ->timeout(12)
-                ->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => $model,
-                    'temperature' => 0.1,
-                    'max_tokens' => 120,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages' => [
-                        ['role' => 'system', 'content' => $systemPrompt],
-                        ['role' => 'user', 'content' => $userPrompt],
-                    ],
-                ]);
+                ->post('https://api.openai.com/v1/chat/completions', $payload);
 
             if (! $response->successful()) {
                 Log::warning('Submission AI moderation non-200', ['status' => $response->status()]);

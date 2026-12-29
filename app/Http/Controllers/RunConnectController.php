@@ -345,13 +345,16 @@ class RunConnectController extends Controller
 
         // Gamification: Create Thread
         $user = Auth::user();
-        UserAchievement::create([
-            'user_id' => $user->id,
-            'activity_type' => 'create_thread',
-            'points' => 50,
-            'reference_id' => (string) $thread->id,
-        ]);
-        $user->increment('run_points', 50);
+        $createPts = \App\Models\PointRedemption::reward('create_thread');
+        if ($createPts > 0) {
+            UserAchievement::create([
+                'user_id' => $user->id,
+                'activity_type' => 'create_thread',
+                'points' => $createPts,
+                'reference_id' => (string) $thread->id,
+            ]);
+            $user->increment('run_points', $createPts);
+        }
 
         return response()->json([
             'message' => 'Running thread berhasil dibuat!',
@@ -1305,13 +1308,16 @@ class RunConnectController extends Controller
         // Gamification: Give points to approved user
         $user = $participant->user;
         if ($user) {
-            UserAchievement::create([
-                'user_id' => $user->id,
-                'activity_type' => 'join_thread',
-                'points' => 10,
-                'reference_id' => (string) $threadId,
-            ]);
-            $user->increment('run_points', 10);
+            $joinPts = \App\Models\PointRedemption::reward('join_thread');
+            if ($joinPts > 0) {
+                UserAchievement::create([
+                    'user_id' => $user->id,
+                    'activity_type' => 'join_thread',
+                    'points' => $joinPts,
+                    'reference_id' => (string) $threadId,
+                ]);
+                $user->increment('run_points', $joinPts);
+            }
         }
 
         // Notify participant
@@ -1542,14 +1548,17 @@ class RunConnectController extends Controller
         // Gamification bonus for uploading recap
         if ($request->hasFile('recap_image')) {
             $user = Auth::user();
-            \App\Models\UserAchievement::firstOrCreate([
-                'user_id' => $user->id,
-                'activity_type' => 'upload_recap',
-                'reference_id' => (string) $thread->id,
-            ], [
-                'points' => 20
-            ]);
-            $user->increment('run_points', 20);
+            $recapPts = \App\Models\PointRedemption::reward('upload_recap');
+            if ($recapPts > 0) {
+                \App\Models\UserAchievement::firstOrCreate([
+                    'user_id' => $user->id,
+                    'activity_type' => 'upload_recap',
+                    'reference_id' => (string) $thread->id,
+                ], [
+                    'points' => $recapPts
+                ]);
+                $user->increment('run_points', $recapPts);
+            }
         }
 
         return response()->json([

@@ -34,18 +34,22 @@ class OpenAiService
             return null;
         }
 
+        $payload = [
+            'model' => $model,
+            'messages' => [
+                ['role' => 'system', 'content' => $systemMessage],
+                ['role' => 'user', 'content' => $prompt],
+            ],
+        ];
+        if ($this->supportsTemperature($model)) {
+            $payload['temperature'] = 0.7;
+        }
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $this->apiKey,
                 'Content-Type' => 'application/json',
-            ])->timeout($this->timeout)->post($this->chatCompletionsUrl, [
-                'model' => $model,
-                'messages' => [
-                    ['role' => 'system', 'content' => $systemMessage],
-                    ['role' => 'user', 'content' => $prompt],
-                ],
-                'temperature' => 0.7,
-            ]);
+            ])->timeout($this->timeout)->post($this->chatCompletionsUrl, $payload);
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -636,8 +640,8 @@ Kembalikan HANYA objek JSON valid dengan key persis:
 {"name":null,"event_date":null,"start_time":null,"city_name":null,"location_name":null,"location_address":null,"race_type_name":null,"distances":[],"organizer_name":null,"organizer_contact":null,"registration_link":null,"social_media_link":null,"description_html":null,"error":null}
 PROMPT;
 
-        $primaryModel = trim((string) (config('services.openai.vision_model') ?: 'gpt-4o'));
-        $modelsToTry = array_values(array_unique(array_filter([$primaryModel, 'gpt-4o', 'gpt-4o-mini'])));
+        $primaryModel = trim((string) (config('services.openai.vision_model') ?: 'gpt-6-luna'));
+        $modelsToTry = array_values(array_unique(array_filter([$primaryModel, 'gpt-6-luna'])));
 
         $lastError = 'Gagal membaca gambar poster melalui OpenAI.';
 
@@ -672,11 +676,13 @@ PROMPT;
                         ],
                     ],
                 ],
-                'max_tokens' => 1800,
             ];
 
             if ($this->supportsTemperature($model)) {
                 $payload['temperature'] = 0.2;
+                $payload['max_tokens'] = 1800;
+            } else {
+                $payload['max_completion_tokens'] = 1800;
             }
 
             try {
@@ -729,7 +735,7 @@ PROMPT;
 
     /**
      * Extract participant identity data from Indonesian KTP, KIA, or SIM image (or raw OCR text)
-     * using OpenAI GPT-4 Vision models (gpt-4o with gpt-4o-mini fallback).
+     * using OpenAI vision model (gpt-6-luna).
      * Image is processed in-memory only and never persisted.
      */
     public function extractIdentityDocument(?string $base64DataUri, ?string $rawText = null): array
@@ -785,8 +791,8 @@ PROMPT;
             $userContent = "Ekstrak data KTP/KIA/SIM Indonesia dari teks berikut sesuai aturan JSON:\n---\n" . trim((string) $rawText) . "\n---";
         }
 
-        $configuredVision = trim((string) (config('services.openai.vision_model') ?: 'gpt-4o'));
-        $modelsToTry = array_values(array_unique(array_filter([$configuredVision, 'gpt-4o', 'gpt-4o-mini'])));
+        $configuredVision = trim((string) (config('services.openai.vision_model') ?: 'gpt-6-luna'));
+        $modelsToTry = array_values(array_unique(array_filter([$configuredVision, 'gpt-6-luna'])));
         $lastError = 'Gagal membaca gambar identitas melalui OpenAI.';
 
         foreach ($modelsToTry as $model) {
@@ -797,11 +803,13 @@ PROMPT;
                     ['role' => 'system', 'content' => $systemPrompt],
                     ['role' => 'user', 'content' => $userContent],
                 ],
-                'max_tokens' => 450,
             ];
 
             if ($this->supportsTemperature($model)) {
                 $payload['temperature'] = 0.0;
+                $payload['max_tokens'] = 450;
+            } else {
+                $payload['max_completion_tokens'] = 450;
             }
 
             try {

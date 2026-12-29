@@ -319,7 +319,7 @@ class RunLinkAdminController extends Controller
             'max_products' => (int) AppSettings::get('runlink_max_products', 20),
             'reserved_usernames' => (string) AppSettings::get('runlink_reserved_usernames', ''),
             'default_patterns' => RunLinkModerationService::DEFAULT_NEGATIVE_PATTERNS,
-            'ai_model' => (string) config('services.openai.moderation_model', 'gpt-4o-mini'),
+            'ai_model' => (string) config('services.openai.moderation_model', 'gpt-6-luna'),
             'ai_key_configured' => ! empty(config('services.openai.api_key')),
         ];
 
@@ -352,7 +352,7 @@ class RunLinkAdminController extends Controller
 
         AppSettings::set('runlink_global_enabled', $request->boolean('global_enabled') ? '1' : '0', 'boolean', 'runlink', 'Aktifkan RunLink Global');
         AppSettings::set('runlink_moderation_mode', $data['moderation_mode'], 'string', 'runlink', 'Mode Moderasi Produk Digital');
-        AppSettings::set('runlink_ai_moderation_enabled', $request->boolean('ai_moderation_enabled') ? '1' : '0', 'boolean', 'runlink', 'Moderasi AI GPT-4o-mini');
+        AppSettings::set('runlink_ai_moderation_enabled', $request->boolean('ai_moderation_enabled') ? '1' : '0', 'boolean', 'runlink', 'Moderasi AI GPT-6-luna');
         AppSettings::set('runlink_negative_regex', (string) ($data['negative_regex'] ?? ''), 'text', 'runlink', 'Regex Kata Negatif RunLink');
         AppSettings::set('runlink_escrow_hold_hours', (string) $data['escrow_hold_hours'], 'integer', 'runlink', 'Masa Tahan Escrow Digital (Jam)');
         AppSettings::set('runlink_max_upload_mb', (string) $data['max_upload_mb'], 'integer', 'runlink', 'Batas Ukuran Upload (MB)');

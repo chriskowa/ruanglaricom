@@ -718,7 +718,7 @@ class StravaController extends Controller
                 ."}\n\n"
                 ."Data workout:\n".json_encode($metrics, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-            $aiRaw = app(OpenAiService::class)->getAiResponse($userPrompt, $systemPrompt, 'gpt-4o');
+            $aiRaw = app(OpenAiService::class)->getAiResponse($userPrompt, $systemPrompt, 'gpt-6-luna');
             if (! $aiRaw) {
                 return response()->json([
                     'success' => false,
@@ -826,7 +826,7 @@ class StravaController extends Controller
                 'evidence' => [],
             ]);
             $raw['ai_analysis'] = [
-                'model' => 'gpt-4o',
+                'model' => 'gpt-6-luna',
                 'created_at' => now()->toIso8601String(),
                 'input_hash' => $inputHash,
                 'result' => $decoded,

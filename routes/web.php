@@ -1363,6 +1363,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/theme-settings', [App\Http\Controllers\Admin\ThemeSettingsController::class, 'update'])->name('theme.settings.update');
         Route::post('/theme-settings/reset', [App\Http\Controllers\Admin\ThemeSettingsController::class, 'reset'])->name('theme.settings.reset');
 
+        // Contribution Points Settings (Events, GPX, RunConnect, Redeem Rate)
+        Route::get('/point-settings', [App\Http\Controllers\Admin\PointSettingsController::class, 'index'])->name('point.settings');
+        Route::post('/point-settings', [App\Http\Controllers\Admin\PointSettingsController::class, 'update'])->name('point.settings.update');
+        Route::post('/point-settings/reset', [App\Http\Controllers\Admin\PointSettingsController::class, 'reset'])->name('point.settings.reset');
+
         Route::get('reports/event-finance', [App\Http\Controllers\Admin\EventFinanceReportController::class, 'index'])->name('reports.event-finance.index');
         Route::get('reports/event-finance/{event}', [App\Http\Controllers\Admin\EventFinanceReportController::class, 'show'])->name('reports.event-finance.show');
         Route::get('reports/event-finance/{event}/export-excel', [App\Http\Controllers\Admin\EventFinanceReportController::class, 'exportExcel'])->name('reports.event-finance.export-excel');

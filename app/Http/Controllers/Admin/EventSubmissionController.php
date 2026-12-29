@@ -109,8 +109,9 @@ class EventSubmissionController extends Controller
                 ->whereDate('created_at', now()->toDateString())
                 ->count();
 
-            if ($todayRewardCount < 3) {
-                $awardedPoints = 100;
+            $pointCfg = \App\Models\PointRedemption::config();
+            if ($pointCfg['submit_event'] > 0 && \App\Models\PointRedemption::withinDailyLimit($pointCfg['submit_event_daily_limit'], $todayRewardCount)) {
+                $awardedPoints = $pointCfg['submit_event'];
                 $submitter->addPoints($awardedPoints);
                 UserAchievement::create([
                     'user_id' => $submitter->id,
@@ -125,7 +126,7 @@ class EventSubmissionController extends Controller
                 'type' => 'event_submission',
                 'title' => 'Event Disetujui!',
                 'message' => $awardedPoints > 0
-                    ? 'Event "'.$submission->event_name.'" telah disetujui dan tampil di Jadwal Lari. Anda mendapatkan +'.$awardedPoints.' poin runner (Rp '.number_format($awardedPoints * 10, 0, ',', '.').').'
+                    ? 'Event "'.$submission->event_name.'" telah disetujui dan tampil di Jadwal Lari. Anda mendapatkan +'.$awardedPoints.' poin runner (Rp '.number_format($awardedPoints * $pointCfg['rate_idr'], 0, ',', '.').').'
                     : 'Event "'.$submission->event_name.'" telah disetujui dan tampil di Jadwal Lari.',
                 'reference_type' => EventSubmission::class,
                 'reference_id' => $submission->id,
