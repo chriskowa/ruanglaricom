@@ -1572,7 +1572,8 @@
                     Daftar Peserta Terdaftar
                 </div>
                 <div id="vue-participants-app" class="w-full max-w-full overflow-hidden">
-                    @include('events.partials.participants-table-light')
+                    @include('events.partials.after-race-podium', ['event' => $event, 'podiumVariant' => 'light'])
+@include('events.partials.participants-table-light')
                 </div>
             </div>
         @endif

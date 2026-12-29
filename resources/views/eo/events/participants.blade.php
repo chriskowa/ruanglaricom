@@ -112,6 +112,10 @@
                             <button type="button" onclick="openStaticExportModal()" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors" title="Generate HTML Statis + JSON (Report & BIB Check) tanpa beban PHP/Database">
                                 HTML Statis
                             </button>
+                            <label class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors" title="Tampilkan section Podium &amp; E-Certificate di halaman publik event">
+                                <input type="checkbox" class="accent-lime-400" {{ app(\App\Services\EventCertificateService::class)->isPodiumSectionEnabled($event) ? 'checked' : '' }} onchange="window.rlTogglePodiumVisibility(this)">
+                                Podium Web
+                            </label>
                             <button type="button" onclick="openDoorprizeModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors">
                                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 0H4m8 0h8m-8 0a2 2 0 102 2h-2zm0 0a2 2 0 11-2 2h2z" /></svg>
                                 Doorprize
@@ -993,6 +997,9 @@
                                         </svg>
                                     </button>
                                 @endif
+                                <button type="button" onclick="event.stopPropagation(); window.rlOpenPodiumModal({ id: {{ $participant->id }}, name: {{ Js::from($participant->name) }}, bib: {{ Js::from($participant->bib_number ?? '') }}, category: {{ Js::from($participant->category?->name ?? 'Umum') }}, position: {{ $participant->podium_position ? (int) $participant->podium_position : 'null' }}, group: {{ Js::from($participant->podium_group ?? '') }}, label: {{ Js::from($participant->podium_label ?? '') }}, time: {{ Js::from($participant->formatted_result_time ?? '') }} })" class="px-2 py-1.5 rounded-md text-xs font-semibold transition-colors {{ $participant->podium_position ? 'bg-lime-400 text-slate-950 hover:bg-lime-300' : 'bg-slate-800 text-slate-200 hover:bg-slate-700' }}" title="Verifikasi Status Juara (1-10 Besar)">
+                                    {{ $participant->podium_position ? 'J'.$participant->podium_position : 'Juara' }}
+                                </button>
                                 <button type="button" onclick="event.stopPropagation(); openEticketModalById({{ $participant->id }})" class="p-2 rounded-lg bg-slate-800 text-yellow-400 hover:bg-slate-700 hover:text-yellow-300 transition-colors" title="Lihat dan Cetak E-Ticket">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>
                                 </button>
@@ -3223,4 +3230,9 @@
     };
 
 </script>
+@include('events.partials.podium-verify-modal', [
+    'podiumEndpointBase' => route('eo.events.participants.podium', ['event' => $event->id, 'participant' => '__PARTICIPANT_ID__']),
+    'podiumVisibilityUrl' => route('eo.events.podium.visibility', ['event' => $event->id]),
+    'podiumEnabled' => app(\App\Services\EventCertificateService::class)->isPodiumSectionEnabled($event),
+])
 @endsection

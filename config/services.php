@@ -34,6 +34,14 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'garmin' => [
+        'client_id' => env('GARMIN_CLIENT_ID'),
+        'client_secret' => env('GARMIN_CLIENT_SECRET'),
+        'redirect' => env('GARMIN_REDIRECT_URI'),
+        'training_api_enabled' => (bool) env('GARMIN_TRAINING_API_ENABLED', false),
+        'webhook_secret' => env('GARMIN_WEBHOOK_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

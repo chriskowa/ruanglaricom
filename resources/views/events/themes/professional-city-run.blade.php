@@ -983,7 +983,8 @@
         @endif
     </main>
 
-    <footer class="bg-white border-t border-slate-200 py-10">
+    @include('events.partials.after-race-podium', ['event' => $event, 'podiumVariant' => 'light'])
+<footer class="bg-white border-t border-slate-200 py-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
             <p class="font-bold text-slate-900">{{ $event->name }}</p>
             <p>&copy; {{ date('Y') }} {{ $event->name }}. Didukung oleh <a href="{{ url('/') }}" class="text-slate-900 font-semibold hover:underline">RuangLari</a>.</p>

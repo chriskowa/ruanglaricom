@@ -520,6 +520,76 @@ class PublicEventReportController extends Controller
         return back()->with('success', 'Peserta berhasil diperbarui.');
     }
 
+    public function updateParticipantPodium(Request $request, $event, $participantId, \App\Services\EventCertificateService $service)
+    {
+        if (! $this->hasValidReportSession($event)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
+
+        $participant = Participant::with('category')
+            ->whereHas('transaction', fn ($q) => $q->where('event_id', $eventModel->id))
+            ->findOrFail($participantId);
+
+        $validated = $request->validate([
+            'podium_position' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'podium_group' => ['nullable', 'string', 'max:60'],
+            'podium_label' => ['nullable', 'string', 'max:120'],
+            'result_time' => ['nullable', 'string', 'max:20'],
+            'force_replace' => ['nullable', 'boolean'],
+        ]);
+
+        $verifier = trim((string) ($request->user()?->name ?: $request->input('verifier_name', 'Panitia Report')));
+        $result = $service->savePodiumVerification($eventModel, $participant, $validated, $verifier);
+        $this->bustReportSummaryCache((int) $eventModel->id);
+        $this->bustOfflineSnapshotCache((int) $eventModel->id);
+
+        if (! $result['ok']) {
+            return response()->json([
+                'success' => false,
+                'conflict' => (bool) ($result['conflict'] ?? false),
+                'message' => $result['message'],
+            ], ! empty($result['conflict']) ? 409 : 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'participant' => $result['participant'] ?? null,
+        ]);
+    }
+
+    public function togglePodiumVisibility(Request $request, $event, \App\Services\EventCertificateService $service)
+    {
+        if (! $this->hasValidReportSession($event)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $eventModel = $this->resolveReportEventModel($event);
+        if (! $eventModel) {
+            abort(404, 'Event tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $service->setPodiumVisibility($eventModel, (bool) $validated['enabled']);
+        $this->bustReportSummaryCache((int) $eventModel->id);
+
+        return response()->json([
+            'success' => true,
+            'enabled' => (bool) $validated['enabled'],
+            'message' => $validated['enabled']
+                ? 'Section Podium & E-Certificate ditampilkan di halaman event.'
+                : 'Section Podium & E-Certificate disembunyikan dari halaman event.',
+        ]);
+    }
+
     private function buildSalesSeries(int $eventId, array $filters): array
     {
         $group = ($filters['sales_group'] ?? 'day') === 'month' ? 'month' : 'day';

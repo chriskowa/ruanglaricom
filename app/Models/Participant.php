@@ -43,6 +43,11 @@ class Participant extends Model
         'price_type',
         'isApproved',
         'result_time_ms',
+        'podium_position',
+        'podium_group',
+        'podium_label',
+        'podium_verified_at',
+        'podium_verified_by',
         'notes',
     ];
 
@@ -50,9 +55,32 @@ class Participant extends Model
         'isApproved' => 'boolean',
         'is_picked_up' => 'boolean',
         'picked_up_at' => 'datetime',
+        'podium_position' => 'integer',
+        'podium_verified_at' => 'datetime',
         'addons' => 'array',
         'date_of_birth' => 'date',
     ];
+
+    public function getFormattedResultTimeAttribute(): ?string
+    {
+        $ms = (int) ($this->result_time_ms ?? 0);
+        if ($ms <= 0) {
+            return null;
+        }
+        $totalSec = (int) floor($ms / 1000);
+        $h = (int) floor($totalSec / 3600);
+        $m = (int) floor(($totalSec % 3600) / 60);
+        $s = $totalSec % 60;
+
+        return sprintf('%02d:%02d:%02d', $h, $m, $s);
+    }
+
+    public function getIsPodiumAttribute(): bool
+    {
+        $pos = (int) ($this->podium_position ?? 0);
+
+        return $pos >= 1 && $pos <= 10;
+    }
 
     public function transaction(): BelongsTo
     {

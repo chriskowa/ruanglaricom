@@ -2821,7 +2821,8 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-12 text-slate-600 text-xs">
+    @include('events.partials.after-race-podium', ['event' => $event, 'podiumVariant' => 'light'])
+<footer class="bg-white border-t border-slate-200 py-12 text-slate-600 text-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col md:flex-row justify-between items-center gap-6">
                 <div>

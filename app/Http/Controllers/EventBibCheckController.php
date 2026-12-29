@@ -245,6 +245,9 @@ class EventBibCheckController extends Controller
                 'gender',
                 'date_of_birth',
                 'blood_type',
+                'is_picked_up',
+                'isApproved',
+                'result_time_ms',
                 'emergency_contact_name',
                 'emergency_contact_number',
                 'emergency_contact_relation',
@@ -252,7 +255,7 @@ class EventBibCheckController extends Controller
             ->with([
                 'category:id,name,quota',
                 'package:id,name',
-                'transaction:id,coupon_id',
+                'transaction:id,coupon_id,payment_status',
                 'transaction.coupon:id,code',
             ])
             ->whereHas('transaction', function ($q) use ($event) {
@@ -262,6 +265,10 @@ class EventBibCheckController extends Controller
 
         if ($event->requires_approval) {
             $baseQuery->where('isApproved', true);
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('participants', 'podium_position')) {
+            $baseQuery->addSelect(['podium_position', 'podium_group', 'podium_label']);
         }
 
         // 0. E-Ticket QR match: TICKET-{participantId}-{transactionId} or TICKET-{participantId}
@@ -322,6 +329,37 @@ class EventBibCheckController extends Controller
             }
         }
 
+        // 4. Universal short-suffix fallback (e.g. "0002" or "2" matching "LATIHANBEB-2026-0002")
+        $trimmedDigits = ltrim($bib, '0');
+        $escapedSuffix = addcslashes($bib, '%_\\');
+        $suffixMatch = (clone $baseQuery)
+            ->where(function ($q) use ($escapedSuffix) {
+                $q->where('bib_number', 'like', '%-' . $escapedSuffix)
+                    ->orWhere('bib_number', 'like', '%_' . $escapedSuffix)
+                    ->orWhere('bib_number', 'like', '% ' . $escapedSuffix);
+            })
+            ->limit(2)
+            ->get();
+        if ($suffixMatch->count() === 1) {
+            return $suffixMatch->first();
+        }
+
+        if ($trimmedDigits !== '' && ctype_digit($trimmedDigits)) {
+            $padded = str_pad($trimmedDigits, 4, '0', STR_PAD_LEFT);
+            $padCandidates = (clone $baseQuery)
+                ->where(function ($q) use ($padded, $trimmedDigits) {
+                    $q->where('bib_number', 'like', '%-' . $padded)
+                        ->orWhere('bib_number', 'like', '%-' . $trimmedDigits)
+                        ->orWhere('bib_number', $padded)
+                        ->orWhere('bib_number', $trimmedDigits);
+                })
+                ->limit(2)
+                ->get();
+            if ($padCandidates->count() === 1) {
+                return $padCandidates->first();
+            }
+        }
+
         return null;
     }
 
@@ -362,16 +400,30 @@ class EventBibCheckController extends Controller
         $bibName = trim((string) ($participant->bib_name ?? ''));
         $bloodType = trim((string) ($participant->blood_type ?? ''));
 
+        $certService = app(\App\Services\EventCertificateService::class);
+        $rawBib = trim((string) ($participant->bib_number ?? ''));
+        $certEligible = $certService->isEligible($event, $participant) && $rawBib !== '';
+        $podiumPos = isset($participant->podium_position) ? (int) $participant->podium_position : 0;
+        $resultTimeFormatted = \App\Services\EventCertificateService::formatMs($participant->result_time_ms ? (int) $participant->result_time_ms : null);
+
         $payload = [
             'name' => $fullName !== '' ? strtoupper($fullName) : '-',
             'bib_name' => $bibName !== '' ? strtoupper($bibName) : ($fullName !== '' ? strtoupper($fullName) : '-'),
             'bib_number' => $displayBib,
-            'raw_bib' => trim((string) ($participant->bib_number ?? '')),
+            'raw_bib' => $rawBib,
             'gender' => $this->normalizeGender($participant->gender),
             'category' => $participant->category?->name ?? ($participant->package?->name ?? '-'),
             'blood_type' => $bloodType !== '' ? strtoupper($bloodType) : '-',
             'age_group' => $participant->getAgeGroup($event->start_at) ?: '-',
             'coupon_code' => $participant->transaction?->coupon?->code ?? '-',
+            'is_picked_up' => (bool) $participant->is_picked_up,
+            'podium_position' => $podiumPos >= 1 && $podiumPos <= 10 ? $podiumPos : null,
+            'podium_group' => $participant->podium_group ?? null,
+            'podium_label' => $participant->podium_label ?? null,
+            'result_time_formatted' => $resultTimeFormatted,
+            'certificate_eligible' => $certEligible,
+            'certificate_story_url' => $certEligible ? route('events.certificate.download', ['slug' => $event->slug, 'bib' => $rawBib, 'format' => 'story']) : null,
+            'certificate_landscape_url' => $certEligible ? route('events.certificate.download', ['slug' => $event->slug, 'bib' => $rawBib, 'format' => 'landscape']) : null,
         ];
 
         if ($this->bibDesignUsesEmergencyContact($event)) {

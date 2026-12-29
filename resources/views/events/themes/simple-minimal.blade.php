@@ -491,7 +491,8 @@
         'sectionClass' => 'py-12 border-t border-gray-100 max-w-5xl mx-auto px-4'
     ])
 
-    <footer class="border-t border-gray-100 py-8 text-center text-xs text-gray-400">
+    @include('events.partials.after-race-podium', ['event' => $event, 'podiumVariant' => 'light'])
+<footer class="border-t border-gray-100 py-8 text-center text-xs text-gray-400">
         &copy; {{ date('Y') }} {{ $event->name }}. All rights reserved.
     </footer>
 

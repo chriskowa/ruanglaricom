@@ -1097,6 +1097,10 @@
                         <i class="fa-solid fa-gift text-xs text-slate-300" aria-hidden="true"></i>
                         <span>Doorprize</span>
                     </button>
+                    <label class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-2 cursor-pointer transition" title="Tampilkan section Podium &amp; E-Certificate di halaman publik event">
+                        <input type="checkbox" class="accent-lime-400" {{ app(\App\Services\EventCertificateService::class)->isPodiumSectionEnabled($event) ? 'checked' : '' }} onchange="window.rlTogglePodiumVisibility(this)">
+                        <span>Podium Web</span>
+                    </label>
                     <a id="export-csv-btn" href="#" onclick="window.location.href=getExportUrl('csv'); return false;" class="px-3 py-1.5 rounded-md bg-green-700 hover:bg-green-600 text-white font-semibold text-xs transition flex items-center gap-1.5 border border-green-600">
                         <i class="fa-solid fa-file-csv text-xs" aria-hidden="true"></i>
                         <span>CSV</span>
@@ -1431,7 +1435,12 @@
                                 </td>
                                 <td class="px-3 py-2 no-click">
                                     <span class="mobile-label text-slate-400 font-bold text-xs uppercase">Aksi</span>
-                                    <div class="cell-value text-right md:text-left">
+                                    <div class="cell-value text-right md:text-left flex flex-wrap justify-end md:justify-start gap-1.5">
+                                        <button type="button" 
+                                            onclick="window.rlOpenPodiumModal({ id: {{ $p->id }}, name: {{ Js::from($p->name) }}, bib: {{ Js::from($p->bib_number ?? '') }}, category: {{ Js::from($p->category?->name ?? 'Umum') }}, position: {{ $p->podium_position ? (int) $p->podium_position : 'null' }}, group: {{ Js::from($p->podium_group ?? '') }}, label: {{ Js::from($p->podium_label ?? '') }}, time: {{ Js::from($p->formatted_result_time ?? '') }} })"
+                                            class="px-2 py-1 text-xs rounded-md font-semibold border transition {{ $p->podium_position ? 'bg-lime-400 text-slate-950 border-lime-400 hover:bg-lime-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700' }}">
+                                            {{ $p->podium_position ? 'Juara '.$p->podium_position : 'Juara' }}
+                                        </button>
                                         <button type="button" 
                                             onclick="openDetailModalFromRow(this.closest('tr'))"
                                             class="px-2.5 py-1 text-xs rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold transition">
@@ -6131,4 +6140,9 @@
         renderSalesChart(initialSales);
     })();
 </script>
+@include('events.partials.podium-verify-modal', [
+    'podiumEndpointBase' => route('report.participant.podium', ['event' => $event->id, 'participant' => '__PARTICIPANT_ID__']),
+    'podiumVisibilityUrl' => route('report.podium.visibility', ['event' => $event->id]),
+    'podiumEnabled' => app(\App\Services\EventCertificateService::class)->isPodiumSectionEnabled($event),
+])
 @endpush

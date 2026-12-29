@@ -605,6 +605,8 @@ Route::post('/reports/{event}/participants/{participant}', [App\Http\Controllers
 Route::get('/reports/{event}/export', [App\Http\Controllers\PublicEventReportController::class, 'exportParticipants'])->name('report.export');
 Route::get('/reports/{event}/export-xlsx', [App\Http\Controllers\PublicEventReportController::class, 'exportParticipantsXlsx'])->name('report.export.xlsx');
 Route::post('/reports/{event}/participants/{participant}/status', [App\Http\Controllers\PublicEventReportController::class, 'updateParticipantStatus'])->name('report.participant.status');
+Route::post('/reports/{event}/participants/{participant}/podium', [App\Http\Controllers\PublicEventReportController::class, 'updateParticipantPodium'])->name('report.participant.podium');
+Route::post('/reports/{event}/podium-visibility', [App\Http\Controllers\PublicEventReportController::class, 'togglePodiumVisibility'])->name('report.podium.visibility');
 Route::post('/reports/{event}/scan-qr', [App\Http\Controllers\PublicEventReportController::class, 'scanQr'])->name('report.scan-qr');
 Route::get('/reports/{event}/recent-scans', [App\Http\Controllers\PublicEventReportController::class, 'recentScans'])->name('report.recent-scans');
 Route::get('/reports/{event}/offline-snapshot', [App\Http\Controllers\PublicEventReportController::class, 'offlineSnapshot'])
@@ -799,6 +801,13 @@ Route::get('/event/{slug}/participants-list', [App\Http\Controllers\PublicEventC
 Route::get('/event/{slug}/bib-check', [App\Http\Controllers\EventBibCheckController::class, 'show'])->name('events.bib-check');
 Route::get('/event/{slug}/bib-check/export-html', [App\Http\Controllers\EventBibCheckController::class, 'exportStaticHtml'])->middleware('auth')->name('events.bib-check.export-html');
 Route::get('/event/{slug}/bib/{bib}', [App\Http\Controllers\EventBibCheckController::class, 'show'])->where('bib', '[^/]+')->name('events.bib-check.bib');
+Route::get('/event/{slug}/certificate/{bib}', [App\Http\Controllers\EventCertificateController::class, 'download'])
+    ->where('bib', '[^/]+')
+    ->middleware('throttle:60,1')
+    ->name('events.certificate.download');
+Route::get('/api/events/{slug}/podium', [App\Http\Controllers\EventCertificateController::class, 'podiumJson'])
+    ->middleware('throttle:120,1')
+    ->name('api.events.podium');
 Route::get('/api/events/{slug}/bib-check', [App\Http\Controllers\EventBibCheckController::class, 'lookup'])->middleware('throttle:120,1')->name('api.events.bib-check');
 Route::get('/api/events/{slug}/waiting-room/status', [App\Http\Controllers\PublicEventController::class, 'waitingRoomStatus'])
     ->withoutMiddleware([
@@ -1414,9 +1423,18 @@ Route::middleware('auth')->group(function () {
         });
         Route::get('/programs', [App\Http\Controllers\Runner\ProgramController::class, 'index'])->name('programs');
 
-        // Runner Integrations (Strava, Email, WhatsApp)
+        // Runner Integrations (Strava, Garmin, Email, WhatsApp)
         Route::get('/integrations', [App\Http\Controllers\Runner\IntegrationController::class, 'index'])->name('integrations.index');
         Route::post('/integrations/verify-email', [App\Http\Controllers\Runner\IntegrationController::class, 'sendVerificationEmail'])->name('integrations.verify-email');
+
+        Route::get('/garmin/connect', [App\Http\Controllers\Runner\GarminController::class, 'connect'])->name('garmin.connect');
+        Route::get('/garmin/callback', [App\Http\Controllers\Runner\GarminController::class, 'callback'])->name('garmin.callback');
+        Route::post('/garmin/disconnect', [App\Http\Controllers\Runner\GarminController::class, 'disconnect'])->name('garmin.disconnect');
+        Route::post('/garmin/sync-program', [App\Http\Controllers\Runner\GarminController::class, 'syncProgram'])->name('garmin.sync-program');
+        Route::post('/garmin/sync-self-coaching', [App\Http\Controllers\Runner\GarminController::class, 'syncSelfCoaching'])->name('garmin.sync-self-coaching');
+        Route::get('/garmin/export-ics', [App\Http\Controllers\Runner\GarminController::class, 'exportIcs'])->name('garmin.export-ics');
+        Route::post('/garmin/watch-token', [App\Http\Controllers\Runner\GarminController::class, 'issueWatchToken'])->name('garmin.watch-token');
+        Route::delete('/garmin/watch-token', [App\Http\Controllers\Runner\GarminController::class, 'revokeWatchToken'])->name('garmin.watch-token.revoke');
 
         Route::get('/strava/connect', [App\Http\Controllers\Runner\StravaController::class, 'connect'])->name('strava.connect');
         Route::get('/strava/callback', [App\Http\Controllers\Runner\StravaController::class, 'callback'])->name('strava.callback');
@@ -1693,6 +1711,8 @@ Route::post('events/{event}/participants/static-export/publish', [App\Http\Contr
         Route::post('events/{event}/participants/bib-check-settings', [App\Http\Controllers\EO\EventController::class, 'saveBibCheckSettings'])->name('events.participants.bib-check-settings');
         Route::get('events/{event}/participants/doorprize-list', [App\Http\Controllers\EO\EventController::class, 'doorprizeList'])->name('events.participants.doorprize-list');
         Route::post('events/{event}/participants/{participant}/status', [App\Http\Controllers\EO\EventController::class, 'updateParticipantStatus'])->name('events.participants.status');
+Route::post('events/{event}/participants/{participant}/podium', [App\Http\Controllers\EO\EventController::class, 'updateParticipantPodium'])->name('events.participants.podium');
+Route::post('events/{event}/podium-visibility', [App\Http\Controllers\EO\EventController::class, 'togglePodiumVisibility'])->name('events.podium.visibility');
         Route::post('events/{event}/participants/{participant}/approve', [App\Http\Controllers\EO\EventController::class, 'approveParticipant'])->name('events.participants.approve');
         Route::post('events/{event}/participants/{participant}/reject', [App\Http\Controllers\EO\EventController::class, 'rejectParticipant'])->name('events.participants.reject');
         Route::post('events/{event}/participants/bulk-approve', [App\Http\Controllers\EO\EventController::class, 'bulkApproveParticipants'])->name('events.participants.bulk-approve');

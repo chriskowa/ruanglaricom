@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\ArticleApiController;
 use App\Http\Controllers\Api\V1\AuthApiController;
 use App\Http\Controllers\Api\V1\CommunityApiController;
 use App\Http\Controllers\Api\V1\EventCalendarApiController;
+use App\Http\Controllers\Api\V1\GarminApiController;
 use App\Http\Controllers\Api\V1\MarketplaceApiController;
 use App\Http\Controllers\Api\V1\NotificationApiController;
 use App\Http\Controllers\Api\V1\ProfileApiController;
@@ -53,6 +54,16 @@ Route::prefix('v1')->group(function () {
     // Public Running Communities Routes
     Route::get('/communities', [CommunityApiController::class, 'index'])->name('api.v1.communities.index');
     Route::get('/communities/{slug}', [CommunityApiController::class, 'show'])->name('api.v1.communities.show');
+
+    // Garmin Connect IQ Watch Sync (uses api.auth directly -> AuthenticateApiToken, scoped garmin:watch token)
+    Route::get('/garmin/watch-summary', [GarminApiController::class, 'watchSummary'])
+        ->middleware(['api.auth', 'throttle:30,1'])
+        ->name('api.v1.garmin.watch-summary');
+
+    // Garmin Connect Activity Push Webhook (verified by X-Garmin-Webhook-Secret)
+    Route::post('/garmin/webhook/activities', [GarminApiController::class, 'activityWebhook'])
+        ->middleware('throttle:60,1')
+        ->name('api.v1.garmin.webhook.activities');
 
     // Protected Routes (Requires Bearer Token via Sanctum / API Token)
     Route::middleware(['auth:sanctum'])->group(function () {

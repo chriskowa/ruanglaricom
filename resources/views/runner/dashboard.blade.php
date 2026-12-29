@@ -867,6 +867,17 @@
                         </a>
                     @endif
 
+                    @if(!empty($garminConnected))
+                        <a href="{{ route('runner.integrations.index') }}" class="runner-action" title="Kelola sinkronisasi Garmin Connect">
+                            <span>Garmin</span>
+                            <span class="runner-action__status">Aktif</span>
+                        </a>
+                    @else
+                        <a href="{{ route('runner.integrations.index') }}" class="runner-action" title="Hubungkan akun Garmin Connect">
+                            <span>Sync Garmin</span>
+                        </a>
+                    @endif
+
                     <a href="{{ route('runner.programs') }}" class="runner-action">
                         <span>Program saya</span>
                     </a>
@@ -1727,7 +1738,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-4 flex gap-2">
+                        <div class="mt-4 flex flex-wrap gap-2">
                             @if($stravaConnected)
                                 <button
                                     type="button"
@@ -1735,15 +1746,21 @@
                                     class="flex-1 px-4 min-h-[44px] rounded-md bg-lime-400 text-slate-950 font-bold text-sm hover:bg-lime-300 transition disabled:opacity-60 cursor-pointer"
                                     :disabled="syncing"
                                 >
-                                    <span x-show="!syncing">Sync Now</span>
+                                    <span x-show="!syncing">Sync Strava</span>
                                     <span x-show="syncing">Menyinkronkan...</span>
                                 </button>
+                                <a href="{{ route('runner.integrations.index') }}" class="px-4 min-h-[44px] rounded-md bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 transition font-semibold text-sm flex items-center justify-center">
+                                    {{ !empty($garminConnected) ? 'Garmin Aktif' : 'Sync Garmin' }}
+                                </a>
                                 <a href="{{ route('runner.calendar') }}" class="px-4 min-h-[44px] rounded-md bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 transition font-semibold text-sm flex items-center justify-center">
                                     Calendar
                                 </a>
                             @else
                                 <a href="{{ route('runner.strava.connect') }}" class="flex-1 px-4 min-h-[44px] rounded-md bg-orange-600 text-white font-semibold text-sm hover:bg-orange-500 transition flex items-center justify-center">
                                     Hubungkan Strava
+                                </a>
+                                <a href="{{ route('runner.integrations.index') }}" class="px-4 min-h-[44px] rounded-md bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 transition font-semibold text-sm flex items-center justify-center">
+                                    {{ !empty($garminConnected) ? 'Garmin Aktif' : 'Sync Garmin' }}
                                 </a>
                                 <a href="{{ route('runner.calendar') }}" class="px-4 min-h-[44px] rounded-md bg-slate-800 border border-slate-700 text-white hover:bg-slate-700 transition font-semibold text-sm flex items-center justify-center">
                                     Calendar

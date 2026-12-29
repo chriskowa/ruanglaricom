@@ -2335,7 +2335,8 @@
         'sectionClass' => 'py-16 bg-dark-950 border-t border-white/5'
     ])
 
-    <footer class="bg-dark-950 border-t border-white/5 py-12 text-slate-500 text-sm">
+    @include('events.partials.after-race-podium', ['event' => $event, 'podiumVariant' => 'dark'])
+<footer class="bg-dark-950 border-t border-white/5 py-12 text-slate-500 text-sm">
         <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
             <div class="text-center md:text-left">
                 <strong class="text-white text-lg block mb-1">{{ $event->name }}</strong>

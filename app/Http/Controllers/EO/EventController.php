@@ -5332,6 +5332,61 @@ class EventController extends Controller
         return back()->with('success', $message);
     }
 
+    public function updateParticipantPodium(Request $request, Event $event, \App\Models\Participant $participant, \App\Services\EventCertificateService $service)
+    {
+        $this->authorizeEvent($event);
+
+        if (! $participant->transaction || (int) $participant->transaction->event_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $participant->loadMissing('category');
+
+        $validated = $request->validate([
+            'podium_position' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'podium_group' => ['nullable', 'string', 'max:60'],
+            'podium_label' => ['nullable', 'string', 'max:120'],
+            'result_time' => ['nullable', 'string', 'max:20'],
+            'force_replace' => ['nullable', 'boolean'],
+        ]);
+
+        $verifier = (string) ($request->user()?->name ?: 'EO');
+        $result = $service->savePodiumVerification($event, $participant, $validated, $verifier);
+
+        if (! $result['ok']) {
+            return response()->json([
+                'success' => false,
+                'conflict' => (bool) ($result['conflict'] ?? false),
+                'message' => $result['message'],
+            ], ! empty($result['conflict']) ? 409 : 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'participant' => $result['participant'] ?? null,
+        ]);
+    }
+
+    public function togglePodiumVisibility(Request $request, Event $event, \App\Services\EventCertificateService $service)
+    {
+        $this->authorizeEvent($event);
+
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $service->setPodiumVisibility($event, (bool) $validated['enabled']);
+
+        return response()->json([
+            'success' => true,
+            'enabled' => (bool) $validated['enabled'],
+            'message' => $validated['enabled']
+                ? 'Section Podium & E-Certificate ditampilkan di halaman event.'
+                : 'Section Podium & E-Certificate disembunyikan dari halaman event.',
+        ]);
+    }
+
     /**
      * Update participant picked up status
      */

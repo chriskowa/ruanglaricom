@@ -574,7 +574,11 @@ class DashboardController extends Controller
             ])
             ->count();
 
+        $garminConnected = \Illuminate\Support\Facades\Schema::hasTable('garmin_connections')
+            && \App\Models\GarminConnection::where('user_id', $user->id)->exists();
+
         return view('runner.dashboard', [
+            'garminConnected' => $garminConnected,
             'activeEnrollments' => $activeEnrollments,
             'walletBalance' => $user->wallet ? $user->wallet->balance : 0,
             'totalEarnings' => $totalEarnings,
