@@ -3053,28 +3053,39 @@
                 formErrorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
 
+            function validateCodPhoto() {
+                const selectedMethod = form.querySelector('input[name="payment_method"]:checked')?.value || '';
+                const breakdownContainer = document.getElementById('qlPriceBreakdownContainer');
+                const isFree = breakdownContainer ? breakdownContainer.classList.contains('hidden') : false;
+                if (selectedMethod !== 'cod' || isFree) return true;
+
+                const items = getParticipantItems();
+                for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    const photoVal = item.querySelector('input[data-field="photo"]')?.value?.trim();
+                    const pName = item.querySelector('[data-field="name"]')?.value?.trim() || ('Peserta ' + (i + 1));
+                    if (!photoVal) {
+                        setSubmittingState(false);
+                        showFormError('Untuk metode Bayar di Tempat (COD), ' + pName + ' wajib mengunggah/mengambil foto wajah atau identitas.');
+                        const photoContainer = item.querySelector('[data-photo-container]');
+                        if (photoContainer) {
+                            photoContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            photoContainer.classList.add('ring-2', 'ring-orange-500');
+                            setTimeout(() => photoContainer.classList.remove('ring-2', 'ring-orange-500'), 3000);
+                        }
+                        return false;
+                    }
+                }
+                return true;
+            }
+
             function processSubmission() {
                 showFormError('');
-                const selectedMethod = form.querySelector('input[name="payment_method"]:checked')?.value || '';
-                const items = getParticipantItems();
 
-                // Validate COD photo requirement
-                if (selectedMethod === 'cod') {
-                    for (let i = 0; i < items.length; i++) {
-                        const item = items[i];
-                        const photoVal = item.querySelector('input[data-field="photo"]')?.value?.trim();
-                        const pName = item.querySelector('[data-field="name"]')?.value?.trim() || ('Peserta ' + (i + 1));
-                        if (!photoVal) {
-                            showFormError('Untuk metode Bayar di Tempat (COD), ' + pName + ' wajib mengunggah/mengambil foto wajah atau identitas.');
-                            const photoContainer = item.querySelector('[data-photo-container]');
-                            if (photoContainer) {
-                                photoContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                photoContainer.classList.add('ring-2', 'ring-orange-500');
-                                setTimeout(() => photoContainer.classList.remove('ring-2', 'ring-orange-500'), 3000);
-                            }
-                            return;
-                        }
-                    }
+                // Validate COD photo requirement (always unlock button on failure)
+                if (!validateCodPhoto()) {
+                    setSubmittingState(false);
+                    return;
                 }
 
                 fillHiddenFields();
@@ -3131,6 +3142,9 @@
                         if (response.status === 429) {
                             throw new Error('Terlalu banyak percobaan pendaftaran. Silakan tunggu 1 menit lalu coba lagi.');
                         }
+                        if (response.status === 503) {
+                            throw new Error('Server sedang sibuk sementara (503). Tunggu beberapa detik lalu coba klik Proses Pendaftaran lagi.');
+                        }
                         throw new Error('Terjadi kesalahan pada server (Status ' + response.status + ').');
                     }
 
@@ -3175,6 +3189,9 @@
 
             participantsWrapper.addEventListener('change', function(e) {
                 const target = e.target;
+                if (target.matches('.photo-file-input')) {
+                    showFormError('');
+                }
                 if (target.matches('[data-target-hour], [data-target-minute], [data-target-second]')) {
                     const card = target.closest('[data-participant-item]');
                     if (card) {
@@ -3190,6 +3207,10 @@
             });
 
             form.addEventListener('change', function(e) {
+                if (e.target.matches('input[name="payment_method"]')) {
+                    showFormError('');
+                    setSubmittingState(false);
+                }
                 if (e.target.matches('input[data-field="category_id"], input[data-addon-price], input[name="payment_method"]')) {
                     updateSummary();
                 }
@@ -3204,6 +3225,12 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
                 showFormError('');
+
+                // Validate COD photo BEFORE running reCAPTCHA or locking submit button
+                if (!validateCodPhoto()) {
+                    return;
+                }
+
                 @if($recaptchaSiteKey)
                     setSubmittingState(true);
                     if (typeof grecaptcha === 'undefined') {
@@ -3211,8 +3238,19 @@
                         showFormError('Verifikasi keamanan (reCAPTCHA) gagal dimuat. Pastikan koneksi stabil, nonaktifkan AdBlock sementara, lalu refresh halaman.');
                         return;
                     }
+                    let recaptchaDone = false;
+                    const recaptchaTimer = setTimeout(function() {
+                        if (!recaptchaDone) {
+                            recaptchaDone = true;
+                            setSubmittingState(false);
+                            showFormError('Verifikasi keamanan (reCAPTCHA) terlalu lama merespons. Silakan coba klik daftar lagi.');
+                        }
+                    }, 10000);
                     grecaptcha.ready(function() {
                         grecaptcha.execute('{{ $recaptchaSiteKey }}', { action: 'event_register' }).then(function(token) {
+                            if (recaptchaDone) return;
+                            recaptchaDone = true;
+                            clearTimeout(recaptchaTimer);
                             let input = document.getElementById('recaptchaToken');
                             if (!input) {
                                 input = document.createElement('input');
@@ -3224,6 +3262,9 @@
                             input.value = token;
                             processSubmission();
                         }).catch(function() {
+                            if (recaptchaDone) return;
+                            recaptchaDone = true;
+                            clearTimeout(recaptchaTimer);
                             setSubmittingState(false);
                             showFormError('Verifikasi keamanan (reCAPTCHA) gagal. Silakan coba klik daftar lagi atau refresh halaman.');
                         });
