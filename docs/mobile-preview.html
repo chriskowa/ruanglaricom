@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RuangLari 2027 • Prototype mobile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<style>
+/* Adaptasi token dan tanda merek races/assets/css/race.css */
+:root{--ink:#101713;--paper:#f1f0e9;--white:#fbfcf7;--lime:#d5ff58;--orange:#ff754e;--forest:#294d3b;--display:'Space Grotesk',Arial,sans-serif;--mono:'DM Mono',monospace}
+*{box-sizing:border-box}body{margin:0;background:#16231c;color:var(--white);font:15px 'DM Sans',Arial,sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;font-weight:600;transition:transform .16s}button:active{transform:scale(.96)}button:focus-visible{outline:3px solid var(--orange)}svg{width:21px;height:21px;flex:none;vertical-align:middle}header,main{width:min(1230px,96%);margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}header{height:76px;padding:0 4px}header small{color:#c8d1c6}header button{color:var(--lime);padding:10px}main{align-items:stretch;justify-content:center;padding-bottom:20px}
+article{--bg:var(--paper);--card:var(--white);--fg:var(--ink);--sub:#58655e;--line:#10171320;--accent:var(--forest);background:var(--bg);color:var(--fg);width:calc((100% - 40px)/3);height:min(870px,calc(100dvh - 90px));display:flex;flex-direction:column;border-radius:32px;overflow:hidden;position:relative;box-shadow:0 14px 30px #0003}
+.dark article{--bg:var(--ink);--card:#202c24;--fg:var(--white);--sub:#b1bdb4;--line:#ffffff25;--accent:var(--lime);color-scheme:dark}
+section{padding:0 18px 22px;overflow:auto;flex:1;scrollbar-width:none;overscroll-behavior:contain}section::-webkit-scrollbar,.scroll::-webkit-scrollbar{display:none}
+.row,.line,.brand,.cta,.circle,nav,.chips,.scroll{display:flex;align-items:center;gap:9px}.row{justify-content:space-between}.brand{font:bold 24px var(--display);letter-spacing:-1.4px;gap:7px}.brand i{display:grid;place-items:center;color:var(--lime);border:1px solid var(--lime);background:var(--ink);width:30px;height:30px;border-radius:50%}.brand i svg{width:18px}.top{min-height:74px}.circle{justify-content:center;height:42px;width:42px;flex:none;background:var(--card);border-radius:50%;position:relative}.dot:after{content:'';position:absolute;background:var(--orange);width:8px;height:8px;right:8px;top:8px;border-radius:50%}
+h1,h2,h3,p{margin:0}h1,h2,h3,strong{font-family:var(--display);letter-spacing:-.045em;line-height:1.09}h1{font-size:31px}h2{font-size:22px}h3{font-size:18px}p{color:var(--sub);line-height:1.5;font-size:14px;margin:7px 0}small,.label{font:500 11px var(--mono);letter-spacing:.055em;text-transform:uppercase}.label{color:var(--sub);display:block;margin-bottom:7px}.heading{margin:23px 0 13px}.link{color:var(--accent);font-size:13px;min-height:36px}.hero,.photo{background:var(--forest) center/cover;position:relative;overflow:hidden;border-radius:22px;color:white}.hero{min-height:262px;margin-top:18px;padding:19px;display:flex;flex-direction:column;justify-content:end;align-items:start}.hero h1{font-size:38px;margin:7px 0}.hero small{color:var(--lime)}.hero .cta{width:auto;padding:0 19px;margin-top:17px}.hero .line{font-size:14px}.cta{background:var(--lime);color:var(--ink);border-radius:28px;justify-content:center;width:100%;min-height:49px;gap:12px;font-weight:700}.cta svg{width:19px}.secondary{background:var(--card);color:var(--fg);border:1px solid var(--line)}.box{padding:16px;background:var(--card);border-radius:20px;margin:12px 0}.week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:12px 0}.week button{min-height:72px;display:grid;place-items:center;padding:8px 0;gap:4px;border-radius:30px}.week small{font-size:10px}.week i{border-radius:50%;background:var(--sub);width:5px;height:5px}.week svg{width:14px;height:14px}.week .current,.selected{background:var(--lime)!important;color:var(--ink)!important}.week .rest{opacity:.45}.progress{height:7px;border-radius:8px;background:var(--line);margin:10px 0 3px;overflow:hidden}.progress div{height:100%;background:var(--accent);border-radius:8px}
+.photo{height:163px;width:100%;display:block;text-align:left}.cover{position:relative}.save{position:absolute;right:12px;top:12px;background:#101713a8;color:white}.saved{color:var(--lime)}.saved svg{fill:currentColor}.date{position:absolute;left:12px;top:12px;padding:7px 10px;border-radius:13px;background:var(--white);color:var(--ink);text-align:center}.date strong{font-size:23px;display:block}.date small{font-size:10px}.race{margin-bottom:22px}.race h2{margin:12px 0 5px}.race p,.compact p{font-size:13px}.race p svg{width:16px}.race .line{gap:5px}.full{text-align:left;width:100%}.compact{display:flex;gap:13px;align-items:center;text-align:left;width:100%;margin:13px 0}.compact img{height:75px;width:82px;object-fit:cover;border-radius:15px}.compact span{flex:1}.compact p{margin:5px 0}.compact strong{font-size:18px}
+.chips{flex-wrap:wrap;gap:6px}.scroll{overflow:auto;scrollbar-width:none;margin:13px -18px 17px;padding:0 18px}.chip,.tag{white-space:nowrap;border:1px solid var(--line);padding:9px 14px;border-radius:23px;font-size:13px}.tag{display:inline-block;padding:5px 9px;font:12px var(--mono)}.chip.active{background:var(--fg);color:var(--bg)}.search{display:flex;background:var(--card);padding:0 14px;align-items:center;height:50px;border-radius:25px;gap:10px}.search input{width:100%;background:none;border:0;outline:none;font-size:16px}.search:focus-within{outline:2px solid var(--accent)}.search button{padding:8px}
+nav{border-top:1px solid var(--line);background:var(--card);justify-content:space-around;padding:8px 5px max(10px,env(safe-area-inset-bottom));gap:0}nav button{color:var(--sub);font-size:11px;flex:1;display:grid;place-items:center;gap:4px}nav i{width:48px;height:31px;display:grid;place-items:center;border-radius:22px}nav .active{color:var(--fg)}nav .active i{background:var(--lime);color:var(--ink)}footer{padding:12px 18px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.pass{overflow:hidden;background:var(--card);border-radius:24px;margin-top:17px}.pass .photo{border-radius:0;height:155px}.pad{padding:19px}.tear{border-top:2px dashed var(--line);position:relative;margin:0 15px}.tear:after,.tear:before{content:'';position:absolute;top:-15px;border-radius:50%;background:var(--bg);height:30px;width:30px;left:-30px}.tear:after{left:auto;right:-30px}.qr{margin:18px auto 10px;width:fit-content;padding:15px;background:white;border-radius:13px}.qr img,.qr canvas{max-width:100%}.center{text-align:center}.split{padding:15px 0;border-bottom:1px solid var(--line)}.stack{display:grid;gap:12px;margin:17px 0}.stack select,.stack input{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px;width:100%;margin-top:6px}.note{border-radius:14px;background:var(--forest);color:white;padding:14px;margin:14px 0;font-size:14px}.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px}.cal span,.cal button{padding:9px 0;border-radius:15px}.cal span{opacity:.55}.bar{display:flex;align-items:end;gap:9px;height:105px;margin:15px 0}.bar div{flex:1;background:var(--accent);border-radius:7px 7px 0 0}
+@media(max-width:1023px){article{width:min(47%,425px)}article:nth-child(3){display:none}}
+@media(max-width:767px){article:not(:first-child),header{display:none}main,article{width:100%;border-radius:0;padding:0}article{height:100dvh;padding-top:env(safe-area-inset-top)}}
+@media(max-width:360px){section{padding-inline:13px}.scroll{margin-inline:-13px;padding-inline:13px}h1{font-size:27px}.brand{font-size:21px}.hero{padding:15px}.week button{font-size:13px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+.activeSave svg{fill:currentColor}
+</style>
+<link rel="stylesheet" href="mobile-studio.css">
+<header><div class="brand"><i>↗</i>ruanglari</div><small>Mobile 2027 &nbsp; / &nbsp; Demo interaktif</small><button data-act="reset">Ulangi demo ↺</button></header>
+<main><article></article><article></article><article></article></main>
+<script src="../ruanglari-2027-master-template/ruanglari-2027-template/races/assets/js/events.js"></script>
+<script src="../public/js/kalender-pelari/qrcode.min.js"></script>
+<script src="../public/js/gifshot.js"></script>
+<script src="motion.js"></script>
+<script src="mobile-studio.js"></script>
+<script>
+const icons={
+ home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
+ date:'M4 5H20Q21 5 21 7V20Q21 21 20 21H4Q3 21 3 20V6Q3 5 4 5M3 10H21M8 3V7M16 3V7M8 15H10M14 15H16',
+ run:'M2 12H6L10 3 14 21 18 12H22',
+ ticket:'M3 5H21V9Q16 12 21 15V19H3V15Q8 12 3 9ZM15 6V8M15 11V13M15 16V18',
+ user:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21V19Q4 14 12 14T20 19V21',
+ bell:'M4 17Q6 14 6 9A6 6 0 1 1 18 9Q18 14 20 17ZM10 20Q12 22 14 20',
+ back:'M20 12H4M11 5 4 12 11 19',next:'M4 12H20M13 5 20 12 13 19',arrow:'M5 19 19 5M6 5H19V18',
+ save:'M5 3H19V21L12 16 5 21Z',pin:'M12 22Q4 14 4 10A8 8 0 0 1 20 10Q20 14 12 22M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
+ check:'M5 12 10 17 20 6',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15 21 21',
+ filter:'M3 7H7M11 7H21M3 17H13M17 17H21M11 7A2 2 0 1 1 7 7A2 2 0 1 1 11 7M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17',
+ list:'M4 6H20M4 12H20M4 18H20',moon:'M21 14A9 9 0 0 1 10 3Q8 15 21 14Z'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>'
+const btn=(a,t,c='',label='')=>'<button class="'+c+'" data-act="'+a+'" '+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>'
+const circle=(a,k,l,c='')=>btn(a,icon(k),'circle '+c,l)
+const cta=(a,t)=>btn(a,t+icon('next'),'cta')
+const row=(a,b,c='')=>'<div class="row '+c+'">'+a+b+'</div>'
+const head=(a,b='')=>row('<h2>'+a+'</h2>',b,'heading')
+const pics=['marathon-hero-cinematic','indonesian-runner-sunrise','vdot-runner-training','indonesian-runner-sunrise'].map(x=>'../public/images/hero/'+x+'.jpg')
+const races=RL_EVENTS.filter(e=>e.demo&&e.date.startsWith("2027")).map((e,i)=>({...e,i,img:pics[i],day:+e.date.slice(-2),month:+e.date.slice(5,7)}))
+const months='Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')
+const date=e=>e.day+' '+months[e.month-1]+' 2027'
+const money=e=>'Rp'+e.price.toLocaleString('id-ID')
+const tabs=['Beranda','Event','Latihan','Tiket','Profil'], keys=['home','date','run','ticket','user']
+const panes=[...document.querySelectorAll('article')]
+let states,done,saved,tickets,pending,dark,remind,plan,read
+function reset(){
+ states=[0,1,3].map(tab=>({tab,page:'tab',history:[],q:'',filter:'Semua',city:'',price:0,month:2,day:0,session:2,i:0,dist:'10K'}))
+ done=new Set([0]); saved=new Set([1]); tickets=[{i:2,dist:'10K'}];pending=[];dark=false;remind=true;plan='Surabaya Sunrise 10K';read=false;newWeek();render()
+}
+function compact(e,action='detail:'+e.i){return btn(action,'<img src="'+e.img+'" alt=""><span><small>'+date(e)+'</small><br><strong>'+e.name+'</strong><p>'+e.city+' · '+e.distance.join(' / ')+'</p></span>'+icon('arrow'),'compact')}
+function save(e){return circle('save:'+e.i,'save',saved.has(e.i)?'Hapus dari tersimpan':'Simpan event','save '+(saved.has(e.i)?'saved':''))}
+function race(e){return '<div class="race"><div class="cover">'+btn('detail:'+e.i,'<span class="date"><strong>'+e.day+'</strong><small>'+months[e.month-1]+'</small></span>','photo',e.name).replace('class="photo"','class="photo" style="background-image:url('+e.img+')"')+save(e)+'</div>'+btn('detail:'+e.i,'<h2>'+e.name+'</h2><p class="line">'+icon('pin')+e.city+' · '+e.format+'</p>'+row('<div class="chips">'+e.distance.map(d=>'<span class="tag">'+d+'</span>').join('')+'</div>','<b>'+money(e)+'</b>'),'full')+'</div>'}
+const sessions=['Easy Run','Istirahat','Tempo Run','Istirahat','Easy Run','Istirahat','Long Run'],km=[4,0,6,0,5,0,10]
+function week(s){return '<div class="week">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map((d,i)=>btn('day:'+i,'<small>'+d+'</small><b>'+(i+4)+'</b>'+(done.has(i)?icon('check'):'<i></i>'),s.session===i?'current':km[i]?'':'rest')).join('')+'</div>'}
+function progress(){return row('<b>'+done.size+' dari 4 sesi</b>','<small>'+done.size*25+'%</small>')+'<div class="progress"><div style="width:'+done.size*25+'%"></div></div>'}
+function hero(i){return '<div class="hero" style="background-image:linear-gradient(0deg,#06140feb,transparent 92%),url('+pics[2]+')"><small>● '+(done.has(i)?'Selesai':i===2?'Latihan hari ini':'Jadwal latihan')+'</small><h1>'+sessions[i]+'</h1><div class="line">'+(km[i]?km[i]+' km &nbsp; / &nbsp; ± '+km[i]*6+' menit':'Tidak ada sesi lari')+'</div>'+(km[i]?cta('session:'+i,'Lihat sesi'):'')+'</div>'}
+function results(s){
+ let es=races.filter(e=>(e.name+' '+e.city).toLowerCase().includes(s.q.toLowerCase())&&(!s.city||s.city===e.city)&&(!s.price||e.price<=s.price)&&(s.filter==='Semua'||e.distance.includes(s.filter)||e.format.includes(s.filter)||e.type.includes(s.filter)))
+ let cal=''
+ if(s.cal){
+ es=es.filter(e=>e.month===s.month)
+ let offset=(new Date(2027,s.month-1,1).getDay()+6)%7
+ cal='<div class="box">'+row(circle('month:-1','back','Sebelumnya'),'<h3>'+months[s.month-1]+' 2027</h3>',circle('month:1','next','Berikutnya'))+'<div class="cal">'+'SSRKJSM'.split('').map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat(offset)+Array.from({length:new Date(2027,s.month,0).getDate()},(_,i)=>es.some(e=>e.day===i+1)?btn('pick:'+(i+1),i+1,'selected'):'<span>'+(i+1)+'</span>').join('')+'</div></div>'
+ if(s.day)es=es.filter(e=>e.day===s.day)
+ }
+ return cal+row('<small>'+es.length+' event · demo</small>',btn('clear','Reset filter','link'))+es.map(race).join('')+(!es.length?'<p>Tidak ada event yang cocok. Coba bulan atau filter lain.</p>':'')
+}
+function pass(t){
+ const e=races[t.i]
+ return '<div class="pass"><div class="photo" style="background-image:linear-gradient(0deg,#06140fcc,transparent),url('+e.img+')"><div style="position:absolute;bottom:16px;left:18px"><small style="color:var(--lime)">● Terkonfirmasi</small><h2>'+e.name+'</h2></div></div><div class="pad">'+row('<div><small class="label">Tanggal</small><b>'+date(e)+'</b></div>','<div><small class="label">Start</small><b>'+e.flagOff+' '+(e.city==='Bali'?'WITA':'WIB')+'</b></div>')+'<p>'+icon('pin')+' '+e.venue+'</p>'+row('<div><small class="label">Peserta</small><h3>Dimas Aditya</h3></div>','<h2>'+t.dist+'</h2>','heading')+'</div><div class="tear"></div><div class="center"><div class="qr" data-code="'+t.i+'-'+t.dist+'"></div><small>DEMO &nbsp; / &nbsp; RL-270'+t.i+' &nbsp; / &nbsp; '+t.dist+'</small><p>Tiket simulasi · Tidak berlaku di lokasi</p></div><div class="pad">'+btn('pickup:'+e.i,'Info pengambilan race pack','cta secondary')+'</div></div>'
+}
+function screen(s){
+ const e=races[s.i],i=s.session
+ let body='',foot='',title='',sub=s.page!=='tab'
+ if(!sub)switch(s.tab){
+ case 0:body=home().replace(studioLink(),shortcuts()+studioLink());break
+ case 1:
+ body=row('<h1>Cari race</h1>','<div class="line">'+circle('saved','save','Tersimpan')+circle('calendar',s.cal?'list':'date','Ganti tampilan')+'</div>','top')+
+ '<label class="search">'+icon('search')+'<input type="search" placeholder="Nama event atau kota" aria-label="Cari event">'+btn('filters',icon('filter'),'','Filter lanjutan')+'</label><div class="scroll">'+['Semua','5K','10K','21K','Trail'].map(d=>btn('filter:'+d,d,'chip '+(s.filter===d?'active':''))).join('')+'</div><div id="results-'+states.indexOf(s)+'">'+results(s)+'</div>';break
+ case 2:
+ body=row('<h1>Latihan</h1>',btn('plan','Buat program +','link'),'top')+studioLink()+'<br>'+'<span class="label">Target race</span><h2>'+plan+'</h2>'+head('4–10 Jan 2027',btn('stats','Progres ↗','link'))+week(s)+hero(i)+'<div class="box">'+progress()+'</div>'+goals()+'<p>Jadwal demo untuk mencoba tampilan latihan.</p>';break
+ case 3:
+ body=row('<h1>Tiket saya</h1>',circle('tab:1','search','Cari event'),'top')+'<div class="chips">'+btn('bucket:0','Aktif · '+tickets.length,'chip '+(!s.bucket?'active':''))+btn('bucket:1','Menunggu · '+pending.length,'chip '+(s.bucket?'active':''))+'</div>'+(s.bucket?(pending.map(t=>compact(races[t.i],'pay:'+t.i)).join('')||'<p>Tidak ada pembayaran tertunda.</p>'):tickets.map(pass).join(''));break
+ case 4:
+ body=row('<h1>Profil</h1>','<small>Akun demo</small>','top')+'<div class="box"><h2>Dimas Aditya</h2><p>Malang · Pelari jalan raya</p>'+row('<b>5K · 26:15</b>','<b>10K · 55:30</b>')+'</div>'+[['activity','Activity'],['wallet','Wallet'],['goals','Target mingguan'],['library','Workout Library'],['saved','Event tersimpan ('+saved.size+')'],['stats','Progres latihan'],['theme','Tema '+(dark?'gelap':'terang')],['remind','Pengingat '+(remind?'aktif':'nonaktif')],['reset','Ulangi demo']].map(([a,l])=>btn(a,row(l,icon('next')),'full split')).join('')+'<p>Data simulasi disimpan selama halaman terbuka. Pengingat tidak dikirim ke perangkat.</p>';break
+ }
+ else switch(s.page){
+ case 'activity':title='Activity';body=activity(s);break
+ case 'wallet':title='Wallet';body=wallet();break
+ case 'deposit':title='Isi saldo demo';body='<p>Pilih nominal simulasi.</p>'+[25000,50000,100000].map(v=>btn('credit:'+v,'Rp'+v.toLocaleString('id-ID'),'full split')).join('');break
+ case 'library':title='Latihan';body=library(s);break
+ case 'goals':title='Target mingguan';body=overview();foot=cta('edit','Ubah target');break
+ case 'edit':title='Edit target';body=goalEditor();foot=cta('setgoals','Simpan target');break
+ case 'win':title='Progres minggu ini';body=celebrate(s);foot=cta('tab:0','Ke beranda');break
+ case 'move':
+ title='Demo gerakan';body=movePage(s)
+ foot=s.drill>=6?cta('back','Kembali'):s.sets===2?cta('completeMove','Simpan latihan'):cta('set','Selesai set '+(s.sets+1)+' dari 2');break
+ case 'detail':
+ title='Detail event'
+ body='<div class="photo" style="height:205px;background-image:url('+e.img+')">'+save(e)+'</div><br><small>'+e.format+' · Demo</small><h1>'+e.name+'</h1><p>'+date(e)+' · '+e.flagOff+' '+(e.city==='Bali'?'WITA':'WIB')+'</p><p>'+icon('pin')+' '+e.address+'</p>'+head('Pilih kategori')+'<div class="chips">'+e.distance.map(d=>btn('dist:'+d,d,'chip '+(s.dist===d?'selected':''))).join('')+'</div>'+head('Fasilitas')+'<p>'+e.benefits.join(' • ')+'</p>'+head('Jadwal')+e.schedule.map(([time,n])=>row('<small>'+time+'</small>',n,'split')).join('')+'<p>Penyelenggara · '+e.organizer+'</p>'+btn('plan','Jadikan target latihan ↗','link')
+ foot=tickets.some(t=>t.i===s.i)?cta('tab:3','Lihat tiket'):pending.some(t=>t.i===s.i)?cta('pay:'+s.i,'Lanjut bayar'):cta('checkout','Daftar · '+money(e));break
+ case 'checkout':case 'pay':
+ title=s.page==='pay'?'Menunggu pembayaran':'Ringkasan daftar'
+ body='<div class="note">Simulasi checkout web. Tidak ada pembayaran atau pendaftaran sungguhan.</div><h1>'+e.name+'</h1><p>'+date(e)+' · '+e.city+'</p>'+row('Peserta','Dimas Aditya','split')+row('Kategori',s.dist,'split')+row('Total','<h2>'+money(e)+'</h2>','split')+(s.page==='pay'?btn('later','Bayar nanti','cta secondary'):'<p>Data dan persetujuan peserta menggunakan contoh.</p>')
+ foot=s.page==='pay'?cta('paid','Simulasikan lunas'):cta('order','Buat pesanan demo');break
+ case 'pickup':title='Pengambilan race pack';body='<h2>'+e.name+'</h2><p>'+e.venue+'</p><div class="note">Contoh jadwal H-1, 10.00–17.00 waktu setempat. Tunjukkan tiket dan identitas peserta.</div>';break
+ case 'filters':title='Filter event';body='<div class="stack"><label>Kota<select name="city"><option value="">Semua kota</option>'+races.map(r=>'<option '+(r.city===s.city?'selected':'')+'>'+r.city+'</option>').join('')+'</select></label><label>Harga maksimal<select name="price">'+[0,150000,200000,300000].map(n=>'<option value="'+n+'" '+(n===s.price?'selected':'')+'>'+(n?money({price:n}):'Semua harga')+'</option>').join('')+'</select></label></div>';foot=cta('apply','Terapkan filter');break
+ case 'saved':title='Event tersimpan';body=[...saved].map(id=>race(races[id])).join('')||'<p>Belum ada event tersimpan.</p>';break
+ case 'inbox':title='Notifikasi';body=btn('session:2','<h3>Jadwal hari ini</h3><p>Tempo Run · 6 km</p>','full split')+compact(races[0]);break
+ case 'session':
+ title='Detail sesi';body='<small>'+ (4+i)+' Januari 2027</small><h1>'+sessions[i]+'</h1><p>'+km[i]+' km · ± '+km[i]*6+' menit</p>'+['Pemanasan','Latihan inti','Pendinginan'].map((l,n)=>'<div class="box">'+row('<h3>'+l+'</h3>','<b>'+(n===1?km[i]-2:1)+' km</b>')+'<p>'+(i===2&&n===1?'Tempo · 05:30/km':'Lari ringan · 06:30/km')+'</p></div>').join('')+head('Animasi lari')+phaseLinks()+'<p>Contoh tampilan sesi, bukan rekomendasi latihan.</p>'
+ foot=done.has(i)?cta('stats','Selesai · Lihat progres'):cta('confirm','Tandai selesai');break
+ case 'confirm':title='Selesaikan sesi';body='<h1>'+sessions[i]+'</h1><div class="stack"><label>Jarak tercatat (km)<input name="actual" type="number" min="0.01" max="100" step="0.01" required value="'+km[i]+'"></label><label>Durasi (menit)<input type="number" name="minutes" required min="1" max="1440" value="'+km[i]*6+'"></label><label>Usaha yang dirasakan (1–10)<input type="range" min="1" max="10" value="5" oninput="this.nextElementSibling.value=this.value"><output>5</output></label><label>Catatan demo<input maxlength="500" placeholder="Opsional"></label></div><p>Jarak demo terisi dari rencana. Sesuaikan dengan jarak yang ditempuh.</p>';foot=cta('finish','Konfirmasi selesai');break
+ case 'stats':title='Progres minggu ini';body='<h1>'+[...done].reduce((a,b)=>a+km[b],0)+' km</h1><p>Jarak rencana dari sesi selesai · 4–10 Januari</p><div class="box"><div class="bar">'+km.map((n,j)=>'<div style="height:'+Math.max(3,n*10)+'%;opacity:'+(done.has(j)?1:.18)+'"></div>').join('')+'</div>'+week(s)+progress()+'</div>'+[...done].map(j=>row(sessions[j],icon('check'),'split')).join('');break
+ case 'plan':title='Buat program';body='<h1>Pilih target race</h1><p>Simulasi ringkas generator RuangLari.</p><div class="stack"><label>Event<select name="race">'+races.map(r=>'<option value="'+r.i+'" '+(s.i===r.i?'selected':'')+'>'+r.name+'</option>').join('')+'</select></label><label>Frekuensi per minggu<select name="freq"><option>4</option><option>3</option></select></label></div>';foot=cta('preview','Pratinjau program');break
+ case 'preview':title='Pratinjau program';body='<h1>'+e.name+'</h1><p>'+date(e)+' · '+s.freq+' sesi per minggu</p>'+head('Contoh minggu pertama')+sessions.map((n,j)=>row((4+j)+' Jan',j===4&&s.freq===3?'Istirahat':n,'split')).join('')+'<p>Mengganti target demo. Progres minggu aktif tetap tersimpan. Jadwal ini hanya ilustrasi.</p>';foot=cta('activate','Gunakan target ini');break
+ }
+ return '<section>'+(sub?row(circle('back','back','Kembali'),'<h3>'+title+'</h3>'+(s.page==='move'?circle('favorite','save',favorites.has(s.drill)?'Hapus favorit':'Simpan favorit',favorites.has(s.drill)?'activeSave':''):s.page==='library'?circle('goals','run','Target mingguan'):'<span style="width:42px"></span>'),'top'):'')+body+'</section>'+(foot?'<footer>'+foot+'</footer>':'')+(sub?'':'<nav>'+tabs.map((t,j)=>btn('tab:'+j,'<i>'+icon(keys[j])+'</i>'+t,j===s.tab?'active':'')).join('')+'</nav>')
+}
+function render(active=-1,pos){
+ document.body.classList.toggle('dark',dark)
+ panes.forEach((p,j)=>{
+ const s=states[j],y=j===active?(pos??0):p.querySelector('section')?.scrollTop||0
+ p.innerHTML=screen(s)
+ paintStudio(p,s)
+ const input=p.querySelector('[aria-label="Cari event"]')
+ if(input)input.value=s.q
+ p.querySelectorAll('.qr').forEach(el=>{new QRCode(el,{text:'DEMO-RUANGLARI-'+el.dataset.code,width:158,height:158});el.removeAttribute('title')})
+ p.querySelector('section').scrollTop=y
+ })
+}
+document.addEventListener('input',ev=>{
+ if(ev.target.type!=='search')return
+ let j=panes.indexOf(ev.target.closest('article')),s=states[j]
+ if(ev.target.hasAttribute('data-drill-search')){
+   s.query=ev.target.value;panes[j].querySelector('.tiles').innerHTML=cards(s);paintCards(panes[j]);return
+ }
+ s.q=ev.target.value;s.day=0
+ document.getElementById('results-'+j).innerHTML=results(s)
+})
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-act]');if(!b)return
+ let [a,v]=b.dataset.act.split(':'),n=Number(v)
+ if(a==='reset')return reset()
+ const p=b.closest('article'),j=panes.indexOf(p),s=states[j],y=p.querySelector('section').scrollTop
+ let pos=0
+ const val=k=>p.querySelector('[name='+k+']').value
+ const go=page=>{s.history.push({page:s.page,i:s.i,dist:s.dist,y});s.page=page}
+ const tab=k=>{s.page='tab';s.tab=k;s.history=[];s.bucket=0}
+ const back=()=>{const prev=s.history.pop();if(prev){Object.assign(s,prev);pos=prev.y}else tab(s.tab)}
+ switch(a){
+ case 'back':back();break
+ case 'tab':tab(n);break
+ case 'save':saved.has(n)?saved.delete(n):saved.add(n);pos=y;break
+ case 'detail':go(a);s.i=n;s.dist=races[n].distance[0];break
+ case 'dist':s.dist=v;pos=y;break
+ case 'calendar':s.cal=!s.cal;s.day=0;break
+ case 'month':s.month=Math.min(12,Math.max(1,s.month+n));s.day=0;break
+ case 'pick':s.day=n;break
+ case 'clear':Object.assign(s,{city:'',price:0,q:'',filter:'Semua',day:0,cal:false});break
+ case 'filter':s.filter=v;break
+ case 'apply':s.city=val('city');s.price=+val('price');back();pos=0;break
+ case 'order':if(tickets.some(t=>t.i===s.i)||pending.some(t=>t.i===s.i)){tab(3);s.bucket=+pending.some(t=>t.i===s.i);break}pending.push({i:s.i,dist:s.dist});s.page='pay';break
+ case 'pay':go(a);s.i=n;s.dist=pending.find(t=>t.i===n)?.dist||s.dist;break
+ case 'later':tab(3);s.bucket=1;break
+ case 'paid':if(!tickets.some(t=>t.i===s.i))tickets.unshift({i:s.i,dist:s.dist});pending=pending.filter(t=>t.i!==s.i);tab(3);break
+ case 'bucket':s.bucket=n;break
+ case 'pickup':go(a);s.i=n;break
+ case 'day':s.session=n;tab(2);break
+ case 'session':s.session=n;go(a);break
+ case 'finish':{
+   const field=p.querySelector('[name=actual]')
+   if(!field.reportValidity())return
+   const before=targets.map((_,k)=>ratio(k))
+   if(!p.querySelector('[name=minutes]').reportValidity())return
+   if(!done.has(s.session)){logs[s.session]=+field.value;runTimes[s.session]=60*Number(val('minutes'))}
+   done.add(s.session);tab(2);completed(s,before,sessions[s.session]+' · '+fmt(logs[s.session])+' km tersimpan');break
+ }
+ case 'credit':deposits.unshift(n);back();break
+ case 'log':s.log=n;break
+ case 'phase':if(s.page!=='move')go('move');s.drill=n;s.phase=.2;s.paused=motionOff();break
+ case 'group':s.group=v;break
+ case 'move':s.drill=n;s.phase=.36;s.paused=motionOff();s.speed=1;s.sets=0;go(a);break
+ case 'favorite':if(favorites.has(s.drill))favorites.delete(s.drill);else favorites.add(s.drill);pos=y;break
+ case 'play':s.paused=!s.paused;pos=y;break
+ case 'speed':s.speed=s.speed===1?.5:1;pos=y;break
+ case 'gif':downloadLoop(b,s.drill);return
+ case 'set':s.sets=Math.min(2,s.sets+1);pos=y;break
+ case 'completeMove':{
+   const before=targets.map((_,k)=>ratio(k)),repeat=strength.has(s.drill)
+   strength.add(s.drill);tab(2)
+   completed(s,before,drills[s.drill][0]+(repeat?' sudah tercatat minggu ini.':' · 2 set selesai'));break
+ }
+ case 'setgoals':{
+   const fields=[...p.querySelectorAll('input')]
+   if(!fields.every(el=>el.reportValidity()))return
+   targets=fields.map(el=>+el.value)
+   back();break
+ }
+ case 'preview':{const id=+val('race');s.freq=+val('freq');go(a);s.i=id;break}
+ case 'activate':plan=races[s.i].name;tab(2);break
+ case 'theme':dark=!dark;break
+ case 'remind':remind=!remind;break
+ case 'inbox':read=true;go(a);break
+ default:go(a)
+ }
+ render(j,pos)
+})
+reset()
+animate()
+</script></html>
+

@@ -83,12 +83,35 @@
     $idCardRequired = !empty($formFields['id_card_required']);
     $showAddress = !empty($formFields['address']);
     $showEmergency = !empty($formFields['emergency_contact']);
+    $fieldCfg = $event->getFormFieldConfig('quick-light');
+    $regRules = method_exists($event, 'getRegistrationRules') ? $event->getRegistrationRules() : [];
+    $singleParticipantOnly = !empty($regRules['single_participant_only']);
+    $showIdCard = !empty($fieldCfg['id_card']['show']);
+    $idCardRequired = !empty($fieldCfg['id_card']['required']);
+    $showAddress = !empty($fieldCfg['address']['show']);
+    $addressRequired = !empty($fieldCfg['address']['required']);
+    $showEmergency = !empty($fieldCfg['emergency_contact']['show']);
+    $emergencyRequired = !empty($fieldCfg['emergency_contact']['required']);
     $hasAgeLimits = $categories->contains(fn ($c) => $c->min_age !== null || $c->max_age !== null);
     $showDob = !empty($formFields['date_of_birth']) || $hasAgeLimits;
     $showJersey = !empty($formFields['jersey_size']);
     $showTargetTime = !empty($formFields['target_time']);
     $showBloodType = !empty($formFields['blood_type']);
     $showStrava = !empty($formFields['strava_activity']) || !empty($formFields['strava_url']) || !empty($formFields['strava_link']);
+    $showDob = !empty($fieldCfg['date_of_birth']['show']) || $hasAgeLimits;
+    $dobRequired = (!empty($fieldCfg['date_of_birth']['required']) || $hasAgeLimits) && (($event->hardcoded ?? '') !== 'latbarkamis');
+    $showJersey = !empty($fieldCfg['jersey_size']['show']);
+    $jerseyRequired = !empty($fieldCfg['jersey_size']['required']);
+    $showTargetTime = !empty($fieldCfg['target_time']['show']);
+    $targetTimeRequired = !empty($fieldCfg['target_time']['required']);
+    $showBloodType = !empty($fieldCfg['blood_type']['show']);
+    $bloodTypeRequired = !empty($fieldCfg['blood_type']['required']);
+    $showStrava = !empty($fieldCfg['strava_activity']['show']);
+    $stravaRequired = !empty($fieldCfg['strava_activity']['required']);
+    $recaptchaSiteKey = config('services.recaptcha.site_key');
+    $jerseySizeOptions = (!empty($event->jersey_sizes) && is_array($event->jersey_sizes))
+        ? array_values(array_filter($event->jersey_sizes))
+        : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
     $primaryColor = !empty($event->theme_colors['primary']) ? $event->theme_colors['primary'] : '#f1631e';
     $primaryDark = !empty($event->theme_colors['primary_dark']) ? $event->theme_colors['primary_dark'] : null;
     $isFaqEnabled = !empty($event->premium_amenities['faq']['enabled']);
@@ -219,6 +242,8 @@
     @endif
     @if(env('RECAPTCHA_SITE_KEY_v3'))
         <script src="https://www.google.com/recaptcha/api.js?render={{ env('RECAPTCHA_SITE_KEY_v3') }}" async defer onerror="this.onerror=null;this.src='https://www.recaptcha.net/recaptcha/api.js?render={{ env('RECAPTCHA_SITE_KEY_v3') }}';"></script>
+    @if($recaptchaSiteKey)
+        <script src="https://www.google.com/recaptcha/api.js?render={{ $recaptchaSiteKey }}" async defer onerror="this.onerror=null;this.src='https://www.recaptcha.net/recaptcha/api.js?render={{ $recaptchaSiteKey }}';"></script>
     @endif
     <style>
         :root { 
@@ -332,6 +357,7 @@
         #qlSponsorDots .ql-gallery-dot { background: rgba(15,23,42,0.2); }
         #qlSponsorDots .ql-gallery-dot[data-active="1"] { background: var(--primary); }
         @if(env('RECAPTCHA_SITE_KEY_v3'))
+        @if($recaptchaSiteKey)
         .grecaptcha-badge { visibility: hidden !important; }
         @endif
     </style>
@@ -870,9 +896,11 @@
                                         <div class="text-xs font-bold text-slate-900">Data Peserta</div>
                                         <div class="text-[11px] text-slate-500">Bisa daftar beberapa peserta sekaligus.</div>
                                     </div>
+                                    @if(!$singleParticipantOnly)
                                     <button id="addParticipantBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors shrink-0">
                                         <i class="fa-solid fa-plus text-white"></i> Tambah Peserta
                                     </button>
+                                    @endif
                                 </div>
 
                                 <div id="participantsWrapper" class="space-y-4 max-w-full">
@@ -1008,6 +1036,8 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Alamat Lengkap</label>
                                                     <textarea class="field mt-1" data-field="address" name="participants[0][address]" placeholder="Alamat lengkap" rows="2" required></textarea>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Alamat Lengkap @if($addressRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <textarea class="field mt-1" data-field="address" name="participants[0][address]" placeholder="Alamat lengkap" rows="2" {{ $addressRequired ? 'required' : '' }}></textarea>
                                                 </div>
                                             @else
                                                 <input type="hidden" data-hidden-auto="address" name="participants[0][address]">
@@ -1018,10 +1048,14 @@
                                                     <div>
                                                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kontak Darurat</label>
                                                         <input class="field mt-1" data-field="emergency_contact_name" name="participants[0][emergency_contact_name]" placeholder="Nama kontak" required>
+                                                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kontak Darurat @if($emergencyRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                        <input class="field mt-1" data-field="emergency_contact_name" name="participants[0][emergency_contact_name]" placeholder="Nama kontak" {{ $emergencyRequired ? 'required' : '' }}>
                                                     </div>
                                                     <div>
                                                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">No. HP Darurat</label>
                                                         <input class="field mt-1" data-field="emergency_contact_number" name="participants[0][emergency_contact_number]" inputmode="numeric" minlength="10" maxlength="15" placeholder="08xxxxxxxxxx" required>
+                                                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">No. HP Darurat @if($emergencyRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                        <input class="field mt-1" data-field="emergency_contact_number" name="participants[0][emergency_contact_number]" inputmode="numeric" minlength="10" maxlength="15" placeholder="08xxxxxxxxxx" {{ $emergencyRequired ? 'required' : '' }}>
                                                     </div>
                                                 </div>
                                             @else
@@ -1033,18 +1067,24 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Tanggal Lahir</label>
                                                     <input type="date" class="field mt-1" data-field="date_of_birth" name="participants[0][date_of_birth]" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Tanggal Lahir @if($dobRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <input type="date" class="field mt-1" data-field="date_of_birth" name="participants[0][date_of_birth]" {{ $dobRequired ? 'required' : '' }}>
                                                 </div>
                                             @else
                                                 <input type="hidden" data-hidden-auto="date_of_birth" name="participants[0][date_of_birth]" value="">
                                             @endif
                                             @include('events.partials.dynamic-extra-fields', ['mode' => 'light'])
+                                            @include('events.partials.dynamic-extra-fields', ['mode' => 'light', 'fieldCfg' => $fieldCfg])
 
                                             @if($showJersey)
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ukuran Jersey</label>
                                                     <select class="field mt-1" data-field="jersey_size" name="participants[0][jersey_size]" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ukuran Jersey @if($jerseyRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <select class="field mt-1" data-field="jersey_size" name="participants[0][jersey_size]" {{ $jerseyRequired ? 'required' : '' }}>
                                                         <option value="">Pilih ukuran jersey</option>
                                                         @foreach($event->jersey_sizes ?? [] as $sz)
+                                                        @foreach($jerseySizeOptions as $sz)
                                                             <option value="{{ $sz }}">{{ $sz }}</option>
                                                         @endforeach
                                                     </select>
@@ -1056,9 +1096,11 @@
                                             @if($showTargetTime)
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Personal Best</label>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Personal Best @if($targetTimeRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
                                                     <div class="grid grid-cols-3 gap-2 mt-1">
                                                         <div>
                                                             <select class="field" data-target-hour required>
+                                                            <select class="field" data-target-hour {{ $targetTimeRequired ? 'required' : '' }}>
                                                                 @for ($i = 0; $i <= 23; $i++)
                                                                     <option value="{{ sprintf('%02d', $i) }}" {{ $i == 0 ? 'selected' : '' }}>{{ sprintf('%02d', $i) }} Jam</option>
                                                                 @endfor
@@ -1066,6 +1108,7 @@
                                                         </div>
                                                         <div>
                                                             <select class="field" data-target-minute required>
+                                                            <select class="field" data-target-minute {{ $targetTimeRequired ? 'required' : '' }}>
                                                                 @for ($i = 0; $i <= 59; $i++)
                                                                     <option value="{{ sprintf('%02d', $i) }}" {{ $i == 30 ? 'selected' : '' }}>{{ sprintf('%02d', $i) }} Menit</option>
                                                                 @endfor
@@ -1073,6 +1116,7 @@
                                                         </div>
                                                         <div>
                                                             <select class="field" data-target-second required>
+                                                            <select class="field" data-target-second {{ $targetTimeRequired ? 'required' : '' }}>
                                                                 @for ($i = 0; $i <= 59; $i++)
                                                                     <option value="{{ sprintf('%02d', $i) }}" {{ $i == 0 ? 'selected' : '' }}>{{ sprintf('%02d', $i) }} Detik</option>
                                                                 @endfor
@@ -1089,6 +1133,8 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Golongan Darah</label>
                                                     <select class="field mt-1" data-field="blood_type" name="participants[0][blood_type]" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Golongan Darah @if($bloodTypeRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <select class="field mt-1" data-field="blood_type" name="participants[0][blood_type]" {{ $bloodTypeRequired ? 'required' : '' }}>
                                                         <option value="">Pilih golongan darah</option>
                                                         <option value="A">A</option>
                                                         <option value="B">B</option>
@@ -1104,6 +1150,8 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Link Aktivitas Strava <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
                                                     <input class="field mt-1" type="url" data-field="strava_url" name="participants[0][strava_url]" placeholder="https://www.strava.com/activities/...">
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Link Aktivitas Strava @if($stravaRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <input class="field mt-1" type="text" inputmode="url" data-field="strava_url" name="participants[0][strava_url]" placeholder="https://www.strava.com/activities/..." {{ $stravaRequired ? 'required' : '' }}>
                                                 </div>
                                             @else
                                                 <input type="hidden" data-hidden-auto="strava_url" name="participants[0][strava_url]" value="">
@@ -1296,10 +1344,14 @@
                                                     <div>
                                                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kontak Darurat</label>
                                                         <input class="field mt-1" data-field="emergency_contact_name" placeholder="Nama kontak darurat" required>
+                                                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kontak Darurat @if($emergencyRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                        <input class="field mt-1" data-field="emergency_contact_name" placeholder="Nama kontak darurat" {{ $emergencyRequired ? 'required' : '' }}>
                                                     </div>
                                                     <div>
                                                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">No. HP Darurat</label>
                                                         <input class="field mt-1" data-field="emergency_contact_number" inputmode="numeric" minlength="10" maxlength="15" placeholder="08xxxxxxxxxx" required>
+                                                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">No. HP Darurat @if($emergencyRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                        <input class="field mt-1" data-field="emergency_contact_number" inputmode="numeric" minlength="10" maxlength="15" placeholder="08xxxxxxxxxx" {{ $emergencyRequired ? 'required' : '' }}>
                                                     </div>
                                                 </div>
                                             @else
@@ -1311,15 +1363,20 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Tanggal Lahir</label>
                                                     <input class="field mt-1" type="date" data-field="date_of_birth" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Tanggal Lahir @if($dobRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <input class="field mt-1" type="date" data-field="date_of_birth" {{ $dobRequired ? 'required' : '' }}>
                                                 </div>
                                             @else
                                                 <input type="hidden" data-hidden-auto="date_of_birth" value="">
                                             @endif
+                                            @include('events.partials.dynamic-extra-fields', ['mode' => 'light', 'fieldCfg' => $fieldCfg])
 
                                             @if($showJersey)
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ukuran Jersey</label>
                                                     <select class="field mt-1" data-field="jersey_size" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ukuran Jersey @if($jerseyRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <select class="field mt-1" data-field="jersey_size" {{ $jerseyRequired ? 'required' : '' }}>
                                                         <option value="">Pilih ukuran jersey</option>
                                                         @if(!empty($event->jersey_sizes) && is_array($event->jersey_sizes))
                                                             @foreach($event->jersey_sizes as $size)
@@ -1332,6 +1389,9 @@
                                                             <option value="XL">XL</option>
                                                             <option value="XXL">XXL</option>
                                                         @endif
+                                                        @foreach($jerseySizeOptions as $size)
+                                                            <option value="{{ $size }}">{{ $size }}</option>
+                                                        @endforeach
                                                     </select>
                                                 </div>
                                             @else
@@ -1342,6 +1402,31 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Target Waktu (COT)</label>
                                                     <input class="field mt-1" data-field="target_time" placeholder="Contoh: 01:45:00" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Personal Best @if($targetTimeRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <div class="grid grid-cols-3 gap-2 mt-1">
+                                                        <div>
+                                                            <select class="field" data-target-hour {{ $targetTimeRequired ? 'required' : '' }}>
+                                                                @for ($i = 0; $i <= 23; $i++)
+                                                                    <option value="{{ sprintf('%02d', $i) }}" {{ $i == 0 ? 'selected' : '' }}>{{ sprintf('%02d', $i) }} Jam</option>
+                                                                @endfor
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <select class="field" data-target-minute {{ $targetTimeRequired ? 'required' : '' }}>
+                                                                @for ($i = 0; $i <= 59; $i++)
+                                                                    <option value="{{ sprintf('%02d', $i) }}" {{ $i == 30 ? 'selected' : '' }}>{{ sprintf('%02d', $i) }} Menit</option>
+                                                                @endfor
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <select class="field" data-target-second {{ $targetTimeRequired ? 'required' : '' }}>
+                                                                @for ($i = 0; $i <= 59; $i++)
+                                                                    <option value="{{ sprintf('%02d', $i) }}" {{ $i == 0 ? 'selected' : '' }}>{{ sprintf('%02d', $i) }} Detik</option>
+                                                                @endfor
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <input type="hidden" data-field="target_time" value="00:30:00">
                                                 </div>
                                             @else
                                                 <input type="hidden" data-hidden-auto="target_time" value="">
@@ -1351,6 +1436,8 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Golongan Darah</label>
                                                     <select class="field mt-1" data-field="blood_type" required>
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Golongan Darah @if($bloodTypeRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <select class="field mt-1" data-field="blood_type" {{ $bloodTypeRequired ? 'required' : '' }}>
                                                         <option value="">Pilih golongan darah</option>
                                                         <option value="A">A</option>
                                                         <option value="B">B</option>
@@ -1366,6 +1453,8 @@
                                                 <div>
                                                     <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Link Aktivitas Strava <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
                                                     <input class="field mt-1" type="url" data-field="strava_url" placeholder="https://www.strava.com/activities/...">
+                                                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Link Aktivitas Strava @if($stravaRequired)<span class="text-orange-600">*</span>@else<span class="text-slate-400 font-normal lowercase">(opsional)</span>@endif</label>
+                                                    <input class="field mt-1" type="text" inputmode="url" data-field="strava_url" placeholder="https://www.strava.com/activities/..." {{ $stravaRequired ? 'required' : '' }}>
                                                 </div>
                                             @else
                                                 <input type="hidden" data-hidden-auto="strava_url" value="">
@@ -1533,8 +1622,11 @@
                                 <input type="hidden" name="pic_name">
                                 <input type="hidden" name="pic_email">
                                 <input type="hidden" name="pic_phone">
+                                <input type="hidden" name="g-recaptcha-response" id="recaptchaToken">
 
                                 @include('events.themes.partials.approval-checklist', ['event' => $event, 'variant' => 'light'])
+
+                                <div id="qlFormErrorBanner" class="hidden rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700 leading-relaxed" role="alert"></div>
 
                                 <button id="quickSubmitBtn" type="submit" class="submit-btn w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-theme-primary hover-bg-theme-primary-dark text-white font-bold text-sm shadow transition-colors">
                                     <i class="fa-solid fa-paper-plane text-white"></i>
@@ -1542,6 +1634,7 @@
                                 </button>
                                 
                                 @if(env('RECAPTCHA_SITE_KEY_v3'))
+                                @if($recaptchaSiteKey)
                                     <div class="text-[10px] text-slate-400 text-center leading-relaxed">
                                         Protected by Google reCAPTCHA. 
                                         <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-600">Privacy Policy</a>
@@ -3003,7 +3096,24 @@
                 window.location.href = `{{ route('events.show', $event->slug) }}?payment=success`;
             }
 
+            const formErrorEl = document.getElementById('qlFormErrorBanner');
+            function showFormError(msg) {
+                if (!formErrorEl) {
+                    if (msg) alert(msg);
+                    return;
+                }
+                if (!msg) {
+                    formErrorEl.textContent = '';
+                    formErrorEl.classList.add('hidden');
+                    return;
+                }
+                formErrorEl.textContent = msg;
+                formErrorEl.classList.remove('hidden');
+                formErrorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
             function processSubmission() {
+                showFormError('');
                 const selectedMethod = form.querySelector('input[name="payment_method"]:checked')?.value || '';
                 const items = getParticipantItems();
 
@@ -3015,6 +3125,7 @@
                         const pName = item.querySelector('[data-field="name"]')?.value?.trim() || ('Peserta ' + (i + 1));
                         if (!photoVal) {
                             alert('Untuk metode Bayar di Tempat (COD), ' + pName + ' wajib mengunggah/mengambil foto wajah atau identitas.');
+                            showFormError('Untuk metode Bayar di Tempat (COD), ' + pName + ' wajib mengunggah/mengambil foto wajah atau identitas.');
                             const photoContainer = item.querySelector('[data-photo-container]');
                             if (photoContainer) {
                                 photoContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3099,6 +3210,7 @@
                 .catch(function(err) {
                     if (err) {
                         alert(err.message || 'Gagal menghubungi server.');
+                        showFormError(err.message || 'Gagal menghubungi server.');
                     }
                     setSubmittingState(false);
                 });
@@ -3146,6 +3258,7 @@
 
             form.addEventListener('input', function(e) {
                 if (e.target.matches('[data-field="phone"]')) {
+                if (e.target.matches('[data-field="phone"], [data-field="emergency_contact_number"]')) {
                     e.target.value = normalizePhone(e.target.value).slice(0, 15);
                 }
             });
@@ -3153,12 +3266,18 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
                 @if(env('RECAPTCHA_SITE_KEY_v3'))
+                showFormError('');
+                @if($recaptchaSiteKey)
+                    setSubmittingState(true);
                     if (typeof grecaptcha === 'undefined') {
                         alert('Gagal memuat reCAPTCHA. Silakan refresh halaman atau coba jaringan lain.');
+                        setSubmittingState(false);
+                        showFormError('Verifikasi keamanan (reCAPTCHA) gagal dimuat. Pastikan koneksi stabil, nonaktifkan AdBlock sementara, lalu refresh halaman.');
                         return;
                     }
                     grecaptcha.ready(function() {
                         grecaptcha.execute('{{ env('RECAPTCHA_SITE_KEY_v3') }}', { action: 'event_register' }).then(function(token) {
+                        grecaptcha.execute('{{ $recaptchaSiteKey }}', { action: 'event_register' }).then(function(token) {
                             let input = document.getElementById('recaptchaToken');
                             if (!input) {
                                 input = document.createElement('input');
@@ -3171,6 +3290,8 @@
                             processSubmission();
                         }).catch(function() {
                             alert('Verifikasi reCAPTCHA gagal. Silakan coba lagi.');
+                            setSubmittingState(false);
+                            showFormError('Verifikasi keamanan (reCAPTCHA) gagal. Silakan coba klik daftar lagi atau refresh halaman.');
                         });
                     });
                     return;

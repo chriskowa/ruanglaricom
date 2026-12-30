@@ -1,18 +1,20 @@
-# RuangLari Mobile 2027 • PRD MVP 1.0
+# RuangLari Mobile 2027 • PRD v2.0
 
-29 Desember 2026 | Android dahulu | Bahasa Indonesia | Dokumen implementasi untuk Codex, Antigravity dan builder lain
+30 Desember 2026 | Android dahulu | Bahasa Indonesia | Dokumen implementasi untuk Codex, Antigravity dan builder lain
+
+Baca bagian 10 untuk prioritas terbaru. Lihat [status implementasi](../mobile/README.md) untuk fitur yang dapat diuji.
 
 ## 1. Keputusan produk
 
 Pelari bisa menemukan race yang sesuai, mendaftar, menyiapkan diri dengan jadwal harian dan menunjukkan tiket di lokasi. Akun, harga, kuota, transaksi, tiket dan program bersumber dari Laravel RuangLari. Website tetap beroperasi. Semua contoh data di bawah adalah sintetis.
 
-**Batas bukti.** Rute dan kode diperiksa secara statis. Belum ada verifikasi runtime, gateway, perangkat, versi dependency atau hak aset. “Ada” berarti ditemukan di sumber. “Tambah” dan “ubah” adalah kontrak yang diusulkan. Keputusan P0 di bawah adalah baseline untuk implementasi. Catat penyimpangan di PR dengan ID kebutuhan, alasan, dampak dan tes pengganti.
+**Batas bukti.** Inventaris Laravel berasal dari pemeriksaan kode. Pengujian aplikasi mencakup demo web, logika lokal dan ekspor bundel Android. Integrasi runtime dengan Laravel, gateway, HP fisik dan hak distribusi aset masih harus diverifikasi. “Ada” menandakan temuan di sumber. “Tambah” dan “ubah” menandai kontrak yang diusulkan. Catat penyimpangan P0 di PR dengan ID kebutuhan, alasan, dampak dan tes pengganti.
 
 | Prioritas | Isi | Syarat |
 |---|---|---|
-| P0 | Semua ID pada bagian 3–8 kecuali yang ditandai P1 | Wajib sebelum beta publik Android |
+| P0 | Bagian 3–8 dan M1 di bagian 10, kecuali P1 | Wajib sebelum beta publik Android |
 | P1 | Push jarak jauh, pengingat event tersimpan saat pendaftaran dibuka, penjadwalan ulang, editor PB, pembuatan workout manual, login sosial, klaim tiket tamu otomatis, iOS | Tidak menghalangi P0. Jangan tampilkan kontrol kosong |
-| Di luar MVP | GPS/background tracking, sinkronisasi wearable baru, feed, marketplace, panel EO, scanner baru, dompet uang, checkout native, generator baru | Jangan menambah izin, tabel atau dependency untuk fitur ini |
+| Di luar M1 | GPS/background tracking, wearable selain Garmin, feed, marketplace, panel EO, scanner baru, dompet uang, checkout native, generator baru | Jangan menambah izin, tabel atau dependency untuk fitur ini |
 
 **Pengguna dan hasil yang dinilai**
 
@@ -23,11 +25,12 @@ Pelari bisa menemukan race yang sesuai, mendaftar, menyiapkan diri dengan jadwal
 
 ## 2. Fondasi dan reuse
 
-Gunakan React Native + Expo, TypeScript strict, Expo Router, TanStack Query untuk data server, state lokal untuk formulir, penyimpanan aman platform untuk token. Gunakan NativeWind jika cocok dengan starter terpilih. Hindari dua sistem styling atau dua cache server. Folder usulan mobile/ terpisah dari resources/ dan node_modules web. Satu lockfile di mobile/. API URL per lingkungan, tanpa secret server di bundle. HP fisik untuk uji, Expo Go untuk tahap yang kompatibel, development build EAS saat perlu native module, preview APK dan production AAB terpisah. Jangan mengandalkan emulator atau build Gradle lokal. Saat pemeriksaan sebelumnya C tersisa sekitar 3,8 GB. Cek ulang ruang sebelum instalasi, hindari clone penuh beberapa starter.
+Gunakan React Native + Expo, TypeScript strict, Expo Router, fetch untuk katalog awal, TanStack Query saat integrasi data akun, state lokal untuk formulir, penyimpanan aman platform untuk token. Gunakan NativeWind jika cocok dengan starter terpilih. Hindari dua sistem styling atau dua cache server. Folder mobile/ terpisah dari resources/ dan node_modules web. Satu lockfile di mobile/. API URL per lingkungan, tanpa secret server di bundle. HP fisik untuk uji, Expo Go untuk tahap yang kompatibel, development build EAS saat perlu native module, preview APK dan production AAB terpisah. Jangan mengandalkan emulator atau build Gradle lokal. Cek ulang ruang sebelum instalasi, hindari clone penuh beberapa starter.
 
 | Sumber | Pakai untuk | Jangan ikut dipindah |
 |---|---|---|
-| [Evoria](https://github.com/kavinduumayanga/evoria-event-management-system) frontend | Kandidat pertama untuk daftar, detail, booking, tiket dan navigasi | Backend Express, API produksi bawaan, auth, payment, aset pihak lain |
+| [Expo Tabs 58.0.41](https://www.npmjs.com/package/expo-template-tabs/v/58.0.41) | Fondasi M0 terpilih. Adaptasi Expo Router, splash, navigasi, pemuatan font dan konfigurasi. Lihat [catatan G0](../mobile/THIRD_PARTY.md) | Layar contoh, merek dan aset bawaan |
+| [Evoria](https://github.com/kavinduumayanga/evoria-event-management-system) frontend | Pembanding untuk daftar, detail, booking, tiket dan navigasi | Backend Express, API produksi bawaan, auth, payment, aset pihak lain |
 | [Obytes](https://github.com/obytes/react-native-template-obytes) | Alternatif struktur bila Evoria sulit dipisahkan, konfigurasi dan pengujian | Tooling atau modul native yang tidak dibutuhkan |
 | [Couch to MCG](https://github.com/nzicecool/couch-to-mcg) | Referensi kalender dan statistik | Mesin latihan, Firebase, salinan data pengguna |
 | ruanglari-2027-master-template/ruanglari-2027-template/ | Baca AGENTS.md, ANTIGRAVITY_START_HERE.md dan DESIGN_SYSTEM.md. Adaptasi races/index.html, races/event.html, buat-program-lari/index.html | Jangan mengubah template asli atau membungkus seluruh situs dalam WebView |
@@ -36,15 +39,16 @@ Gunakan React Native + Expo, TypeScript strict, Expo Router, TanStack Query untu
 
 ## 3. Navigasi, tampilan dan interaksi
 
-**UX1 • Peta layar.** Root memulihkan sesi dan tujuan tautan. Lima tab tetap berurutan Beranda / Event / Latihan / Tiket / Profil. Stack turunan menyembunyikan tab saat formulir atau tiket penuh. Tombol kembali Android menutup modal, lalu detail, lalu kembali ke asal dengan posisi gulir dan filter utuh. Ketuk tab aktif untuk kembali ke awal stack. Buka tautan dingin langsung ke tujuan dengan jalur kembali ke tab induk. Tautan tidak valid menampilkan “Halaman tidak tersedia” dan tombol ke Event. Jangan otomatis membuka pembayaran dari tautan.
+**UX1 • Peta layar.** Root memulihkan sesi dan tujuan tautan. Lima tab berurutan Hari ini / Jelajah / Mulai / Latihan / Saya. Tiket diakses dari Beranda dan Saya. Stack turunan menyembunyikan tab saat formulir atau tiket penuh. Tombol kembali Android menutup modal, lalu detail, lalu kembali ke asal dengan posisi gulir dan filter utuh. Ketuk tab aktif untuk kembali ke awal stack. Buka tautan dingin langsung ke tujuan dengan jalur kembali ke tab induk. Tautan tidak valid menampilkan “Halaman tidak tersedia” dan tombol ke Event. Jangan otomatis membuka pembayaran dari tautan.
 
 | Tab | Rute aplikasi usulan | Layar turunan |
 |---|---|---|
-| Beranda | /home | /notifications, pintasan ke sesi, race, transaksi |
-| Event | /events | /events/[slug], /filters, /saved, /checkout/[ref] |
+| Hari ini | / | /notifications, pintasan ke sesi, race, transaksi |
+| Jelajah | /explore | /nearby, /journeys, /events/[slug], /filters, /saved, /checkout/[ref] |
+| Mulai | /start | /activity, /record (M2) |
 | Latihan | /training | /plan/new, /plan/preview, /session/[key], /progress |
-| Tiket | /tickets | /orders/[ref], /tickets/[id] |
-| Profil | /profile | /edit-profile, /settings, /help, /account/delete |
+| Saya | /profile | /tickets, /wallet (M2), /edit-profile, /settings, /help, /account/delete |
+| Tiket (pintasan) | /tickets | /orders/[ref], /tickets/[id] |
 | Modal bersama | /login | /register, /forgot-password |
 
 **UX2 • Identitas.** Paper #F1F0E9 kanvas awal, White #FBFCF7 permukaan, Ink #101713 teks dan kanvas gelap, #18221C permukaan gelap, Forest #294D3B identitas, Lime #D5FF58 aksi utama bertulisan Ink, Orange #FF754E sorotan dengan label. Jangan gunakan Lime untuk teks di Paper. Mode terang default, pilihan Gelap dan Ikuti sistem bertahan setelah restart. Space Grotesk 700 judul 28–34 dan angka 32–44, DM Sans 16 isi dan tombol, DM Mono 12–14 metadata. Skala mengikuti ukuran teks OS. Gunakan aset berizin dan fallback font sistem.
@@ -239,3 +243,82 @@ Gunakan sandbox pembayaran, data sintetis dan scanner uji. Untuk setiap kasus ca
 **Rollback.** Matikan flag fitur gagal di server. Checkout dan generator kembali ke web resmi dengan login eksplisit bila aman. Tetap tampilkan akses ke transaksi tertunda dan tiket yang sah. Jika integritas QR diragukan hentikan penerbitan baru, arahkan ke bantuan resmi dan rekonsiliasi sebelum membuka kembali. Pertahankan endpoint lama selama versi yang memakainya masih aktif. Setiap migrasi perlu pengujian pemulihan.
 
 **Keputusan yang perlu diverifikasi selama tahap 0.** Belum ada bukti runtime mengenai cara menautkan transaksi tamu, format QR dan masa offline, domain kembali gateway, hubungan beberapa sesi per hari, generator aktif serta halaman penghapusan. Penanggung jawab backend memverifikasi dengan fixture dan pemilik produk sebelum modul terkait dirilis. Selama belum terjawab gunakan mock, jangan membuat klaim kepemilikan berbasis kecocokan email saja, memalsukan QR atau mengganti program otomatis.
+
+## 9. Tambahan desain v1.1 • Target mingguan dan Workout Library
+
+**Status** Usulan dari prototype interaktif. Belum terhubung ke Laravel. Pertahankan definisi kepatuhan program L6 secara terpisah. Target personal dapat tercapai sebelum program selesai.
+
+- **G1** Beranda menampilkan jarak aktual, jumlah sesi lari selesai dan jumlah gerakan unik minggu ini. Setiap metrik punya cincin, angka, satuan, label dan tanda tercapai. Detail menampilkan sisa, persentase, riwayat dan editor. Progres visual dibatasi 100%, angka aktual tetap dapat melebihi target. Tampilkan perayaan ketika status berubah dari belum tercapai menjadi tercapai setelah pencatatan. Jangan mengirim hadiah atau poin.
+- **G2** Ruang lingkup waktu mengikuti Senin–Minggu dalam zona akun. Tanggal demo 4–10 Januari 2027. Contoh 10 km, 2 sesi, 3 gerakan adalah data simulasi. Saat produksi beri pilihan melewati target dan sesuaikan batas dengan ketersediaan konten. Pembaruan target tidak mengubah data historis. Jarak hanya dari catatan yang dikonfirmasi atau aktivitas yang ditautkan, satu aktivitas satu sumber.
+- **W1** Masuk dari Beranda, Latihan atau Profil. Cari berdasarkan nama, area otot atau tipe. Filter Semua, Strength, Mobilitas dan Favorit. Halaman detail memuat loop, jeda, kecepatan setengah, simpan favorit, uraian, jumlah set, aksi selesai dan ekspor GIF. Hormati preferensi pengurangan gerak. Tampilkan instruksi teks saat media gagal. Detail demonstrasi dalam motion.js menggunakan ilustrasi Canvas asli dan gifshot.js dari proyek. Untuk Expo, render aset versi final sebelumnya agar HP tidak perlu mengonversi setiap frame.
+- **W2** Simpan hanya setelah seluruh set dikonfirmasi. Hitung satu kali per ID gerakan per minggu. Simpan pengulangan sebagai riwayat terpisah tanpa menambah capaian gerakan unik. Gerakan tidak menambah sesi lari, jarak atau kepatuhan program. Sebelum rilis, minta pelatih memeriksa teknik, instruksi, repetisi dan kelayakan konten termasuk bila menggunakan video AI. Catat versi, asal media dan hak penggunaan.
+- **B9** Audit MasterWorkout, CustomWorkout dan data profil lebih dahulu. Petakan katalog, favorit, target mingguan, log aktual, serta agregat per akun. Perluas B7 dengan jarak aktual opsional yang tervalidasi. Usulan GET /workouts, PUT /me/workouts/{id}/favorite dengan boolean, POST /me/workout-logs dengan workout_id, sets, completed_at dan kunci idempotensi, GET/PUT /me/weekly-goals dengan week_start, timezone, target dan capaian hasil hitung server. PUT tidak menerima angka capaian dari klien. Cegah duplikasi antar perangkat.
+- **QA15** Ubah target, cek batas input, capai dua target dalam satu sesi dan verifikasi setelah sinkronisasi. Ulangi transaksi, periksa pergantian minggu dan akun. Pastikan sesi selesai tanpa jarak aktual tidak menambah kilometer.
+- **QA16** Cari squat, favoritkan, jeda, ubah kecepatan, buka GIF, selesaikan dua set dan ulangi gerakan. Capaian unik bertambah sekali. Periksa kondisi tanpa hasil, media gagal, mode gelap dan ukuran 360 dp. Demo menyimpan data hanya dalam memori selama halaman terbuka.
+
+## 10. Arah produk v2 dan rencana rilis
+
+**Keputusan produk per 30 Desember 2026.** Fokus pada pelari Indonesia yang ingin menuntaskan race pertama atau berlatih konsisten bersama orang lain. Hipotesis utama adalah pelari kembali karena tahu apa yang harus dilakukan hari ini, bisa mengubah rencana saat berhalangan, dan punya teman satu tujuan. Prioritaskan hasil latihan dan hubungan sosial di atas waktu layar. Aplikasi tetap berguna tanpa jam, sponsor atau donasi.
+
+| Pilar | Pekerjaan yang ingin diselesaikan | Aksi berikutnya |
+|---|---|---|
+| Train | Menyiapkan jadwal yang cocok dengan kemampuan dan waktu | Ikuti sesi, sinkronkan atau atur ulang |
+| Achieve | Menyiapkan diri sampai hari lomba dan melihat hasil | Pilih race, tinjau target atau buka tiket |
+| Connect | Menemukan kelompok yang cocok tanpa membagikan posisi pribadi | Temukan sesi, ajukan ikut, koordinasi |
+| Earn | Menemukan peluang reward yang syarat dan nilainya jelas | Lihat kelayakan, ikuti, klaim |
+| Give | Mendukung perjalanan sosial meskipun tinggal di kota lain | Ikut etape, jadi relawan atau donasi ke mitra |
+
+**Prioritas rilis**. P0 pada bagian 3–8 mengikat beta publik, bukan definisi selesai untuk tiap iterasi internal. ID di bawah melengkapi, dan bila bertentangan menggantikan, ketentuan lama. Satu iterasi boleh memakai fixture dengan label jelas. Setiap rilis ke pengguna wajib menyembunyikan fitur yang belum siap. Lihat ../mobile/README.md untuk cakupan build saat ini.
+
+| Milestone | Keluarannya | Batas kelulusan |
+|---|---|---|
+| M0 • Uji internal | Expo Android dan web. Welcome, eksplorasi tamu, target race, sesi, progres lokal, Run Connect, tantangan dua hari dan contoh Run for Good | Peserta dapat mencapai aksi pertama tanpa bantuan, status konsisten setelah refresh, tidak ada uang atau permintaan gabung nyata |
+| M1 • Beta inti | A1–N1, G1–G2, W1–W2, O1–O3, RC1–RC3, TR1–TR3, AC1. Garmin hanya bila izin dan tes lulus | QA01–16 dan QA17–20. Pengguna tanpa jam tetap bisa menuntaskan program |
+| M2 • Komunitas | AC2, ER1–ER2, SO1–SO2, WT1, kegiatan sosial dan sponsor dengan batas anggaran | Pilot satu kota, QA21–23, uji ulang akses data, denyut GPS dan biaya reward |
+| M3 • Donasi | SO3–SO5, mitra penyelenggara dan pelaporan | QA24–26, perjanjian, izin, pembayaran dan penyaluran terverifikasi. Jangan menerima dana pada M0–M2 |
+
+### 10.1 Pengalaman awal dan penggunaan berulang
+
+- **O1** Splash hanya saat aset dan sesi dimuat. Welcome memberi opsi persiapan race, bangun kebiasaan, cari teman, atau jelajahi. Login setelah ada manfaat untuk disimpan. Pengguna lama langsung ke tujuan asal. Deep link event dan campaign tidak wajib melewati pertanyaan latihan. Pengguna tanpa login dapat meninjau info publik dan agenda contoh.
+- **O2** Pilih target, hari yang tersedia, pengalaman dan catatan waktu jika ada. Izinkan “Belum tahu”. Arahkan pemula ke alur screening yang sesuai, jangan mengarang PB. Pertanyaan yang tidak mengubah hasil dihilangkan. Data event terpilih mengisi target dan tanggal, tetap bisa diedit. Preview mendahului login. Draf tetap ada bila kembali dari login, pembatalan atau jaringan terputus.
+- **O3** Beranda hanya satu aksi dominan. Prioritas hari lomba dan tiket sah, pembayaran segera berakhir, sesi hari ini, rekap setelah selesai, lalu ajakan memilih target. Hari istirahat tidak dihitung gagal. Tampilkan satu rekomendasi sesi bersama yang cocok, tanpa mengharuskan ikut. Pengguna tanpa program bisa langsung mencari teman.
+- **TR1** Saat melewatkan sesi tawarkan lihat perubahan, geser, lewati atau lanjut. Preview membandingkan jadwal lama dan baru. Terapkan setelah konfirmasi tanpa menumpuk sesi intensitas tinggi. Backend generator menjadi sumber keputusan. Sinkronisasi harus menghormati versi jadwal dan menghindari duplikasi.
+- **TR2** Hubungkan Garmin dengan consent per izin. Integrasikan GarminService::syncEnrollment, syncSelfCoaching dan ingestActivityWebhook melalui adapter privat. Tampilkan belum terhubung, tersambung tanpa izin tulis, terkirim ke Connect, gagal sebagian, waktu terakhir dan coba lagi. Bedakan sukses di Connect dari sukses di jam. Pada penggantian program, tangani hanya sesi mendatang milik RL. Putus koneksi menghentikan pengiriman berikutnya. Jika Training API tidak tersedia, tampilkan kalender/ICS tanpa menjanjikan workout di jam.
+- **TR3** Pustaka mendukung ilustrasi pemanasan, drill, easy, cepat dan recovery dari docs/motion.js. Pisahkan pratinjau animasi dari completion. Konten tervalidasi dan berlisensi, video dengan poster dan teks alternatif, jeda, kontrol 0,5× dan tanpa autoplay bagi pengguna yang mengurangi gerak. Sesi lari tidak menambah jumlah gerakan strength.
+- **AC1** Riwayat privat dengan asal manual, Garmin atau layanan yang diizinkan. Jarak, durasi dan pace berasal dari data nyata. Tanpa koordinat tidak ada rute, tanpa split tidak ada interpolasi. Impor ganda dipadankan sebelum agregasi. Tampilkan konflik untuk dikonfirmasi. Jangan menghitung satu hasil beberapa kali.
+- **AC2** Run menjadi perekam setelah GPS teruji. Izin diminta saat mulai, sediakan mode manual. Mulai, jeda, lanjut, selesai, simpan atau buang dengan konfirmasi. Simpan titik lokal saat offline, pulihkan setelah crash, uji layar mati dan hemat baterai. Peta OSM gaya Positron bersih, atribusi terlihat. Privasi awal hanya saya. Pisahkan trek pribadi dari checkpoint publik. Uji minimal satu lari 30 menit pada dua perangkat Android sebelum membuka flag.
+
+### 10.2 Run Connect
+
+- **RC1** Buka Jelajah → Cari teman atau rekomendasi Beranda. Cari berdasarkan area manual atau lokasi sekali pakai, radius, hari, jarak, pace serta preferensi ramah pemula. Daftar dan peta memakai kueri yang sama. Prioritaskan sesi publik berstatus terbuka yang belum dimulai dan masih tersedia. Jika kosong, tawarkan perluas jarak atau ubah waktu. Peta menampilkan titik kumpul publik, tanpa koordinat pribadi pelari.
+- **RC2** Detail memuat penyelenggara, kecocokan, waktu lokal, titik kumpul, kapasitas, aturan dan biaya. Join dengan login → menunggu/diterima/ditolak/batal/penuh. Hanya penyelenggara menyetujui. Validasi ulang kapasitas secara atomik. Batasi chat pada anggota disetujui, hapus akses saat keluar. Sediakan blokir, lapor, batal dan riwayat. Thread komunitas hanya dapat diakses oleh pengguna yang berhak. Sesi berbayar mengikuti mekanisme web setelah pembayaran terverifikasi.
+- **RC3** Status siap lari membutuhkan persetujuan dan waktu kedaluwarsa. Kandidat hanya yang memilih ikut, tidak diblokir dan rentang waktunya cocok. Rangking berdasarkan waktu, pace, jarak, kedekatan titik kumpul dan preferensi. Tampilkan alasan kecocokan. Tidak ada lokasi rumah, rute harian atau nomor HP di respons publik. Saat izin ditolak pertahankan area manual.
+- **B10** Audit dan perbaiki kesesuaian API v1 dengan RunThread. Model menggunakan creator_id, quota, pace_min, pace_max, is_beginner_friendly dan is_women_friendly. Hindari query user_id pada thread induk, target_pace berbasis LIKE dan women_only yang berbeda arti. Periksa migrasi staging dan klien lama sebelum mengganti kontrak. Buat tes otorisasi sebelum mengaktifkan join/chat di aplikasi.
+
+### 10.3 Campaign, Wallet dan Run for Good
+
+- **ER1** Pisahkan misi sponsor, referral dan pekerjaan berbayar dari kegiatan amal. Tampilkan penerbit, tindakan yang diakui, syarat, periode, kuota tersisa, reward pasti atau bersyarat, waktu klaim dan kanal keberatan. Reservasi tahan pengulangan dan tidak melebihi anggaran. Tidak ada janji uang per km tanpa kontrak sponsor.
+- **ER2** Satu aktivitas bisa menambah sejumlah tujuan berbeda bila diizinkan. Cegah hitung ganda untuk tujuan yang sama. Utamakan verifikasi check-in resmi atau data yang diizinkan untuk masing-masing tujuan. Jangan menerbitkan data Strava peserta kepada orang lain. Review syarat setiap sumber sebelum penggunaan komersial. Transaksi mencurigakan masuk review dan bisa diajukan banding.
+- **WT1** Saldo personal, poin, voucher dan mutasi terpisah dari dana sosial. Pembayaran dan top-up melalui alur server existing, idempotensi dan rekonsiliasi seperti R3. Tidak pernah menghitung komitmen sponsor sebagai saldo yang dapat ditarik.
+- **SO1** Jenis solo, estafet, komunitas atau virtual. Kampanye bergerak dari draf, verifikasi, terbit, berlangsung, jeda, selesai/dibatalkan sampai laporan. Halaman publik tanpa login memuat pelari, tujuan, penerima manfaat, mitra, rute ilustrasi atau terkonfirmasi, tanggal, progres km, update checkpoint dan tombol bagikan. Lokasi publik tertunda atau checkpoint saja. Tampilkan waktu pembaruan. Tim pendukung dengan izin terbatas dapat mengelola jadwal dan pembatalan.
+- **SO2** Join the Journey. Pengguna memilih etape terdekat dan peran pelari, volunteer, dokumentasi atau water station. Hubungkan campaign → etape → RunThread. Cegah duplikat dan konflik peran, penuhi RC2. Notifikasi perubahan hanya ke peserta terkait. Dukungan virtual dihitung terpisah dari jarak pelari utama. Kontribusi sponsor = minimum dari batas komitmen dan km sah dikali tarif. Tampilkan terpisah nilai dijanjikan, diterima dan disalurkan.
+- **SO3** Verifikasi organisasi berizin, rekening, penerima manfaat, kewenangan, wilayah/periode pengumpulan, tujuan dan bukti yang boleh dipublikasikan. Tunda kampanye bermasalah. Penyedia pembayaran dan pengelolaan dana adalah mitra yang memenuhi syarat. RuangLari tidak menahan donasi dengan escrow tiket, pacer atau RunLink. Utamakan biaya teknologi dibayar sponsor. Jika ada biaya lain, tinjau legal dan kontrak dahulu, ungkap biaya, nominal bersih dan pihak penerima sebelum konfirmasi.
+- **SO4** Donatur membuka laman resmi mitra dari URL tepercaya, boleh tampil anonim. Catat hanya status tervalidasi, referensi transaksi mitra dan nominal minimum yang diperlukan. Verifikasi callback serta rekonsiliasi, tangani duplikasi dan refund. Tidak menganggap redirect sebagai pembayaran sukses. Kebijakan saat pelari berhenti, perjalanan ditunda, target tidak tercapai atau penerima berubah wajib dijelaskan sebelum donasi. Tidak menekan pelari untuk melanjutkan perjalanan demi dana.
+- **SO5** Mitra menerbitkan bukti penyaluran yang disunting untuk privasi, jumlah bersih, tanggal, tujuan dan laporan akhir. Sediakan laporan penyalahgunaan dan jejak audit. Admin peninjau dan pelaksana penyaluran harus berbeda. Tangguhkan donasi saat izin kedaluwarsa atau laporan disengketakan.
+
+### 10.4 Verifikasi sebelum rilis
+
+| ID | Skenario dan hasil lulus |
+|---|---|
+| QA17 | Tamu dari Instagram membuka detail, pilih sasaran, lewati pertanyaan opsional, lanjut setelah login. Restart memulihkan target tanpa mengulang welcome |
+| QA18 | Jadwal berubah, satu sesi selesai, dua sumber mengirim aktivitas sama. Kalender, target dan riwayat hanya menghitung sekali. Uji izin Garmin ditolak, gagal parsial dan sinkronisasi pada FR165 |
+| QA19 | Lokasi ditolak, pilih area manual. Tidak ada sesi privat atau posisi pribadi. Sesi lampau dan penuh tertangani. Dua akun berebut slot terakhir, hanya satu berhasil |
+| QA20 | Penyelenggara menyetujui, anggota buka chat, kemudian keluar. Chat ditolak setelah keluar. Akun diblokir tidak muncul kembali |
+| QA21 | Mode pesawat, layar mati, jeda dan restart saat merekam. Pulihkan tanpa segmen fiktif atau unggahan ganda. Profil publik tidak menampilkan trek privat |
+| QA22 | Klaim ganda, kuota sponsor habis dan pembatalan. Saldo dan batas biaya tetap konsisten. Tidak ada mutasi saat callback tak sah |
+| QA23 | Etape pindah waktu, volunteer membatalkan, pengguna virtual ikut. Hitung dukungan, jarak utama dan kontribusi sponsor secara terpisah |
+| QA24 | Tolak mitra tanpa dokumen, izin habis dan URL yang tidak disetujui. Tidak ada tombol donasi aktif sebelum persetujuan |
+| QA25 | Webhook ganda, refund dan penundaan perjalanan. Rekonsiliasi laporan sama dengan data mitra. Tidak ada penambahan saldo pelari |
+| QA26 | Laporan publik menyembunyikan identitas privat. Admin tidak bisa menyetujui penyalurannya sendiri. Sengketa menghentikan donasi baru |
+
+**Validasi kebutuhan.** Pilot 10–15 pelari beragam perangkat. Ukur waktu sampai tindakan pertama, pengguna yang kembali menyelesaikan sesi pada minggu kedua, permintaan bergabung yang menjadi kehadiran terkonfirmasi, dan kampanye yang menghasilkan partisipasi nyata. Catat hambatan dengan wawancara, bukan sekadar jumlah instalasi. Hipotesis M0 layak dilanjutkan bila minimal 8 dari 10 penguji dapat memilih tujuan dan menemukan tindakan berikutnya tanpa bantuan dalam dua menit. Pisahkan semua metrik demo dari produksi.

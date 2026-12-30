@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,9 @@ class AuthApiController extends BaseApiController
      */
     public function register(Request $request): JsonResponse
     {
+        if (is_string($request->email)) {
+            $request->merge(['email' => strtolower(trim($request->email))]);
+        }
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
@@ -58,7 +62,7 @@ class AuthApiController extends BaseApiController
             'token' => $tokenData['plainTextToken'],
             'token_type' => 'Bearer',
             'user' => new UserResource($user),
-        ], 'Pendaftaran akun pelari berhasil', 201);
+        ], 'Pendaftaran akun pelari berhasil', 201)->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -91,7 +95,7 @@ class AuthApiController extends BaseApiController
             'token' => $tokenData['plainTextToken'],
             'token_type' => 'Bearer',
             'user' => new UserResource($user),
-        ], 'Login berhasil');
+        ], 'Login berhasil')->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -168,9 +172,7 @@ class AuthApiController extends BaseApiController
         $user = $request->user();
 
         if ($user) {
-            $header = $request->header('Authorization');
-            if ($header && str_starts_with($header, 'Bearer ')) {
-                $plainToken = trim(substr($header, 7));
+            if ($plainToken = $request->bearerToken()) {
                 $tokenHash = hash('sha256', $plainToken);
                 $user->tokens()->where('token', $tokenHash)->delete();
             }
@@ -192,13 +194,8 @@ class AuthApiController extends BaseApiController
             return $this->errorResponse('Validasi gagal', 422, $validator->errors());
         }
 
-        $user = User::where('email', strtolower(trim($request->email)))->first();
+        Password::sendResetLink(['email' => strtolower(trim($request->email))]);
 
-        if (! $user) {
-            // Return success for security to prevent email enumeration
-            return $this->successResponse(null, 'Instruksi reset password telah dikirim ke email Anda jika terdaftar.');
-        }
-
-        return $this->successResponse(null, 'Instruksi reset password telah dikirim ke email Anda.');
+        return $this->successResponse(null, 'Jika email terdaftar, periksa kotak masuk untuk instruksi atur ulang sandi.');
     }
 }

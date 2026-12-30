@@ -9,9 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateApiToken
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $scope = null): Response
     {
-        $token = $this->extractToken($request);
+        $token = $scope === 'mobile' ? $request->bearerToken() : $this->extractToken($request);
 
         if (! $token) {
             return response()->json([
@@ -38,6 +38,12 @@ class AuthenticateApiToken
             ], 401);
         }
 
+        if ($scope === 'mobile' && ($tokenRecord->name !== 'mobile-app'
+            || ! ($tokenRecord->tokenable instanceof \App\Models\User)
+            || $tokenRecord->tokenable->is_active === false)) {
+            return response()->json(['success' => false, 'message' => 'Akses akun ditolak.'], 403);
+        }
+
         // Touch last used timestamp
         $tokenRecord->forceFill(['last_used_at' => now()])->save();
 
@@ -46,7 +52,12 @@ class AuthenticateApiToken
         auth()->setUser($user);
         $request->setUserResolver(fn () => $user);
 
-        return $next($request);
+        $response = $next($request);
+        if ($scope === 'mobile') {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 
     private function extractToken(Request $request): ?string

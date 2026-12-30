@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CommunityApiController;
 use App\Http\Controllers\Api\V1\EventCalendarApiController;
 use App\Http\Controllers\Api\V1\GarminApiController;
 use App\Http\Controllers\Api\V1\MarketplaceApiController;
+use App\Http\Controllers\Api\V1\MobileProgramController;
 use App\Http\Controllers\Api\V1\NotificationApiController;
 use App\Http\Controllers\Api\V1\ProfileApiController;
 use App\Http\Controllers\Api\V1\RunConnectApiController;
@@ -23,10 +24,11 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
 
     // Public Auth Routes
-    Route::post('/auth/register', [AuthApiController::class, 'register'])->name('api.v1.auth.register');
-    Route::post('/auth/login', [AuthApiController::class, 'login'])->name('api.v1.auth.login');
+    Route::post('/auth/register', [AuthApiController::class, 'register'])->middleware('throttle:10,1')->name('api.v1.auth.register');
+    Route::post('/auth/login', [AuthApiController::class, 'login'])->middleware('throttle:10,1')->name('api.v1.auth.login');
     Route::post('/auth/social-login', [AuthApiController::class, 'socialLogin'])->name('api.v1.auth.social-login');
-    Route::post('/auth/forgot-password', [AuthApiController::class, 'forgotPassword'])->name('api.v1.auth.forgot-password');
+    Route::post('/auth/forgot-password', [AuthApiController::class, 'forgotPassword'])
+        ->middleware('throttle:5,1')->name('api.v1.auth.forgot-password');
 
     // Public Blog & Article Routes
     Route::get('/articles', [ArticleApiController::class, 'index'])->name('api.v1.articles.index');
@@ -39,6 +41,8 @@ Route::prefix('v1')->group(function () {
 
     // Public Race Events Calendar Routes
     Route::get('/events', [EventCalendarApiController::class, 'index'])->name('api.v1.events.index');
+    Route::get('/events-calendar', [EventCalendarApiController::class, 'calendar'])->name('api.v1.events.calendar');
+    Route::get('/cities', [EventCalendarApiController::class, 'cities'])->name('api.v1.cities');
     Route::get('/events/{slug}', [EventCalendarApiController::class, 'show'])->name('api.v1.events.show');
 
     // Public Running Connect Routes
@@ -66,11 +70,14 @@ Route::prefix('v1')->group(function () {
         ->name('api.v1.garmin.webhook.activities');
 
     // Protected Routes (Requires Bearer Token via Sanctum / API Token)
-    Route::middleware(['auth:sanctum'])->group(function () {
-
-        // Auth & Runner Profile
+    Route::middleware('api.auth:mobile')->group(function () {
+        Route::get('/me/enrollments', [MobileProgramController::class, 'index'])->name('api.v1.me.enrollments');
+        Route::put('/me/program-sessions/{key}/completion', [MobileProgramController::class, 'complete'])->name('api.v1.me.program-session.complete');
         Route::post('/auth/logout', [AuthApiController::class, 'logout'])->name('api.v1.auth.logout');
         Route::get('/me', [ProfileApiController::class, 'me'])->name('api.v1.me');
+    });
+
+    Route::middleware(['auth:sanctum'])->group(function () {
         Route::put('/me/profile', [ProfileApiController::class, 'updateProfile'])->name('api.v1.me.profile.update');
         Route::put('/me/paces', [ProfileApiController::class, 'updatePaces'])->name('api.v1.me.paces.update');
 
