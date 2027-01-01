@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\ArticleApiController;
 use App\Http\Controllers\Api\V1\AuthApiController;
 use App\Http\Controllers\Api\V1\CommunityApiController;
 use App\Http\Controllers\Api\V1\EventCalendarApiController;
+use App\Http\Controllers\Api\V1\EventReminderApiController;
 use App\Http\Controllers\Api\V1\GarminApiController;
 use App\Http\Controllers\Api\V1\MarketplaceApiController;
 use App\Http\Controllers\Api\V1\MobileProgramController;
@@ -73,6 +74,12 @@ Route::prefix('v1')->group(function () {
     Route::middleware('api.auth:mobile')->group(function () {
         Route::get('/me/enrollments', [MobileProgramController::class, 'index'])->name('api.v1.me.enrollments');
         Route::put('/me/program-sessions/{key}/completion', [MobileProgramController::class, 'complete'])->name('api.v1.me.program-session.complete');
+        Route::get('/events/{slug}/reminder', [EventReminderApiController::class, 'show'])->name('api.v1.events.reminder.show');
+        Route::post('/events/{slug}/reminder', [EventReminderApiController::class, 'toggle'])->name('api.v1.events.reminder.toggle');
+        Route::post('/device-token', [NotificationApiController::class, 'registerDeviceToken'])->name('api.v1.device-token.register');
+        Route::get('/notifications', [NotificationApiController::class, 'index'])->name('api.v1.notifications.index');
+        Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead'])->name('api.v1.notifications.read-all');
+        Route::post('/notifications/{id}/read', [NotificationApiController::class, 'markRead'])->name('api.v1.notifications.read');
         Route::post('/auth/logout', [AuthApiController::class, 'logout'])->name('api.v1.auth.logout');
         Route::get('/me', [ProfileApiController::class, 'me'])->name('api.v1.me');
     });
@@ -85,12 +92,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/analysis/upload', [AnalysisApiController::class, 'upload'])->name('api.v1.analysis.upload');
         Route::get('/analysis/my-reports', [AnalysisApiController::class, 'myReports'])->name('api.v1.analysis.my-reports');
         Route::get('/analysis/reports/{id}', [AnalysisApiController::class, 'showReport'])->name('api.v1.analysis.show-report');
-
-        // Mobile Push Notifications & Device Token
-        Route::post('/device-token', [NotificationApiController::class, 'registerDeviceToken'])->name('api.v1.device-token.register');
-        Route::get('/notifications', [NotificationApiController::class, 'index'])->name('api.v1.notifications.index');
-        Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead'])->name('api.v1.notifications.read-all');
-        Route::post('/notifications/{id}/read', [NotificationApiController::class, 'markRead'])->name('api.v1.notifications.read');
 
         // Strava Integration
         Route::get('/strava/status', [StravaApiController::class, 'status'])->name('api.v1.strava.status');

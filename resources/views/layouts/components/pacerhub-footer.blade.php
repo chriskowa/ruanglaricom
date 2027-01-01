@@ -249,6 +249,11 @@
                                 AI Coach
                             </a>
                         </li>
+                        <li>
+                            <a href="{{ route('rate-card') }}" class="text-rl-secondary hover:text-rl-accent hover:translate-x-1 inline-block transition-all duration-150">
+                                Rate Card
+                            </a>
+                        </li>
                     </ul>
                 </div>
 
@@ -351,7 +356,7 @@
             </div>
 
             {{-- Policy & Legal Links --}}
-            <div class="flex items-center gap-5 order-1 md:order-3">
+            <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 order-1 md:order-3">
                 <a href="{{ route('legal', ['tab' => 'privacy']) }}" class="hover:text-rl-accent transition-colors">
                     Privacy Policy
                 </a>
@@ -362,6 +367,10 @@
                 <span class="text-rl-border-strong" aria-hidden="true">&bull;</span>
                 <a href="{{ route('marketplace.policy') }}" class="hover:text-rl-accent transition-colors">
                     Kebijakan Marketplace
+                </a>
+                <span class="text-rl-border-strong" aria-hidden="true">&bull;</span>
+                <a href="{{ route('rate-card') }}" class="hover:text-rl-accent transition-colors">
+                    Rate Card
                 </a>
                 <span class="text-rl-border-strong" aria-hidden="true">&bull;</span>
                 <a href="{{ Route::has('vcard.index') ? route('vcard.index') : url('/card') }}" class="hover:text-rl-accent transition-colors">

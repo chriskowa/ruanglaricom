@@ -81,3 +81,9 @@ Schedule::command('runlink:release-service-escrow')
     ->hourly()
     ->withoutOverlapping(10);
 
+// Event Reminders: dispatch registration-open, H-7, and H-1 notifications (in-app, email, Expo push)
+Schedule::command('events:send-reminders')
+    ->hourly()
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(15);
+

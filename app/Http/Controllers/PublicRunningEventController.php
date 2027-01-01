@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\City;
 use App\Models\Event;
 use App\Models\EventRating;
+use App\Models\EventReminder;
 use App\Models\RaceDistance;
 use App\Models\RaceType;
+use App\Services\EventReminderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -348,9 +350,40 @@ class PublicRunningEventController extends Controller
             'Lax'
         );
 
+        $eventReminder = null;
+        if (auth()->check() && Schema::hasTable('event_reminders')) {
+            $eventReminder = EventReminder::where('user_id', auth()->id())
+                ->where('event_id', $event->id)
+                ->first();
+        }
+
         return response()
-            ->view('events.running-event-detail', compact('event', 'relatedEvents', 'sameDateEvents', 'ratingAverage', 'ratingCount'))
+            ->view('events.running-event-detail', compact('event', 'relatedEvents', 'sameDateEvents', 'ratingAverage', 'ratingCount', 'eventReminder'))
             ->withCookie($cookie);
+    }
+
+    public function toggleReminder(Request $request, string $slug, EventReminderService $service)
+    {
+        if (! auth()->check()) {
+            return response()->json([
+                'requires_auth' => true,
+                'message' => 'Silakan masuk atau buat akun terlebih dahulu untuk mengaktifkan pengingat.',
+            ], 401);
+        }
+
+        $event = Event::where('slug', $slug)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $result = $service->toggle(
+            user: auth()->user(),
+            event: $event,
+            notifyEmail: $request->boolean('notify_email', true),
+            notifyPush: $request->boolean('notify_push', true),
+            updateOnly: $request->boolean('update_only', false),
+        );
+
+        return response()->json($result);
     }
 
     public function cityArchive($citySlug)

@@ -389,7 +389,45 @@
                         </div>
                     @endif
 
-                    <div class="pt-3 border-t border-rl-border space-y-2">
+                    <div class="pt-3 border-t border-rl-border space-y-2.5">
+                        @php
+                            $remActive = !empty($eventReminder);
+                            $remEmail = $eventReminder ? (bool) $eventReminder->notify_email : true;
+                            $remPush = $eventReminder ? (bool) $eventReminder->notify_push : true;
+                        @endphp
+                        <button
+                            type="button"
+                            id="rl27-reminder-btn"
+                            data-auth="{{ auth()->check() ? '1' : '0' }}"
+                            data-active="{{ $remActive ? '1' : '0' }}"
+                            data-endpoint="{{ route('running-event.reminder.toggle', $event->slug) }}"
+                            class="w-full px-4 py-2.5 rounded-md border text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer {{ $remActive ? 'bg-lime-400 border-lime-400 text-slate-950' : 'bg-rl-surface-2 border-rl-border-strong text-rl-text hover:border-rl-accent' }}"
+                        >
+                            <svg class="w-4 h-4 shrink-0" fill="{{ $remActive ? 'currentColor' : 'none' }}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9" />
+                            </svg>
+                            <span id="rl27-reminder-label">{{ $remActive ? 'Pengingat Aktif' : 'Ingatkan Saya' }}</span>
+                        </button>
+
+                        @auth
+                            <div id="rl27-reminder-prefs" class="{{ $remActive ? '' : 'hidden' }} rounded-md bg-rl-surface-2 border border-rl-border p-3 space-y-2 text-xs">
+                                <div class="text-[11px] font-semibold text-rl-text">Kirim pengingat (buka daftar, H-7 &amp; H-1) lewat:</div>
+                                <label class="flex items-center gap-2 text-rl-secondary cursor-pointer">
+                                    <input type="checkbox" id="rl27-rem-email" {{ $remEmail ? 'checked' : '' }} class="rounded border-slate-500">
+                                    <span>Email ({{ auth()->user()->email }})</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-rl-secondary cursor-pointer">
+                                    <input type="checkbox" id="rl27-rem-push" {{ $remPush ? 'checked' : '' }} class="rounded border-slate-500">
+                                    <span>Push Notifikasi Aplikasi Mobile</span>
+                                </label>
+                            </div>
+                        @else
+                            <p class="text-[11px] text-rl-muted leading-relaxed">
+                                Perlu masuk atau buat akun untuk mengaktifkan pengingat email &amp; notifikasi mobile.
+                            </p>
+                        @endauth
+                        <div id="rl27-reminder-msg" class="hidden text-xs font-semibold text-rl-secondary"></div>
+
                         @if($gCalUrl)
                             <a href="{{ $gCalUrl }}" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-1.5 text-xs font-semibold text-rl-secondary hover:text-rl-accent transition-colors">
                                 + Simpan ke Google Calendar
@@ -538,6 +576,89 @@
             setTimeout(() => { copyVenueBtn.textContent = 'Salin Alamat Venue'; }, 1800);
         } catch (e) {}
     });
+
+    // Event Reminder ("Ingatkan Saya")
+    const remBtn = document.getElementById('rl27-reminder-btn');
+    const remLabel = document.getElementById('rl27-reminder-label');
+    const remPrefs = document.getElementById('rl27-reminder-prefs');
+    const remEmail = document.getElementById('rl27-rem-email');
+    const remPush = document.getElementById('rl27-rem-push');
+    const remMsg = document.getElementById('rl27-reminder-msg');
+
+    function setRemMessage(text) {
+        if (!remMsg) return;
+        remMsg.textContent = text || '';
+        remMsg.classList.toggle('hidden', !text);
+    }
+
+    function applyRemState(active) {
+        if (!remBtn) return;
+        remBtn.dataset.active = active ? '1' : '0';
+        if (remLabel) remLabel.textContent = active ? 'Pengingat Aktif' : 'Ingatkan Saya';
+        remBtn.classList.toggle('bg-lime-400', active);
+        remBtn.classList.toggle('border-lime-400', active);
+        remBtn.classList.toggle('text-slate-950', active);
+        remBtn.classList.toggle('bg-rl-surface-2', !active);
+        remBtn.classList.toggle('border-rl-border-strong', !active);
+        remBtn.classList.toggle('text-rl-text', !active);
+        if (remPrefs) remPrefs.classList.toggle('hidden', !active);
+        const svg = remBtn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
+    }
+
+    async function postReminder(updateOnly = false) {
+        if (!remBtn) return;
+        remBtn.disabled = true;
+        setRemMessage('');
+        try {
+            const res = await fetch(remBtn.dataset.endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
+                body: JSON.stringify({
+                    notify_email: remEmail ? remEmail.checked : true,
+                    notify_push: remPush ? remPush.checked : true,
+                    update_only: updateOnly
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 401 || data.requires_auth) {
+                if (typeof window.openLoginModal === 'function') {
+                    window.openLoginModal(window.location.href);
+                } else {
+                    window.location.href = @json(route('login'));
+                }
+                return;
+            }
+            if (!res.ok) {
+                setRemMessage(data.message || 'Gagal menyimpan pengingat.');
+                return;
+            }
+            applyRemState(Boolean(data.active));
+            setRemMessage(data.message || '');
+        } catch (e) {
+            setRemMessage('Gagal terhubung ke server.');
+        } finally {
+            remBtn.disabled = false;
+        }
+    }
+
+    remBtn?.addEventListener('click', () => {
+        if (remBtn.dataset.auth !== '1') {
+            if (typeof window.openLoginModal === 'function') {
+                window.openLoginModal(window.location.href);
+            } else {
+                window.location.href = @json(route('login'));
+            }
+            return;
+        }
+        postReminder(false);
+    });
+    remEmail?.addEventListener('change', () => postReminder(true));
+    remPush?.addEventListener('change', () => postReminder(true));
 
     // Star Rating API
     document.querySelectorAll('[data-rate-star]').forEach((btn) => {

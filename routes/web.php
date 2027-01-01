@@ -24,6 +24,14 @@ Route::get('/about', function () {
     return view('pages.about');
 })->name('about');
 
+Route::get('/rate-card', function () {
+    return view('pages.rate-card');
+})->name('rate-card');
+
+Route::get('/ratecard', function () {
+    return redirect()->route('rate-card', [], 301);
+});
+
 Route::get('/rekayasa-lalu-lintas-pelari', function () {
     return view('pages.rekayasa-lalu-lintas-pelari');
 })->name('rekayasa-lalu-lintas-pelari');
@@ -760,6 +768,7 @@ Route::get('/event-category/event-lari-{city}', function (Request $request, $cit
     return redirect()->to($to, 301);
 })->where('city', '[a-z0-9\-]+');
 Route::get('/event-lari/{slug}', [App\Http\Controllers\PublicRunningEventController::class, 'show'])->name('running-event.detail');
+Route::post('/event-lari/{slug}/reminder', [App\Http\Controllers\PublicRunningEventController::class, 'toggleReminder'])->middleware('throttle:20,1')->name('running-event.reminder.toggle');
 Route::post('/api/running-events/{slug}/rating', [App\Http\Controllers\EventRatingController::class, 'store'])->name('api.running-events.rating.store');
 Route::get('/paolorunfest', function (Request $request) {
     $to = route('events.show', 'paolorunfest-2026');

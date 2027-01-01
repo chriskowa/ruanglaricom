@@ -137,7 +137,17 @@ class Notification extends Model
             return self::safeRoute('runlink.edit');
         }
 
-        // 5. Event Submissions
+        // 5. Event Reminders
+        if ($type === 'event_reminder' && $refId) {
+            $event = Event::find($refId);
+            if ($event && ! empty($event->slug)) {
+                return $event->public_url ?: self::safeRoute('running-event.detail', $event->slug, self::safeRoute('events.index'));
+            }
+
+            return self::safeRoute('events.index');
+        }
+
+        // 5b. Event Submissions
         if ($refShort === 'eventsubmission' || $type === 'event_submission') {
             if ($isAdmin && $refId) {
                 return self::safeRoute('admin.event-submissions.show', $refId, self::safeRoute('admin.event-submissions.index'));
