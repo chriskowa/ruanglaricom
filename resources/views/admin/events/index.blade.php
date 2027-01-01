@@ -50,6 +50,9 @@
                 </select>
                 <button type="submit" class="px-3 py-2 rounded-xl bg-slate-700 text-white hover:bg-slate-600 transition-all text-sm">Terapkan</button>
             </form>
+            <a href="{{ route('admin.events.schedules-run') }}" class="px-4 py-2 rounded-md bg-slate-900 border border-slate-700 text-white hover:bg-slate-800 transition-all font-bold text-sm flex items-center gap-2">
+                Sync Schedules.run
+            </a>
             <form action="{{ route('admin.events.sync') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 transition-all font-bold text-sm flex items-center gap-2">
@@ -67,6 +70,17 @@
             </a>
         </div>
     </div>
+
+    @if(session('success'))
+        <div class="mb-4 rounded-md bg-slate-900 border border-lime-400 px-4 py-3 text-sm text-white relative z-10">
+            {{ session('success') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="mb-4 rounded-md bg-slate-900 border border-rose-500 px-4 py-3 text-sm text-rose-200 relative z-10">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <!-- Events Table -->
     <div class="bg-card/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden relative z-10" id="events-table-container">

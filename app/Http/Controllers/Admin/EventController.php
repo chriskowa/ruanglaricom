@@ -10,6 +10,7 @@ use App\Models\RaceDistance;
 use App\Models\RaceType;
 use App\Models\User;
 use App\Services\OpenAiService;
+use App\Services\SchedulesRunSyncService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -820,6 +821,63 @@ class EventController extends Controller
     public function import()
     {
         return view('admin.events.import');
+    }
+
+    public function schedulesRun(Request $request, SchedulesRunSyncService $service)
+    {
+        $page = max(1, (int) $request->query('page', 1));
+        $preview = $service->fetchPreview($page, 50);
+
+        return view('admin.events.schedules-run', [
+            'preview' => $preview,
+            'page' => $page,
+        ]);
+    }
+
+    public function syncSchedulesRun(Request $request, SchedulesRunSyncService $service)
+    {
+        $validated = $request->validate([
+            'mode' => ['nullable', 'in:page,all,selected'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'in:draft,published'],
+            'fetch_detail' => ['nullable', 'boolean'],
+            'slugs' => ['nullable', 'array'],
+            'slugs.*' => ['string', 'max:255'],
+        ]);
+
+        $mode = $validated['mode'] ?? 'page';
+        $page = (int) ($validated['page'] ?? 1);
+        $status = $validated['status'] ?? 'draft';
+        $fetchDetail = $request->boolean('fetch_detail', false);
+        $selectedSlugs = $mode === 'selected' ? ($validated['slugs'] ?? []) : null;
+
+        if ($mode === 'selected' && empty($selectedSlugs)) {
+            return back()->with('error', 'Pilih minimal satu event untuk diimpor.');
+        }
+
+        $result = $service->sync(
+            mode: $mode === 'all' ? 'all' : 'page',
+            page: $page,
+            perPage: 50,
+            status: $status,
+            adminUserId: (int) (auth()->id() ?: 1),
+            selectedSlugs: $selectedSlugs,
+            fetchDetail: $fetchDetail,
+        );
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['message'] ?? 'Sinkronisasi Schedules.run gagal.');
+        }
+
+        $summary = "Sinkronisasi Schedules.run selesai: {$result['created']} baru, {$result['updated']} diperbarui, {$result['skipped']} dilewati (sudah ada / dikelola EO), {$result['failed']} gagal dari {$result['fetched']} data.";
+
+        if (! empty($result['errors'])) {
+            $summary .= ' Catatan: ' . implode(' | ', array_slice($result['errors'], 0, 3));
+        }
+
+        return redirect()
+            ->route('admin.events.schedules-run', ['page' => $page])
+            ->with('success', $summary);
     }
 
     public function storeImport(Request $request)
