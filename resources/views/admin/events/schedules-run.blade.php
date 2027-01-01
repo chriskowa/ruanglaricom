@@ -1,10 +1,6 @@
 @extends('layouts.pacerhub')
-@php($withSidebar = true)
-
-@section('title', 'Sync Schedules.run')
-
-@section('content')
 @php
+    $withSidebar = true;
     $items = $preview['items'] ?? [];
     $meta = $preview['meta'] ?? [];
     $total = (int) ($meta['total'] ?? count($items));
@@ -13,6 +9,10 @@
     $newCount = collect($items)->whereNull('existing_id')->count();
     $existingCount = collect($items)->whereNotNull('existing_id')->count();
 @endphp
+
+@section('title', 'Sync Schedules.run')
+
+@section('content')
 <div class="pt-0 pb-10 px-4 md:px-8 space-y-5 bg-slate-950 min-h-screen">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-5">
         <div>
