@@ -170,354 +170,378 @@
 
             </div>
 
-            <!-- Right Column: Settings Form -->
+            <!-- Right Column: Settings Form (Tabbed) -->
+            @php
+                $initialProfileTab = 'profil';
+                if (isset($errors) && $errors->hasAny(['pb_5k', 'pb_10k', 'pb_hm', 'pb_fm', 'pacer_nickname', 'pacer_category', 'pacer_pace_min', 'pacer_pace_max', 'pacer_whatsapp', 'pacer_bio', 'pacer_tags', 'pacer_race_portfolio'])) {
+                    $initialProfileTab = 'lari';
+                } elseif (isset($errors) && $errors->hasAny(['banner', 'profile_images.*', 'strava_url', 'instagram_url', 'facebook_url', 'tiktok_url'])) {
+                    $initialProfileTab = 'media';
+                } elseif (isset($errors) && $errors->hasAny(['bank_name', 'bank_account_name', 'bank_account_number'])) {
+                    $initialProfileTab = 'bank';
+                } elseif (isset($errors) && $errors->hasAny(['password', 'password_confirmation'])) {
+                    $initialProfileTab = 'keamanan';
+                }
+            @endphp
             <div class="lg:col-span-8">
-                <div class="glass rounded-2xl p-6 md:p-8">
-                    
-                    <div class="flex items-center justify-between mb-8">
-                        <h2 class="text-2xl font-bold text-white">Edit Profile</h2>
-                        <div class="flex gap-2">
-                             <span class="w-3 h-3 rounded-full bg-red-500"></span>
-                             <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
-                             <span class="w-3 h-3 rounded-full bg-green-500"></span>
-                        </div>
+                <div class="bg-rl-surface border border-rl-border rounded-lg p-5 sm:p-7"
+                     x-data="{
+                         tab: '{{ $initialProfileTab }}',
+                         tabs: [
+                             { id: 'profil', label: 'Profil' },
+                             { id: 'lari', label: 'Lari & Pacer' },
+                             { id: 'media', label: 'Foto & Sosmed' },
+                             { id: 'bank', label: 'Rekening' },
+                             { id: 'keamanan', label: 'Keamanan' }
+                         ],
+                         init() {
+                             if (window.location.hash === '#pacer-profile') {
+                                 this.tab = 'lari';
+                             }
+                         }
+                     }">
+
+                    <div class="mb-5">
+                        <h2 class="text-xl sm:text-2xl font-bold text-rl-text">Pengaturan Profil</h2>
+                        <p class="text-xs sm:text-sm text-rl-muted mt-1">Pilih bagian di bawah untuk mengedit tanpa perlu menggulir panjang. Semua perubahan tersimpan sekaligus.</p>
+                    </div>
+
+                    <!-- Tab Bar (Horizontal Scroll on Mobile) -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-6 border-b border-rl-border" role="tablist" aria-label="Bagian Edit Profil">
+                        <template x-for="item in tabs" :key="item.id">
+                            <button type="button"
+                                    role="tab"
+                                    @click="tab = item.id"
+                                    :aria-selected="tab === item.id"
+                                    class="shrink-0 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer border"
+                                    :style="tab === item.id
+                                        ? 'background: var(--rl-accent); color: var(--rl-accent-fg); border-color: var(--rl-accent);'
+                                        : 'background: var(--rl-surface-2); color: var(--rl-text-secondary); border-color: var(--rl-border);'"
+                                    x-text="item.label"></button>
+                        </template>
                     </div>
 
                     <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                         @csrf
                         @method('PUT')
-                        
+
                         <!-- Hidden File Inputs Triggered by UI -->
                         <input type="file" name="avatar" id="avatar_input" class="hidden" accept="image/*">
-                        
-                        <!-- Section 1: Personal Info -->
-                        <div class="space-y-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Personal Information</h3>
-                            
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Full Name</label>
-                                    <input type="text" name="name" value="{{ old('name', $user->name) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" required>
-                                    @error('name') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Email Address</label>
-                                    <input type="email" name="email" value="{{ old('email', $user->email) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" required>
-                                    @error('email') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+
+                        <!-- TAB 1: Profil Dasar (+ Coach bila role coach) -->
+                        <div x-show="tab === 'profil'" x-cloak class="space-y-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Nama Lengkap</label>
+                                    <input type="text" name="name" value="{{ old('name', $user->name) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" required>
+                                    @error('name') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
 
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Phone Number</label>
-                                    <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                    @error('phone') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Email</label>
+                                    <input type="email" name="email" value="{{ old('email', $user->email) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" required>
+                                    @error('email') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
 
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Date of Birth</label>
-                                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $user->date_of_birth ? $user->date_of_birth->format('Y-m-d') : '') }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                    @error('date_of_birth') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Nomor HP / WhatsApp</label>
+                                    <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                    @error('phone') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
 
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Gender</label>
-                                    <select name="gender" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                        <option value="">Select Gender</option>
-                                        <option value="male" {{ old('gender', $user->gender) == 'male' ? 'selected' : '' }}>Male</option>
-                                        <option value="female" {{ old('gender', $user->gender) == 'female' ? 'selected' : '' }}>Female</option>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Tanggal Lahir</label>
+                                    <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $user->date_of_birth ? $user->date_of_birth->format('Y-m-d') : '') }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                    @error('date_of_birth') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Jenis Kelamin</label>
+                                    <select name="gender" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                        <option value="">Pilih</option>
+                                        <option value="male" {{ old('gender', $user->gender) == 'male' ? 'selected' : '' }}>Laki-laki</option>
+                                        <option value="female" {{ old('gender', $user->gender) == 'female' ? 'selected' : '' }}>Perempuan</option>
                                     </select>
-                                    @error('gender') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                    @error('gender') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
 
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Weight (kg)</label>
-                                    <input type="number" step="0.01" name="weight" value="{{ old('weight', $user->weight) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="e.g. 65.5">
-                                    @error('weight') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Height (cm)</label>
-                                    <input type="number" name="height" value="{{ old('height', $user->height) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="e.g. 175">
-                                    @error('height') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">City</label>
-                                    <select name="city_id" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                        <option value="">Select City</option>
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Kota</label>
+                                    <select name="city_id" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                        <option value="">Pilih Kota</option>
                                         @foreach($cities as $city)
                                             <option value="{{ $city->id }}" {{ old('city_id', $user->city_id) == $city->id ? 'selected' : '' }}>
                                                 {{ $city->name }}, {{ $city->province->name }}
                                             </option>
                                         @endforeach
                                     </select>
-                                    @error('city_id') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                    @error('city_id') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Berat (kg)</label>
+                                    <input type="number" step="0.01" name="weight" value="{{ old('weight', $user->weight) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="65.5">
+                                    @error('weight') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Tinggi (cm)</label>
+                                    <input type="number" name="height" value="{{ old('height', $user->height) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="175">
+                                    @error('height') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
                             </div>
-                            
-                            <div class="space-y-2 mt-4">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Bio / Tentang Saya</label>
-                                <textarea name="bio" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="Ceritakan latar belakang, fokus olahraga, dan filosofi latihan Anda...">{{ old('bio', $user->bio) }}</textarea>
-                                @error('bio') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-semibold text-rl-secondary">Bio / Tentang Saya</label>
+                                <textarea name="bio" rows="2" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="Ceritakan singkat latar belakang dan fokus lari kamu...">{{ old('bio', $user->bio) }}</textarea>
+                                @error('bio') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                             </div>
 
-                            <div class="space-y-2 mt-4">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Full Address</label>
-                                <textarea name="address" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">{{ old('address', $user->address) }}</textarea>
-                                @error('address') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-semibold text-rl-secondary">Alamat Lengkap</label>
+                                <textarea name="address" rows="2" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">{{ old('address', $user->address) }}</textarea>
+                                @error('address') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                             </div>
+
+                            @if($user->role === 'coach')
+                                <div class="pt-5 mt-2 border-t border-rl-border space-y-4">
+                                    <h3 class="text-sm font-bold text-rl-text">Profil Pelatih &amp; Lisensi</h3>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Sertifikasi &amp; Lisensi Resmi</label>
+                                        <input type="text" name="certifications" value="{{ old('certifications', is_array($user->certifications) ? implode(', ', $user->certifications) : '') }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="World Athletics Level 1, PASI, APKI (pisahkan koma)">
+                                        @error('certifications') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Pengalaman Melatih</label>
+                                        <textarea name="coaching_experience" rows="2" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">{{ old('coaching_experience', $user->coaching_experience) }}</textarea>
+                                        @error('coaching_experience') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                </div>
+                            @endif
                         </div>
 
-                        @if($user->role === 'coach')
-                        <!-- Section: Coach Profile & Credentials -->
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Profil Pelatih & Lisensi</h3>
-                            
-                            <div class="space-y-2">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Sertifikasi & Lisensi Resmi</label>
-                                <input type="text" name="certifications" value="{{ old('certifications', is_array($user->certifications) ? implode(', ', $user->certifications) : '') }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="Contoh: World Athletics Coach Level 1, PASI Athletics Coach, APKI Coach (pisahkan dengan koma)">
-                                <p class="text-[11px] text-slate-500">Hanya cantumkan sertifikasi resmi yang valid. Pisahkan dengan tanda koma.</p>
-                                @error('certifications') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                            </div>
-
-                            <div class="space-y-2">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Pengalaman Melatih</label>
-                                <textarea name="coaching_experience" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="Ringkasan pengalaman melatih atlet atau komunitas lari...">{{ old('coaching_experience', $user->coaching_experience) }}</textarea>
-                                @error('coaching_experience') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                            </div>
-                        </div>
-                        @endif
-
-                        <!-- Section 4: Running Profile (PB) -->
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Running Profile</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">5K PB</label>
-                                    <input type="text" name="pb_5k" value="{{ old('pb_5k', $user->pb_5k) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="00:25:00">
-                                    @error('pb_5k') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">10K PB</label>
-                                    <input type="text" name="pb_10k" value="{{ old('pb_10k', $user->pb_10k) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="00:55:00">
-                                    @error('pb_10k') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Half Marathon PB</label>
-                                    <input type="text" name="pb_hm" value="{{ old('pb_hm', $user->pb_hm) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="02:00:00">
-                                    @error('pb_hm') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Full Marathon PB</label>
-                                    <input type="text" name="pb_fm" value="{{ old('pb_fm', $user->pb_fm) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="04:30:00">
-                                    @error('pb_fm') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                        <!-- TAB 2: Running Profile & Pacer -->
+                        <div x-show="tab === 'lari'" x-cloak class="space-y-5">
+                            <div>
+                                <h3 class="text-sm font-bold text-rl-text mb-3">Personal Best (PB)</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">5K PB</label>
+                                        <input type="text" name="pb_5k" value="{{ old('pb_5k', $user->pb_5k) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="00:25:00">
+                                        @error('pb_5k') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">10K PB</label>
+                                        <input type="text" name="pb_10k" value="{{ old('pb_10k', $user->pb_10k) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="00:55:00">
+                                        @error('pb_10k') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Half Marathon</label>
+                                        <input type="text" name="pb_hm" value="{{ old('pb_hm', $user->pb_hm) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="02:00:00">
+                                        @error('pb_hm') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Full Marathon</label>
+                                        <input type="text" name="pb_fm" value="{{ old('pb_fm', $user->pb_fm) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="04:30:00">
+                                        @error('pb_fm') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Pacer Activation -->
-                        <div class="mt-8 pt-6 border-t border-slate-700">
-                            <div class="flex items-center justify-between">
+                            <div class="p-4 rounded-lg bg-rl-surface-2 border border-rl-border flex items-center justify-between gap-4">
                                 <div>
-                                    <h3 class="text-neon text-sm font-bold uppercase tracking-wider">Join Pacer Program</h3>
-                                    <p class="text-xs text-slate-400 mt-1">Activate your profile to be listed in the Pacer Hub.</p>
+                                    <h3 class="text-sm font-bold text-rl-text">Gabung Program Pacer</h3>
+                                    <p class="text-xs text-rl-muted mt-0.5">Tampilkan profil kamu di direktori Pacer RuangLari.</p>
                                 </div>
-                                <label class="relative inline-flex items-center cursor-pointer">
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                     <input type="hidden" name="is_pacer" value="0">
                                     <input type="checkbox" name="is_pacer" value="1" class="sr-only peer" {{ old('is_pacer', $user->is_pacer) ? 'checked' : '' }}>
-                                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-neon/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-neon"></div>
+                                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rl-accent"></div>
                                 </label>
                             </div>
-                        </div>
 
-                        @if($pacer)
-                        <!-- Section 5: Pacer & Portfolio -->
-                        <div id="pacer-profile" class="space-y-6 pt-6">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-2 mb-4">
-                                <h3 class="text-neon text-sm font-bold uppercase tracking-wider">Pacer & Portfolio</h3>
-                                <a href="{{ route('pacer.profile.edit') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-lime-400 hover:underline">
-                                    Kelola Profil Pacer Lengkap &amp; Foto 4:5 &rarr;
-                                </a>
-                            </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Nickname</label>
-                                    <input type="text" name="pacer_nickname" value="{{ old('pacer_nickname', $pacer->nickname) }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                    @error('pacer_nickname') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Category</label>
-                                    <select name="pacer_category" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                        <option value="">Select Category</option>
-                                        <option value="5K" {{ old('pacer_category', $pacer->category) == '5K' ? 'selected' : '' }}>5K</option>
-                                        <option value="10K" {{ old('pacer_category', $pacer->category) == '10K' ? 'selected' : '' }}>10K</option>
-                                        <option value="HM (21K)" {{ old('pacer_category', $pacer->category) == 'HM (21K)' ? 'selected' : '' }}>HM (21K)</option>
-                                        <option value="FM (42K)" {{ old('pacer_category', $pacer->category) == 'FM (42K)' ? 'selected' : '' }}>FM (42K)</option>
-                                        <option value="Trail / Ultra" {{ old('pacer_category', $pacer->category) == 'Trail / Ultra' ? 'selected' : '' }}>Trail / Ultra</option>
-                                    </select>
-                                    @error('pacer_category') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Range Pace (/km)</label>
-                                    <div class="grid grid-cols-2 gap-3">
-                                        <input type="text" name="pacer_pace_min" value="{{ old('pacer_pace_min', $pacer->pace_min) }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="Tercepat (4:30)">
-                                        <input type="text" name="pacer_pace_max" value="{{ old('pacer_pace_max', $pacer->pace_max) }}" class="w-full bg-slate-900 border border-slate-700 rounded-md px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all font-mono" placeholder="Santai (6:00)">
+                            @if($pacer)
+                                <div id="pacer-profile" class="space-y-4 pt-2 border-t border-rl-border">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <h3 class="text-sm font-bold text-rl-text">Pacer &amp; Portofolio</h3>
+                                        <a href="{{ route('pacer.profile.edit') }}" class="text-xs font-semibold hover:underline" style="color: var(--rl-accent);">
+                                            Kelola Profil Pacer Lengkap &rarr;
+                                        </a>
                                     </div>
-                                    @error('pacer_pace_min') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="space-y-1.5">
+                                            <label class="text-xs font-semibold text-rl-secondary">Nickname</label>
+                                            <input type="text" name="pacer_nickname" value="{{ old('pacer_nickname', $pacer->nickname) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                            @error('pacer_nickname') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-xs font-semibold text-rl-secondary">Kategori</label>
+                                            <select name="pacer_category" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                                <option value="">Pilih Kategori</option>
+                                                <option value="5K" {{ old('pacer_category', $pacer->category) == '5K' ? 'selected' : '' }}>5K</option>
+                                                <option value="10K" {{ old('pacer_category', $pacer->category) == '10K' ? 'selected' : '' }}>10K</option>
+                                                <option value="HM (21K)" {{ old('pacer_category', $pacer->category) == 'HM (21K)' ? 'selected' : '' }}>HM (21K)</option>
+                                                <option value="FM (42K)" {{ old('pacer_category', $pacer->category) == 'FM (42K)' ? 'selected' : '' }}>FM (42K)</option>
+                                                <option value="Trail / Ultra" {{ old('pacer_category', $pacer->category) == 'Trail / Ultra' ? 'selected' : '' }}>Trail / Ultra</option>
+                                            </select>
+                                            @error('pacer_category') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-xs font-semibold text-rl-secondary">Range Pace (/km)</label>
+                                            <div class="grid grid-cols-2 gap-2.5">
+                                                <input type="text" name="pacer_pace_min" value="{{ old('pacer_pace_min', $pacer->pace_min) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="4:30">
+                                                <input type="text" name="pacer_pace_max" value="{{ old('pacer_pace_max', $pacer->pace_max) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono" placeholder="6:00">
+                                            </div>
+                                            @error('pacer_pace_min') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-xs font-semibold text-rl-secondary">WhatsApp Pacer</label>
+                                            <input type="text" name="pacer_whatsapp" value="{{ old('pacer_whatsapp', $pacer->whatsapp) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
+                                            @error('pacer_whatsapp') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Bio Singkat Pacer</label>
+                                        <textarea name="pacer_bio" rows="2" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">{{ old('pacer_bio', $pacer->bio) }}</textarea>
+                                        @error('pacer_bio') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="space-y-1.5">
+                                            <label class="text-xs font-semibold text-rl-secondary">Tags</label>
+                                            <input type="text" name="pacer_tags" value="{{ old('pacer_tags', $pacer->tags ? implode(', ', $pacer->tags) : '') }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="trail, endurance, marathon">
+                                            @error('pacer_tags') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-xs font-semibold text-rl-secondary">Portofolio Race</label>
+                                            <input type="text" name="pacer_race_portfolio" value="{{ old('pacer_race_portfolio', $pacer->race_portfolio ? implode(', ', $pacer->race_portfolio) : '') }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="Jakarta Marathon, Borobudur Marathon">
+                                            @error('pacer_race_portfolio') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">WhatsApp</label>
-                                    <input type="text" name="pacer_whatsapp" value="{{ old('pacer_whatsapp', $pacer->whatsapp) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                    @error('pacer_whatsapp') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Short Bio</label>
-                                <textarea name="pacer_bio" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">{{ old('pacer_bio', $pacer->bio) }}</textarea>
-                                @error('pacer_bio') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Tags</label>
-                                <input type="text" name="pacer_tags" value="{{ old('pacer_tags', $pacer->tags ? implode(', ', $pacer->tags) : '') }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="trail, endurance, marathon">
-                                @error('pacer_tags') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                            </div>
-                            <div class="space-y-2">
-                                <label class="text-xs font-bold text-slate-400 uppercase">Race Portfolio</label>
-                                <textarea name="pacer_race_portfolio" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="Contoh: Jakarta Marathon, Borobudur Marathon, Bali Marathon">{{ old('pacer_race_portfolio', $pacer->race_portfolio ? implode(', ', $pacer->race_portfolio) : '') }}</textarea>
-                                @error('pacer_race_portfolio') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                            </div>
+                            @endif
                         </div>
-                        @endif
 
-                        <!-- Section 2: Media -->
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Media & Customization</h3>
-                            
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- TAB 3: Media & Sosial Media -->
+                        <div x-show="tab === 'media'" x-cloak class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Banner Image</label>
-                                    <div id="banner_dropzone" class="border-2 border-dashed border-slate-700 rounded-xl p-6 text-center hover:border-neon transition-colors cursor-pointer relative group/banner bg-slate-900/50">
+                                    <label class="text-xs font-semibold text-rl-secondary">Gambar Banner</label>
+                                    <div id="banner_dropzone" class="border-2 border-dashed border-rl-border rounded-lg p-5 text-center hover:border-rl-accent transition-colors cursor-pointer relative bg-rl-bg">
                                         <input type="file" name="banner" id="banner_input" class="hidden" accept="image/*">
-                                        <div class="space-y-2" id="banner_dropzone_content">
-                                            <svg class="w-8 h-8 text-slate-500 mx-auto group-hover/banner:text-neon transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                            <span class="text-sm text-slate-400 block font-bold">Drag and drop or click to upload banner</span>
-                                            <span class="text-xs text-slate-500 block">Recommended: 1200x400px (Max 5MB)</span>
+                                        <div class="space-y-1.5" id="banner_dropzone_content">
+                                            <span class="text-sm text-rl-text block font-semibold">Klik atau tarik gambar banner</span>
+                                            <span class="text-xs text-rl-muted block">Disarankan 1200x400px (Maks. 5MB)</span>
                                         </div>
-                                        <div id="banner_spinner" class="hidden absolute inset-0 bg-slate-950/80 rounded-xl flex items-center justify-center">
-                                            <div class="w-8 h-8 border-4 border-neon border-t-transparent rounded-full animate-spin"></div>
+                                        <div id="banner_spinner" class="hidden absolute inset-0 bg-slate-950/80 rounded-lg flex items-center justify-center">
+                                            <div class="w-7 h-7 border-4 border-lime-400 border-t-transparent rounded-full animate-spin"></div>
                                         </div>
                                     </div>
-                                    @error('banner') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                    @error('banner') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
 
                                 <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Gallery Images (Max 3)</label>
-                                    
-                                    <div id="gallery_preview_list" class="grid grid-cols-3 gap-4 mb-4">
+                                    <label class="text-xs font-semibold text-rl-secondary">Galeri Foto (Maks. 3)</label>
+                                    <div id="gallery_preview_list" class="grid grid-cols-3 gap-2.5 mb-2">
                                         @if($user->profile_images)
                                             @foreach($user->profile_images as $image)
-                                                <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-700 group/gallery-item" data-image-path="{{ $image }}">
+                                                <div class="relative aspect-square rounded-md overflow-hidden border border-rl-border group/gallery-item" data-image-path="{{ $image }}">
                                                     <img src="{{ asset('storage/' . $image) }}" class="w-full h-full object-cover">
                                                     <div class="absolute inset-0 bg-black/60 opacity-0 group-hover/gallery-item:opacity-100 transition-opacity flex items-center justify-center">
-                                                        <button type="button" onclick="deleteGalleryImage('{{ $image }}')" class="p-2 bg-red-500 hover:bg-red-600 rounded-full text-white transition-all transform hover:scale-110 shadow-lg" title="Delete Image">
-                                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                        <button type="button" onclick="deleteGalleryImage('{{ $image }}')" class="p-2 bg-rose-600 hover:bg-rose-700 rounded-md text-white text-xs cursor-pointer" title="Hapus Foto">
+                                                            Hapus
                                                         </button>
                                                     </div>
                                                 </div>
                                             @endforeach
                                         @endif
                                     </div>
-
-                                    <div id="gallery_dropzone" class="border-2 border-dashed border-slate-700 rounded-xl p-6 text-center hover:border-neon transition-colors cursor-pointer relative group/gallery bg-slate-900/50">
+                                    <div id="gallery_dropzone" class="border-2 border-dashed border-rl-border rounded-lg p-5 text-center hover:border-rl-accent transition-colors cursor-pointer relative bg-rl-bg">
                                         <input type="file" id="gallery_input" class="hidden" accept="image/*">
-                                        <div class="space-y-2" id="gallery_dropzone_content">
-                                            <svg class="w-8 h-8 text-slate-500 mx-auto group-hover/gallery:text-neon transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                                            <span class="text-sm text-slate-400 block font-bold">Drag and drop or click to upload photos</span>
-                                            <span id="gallery_upload_status" class="text-xs text-slate-500 block">Max 3 images (Max 5MB each)</span>
+                                        <div class="space-y-1.5" id="gallery_dropzone_content">
+                                            <span class="text-sm text-rl-text block font-semibold">Tambah foto galeri</span>
+                                            <span id="gallery_upload_status" class="text-xs text-rl-muted block">Maks. 3 foto (5MB per foto)</span>
                                         </div>
-                                        <div id="gallery_spinner" class="hidden absolute inset-0 bg-slate-950/80 rounded-xl flex items-center justify-center">
-                                            <div class="w-8 h-8 border-4 border-neon border-t-transparent rounded-full animate-spin"></div>
+                                        <div id="gallery_spinner" class="hidden absolute inset-0 bg-slate-950/80 rounded-lg flex items-center justify-center">
+                                            <div class="w-7 h-7 border-4 border-lime-400 border-t-transparent rounded-full animate-spin"></div>
                                         </div>
                                     </div>
-                                    @error('profile_images.*') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                    @error('profile_images.*') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-rl-border">
+                                <h3 class="text-sm font-bold text-rl-text mb-3">Tautan Media Sosial</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Strava URL</label>
+                                        <input type="url" name="strava_url" value="{{ old('strava_url', $user->strava_url) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="https://www.strava.com/athletes/...">
+                                        @error('strava_url') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Instagram URL</label>
+                                        <input type="url" name="instagram_url" value="{{ old('instagram_url', $user->instagram_url) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="https://instagram.com/...">
+                                        @error('instagram_url') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">Facebook URL</label>
+                                        <input type="url" name="facebook_url" value="{{ old('facebook_url', $user->facebook_url) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="https://facebook.com/...">
+                                        @error('facebook_url') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="text-xs font-semibold text-rl-secondary">TikTok URL</label>
+                                        <input type="url" name="tiktok_url" value="{{ old('tiktok_url', $user->tiktok_url) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="https://tiktok.com/@...">
+                                        @error('tiktok_url') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Section 3: Social Media -->
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Social Media</h3>
-                            
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Strava URL</label>
-                                    <input type="url" name="strava_url" value="{{ old('strava_url', $user->strava_url) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="https://www.strava.com/athletes/...">
-                                    @error('strava_url') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                        <!-- TAB 4: Rekening Bank -->
+                        <div x-show="tab === 'bank'" x-cloak class="space-y-4">
+                            <p class="text-xs text-rl-muted">Dipakai saat penarikan saldo dari wallet, penjualan marketplace, atau komisi program.</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Nama Bank</label>
+                                    <input type="text" name="bank_name" value="{{ old('bank_name', $user->bank_name) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="BCA / Mandiri / BNI">
                                 </div>
-
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Instagram URL</label>
-                                    <input type="url" name="instagram_url" value="{{ old('instagram_url', $user->instagram_url) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="https://instagram.com/...">
-                                    @error('instagram_url') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Nama Pemilik Rekening</label>
+                                    <input type="text" name="bank_account_name" value="{{ old('bank_account_name', $user->bank_account_name) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none">
                                 </div>
-
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Facebook URL</label>
-                                    <input type="url" name="facebook_url" value="{{ old('facebook_url', $user->facebook_url) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="https://facebook.com/...">
-                                    @error('facebook_url') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">TikTok URL</label>
-                                    <input type="url" name="tiktok_url" value="{{ old('tiktok_url', $user->tiktok_url) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="https://tiktok.com/@...">
-                                    @error('tiktok_url') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
+                                <div class="space-y-1.5 md:col-span-2">
+                                    <label class="text-xs font-semibold text-rl-secondary">Nomor Rekening</label>
+                                    <input type="text" name="bank_account_number" value="{{ old('bank_account_number', $user->bank_account_number) }}" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none font-mono">
                                 </div>
                             </div>
                         </div>
 
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Bank Account</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Bank</label>
-                                    <input type="text" name="bank_name" value="{{ old('bank_name', $user->bank_name) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
+                        <!-- TAB 5: Keamanan -->
+                        <div x-show="tab === 'keamanan'" x-cloak class="space-y-4">
+                            <p class="text-xs text-rl-muted">Kosongkan kedua kolom jika tidak ingin mengganti password.</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Password Baru</label>
+                                    <input type="password" name="password" autocomplete="new-password" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="Minimal 8 karakter">
+                                    @error('password') <p class="text-rose-500 text-xs">{{ $message }}</p> @enderror
                                 </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Nama Pemilik Rekening</label>
-                                    <input type="text" name="bank_account_name" value="{{ old('bank_account_name', $user->bank_account_name) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
-                                </div>
-                                <div class="space-y-2 md:col-span-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Nomor Rekening</label>
-                                    <input type="text" name="bank_account_number" value="{{ old('bank_account_number', $user->bank_account_number) }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all">
+                                <div class="space-y-1.5">
+                                    <label class="text-xs font-semibold text-rl-secondary">Konfirmasi Password</label>
+                                    <input type="password" name="password_confirmation" autocomplete="new-password" class="w-full bg-rl-bg border border-rl-border rounded-md px-3.5 py-2.5 text-sm text-rl-text focus:border-rl-accent focus:outline-none" placeholder="Ulangi password baru">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Section 4: Security -->
-                        <div class="space-y-6 pt-6">
-                            <h3 class="text-neon text-sm font-bold uppercase tracking-wider border-b border-slate-700 pb-2 mb-4">Security</h3>
-                            
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">New Password</label>
-                                    <input type="password" name="password" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="Leave empty to keep current">
-                                    @error('password') <p class="text-red-400 text-xs">{{ $message }}</p> @enderror
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-400 uppercase">Confirm Password</label>
-                                    <input type="password" name="password_confirmation" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-neon focus:ring-1 focus:ring-neon transition-all" placeholder="Confirm new password">
-                                </div>
+                        <!-- Sticky-feel Clean Action Footer -->
+                        <div class="pt-5 mt-6 border-t border-rl-border flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <span class="text-xs text-rl-muted">Perubahan di semua tab disimpan sekaligus saat menekan Simpan.</span>
+                            <div class="flex items-center gap-2.5">
+                                <a href="{{ route(auth()->user()->role . '.dashboard') }}" class="px-5 py-2.5 rounded-md border border-rl-border bg-rl-surface-2 text-rl-text hover:bg-rl-surface-hover transition-colors text-xs sm:text-sm font-semibold">
+                                    Batal
+                                </a>
+                                <button type="submit" class="px-6 py-2.5 rounded-md bg-rl-accent hover:bg-rl-accent-hover text-rl-accent-fg text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+                                    Simpan Perubahan
+                                </button>
                             </div>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="pt-8 flex justify-end gap-4 border-t border-slate-700 mt-8">
-                            <a href="{{ route(auth()->user()->role . '.dashboard') }}" class="px-6 py-3 rounded-xl border border-slate-600 text-slate-300 hover:bg-slate-800 transition-colors font-bold">
-                                Cancel
-                            </a>
-                            <button type="submit" class="px-8 py-3 rounded-xl bg-neon hover:bg-lime-400 text-black font-black shadow-lg shadow-neon/20 transition-all transform hover:scale-105">
-                                Update Profile
-                            </button>
                         </div>
                     </form>
                 </div>
