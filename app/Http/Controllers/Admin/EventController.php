@@ -1039,14 +1039,6 @@ class EventController extends Controller
     public function sync()
     {
         try {
-            $response = Http::withoutVerifying()
-                ->get('https://jadwallari.id/wp-json/wp/v2/pages?per_page=50');
-
-            if (! $response->successful()) {
-                return back()->with('error', 'Failed to fetch events from JadwalLari.id.');
-            }
-
-            $pages = $response->json();
             $count = 0;
             $updated = 0;
             $skippedPast = 0;
@@ -1055,57 +1047,119 @@ class EventController extends Controller
             $months = [
                 'januari' => '01', 'februari' => '02', 'maret' => '03', 'april' => '04',
                 'mei' => '05', 'juni' => '06', 'juli' => '07', 'agustus' => '08',
-                'september' => '09', 'oktober' => '10', 'november' => '11', 'desember' => '12'
+                'september' => '09', 'oktober' => '10', 'november' => '11', 'desember' => '12',
             ];
 
-            foreach ($pages as $item) {
-                // Only import pages that are running events
-                if (!isset($item['link']) || !str_contains($item['link'], '/events/')) {
+            $parseIndoDate = function (string $raw) use ($months): ?Carbon {
+                $clean = preg_replace('/^[a-zA-Z\s\-]+,\s*/', '', trim($raw));
+                if (preg_match('/(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(20\d{2})/i', $clean, $m)) {
+                    $day = str_pad($m[1], 2, '0', STR_PAD_LEFT);
+                    $month = $months[strtolower($m[2])] ?? '01';
+                    try {
+                        return Carbon::parse("{$m[3]}-{$month}-{$day}", 'Asia/Jakarta');
+                    } catch (\Throwable $e) {
+                        return null;
+                    }
+                }
+                return null;
+            };
+
+            // jadwallari.id moved 2027+ events to custom post type `jadwal-event`
+            $items = [];
+            for ($page = 1; $page <= 3; $page++) {
+                $response = Http::withoutVerifying()
+                    ->timeout(15)
+                    ->get('https://jadwallari.id/wp-json/wp/v2/jadwal-event', [
+                        'per_page' => 50,
+                        'page' => $page,
+                    ]);
+
+                if (! $response->successful()) {
+                    if ($page === 1) {
+                        return back()->with('error', 'Failed to fetch events from JadwalLari.id (jadwal-event API).');
+                    }
+                    break;
+                }
+
+                $batch = $response->json();
+                if (! is_array($batch) || empty($batch)) {
+                    break;
+                }
+
+                $items = array_merge($items, $batch);
+                $totalPages = (int) $response->header('X-WP-TotalPages', '1');
+                if ($page >= $totalPages) {
+                    break;
+                }
+            }
+
+            foreach ($items as $item) {
+                $link = $item['link'] ?? '';
+                if (! $link || ! str_contains($link, '/events/')) {
                     continue;
                 }
 
-                $name = html_entity_decode(trim(str_replace("\xE2\x80\x8B", "", $item['title']['rendered'])));
+                $name = html_entity_decode(trim(str_replace("\xE2\x80\x8B", '', $item['title']['rendered'] ?? '')));
                 if (empty($name)) {
                     continue;
                 }
 
                 $ogDesc = html_entity_decode($item['yoast_head_json']['og_description'] ?? '');
-                $parts = explode('|', $ogDesc);
-                $parts = array_map('trim', $parts);
+                $parts = array_map('trim', explode('|', $ogDesc));
 
                 $date = null;
-                $locationName = 'Lihat deskripsi';
+                $locationName = '';
 
+                // Format lama: "Judul | Hari, 9 Agustus 2026 | Jarak | Lokasi"
                 if (count($parts) >= 4) {
-                    $datePart = $parts[1]; // e.g. "Minggu, 9 Agustus 2026"
-                    $locationName = $parts[3]; // e.g. "Gelora Bung Karno (GBK), Senayan, Jakarta Pusat, DKI Jakarta"
-
-                    // Parse date
-                    $cleanDate = preg_replace('/^[a-zA-Z\s]+,\s*/', '', $datePart); // Remove day prefix like "Minggu, "
-                    $dateParts = explode(' ', $cleanDate);
-                    if (count($dateParts) === 3) {
-                        $day = str_pad($dateParts[0], 2, '0', STR_PAD_LEFT);
-                        $monthName = strtolower($dateParts[1]);
-                        $year = $dateParts[2];
-                        $month = $months[$monthName] ?? '01';
-                        try {
-                            $date = Carbon::parse("$year-$month-$day");
-                        } catch (\Exception $e) {
-                            $date = null;
-                        }
-                    }
+                    $date = $parseIndoDate($parts[1]);
+                    $locationName = $parts[3];
                 }
 
-                // Fallback date to post modified/published date if parsing failed
-                if (!$date) {
+                // Format baru CPT `jadwal-event`: tanggal sering tertulis di konten/deskripsi atau HTML halaman event
+                if (! $date) {
+                    $date = $parseIndoDate($ogDesc);
+                }
+
+                $contentText = html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '</p>', '</li>'], "\n", $item['content']['rendered'] ?? '')));
+                if (! $date) {
+                    $date = $parseIndoDate($contentText);
+                }
+
+                // Ambil detail terstruktur dari HTML halaman event bila tanggal/lokasi belum lengkap
+                if (! $date || $locationName === '') {
                     try {
-                        $date = Carbon::parse($item['date']);
-                    } catch (\Exception $e) {
-                        continue; // Skip if no valid date can be determined
+                        $detailRes = Http::withoutVerifying()->timeout(10)->get($link);
+                        if ($detailRes->successful()) {
+                            $rawHtml = $detailRes->body();
+                            $cleanText = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $rawHtml))));
+
+                            if (! $date && preg_match('/Tanggal\s+Event\s*([^L]{4,60}?)(?:Lokasi\s+Event|$)/i', $cleanText, $dm)) {
+                                $date = $parseIndoDate($dm[1]);
+                            }
+                            if (! $date) {
+                                $date = $parseIndoDate($cleanText);
+                            }
+
+                            if ($locationName === '' && preg_match('/Lokasi\s+Event\s*(.+?)(?:\d+(?:[.,]\d+)?\s*K\b|Half\s+Marathon|Full\s+Marathon|TENTANG\s+EVENT|Trail\b|Virtual\s+Run\b|$)/i', $cleanText, $lm)) {
+                                $locationName = trim($lm[1], " \t\n\r\0\x0B,-|.");
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        // Biarkan fallback di bawah
                     }
                 }
 
-                // Skip events that have already passed (only sync upcoming events >= today)
+                if ($locationName === '') {
+                    $locationName = 'Lihat deskripsi';
+                }
+
+                // Skip jika tanggal event tetap tidak ditemukan (jangan pakai tanggal post dibuat karena sering meleset)
+                if (! $date) {
+                    continue;
+                }
+
+                // Filter hanya event mendatang (>= hari ini WIB)
                 if ($date->copy()->startOfDay()->lt($cutoff)) {
                     $skippedPast++;
                     continue;
@@ -1116,8 +1170,8 @@ class EventController extends Controller
                     ->first();
 
                 if ($existing) {
-                    if (empty($existing->external_registration_link) && ! empty($item['link'])) {
-                        $existing->update(['external_registration_link' => $item['link']]);
+                    if (empty($existing->external_registration_link) && ! empty($link)) {
+                        $existing->update(['external_registration_link' => $link]);
                         $updated++;
                     }
                     continue;
@@ -1133,7 +1187,7 @@ class EventController extends Controller
                             'Kec.', 'Kab.', 'Kecamatan', 'Kabupaten', 'Kota', 'Provinsi', 'Prov.', 'Prov'
                         ], '', $segment));
 
-                        if (empty($cleanSegment)) continue;
+                        if (empty($cleanSegment) || mb_strlen($cleanSegment) < 3) continue;
 
                         $found = City::where('name', 'like', "%{$cleanSegment}%")
                             ->orWhere('name', 'like', "Kota %{$cleanSegment}%")
@@ -1146,8 +1200,10 @@ class EventController extends Controller
                     }
                 }
 
-                $heroImageUrl = $item['better_featured_image']['source_url'] ?? null;
-                $excerpt = strip_tags($item['excerpt']['rendered'] ?? '');
+                $heroImageUrl = $item['yoast_head_json']['og_image'][0]['url']
+                    ?? $item['better_featured_image']['source_url']
+                    ?? null;
+                $excerpt = trim(strip_tags($item['excerpt']['rendered'] ?? $ogDesc));
                 $content = $item['content']['rendered'] ?? '';
 
                 Event::create([
@@ -1157,7 +1213,7 @@ class EventController extends Controller
                     'end_at' => $date->copy()->addHours(6),
                     'location_name' => $locationName,
                     'city_id' => $city ? $city->id : null,
-                    'external_registration_link' => $item['link'],
+                    'external_registration_link' => $link,
                     'status' => 'draft',
                     'event_kind' => 'directory',
                     'short_description' => $excerpt,
@@ -1169,7 +1225,7 @@ class EventController extends Controller
             }
 
             return redirect()->route('admin.events.index')
-                ->with('success', "Sync selesai. {$count} event draft baru ditambahkan, {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).");
+                ->with('success', "Sync selesai (jadwal-event). {$count} event draft baru ditambahkan, {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).");
 
         } catch (\Exception $e) {
             return back()->with('error', 'Sync failed: '.$e->getMessage());
