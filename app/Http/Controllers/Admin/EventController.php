@@ -1036,12 +1036,14 @@ class EventController extends Controller
         return redirect()->route('admin.events.index')->with('success', $message);
     }
 
-    public function sync()
+    public function sync(OpenAiService $openAi)
     {
         try {
+            @set_time_limit(240);
             $count = 0;
             $updated = 0;
             $skippedPast = 0;
+            $rewrittenCount = 0;
             $cutoff = now('Asia/Jakarta')->startOfDay();
 
             $months = [
@@ -1206,6 +1208,21 @@ class EventController extends Controller
                 $excerpt = trim(strip_tags($item['excerpt']['rendered'] ?? $ogDesc));
                 $content = $item['content']['rendered'] ?? '';
 
+                // Rewrite description via GPT-6-Luna while preserving all factual details
+                $rewritten = $openAi->rewriteEventDescription(
+                    $name,
+                    $date->translatedFormat('l, d F Y'),
+                    $locationName,
+                    $excerpt,
+                    $content,
+                    'gpt-6-luna'
+                );
+                if ($rewritten['rewritten']) {
+                    $excerpt = $rewritten['short_description'];
+                    $content = $rewritten['full_description'];
+                    $rewrittenCount++;
+                }
+
                 Event::create([
                     'name' => $name,
                     'slug' => $this->generateSlug($name),
@@ -1225,7 +1242,7 @@ class EventController extends Controller
             }
 
             return redirect()->route('admin.events.index')
-                ->with('success', "Sync selesai (jadwal-event). {$count} event draft baru ditambahkan, {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).");
+                ->with('success', "Sync selesai (jadwal-event). {$count} event draft baru ditambahkan ({$rewrittenCount} deskripsi ditulis ulang GPT), {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).");
 
         } catch (\Exception $e) {
             return back()->with('error', 'Sync failed: '.$e->getMessage());

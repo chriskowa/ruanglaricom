@@ -911,4 +911,107 @@ PROMPT;
             '_model' => $model,
         ];
     }
+
+    /**
+     * Rewrite running event descriptions in natural Indonesian without changing factual details.
+     *
+     * @return array{short_description: string, full_description: string, rewritten: bool}
+     */
+    public function rewriteEventDescription(
+        string $name,
+        string $dateLabel,
+        string $location,
+        string $shortDescription,
+        string $fullDescription,
+        string $model = 'gpt-6-luna'
+    ): array {
+        $fallback = [
+            'short_description' => $shortDescription,
+            'full_description' => $fullDescription,
+            'rewritten' => false,
+        ];
+
+        $plainFull = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($fullDescription))));
+        $plainShort = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($shortDescription))));
+
+        if (empty($this->apiKey) || ($plainFull === '' && $plainShort === '')) {
+            return $fallback;
+        }
+
+        // Keep input compact for low token cost
+        $plainFull = mb_substr($plainFull, 0, 3500);
+        $plainShort = mb_substr($plainShort, 0, 500);
+
+        $systemMessage = 'Kamu adalah editor media lari Indonesia (RuangLari). Tugasmu menulis ulang (parafrase) deskripsi event lari agar unik dan natural tanpa plagiat. '
+            . 'ATURAN KETAT: '
+            . '1) DILARANG mengubah atau menghilangkan fakta penting: nama event, tanggal, hari, jam, lokasi, venue, kota, provinsi, alamat, kategori jarak, biaya/harga tiket, COT, penyelenggara, atau ketentuan pendaftaran. '
+            . '2) DILARANG menambahkan fakta baru yang tidak ada di sumber. '
+            . '3) Gunakan Bahasa Indonesia lugas, edukatif, natural seperti tulisan manusia. Hindari emoji, tanda pisah panjang berlebihan, dan kalimat klise promosi AI. '
+            . '4) Keluarkan HANYA JSON valid dengan format: {"short_description":"...","full_description":"..."}. '
+            . 'short_description berupa 1-2 kalimat teks polos (maks 220 karakter). full_description berupa HTML sederhana (<p>, <h3>, <ul>, <li>) tanpa tag <h1>/<html>/<body>.';
+
+        $prompt = "Nama Event: {$name}\n"
+            . "Tanggal Event: {$dateLabel}\n"
+            . "Lokasi Event: {$location}\n"
+            . "Ringkasan Asli: {$plainShort}\n"
+            . "Deskripsi Asli:\n{$plainFull}";
+
+        $payload = [
+            'model' => $model,
+            'messages' => [
+                ['role' => 'system', 'content' => $systemMessage],
+                ['role' => 'user', 'content' => $prompt],
+            ],
+            'response_format' => ['type' => 'json_object'],
+        ];
+
+        if ($this->supportsTemperature($model)) {
+            $payload['temperature'] = 0.6;
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $this->apiKey,
+                'Content-Type' => 'application/json',
+            ])->timeout(25)->post($this->chatCompletionsUrl, $payload);
+
+            if (! $response->successful()) {
+                Log::warning('OpenAI rewriteEventDescription failed', [
+                    'status' => $response->status(),
+                    'model' => $model,
+                    'body' => mb_substr($response->body(), 0, 300),
+                ]);
+                return $fallback;
+            }
+
+            $content = (string) ($response->json('choices.0.message.content') ?? '');
+            $content = trim(preg_replace('/^```json\s*|\s*```$/i', '', $content));
+            $decoded = json_decode($content, true);
+
+            if (! is_array($decoded)) {
+                return $fallback;
+            }
+
+            $newShort = trim(strip_tags((string) ($decoded['short_description'] ?? '')));
+            $newFull = trim((string) ($decoded['full_description'] ?? ''));
+
+            if ($newShort === '' && $newFull === '') {
+                return $fallback;
+            }
+
+            // Strip any accidental script/style tags from AI HTML
+            $newFull = $newFull !== ''
+                ? strip_tags($newFull, '<p><br><h3><h4><ul><ol><li><strong><b><em><i>')
+                : $fullDescription;
+
+            return [
+                'short_description' => $newShort !== '' ? mb_substr($newShort, 0, 320) : $shortDescription,
+                'full_description' => $newFull,
+                'rewritten' => true,
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('OpenAI rewriteEventDescription exception: ' . $e->getMessage());
+            return $fallback;
+        }
+    }
 }
