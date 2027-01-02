@@ -31,7 +31,9 @@
         $regStatusLabel = 'Cek Info Penyelenggara';
     }
 
-    $coverImg = $event->getHeroImageUrl() ?: asset('images/hero/jadwal-lari.webp');
+    $rawHeroImg = $event->getHeroImageUrl();
+    $hasCustomCover = ! empty($rawHeroImg);
+    $coverImg = $rawHeroImg ?: asset('images/hero/jadwal-lari.webp');
     $descriptionContent = $event->sanitized_description_html ?: ($event->full_description ?: $event->short_description);
     $hasDescription = ! empty(trim(strip_tags((string) $descriptionContent, '<img><iframe><svg><figure>')));
 
@@ -117,7 +119,7 @@
     ========================================================== --}}
     <header class="rl27-detail-hero">
         <div class="rl27-hero-photo" aria-hidden="true">
-            <img src="{{ $coverImg }}" alt="{{ $event->name }}" fetchpriority="high" width="1600" height="900" onerror="this.onerror=null; this.style.display='none';">
+            <img src="{{ asset('images/hero/jadwal-lari.webp') }}" alt="" fetchpriority="high" width="1600" height="900" onerror="this.onerror=null; this.style.display='none';">
         </div>
 
         <div class="rl27-container space-y-6">
@@ -193,6 +195,21 @@
                         <span class="block text-xs text-rl-secondary mt-0.5">{{ $event->event_kind === 'managed' ? 'Terverifikasi RuangLari EO' : 'Direktori Event' }}</span>
                     </div>
                 </div>
+
+                {{-- Featured Event Poster (Displayed cleanly above description instead of cropped hero background) --}}
+                @if($hasCustomCover)
+                    <figure class="rounded-lg border border-[var(--rl27-line)] p-3 sm:p-4 overflow-hidden" style="background: var(--rl27-card);">
+                        <a href="{{ $coverImg }}" target="_blank" rel="noopener noreferrer" class="block">
+                            <img src="{{ $coverImg }}"
+                                 alt="Poster {{ $event->name }}"
+                                 loading="eager"
+                                 decoding="async"
+                                 class="rounded-md"
+                                 style="max-height: 680px; width: auto; max-width: 100%; object-fit: contain; display: block; margin: 0 auto;"
+                                 onerror="this.closest('figure').style.display='none';">
+                        </a>
+                    </figure>
+                @endif
 
                 {{-- Overview / Full Description --}}
                 <section class="space-y-4">

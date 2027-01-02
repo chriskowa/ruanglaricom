@@ -835,7 +835,7 @@ class EventController extends Controller
         });
     }
 
-    public function setStatus(Request $request, Event $event)
+    public function setStatus(Request $request, Event $event, OpenAiService $openAi)
     {
         $data = $request->validate([
             'status' => 'required|in:draft,published',
@@ -844,14 +844,18 @@ class EventController extends Controller
 
         $expectedLockVersion = array_key_exists('lock_version', $data) ? (int) $data['lock_version'] : null;
 
-        return DB::transaction(function () use ($request, $event, $data, $expectedLockVersion) {
+        // First commit the status update quickly under lock
+        $result = DB::transaction(function () use ($request, $event, $data, $expectedLockVersion) {
             $locked = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
 
             if ($expectedLockVersion !== null && (int) $locked->lock_version !== (int) $expectedLockVersion) {
-                return response()->json([
-                    'ok' => false,
-                    'message' => 'Data event sudah berubah. Silakan refresh.',
-                ], 409);
+                return [
+                    'conflict' => true,
+                    'response' => response()->json([
+                        'ok' => false,
+                        'message' => 'Data event sudah berubah. Silakan refresh.',
+                    ], 409),
+                ];
             }
 
             $before = [
@@ -869,13 +873,73 @@ class EventController extends Controller
             $this->writeAudit($request, $locked, 'set_status', $before, $after);
             \App\Models\RunLinkPage::forgetSubdomainMapCache();
 
-            return response()->json([
-                'ok' => true,
-                'message' => 'Status publish diperbarui.',
-                'status' => (string) $locked->status,
-                'lock_version' => (int) $locked->lock_version,
-            ]);
+            return [
+                'conflict' => false,
+                'was_status' => $before['status'],
+                'event' => $locked->fresh(),
+            ];
         });
+
+        if (! empty($result['conflict'])) {
+            return $result['response'];
+        }
+
+        /** @var Event $updatedEvent */
+        $updatedEvent = $result['event'];
+        $notes = ['Status publish diperbarui.'];
+
+        // On Publish: download external banner -> compress WebP as featured image, and rewrite description via GPT-6-Luna
+        if ($data['status'] === 'published') {
+            $notes = ['Event dipublish.'];
+
+            $heroUrl = trim((string) ($updatedEvent->hero_image_url ?? ''));
+            $isExternalHero = $heroUrl !== ''
+                && filter_var($heroUrl, FILTER_VALIDATE_URL)
+                && ! str_contains(strtolower($heroUrl), 'ruanglari.com/storage')
+                && ! str_contains(strtolower($heroUrl), 'ruanglari.id/storage')
+                && ! str_contains(strtolower($heroUrl), 'ruanglari.test/storage');
+
+            if ($isExternalHero) {
+                $bannerRes = $this->downloadAndCompressBanner($updatedEvent, $heroUrl);
+                if ($bannerRes) {
+                    $notes[] = 'Banner dikompres WebP.';
+                } else {
+                    $notes[] = 'Banner eksternal gagal diunduh (tetap pakai URL lama).';
+                }
+            }
+
+            $fullDesc = (string) ($updatedEvent->full_description ?? '');
+            $shortDesc = (string) ($updatedEvent->short_description ?? '');
+            $needsRewrite = ! str_contains($fullDesc, '<!-- rl-gpt -->')
+                && (trim(strip_tags($fullDesc)) !== '' || trim(strip_tags($shortDesc)) !== '');
+
+            if ($needsRewrite) {
+                $dateLabel = $updatedEvent->start_at ? $updatedEvent->start_at->translatedFormat('l, d F Y') : '-';
+                $rw = $openAi->rewriteEventDescription(
+                    (string) $updatedEvent->name,
+                    $dateLabel,
+                    (string) ($updatedEvent->location_name ?: ''),
+                    $shortDesc,
+                    $fullDesc,
+                    'gpt-6-luna'
+                );
+                if ($rw['rewritten']) {
+                    $updatedEvent->update([
+                        'short_description' => $rw['short_description'],
+                        'full_description' => rtrim($rw['full_description']) . "\n<!-- rl-gpt -->",
+                    ]);
+                    $notes[] = 'Deskripsi ditulis ulang GPT.';
+                }
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => implode(' ', $notes),
+            'status' => (string) $updatedEvent->status,
+            'lock_version' => (int) $updatedEvent->lock_version,
+            'hero_image_url' => $updatedEvent->fresh()?->hero_image_url,
+        ]);
     }
 
     protected function writeAudit(Request $request, ?Event $event, string $action, ?array $before, ?array $after): void
@@ -1435,54 +1499,43 @@ class EventController extends Controller
         return $slug;
     }
 
-    public function downloadBannerToGallery(Request $request, Event $event)
+    /**
+     * Download an external banner image, compress to WebP, save to BlogMedia & event gallery,
+     * and replace hero_image_url with the local RuangLari URL.
+     *
+     * @return array{path: string, url: string, hero_image_url: string, gallery: array<int, string>}|null
+     */
+    private function downloadAndCompressBanner(Event $event, string $url): ?array
     {
-        $request->validate([
-            'url' => 'required|url',
-        ]);
-
-        $url = $request->input('url');
-
         try {
-            $response = Http::withoutVerifying()->get($url);
-            if (!$response->successful()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal mengunduh gambar dari URL yang diberikan.',
-                ], 422);
+            $response = Http::withoutVerifying()->timeout(15)->get($url);
+            if (! $response->successful()) {
+                return null;
             }
 
             $imageContent = $response->body();
-            
-            // process and save image as webp
             $manager = new ImageManager(new Driver);
             $image = $manager->read($imageContent);
 
-            // Generate unique filename
-            $filename = uniqid().'_'.time().'.webp';
+            $filename = uniqid() . '_' . time() . '.webp';
             $folder = 'blog/media';
-            $path = $folder.'/'.$filename;
+            $path = $folder . '/' . $filename;
 
-            // Resize if too large (e.g. max width 1920)
-            if ($image->width() > 1920) {
-                $image->scale(width: 1920);
+            if ($image->width() > 1400) {
+                $image->scale(width: 1400);
             }
 
-            // Convert to WebP
-            $webpImage = $image->toWebp(85);
+            $webpImage = $image->toWebp(78);
 
-            // Ensure directory exists
-            if (!Storage::disk('public')->exists($folder)) {
+            if (! Storage::disk('public')->exists($folder)) {
                 Storage::disk('public')->makeDirectory($folder);
             }
 
-            // Save image
             $fullPath = Storage::disk('public')->path($path);
             $webpImage->save($fullPath);
 
             $fileSize = Storage::disk('public')->size($path);
 
-            // Create entry in blog_media (Media Library)
             \App\Models\BlogMedia::create([
                 'user_id' => auth()->id() ?? 1,
                 'filename' => $filename,
@@ -1490,15 +1543,17 @@ class EventController extends Controller
                 'disk' => 'public',
                 'mime_type' => 'image/webp',
                 'size' => $fileSize,
-                'alt_text' => pathinfo($filename, PATHINFO_FILENAME),
+                'alt_text' => Str::limit((string) ($event->name ?: pathinfo($filename, PATHINFO_FILENAME)), 120, ''),
             ]);
 
-            // Add to event gallery and replace Banner Event with the local WebP URL
             $gallery = $event->gallery ?? [];
-            if (!is_array($gallery)) {
+            if (! is_array($gallery)) {
                 $gallery = [];
             }
-            $gallery[] = $path;
+            if (! in_array($path, $gallery, true)) {
+                $gallery[] = $path;
+            }
+
             $publicUrl = asset('storage/' . $path);
 
             $event->update([
@@ -1506,21 +1561,45 @@ class EventController extends Controller
                 'hero_image_url' => $publicUrl,
             ]);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Gambar berhasil diunduh, dikonversi ke WebP, menggantikan Banner Event, dan ditambahkan ke galeri & media library.',
+            return [
                 'path' => $path,
                 'url' => Storage::url($path),
                 'hero_image_url' => $publicUrl,
                 'gallery' => $gallery,
+            ];
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('downloadAndCompressBanner failed', [
+                'event_id' => $event->id,
+                'url' => $url,
+                'error' => $e->getMessage(),
             ]);
 
-        } catch (\Exception $e) {
+            return null;
+        }
+    }
+
+    public function downloadBannerToGallery(Request $request, Event $event)
+    {
+        $request->validate([
+            'url' => 'required|url',
+        ]);
+
+        $saved = $this->downloadAndCompressBanner($event, (string) $request->input('url'));
+        if (! $saved) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error: ' . $e->getMessage(),
-            ], 500);
+                'message' => 'Gagal mengunduh atau memproses gambar dari URL yang diberikan.',
+            ], 422);
         }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gambar berhasil diunduh, dikonversi ke WebP, menggantikan Banner Event, dan ditambahkan ke galeri & media library.',
+            'path' => $saved['path'],
+            'url' => $saved['url'],
+            'hero_image_url' => $saved['hero_image_url'],
+            'gallery' => $saved['gallery'],
+        ]);
     }
 
     public function removeGalleryImage(Request $request, Event $event)
