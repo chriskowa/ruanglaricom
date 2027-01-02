@@ -300,7 +300,7 @@ class PublicRunningEventController extends Controller
 
     public function show($slug)
     {
-        $event = Event::directory()
+        $event = Event::whereIn('event_kind', ['directory', 'managed'])
             ->where('slug', $slug)
             ->where('is_active', true)
             ->whereIn('status', ['published', 'archived'])

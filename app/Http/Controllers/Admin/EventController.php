@@ -864,14 +864,19 @@ class EventController extends Controller
 
             $before = [
                 'status' => (string) $locked->status,
+                'is_active' => (bool) $locked->is_active,
             ];
 
             $locked->status = $data['status'];
+            if ($data['status'] === 'published') {
+                $locked->is_active = true;
+            }
             $locked->lock_version = ((int) $locked->lock_version) + 1;
             $locked->save();
 
             $after = [
                 'status' => (string) $locked->status,
+                'is_active' => (bool) $locked->is_active,
             ];
 
             $this->writeAudit($request, $locked, 'set_status', $before, $after);
