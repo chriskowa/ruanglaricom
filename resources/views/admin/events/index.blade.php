@@ -72,6 +72,14 @@
                     Sync Events
                 </button>
             </form>
+            @if(($draftNeedsRewriteCount ?? 0) > 0)
+                <form action="{{ route('admin.events.rewrite-drafts') }}" method="POST" class="inline">
+                    @csrf
+                    <button type="submit" class="px-4 py-2 rounded-md bg-slate-900 border border-lime-400 text-lime-400 hover:bg-slate-800 transition-all font-bold text-sm whitespace-nowrap cursor-pointer">
+                        Rewrite GPT (5/{{ number_format($draftNeedsRewriteCount) }})
+                    </button>
+                </form>
+            @endif
             <a href="{{ route('admin.events.import') }}" class="px-4 py-2 rounded-xl bg-slate-700 text-white hover:bg-slate-600 transition-all font-bold text-sm flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                 Import CSV

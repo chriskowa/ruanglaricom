@@ -86,6 +86,18 @@ class EventController extends Controller
             ->get(['id', 'name']);
 
         $draftCount = Event::where('status', 'draft')->count();
+        $draftNeedsRewriteCount = Event::where('status', 'draft')
+            ->where(function ($q) {
+                $q->whereNull('full_description')
+                    ->orWhere('full_description', 'not like', '%<!-- rl-gpt -->%');
+            })
+            ->where(function ($q) {
+                $q->whereNotNull('full_description')->where('full_description', '!=', '')
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('short_description')->where('short_description', '!=', '');
+                    });
+            })
+            ->count();
 
         return view('admin.events.index', [
             'events' => $events,
@@ -97,6 +109,7 @@ class EventController extends Controller
             'eoId' => $request->input('eo_id'),
             'eventOrganizers' => $eventOrganizers,
             'draftCount' => $draftCount,
+            'draftNeedsRewriteCount' => $draftNeedsRewriteCount,
         ]);
     }
 
@@ -1036,14 +1049,13 @@ class EventController extends Controller
         return redirect()->route('admin.events.index')->with('success', $message);
     }
 
-    public function sync(OpenAiService $openAi)
+    public function sync()
     {
         try {
-            @set_time_limit(240);
+            @set_time_limit(120);
             $count = 0;
             $updated = 0;
             $skippedPast = 0;
-            $rewrittenCount = 0;
             $cutoff = now('Asia/Jakarta')->startOfDay();
 
             $months = [
@@ -1095,7 +1107,11 @@ class EventController extends Controller
                 }
             }
 
-            foreach ($items as $item) {
+            // Pre-parse fields & batch-fetch HTML detail pages in parallel for speed
+            $prepared = [];
+            $needDetailUrls = [];
+
+            foreach ($items as $idx => $item) {
                 $link = $item['link'] ?? '';
                 if (! $link || ! str_contains($link, '/events/')) {
                     continue;
@@ -1112,13 +1128,10 @@ class EventController extends Controller
                 $date = null;
                 $locationName = '';
 
-                // Format lama: "Judul | Hari, 9 Agustus 2026 | Jarak | Lokasi"
                 if (count($parts) >= 4) {
                     $date = $parseIndoDate($parts[1]);
                     $locationName = $parts[3];
                 }
-
-                // Format baru CPT `jadwal-event`: tanggal sering tertulis di konten/deskripsi atau HTML halaman event
                 if (! $date) {
                     $date = $parseIndoDate($ogDesc);
                 }
@@ -1128,27 +1141,56 @@ class EventController extends Controller
                     $date = $parseIndoDate($contentText);
                 }
 
-                // Ambil detail terstruktur dari HTML halaman event bila tanggal/lokasi belum lengkap
+                $prepared[$idx] = [
+                    'item' => $item,
+                    'link' => $link,
+                    'name' => $name,
+                    'ogDesc' => $ogDesc,
+                    'date' => $date,
+                    'locationName' => $locationName,
+                ];
+
                 if (! $date || $locationName === '') {
-                    try {
-                        $detailRes = Http::withoutVerifying()->timeout(10)->get($link);
-                        if ($detailRes->successful()) {
-                            $rawHtml = $detailRes->body();
-                            $cleanText = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $rawHtml))));
+                    $needDetailUrls[$idx] = $link;
+                }
+            }
 
-                            if (! $date && preg_match('/Tanggal\s+Event\s*([^L]{4,60}?)(?:Lokasi\s+Event|$)/i', $cleanText, $dm)) {
-                                $date = $parseIndoDate($dm[1]);
-                            }
-                            if (! $date) {
-                                $date = $parseIndoDate($cleanText);
-                            }
+            // Parallel fetch HTML detail pages in chunks of 10
+            $detailHtmlMap = [];
+            foreach (array_chunk($needDetailUrls, 10, true) as $chunk) {
+                $responses = Http::pool(function ($pool) use ($chunk) {
+                    foreach ($chunk as $idx => $url) {
+                        $pool->as((string) $idx)->withoutVerifying()->timeout(8)->get($url);
+                    }
+                });
+                foreach ($chunk as $idx => $url) {
+                    $res = $responses[(string) $idx] ?? null;
+                    if ($res instanceof \Illuminate\Http\Client\Response && $res->successful()) {
+                        $detailHtmlMap[$idx] = $res->body();
+                    }
+                }
+            }
 
-                            if ($locationName === '' && preg_match('/Lokasi\s+Event\s*(.+?)(?:\d+(?:[.,]\d+)?\s*K\b|Half\s+Marathon|Full\s+Marathon|TENTANG\s+EVENT|Trail\b|Virtual\s+Run\b|$)/i', $cleanText, $lm)) {
-                                $locationName = trim($lm[1], " \t\n\r\0\x0B,-|.");
-                            }
-                        }
-                    } catch (\Throwable $e) {
-                        // Biarkan fallback di bawah
+            foreach ($prepared as $idx => $entry) {
+                $item = $entry['item'];
+                $link = $entry['link'];
+                $name = $entry['name'];
+                $ogDesc = $entry['ogDesc'];
+                $date = $entry['date'];
+                $locationName = $entry['locationName'];
+
+                if (isset($detailHtmlMap[$idx]) && (! $date || $locationName === '')) {
+                    $cleanText = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $detailHtmlMap[$idx]))));
+
+                    if (! $date && preg_match('/Tanggal\s+Event\s*([^L]{4,60}?)(?:Lokasi\s+Event|$)/i', $cleanText, $dm)) {
+                        $date = $parseIndoDate($dm[1]);
+                    }
+                    if (! $date) {
+                        $date = $parseIndoDate($cleanText);
+                    }
+
+                    if ($locationName === '' && preg_match('/Lokasi\s+Event\s*(.+?)(?:\d+(?:[.,]\d+)?\s*K\b|Half\s+Marathon|Full\s+Marathon|TENTANG\s+EVENT|Trail\b|Virtual\s+Run\b|$)/i', $cleanText, $lm)) {
+                        $locationName = trim($lm[1], " \t\n\r\0\x0B,-|.");
                     }
                 }
 
@@ -1156,12 +1198,10 @@ class EventController extends Controller
                     $locationName = 'Lihat deskripsi';
                 }
 
-                // Skip jika tanggal event tetap tidak ditemukan (jangan pakai tanggal post dibuat karena sering meleset)
                 if (! $date) {
                     continue;
                 }
 
-                // Filter hanya event mendatang (>= hari ini WIB)
                 if ($date->copy()->startOfDay()->lt($cutoff)) {
                     $skippedPast++;
                     continue;
@@ -1208,21 +1248,6 @@ class EventController extends Controller
                 $excerpt = trim(strip_tags($item['excerpt']['rendered'] ?? $ogDesc));
                 $content = $item['content']['rendered'] ?? '';
 
-                // Rewrite description via GPT-6-Luna while preserving all factual details
-                $rewritten = $openAi->rewriteEventDescription(
-                    $name,
-                    $date->translatedFormat('l, d F Y'),
-                    $locationName,
-                    $excerpt,
-                    $content,
-                    'gpt-6-luna'
-                );
-                if ($rewritten['rewritten']) {
-                    $excerpt = $rewritten['short_description'];
-                    $content = $rewritten['full_description'];
-                    $rewrittenCount++;
-                }
-
                 Event::create([
                     'name' => $name,
                     'slug' => $this->generateSlug($name),
@@ -1241,12 +1266,86 @@ class EventController extends Controller
                 $count++;
             }
 
-            return redirect()->route('admin.events.index')
-                ->with('success', "Sync selesai (jadwal-event). {$count} event draft baru ditambahkan ({$rewrittenCount} deskripsi ditulis ulang GPT), {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).");
+            $msg = "Sync selesai (jadwal-event). {$count} event draft baru ditambahkan, {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).";
+            if ($count > 0) {
+                $msg .= " Klik 'Rewrite GPT' untuk menulis ulang deskripsi per 5 event tanpa timeout.";
+            }
+
+            return redirect()->route('admin.events.index')->with('success', $msg);
 
         } catch (\Exception $e) {
             return back()->with('error', 'Sync failed: '.$e->getMessage());
         }
+    }
+
+    public function rewriteDraftDescriptions(Request $request, OpenAiService $openAi)
+    {
+        @set_time_limit(120);
+        $batchSize = max(1, min(10, (int) $request->input('limit', 5)));
+
+        $drafts = Event::where('status', 'draft')
+            ->where(function ($q) {
+                $q->whereNull('full_description')
+                    ->orWhere('full_description', 'not like', '%<!-- rl-gpt -->%');
+            })
+            ->where(function ($q) {
+                $q->whereNotNull('full_description')->where('full_description', '!=', '')
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('short_description')->where('short_description', '!=', '');
+                    });
+            })
+            ->orderBy('start_at', 'asc')
+            ->take($batchSize)
+            ->get();
+
+        if ($drafts->isEmpty()) {
+            return redirect()->route('admin.events.index')
+                ->with('success', 'Semua deskripsi event draft sudah ditulis ulang GPT.');
+        }
+
+        $rewritten = 0;
+        $failed = 0;
+
+        foreach ($drafts as $event) {
+            $dateLabel = $event->start_at ? $event->start_at->translatedFormat('l, d F Y') : '-';
+            $res = $openAi->rewriteEventDescription(
+                (string) $event->name,
+                $dateLabel,
+                (string) ($event->location_name ?: ''),
+                (string) ($event->short_description ?: ''),
+                (string) ($event->full_description ?: ''),
+                'gpt-6-luna'
+            );
+
+            if ($res['rewritten']) {
+                $event->update([
+                    'short_description' => $res['short_description'],
+                    'full_description' => rtrim($res['full_description']) . "\n<!-- rl-gpt -->",
+                ]);
+                $rewritten++;
+            } else {
+                $failed++;
+            }
+        }
+
+        $remaining = Event::where('status', 'draft')
+            ->where(function ($q) {
+                $q->whereNull('full_description')
+                    ->orWhere('full_description', 'not like', '%<!-- rl-gpt -->%');
+            })
+            ->where(function ($q) {
+                $q->whereNotNull('full_description')->where('full_description', '!=', '')
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('short_description')->where('short_description', '!=', '');
+                    });
+            })
+            ->count();
+
+        $msg = "Rewrite GPT selesai: {$rewritten} deskripsi diperbarui"
+            . ($failed > 0 ? ", {$failed} gagal (pakai teks asli)" : '')
+            . ($remaining > 0 ? ". Sisa {$remaining} draft belum ditulis ulang." : '. Semua draft sudah selesai.');
+
+        return redirect()->route('admin.events.index')->with('success', $msg);
     }
 
     private function generateSlug($name)
