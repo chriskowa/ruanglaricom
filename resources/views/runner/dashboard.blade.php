@@ -796,10 +796,12 @@
         <section class="runner-command">
             <!-- MOBILE UTILITY BAR: RUN POINTS & DAILY WA -->
             <div class="runner-mobile-utility md:hidden">
-                <a href="{{ route('gpx.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white min-h-[36px]">
+                <a href="{{ route('wallet.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold min-h-[36px]" style="color: var(--rd-text);">
                     <i class="fa-solid fa-coins text-amber-400 text-xs"></i>
-                    <span class="font-mono font-bold text-white">{{ number_format(auth()->user()->run_points ?? 0) }}</span>
-                    <span class="text-slate-400">PTS</span>
+                    <span class="font-mono font-bold">{{ number_format(auth()->user()->run_points ?? 0) }}</span>
+                    <span style="color: var(--rd-muted);">PTS</span>
+                    <span aria-hidden="true" style="color: var(--rd-muted);">·</span>
+                    <span class="font-mono font-bold">Rp {{ number_format($walletBalance ?? 0, 0, ',', '.') }}</span>
                 </a>
 
                 <div class="flex items-center gap-2">
@@ -895,14 +897,18 @@
 
             <!-- OPERATING STATUS -->
             <div class="runner-status-grid">
-                <a href="{{ route('gpx.index') }}" class="runner-stat group hidden md:block">
+                <a href="{{ route('wallet.index') }}" class="runner-stat group hidden md:block" title="Buka Dompet & Riwayat Points">
                     <div class="runner-stat__label">
                         <i class="fa-solid fa-coins text-amber-400"></i>
-                        Points
+                        Points &amp; Saldo
                     </div>
-                    <div class="runner-stat__value">
+                    <div class="runner-stat__value font-mono">
                         {{ number_format(auth()->user()->run_points ?? 0) }}
                         <span>PTS</span>
+                    </div>
+                    <div class="mt-0.5 text-xs font-mono font-semibold" style="color: var(--rl-text-secondary);">
+                        Rp {{ number_format($walletBalance ?? 0, 0, ',', '.') }}
+                        <span class="ml-1 font-sans text-[11px] group-hover:underline" style="color: var(--rd-muted);">→</span>
                     </div>
                 </a>
 
@@ -1266,7 +1272,6 @@
                 <p class="text-sm">{{ $weeklySessionsCompleted }} dari {{ $weeklySessionsPlanned }} sesi selesai</p>
                 <div class="mt-auto flex items-center justify-between gap-2 border-t border-slate-800 pt-2">
                     <button type="button" class="rd-link" onclick="switchTab('calendar', true)">Buka kalender</button>
-                    <span class="text-xs">Saldo Rp {{ number_format($walletBalance ?? 0, 0, ',', '.') }}</span>
                 </div>
             </section>
             <div class="min-w-0 space-y-4 sm:space-y-6">
