@@ -1193,6 +1193,7 @@ Route::middleware('auth')->group(function () {
         Route::post('events/schedules-run/sync', [App\Http\Controllers\Admin\EventController::class, 'syncSchedulesRun'])->name('events.schedules-run.sync');
         Route::post('events/sync', [App\Http\Controllers\Admin\EventController::class, 'sync'])->name('events.sync');
         Route::post('events/parse-banner', [App\Http\Controllers\Admin\EventController::class, 'parseBannerWithAi'])->name('events.parse-banner');
+        Route::delete('events/drafts', [App\Http\Controllers\Admin\EventController::class, 'destroyAllDrafts'])->name('events.destroy-drafts');
         Route::resource('events', App\Http\Controllers\Admin\EventController::class);
         Route::resource('communities', App\Http\Controllers\Admin\CommunityController::class);
 

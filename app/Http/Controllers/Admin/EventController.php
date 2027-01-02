@@ -85,6 +85,8 @@ class EventController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
+        $draftCount = Event::where('status', 'draft')->count();
+
         return view('admin.events.index', [
             'events' => $events,
             'search' => $request->input('search'),
@@ -94,6 +96,7 @@ class EventController extends Controller
             'active' => $request->input('active'),
             'eoId' => $request->input('eo_id'),
             'eventOrganizers' => $eventOrganizers,
+            'draftCount' => $draftCount,
         ]);
     }
 
@@ -680,6 +683,67 @@ class EventController extends Controller
         }
 
         return redirect()->route('admin.events.index')->with('success', 'Event deleted successfully.');
+    }
+
+    public function destroyAllDrafts(Request $request)
+    {
+        $drafts = Event::where('status', 'draft')->get();
+
+        if ($drafts->isEmpty()) {
+            return redirect()->route('admin.events.index')->with('success', 'Tidak ada event berstatus draft untuk dihapus.');
+        }
+
+        $hasTransactionsTable = DB::getSchemaBuilder()->hasTable('transactions')
+            && DB::getSchemaBuilder()->hasColumn('transactions', 'event_id');
+        $hasParticipantsTable = DB::getSchemaBuilder()->hasTable('participants')
+            && DB::getSchemaBuilder()->hasColumn('participants', 'event_id');
+
+        $protectedIds = collect();
+        $draftIds = $drafts->pluck('id');
+
+        if ($hasTransactionsTable) {
+            $protectedIds = $protectedIds->merge(
+                DB::table('transactions')->whereIn('event_id', $draftIds)->distinct()->pluck('event_id')
+            );
+        }
+        if ($hasParticipantsTable) {
+            $protectedIds = $protectedIds->merge(
+                DB::table('participants')->whereIn('event_id', $draftIds)->distinct()->pluck('event_id')
+            );
+        }
+        $protectedIds = $protectedIds->unique()->values();
+
+        $deleted = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($drafts, $protectedIds, $request, &$deleted, &$skipped) {
+            foreach ($drafts as $event) {
+                if ($protectedIds->contains($event->id)) {
+                    $skipped++;
+                    continue;
+                }
+
+                $before = [
+                    'event_id' => $event->id,
+                    'name' => $event->name,
+                    'status' => $event->status,
+                    'is_featured' => $event->is_featured,
+                    'is_active' => $event->is_active,
+                ];
+
+                $this->writeAudit($request, $event, 'delete_draft_bulk', $before, null);
+                $event->raceDistances()->detach();
+                $event->delete();
+                $deleted++;
+            }
+        });
+
+        $message = "{$deleted} event draft berhasil dihapus.";
+        if ($skipped > 0) {
+            $message .= " {$skipped} event dilewati karena sudah memiliki transaksi atau peserta.";
+        }
+
+        return redirect()->route('admin.events.index')->with('success', $message);
     }
 
     public function toggleFeatured(Request $request, Event $event)

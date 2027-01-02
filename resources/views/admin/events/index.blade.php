@@ -53,6 +53,18 @@
             <a href="{{ route('admin.events.schedules-run') }}" class="px-4 py-2 rounded-md bg-slate-900 border border-slate-700 text-white hover:bg-slate-800 transition-all font-bold text-sm flex items-center gap-2">
                 Sync Schedules.run
             </a>
+            @if(($draftCount ?? 0) > 0)
+                <form action="{{ route('admin.events.destroy-drafts') }}"
+                      method="POST"
+                      class="inline"
+                      onsubmit="return confirm('Hapus semua {{ number_format($draftCount) }} event berstatus draft? Event yang sudah memiliki transaksi atau peserta akan otomatis dilewati. Tindakan ini tidak bisa dibatalkan.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-4 py-2 rounded-md bg-rose-700 text-white hover:bg-rose-600 transition-all font-bold text-sm whitespace-nowrap cursor-pointer">
+                        Hapus Draft ({{ number_format($draftCount) }})
+                    </button>
+                </form>
+            @endif
             <form action="{{ route('admin.events.sync') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 transition-all font-bold text-sm flex items-center gap-2">
