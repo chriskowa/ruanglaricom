@@ -120,6 +120,14 @@ class ProductController extends Controller
             'image.max' => 'Ukuran foto maksimal 3MB.',
         ]);
 
+        $seller = Auth::user();
+        $sellerWa = \App\Models\Marketplace\MarketplaceReport::normalizeWaPhone(optional($seller)->phone);
+        if (\App\Models\Marketplace\MarketplaceReport::hasConfirmedFraud(optional($seller)->id, $sellerWa)) {
+            return back()
+                ->withInput()
+                ->withErrors(['title' => 'Akun atau nomor WhatsApp ini sedang dibatasi karena laporan penipuan terkonfirmasi. Hubungi admin RuangLari untuk klarifikasi.']);
+        }
+
         $saleType = $request->sale_type;
         $fulfillment = $request->fulfillment_mode;
 

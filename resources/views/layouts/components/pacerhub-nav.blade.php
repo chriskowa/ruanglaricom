@@ -166,15 +166,15 @@
                     </button>
                     <div id="nav-bell-dropdown" class="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-3 sm:w-96 bg-rl-surface border border-rl-border shadow-xl rounded-lg hidden overflow-hidden origin-top-right z-50">
                         <div class="p-4 border-b border-rl-border flex justify-between items-center">
-                            <h3 class="font-bold text-rl-text text-sm">Notifications</h3>
-                            <button id="mark-all-read" class="text-xs text-rl-accent hover:underline transition-colors cursor-pointer">Mark all read</button>
+                            <h3 class="font-bold text-rl-text text-sm">Notifikasi</h3>
+                            <button id="mark-all-read" class="text-xs text-rl-accent hover:underline transition-colors cursor-pointer">Tandai semua dibaca</button>
                         </div>
                         <div id="notification-list" class="max-h-[60vh] sm:max-h-[400px] overflow-y-auto">
-                            <div class="p-8 text-center text-rl-muted text-sm">Loading...</div>
+                            <div class="p-8 text-center text-rl-muted text-sm">Memuat notifikasi...</div>
                         </div>
                         <div class="p-3 border-t border-rl-border bg-rl-surface-2">
                             <a href="{{ route('notifications.index') }}" class="block w-full text-center py-2 rounded-md bg-rl-surface border border-rl-border hover:bg-rl-surface-hover text-rl-text text-xs font-semibold transition-colors">
-                                View All Notifications
+                                Lihat Semua Notifikasi
                             </a>
                         </div>
                     </div>
@@ -410,9 +410,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 if (isHidden) {
                     menu.classList.remove('hidden');
-                    // Lazy-load notifications when the bell is opened, then auto-mark them as read
+                    // Lazy-load notifications when the bell is opened without wiping unread status
                     if (toggle.menu === 'nav-bell-dropdown') {
-                        fetchNotifications(true, true);
+                        fetchNotifications(true, false);
                     }
                 }
             });
@@ -465,6 +465,15 @@ document.addEventListener('DOMContentLoaded', function() {
         .finally(() => {
             isMarkingAllRead = false;
         });
+    }
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function getNotificationUrl(notif) {
@@ -520,24 +529,35 @@ document.addEventListener('DOMContentLoaded', function() {
                                         '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>' +
                                     '</svg>' +
                                 '</div>' +
-                                '<p class="text-slate-400 text-sm">No new notifications</p>' +
+                                '<p class="text-slate-400 text-sm">Belum ada notifikasi</p>' +
                             '</div>';
                     }
                 } else {
                     var html = '';
                     data.notifications.forEach(function(n) {
-                        var url = getNotificationUrl(n);
-                        var title = n.title || 'Notification';
-                        var message = n.message || '';
+                        var url = escapeHtml(getNotificationUrl(n));
+                        var title = escapeHtml(n.title || 'Notifikasi');
+                        var message = escapeHtml(n.message || '');
+                        var category = escapeHtml(n.category_label || '');
+                        var isRead = !!n.is_read;
                         var timeText;
-                        try { timeText = dayjs(n.created_at).fromNow(); } catch (e) { timeText = n.created_at; }
-                        html += '<a href="' + url + '" data-id="' + n.id + '" class="block p-4 border-b {{ $lightMode ? "border-slate-100 hover:bg-slate-50" : "border-slate-800 hover:bg-slate-800/50" }} transition-colors group">';
+                        try { timeText = escapeHtml(dayjs(n.created_at).fromNow()); } catch (e) { timeText = escapeHtml(n.created_at); }
+                        var dotStyle = isRead ? 'background: var(--rl-border-strong);' : 'background: var(--rl-accent);';
+                        var rowTone = isRead ? 'opacity-75' : 'bg-rl-surface-2';
+                        html += '<a href="' + url + '" data-id="' + escapeHtml(n.id) + '" class="block p-4 border-b border-rl-border hover:bg-rl-surface-hover transition-colors group ' + rowTone + '">';
                         html +=   '<div class="flex gap-3">';
-                        html +=     '<div class="mt-1 w-2 h-2 rounded-full bg-primary shrink-0"></div>';
-                        html +=     '<div>';
-                        html +=       '<p class="text-sm {{ $lightMode ? "text-slate-700" : "text-slate-200" }} group-hover:text-primary transition-colors font-bold">' + title + '</p>';
-                        html +=       '<p class="text-xs text-slate-400 mt-1 line-clamp-2">' + message + '</p>';
-                        html +=       '<p class="text-[10px] text-slate-500 mt-2">' + timeText + '</p>';
+                        html +=     '<div class="mt-1.5 w-2 h-2 rounded-sm shrink-0" style="' + dotStyle + '"></div>';
+                        html +=     '<div class="min-w-0 flex-1">';
+                        html +=       '<div class="flex items-center gap-2 flex-wrap">';
+                        if (category) {
+                            html +=     '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rl-bg text-rl-secondary border border-rl-border">' + category + '</span>';
+                        }
+                        html +=         '<p class="text-sm text-rl-text group-hover:text-rl-accent transition-colors ' + (isRead ? 'font-medium' : 'font-bold') + '">' + title + '</p>';
+                        html +=       '</div>';
+                        if (message) {
+                            html +=     '<p class="text-xs text-rl-secondary mt-1 line-clamp-2">' + message + '</p>';
+                        }
+                        html +=       '<p class="text-[11px] font-mono text-rl-muted mt-1.5">' + timeText + '</p>';
                         html +=     '</div>';
                         html +=   '</div>';
                         html += '</a>';

@@ -395,6 +395,20 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('admin.marketplace.reports.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.marketplace.reports.*') ? $activeClass : $inactiveClass }}">
+                                    <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-flag"></i></span>
+                                    <span>Laporan Produk</span>
+                                    @php
+                                        $pendingMpReports = \Illuminate\Support\Facades\Schema::hasTable('marketplace_reports')
+                                            ? \App\Models\Marketplace\MarketplaceReport::where('status', 'pending')->count()
+                                            : 0;
+                                    @endphp
+                                    @if($pendingMpReports > 0)
+                                        <span class="ml-auto text-[10px] font-bold bg-rose-500 text-white rounded px-1.5 py-0.5 font-mono">{{ $pendingMpReports }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('admin.pacers.index') }}" class="{{ $linkBaseClass }} {{ request()->routeIs('admin.pacers.*') ? $activeClass : $inactiveClass }}">
                                     <span class="w-5 text-center text-xs group-hover:scale-105 transition-transform"><i class="fas fa-user-check"></i></span>
                                     <span>Verifikasi Pacer</span>

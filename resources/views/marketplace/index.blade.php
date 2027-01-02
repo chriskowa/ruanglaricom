@@ -43,7 +43,7 @@
                 <div class="max-w-2xl">
                     <h1>Running Gear <span class="accent">Marketplace.</span></h1>
                     <p>
-                        Jual beli sepatu lari original, jam tangan GPS, apparel teknis, dan slot lomba antar pelari dengan proteksi Rekening Bersama (Escrow) RuangLari.
+                        Pasang gratis dengan 0% potongan untuk transaksi langsung via WhatsApp antar pelari, atau gunakan Rekber Escrow opsional untuk pembelian bernilai tinggi.
                     </p>
                 </div>
 

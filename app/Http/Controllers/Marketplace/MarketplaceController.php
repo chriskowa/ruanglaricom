@@ -221,7 +221,115 @@ class MarketplaceController extends Controller
             $relatedProducts = $relatedProducts->concat($moreProducts);
         }
 
-        return view('marketplace.show', compact('product', 'relatedProducts', 'recentBids', 'withSidebar', 'isAuction', 'currentBid', 'auctionRunning', 'auctionEnded', 'now'));
+        $seller = $product->seller;
+        $normalizedWa = \App\Models\Marketplace\MarketplaceReport::normalizeWaPhone(optional($seller)->phone);
+        $accountAgeDays = optional($seller)->created_at ? (int) $seller->created_at->diffInDays(now()) : 0;
+        $completedSales = $seller
+            ? \App\Models\Marketplace\MarketplaceOrder::where('seller_id', $seller->id)
+                ->where('status', 'completed')
+                ->count()
+            : 0;
+        $activeListings = $seller
+            ? MarketplaceProduct::where('user_id', $seller->id)->where('is_active', true)->count()
+            : 0;
+        $confirmedFraud = \App\Models\Marketplace\MarketplaceReport::hasConfirmedFraud(optional($seller)->id, $normalizedWa);
+        $stravaConnected = filled(optional($seller)->strava_id);
+        $highPrice = (float) ($product->sale_type === 'auction'
+            ? ($product->current_price ?? $product->starting_price ?? $product->price)
+            : $product->price) >= 500000;
+
+        $waMessage = 'Halo ' . (optional($seller)->name ?: 'Kak')
+            . ', saya tertarik dengan produk di RuangLari: ' . $product->title
+            . ' (Rp ' . number_format((float) $product->price, 0, ',', '.') . ').'
+            . ' Link: ' . route('marketplace.show', $product->slug);
+
+        $sellerTrust = [
+            'member_since' => optional($seller)->created_at ? $seller->created_at->translatedFormat('M Y') : null,
+            'account_age_days' => $accountAgeDays,
+            'strava_connected' => $stravaConnected,
+            'has_wa' => (bool) $normalizedWa,
+            'wa_url' => $normalizedWa ? ('https://wa.me/' . $normalizedWa . '?text=' . rawurlencode($waMessage)) : null,
+            'active_listings' => $activeListings,
+            'completed_sales' => $completedSales,
+            'confirmed_fraud' => $confirmedFraud,
+            'is_new_account' => $accountAgeDays < 30,
+            'is_high_risk' => $confirmedFraud || $accountAgeDays < 30 || ! $stravaConnected || $highPrice,
+            'high_price' => $highPrice,
+        ];
+
+        $reportReasons = \App\Models\Marketplace\MarketplaceReport::REASONS;
+
+        return view('marketplace.show', compact(
+            'product',
+            'relatedProducts',
+            'recentBids',
+            'withSidebar',
+            'isAuction',
+            'currentBid',
+            'auctionRunning',
+            'auctionEnded',
+            'now',
+            'sellerTrust',
+            'reportReasons'
+        ));
+    }
+
+    public function report(Request $request, string $slug)
+    {
+        if (! preg_match('/^[a-zA-Z0-9\-_]{1,120}$/', $slug)) {
+            abort(404);
+        }
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('marketplace_reports')) {
+            $msg = 'Fitur laporan belum aktif di database.';
+            return $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 503)
+                : back()->with('error', $msg);
+        }
+
+        $product = MarketplaceProduct::with('seller')->where('slug', $slug)->firstOrFail();
+
+        $data = $request->validate([
+            'reason' => 'required|in:' . implode(',', array_keys(\App\Models\Marketplace\MarketplaceReport::REASONS)),
+            'details' => 'required|string|min:10|max:1000',
+            'reporter_contact' => 'nullable|string|max:120',
+        ], [
+            'reason.required' => 'Pilih alasan laporan.',
+            'details.required' => 'Jelaskan singkat alasan laporan kamu.',
+            'details.min' => 'Kronologi minimal 10 karakter.',
+        ]);
+
+        $ip = $request->ip();
+        $recentDuplicate = \App\Models\Marketplace\MarketplaceReport::where('product_id', $product->id)
+            ->where('ip_address', $ip)
+            ->where('created_at', '>=', now()->subMinutes(10))
+            ->exists();
+
+        if ($recentDuplicate) {
+            $msg = 'Laporan kamu sudah diterima sebelumnya. Tim admin sedang meninjau.';
+            return $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 429)
+                : back()->with('error', $msg);
+        }
+
+        $normalizedPhone = \App\Models\Marketplace\MarketplaceReport::normalizeWaPhone(optional($product->seller)->phone);
+
+        \App\Models\Marketplace\MarketplaceReport::create([
+            'product_id' => $product->id,
+            'seller_id' => $product->user_id,
+            'reporter_user_id' => \Illuminate\Support\Facades\Auth::id(),
+            'reporter_contact' => $data['reporter_contact'] ?? (optional(\Illuminate\Support\Facades\Auth::user())->phone ?: optional(\Illuminate\Support\Facades\Auth::user())->email),
+            'reported_phone' => $normalizedPhone,
+            'reason' => $data['reason'],
+            'details' => trim(strip_tags($data['details'])),
+            'status' => 'pending',
+            'ip_address' => $ip,
+        ]);
+
+        $msg = 'Terima kasih. Laporan sudah masuk ke tim admin RuangLari untuk ditinjau.';
+        return $request->wantsJson()
+            ? response()->json(['success' => true, 'message' => $msg])
+            : back()->with('success', $msg);
     }
 
     public function sellerStore(Request $request, $username)

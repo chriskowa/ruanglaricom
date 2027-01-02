@@ -245,9 +245,11 @@ class Notification extends Model
         }
 
         // 11. Running Analysis
-        if ($refShort === 'analysisrequest') {
-            if ($isAdmin && $refId) {
-                return self::safeRoute('admin.running-analysis.requests.show', $refId, self::safeRoute('admin.running-analysis.requests.index'));
+        if ($refShort === 'analysisrequest' || $type === 'running_analysis_request') {
+            if ($isAdmin) {
+                return $refId
+                    ? self::safeRoute('admin.running-analysis.requests.show', $refId, self::safeRoute('admin.running-analysis.requests.index'))
+                    : self::safeRoute('admin.running-analysis.requests.index');
             }
 
             return self::safeRoute('runner.analysis-requests.index');
@@ -278,7 +280,7 @@ class Notification extends Model
         }
 
         // 13. RunConnect
-        if ($refShort === 'runthread' || $type === 'run_connect') {
+        if ($refShort === 'runthread' || str_starts_with($type, 'run_connect')) {
             return self::safeRoute('run-connect.index');
         }
 
@@ -313,7 +315,7 @@ class Notification extends Model
             || in_array($type, [
                 'program_applied', 'program_expired', 'program_rescheduled', 'program_reset',
                 'program_status_changed', 'program_updated', 'workout_assigned', 'workout_updated',
-                'weekly_report', 'target_updated', 'nudge_strava',
+                'workout_rescheduled', 'weekly_report', 'target_updated', 'nudge_strava',
             ], true)
         ) {
             if ($type === 'nudge_strava') {
@@ -333,6 +335,73 @@ class Notification extends Model
 
         // Fallback to notifications center
         return self::safeRoute('notifications.index', [], '/notifications');
+    }
+
+    public function categoryKey(): string
+    {
+        $type = strtolower(trim((string) $this->type));
+
+        return match (true) {
+            in_array($type, [
+                'program_applied', 'program_expired', 'program_rescheduled', 'program_reset',
+                'program_status_changed', 'program_updated', 'workout_assigned', 'workout_updated',
+                'workout_rescheduled', 'weekly_report', 'target_updated', 'nudge_strava',
+                'running_analysis', 'running_analysis_request',
+            ], true) => 'training',
+            in_array($type, [
+                'event_reminder', 'event_submission', 'event_subdomain',
+                'eo_approved', 'eo_report_email_failed', 'challenge_joined',
+            ], true) || str_starts_with($type, 'challenge') => 'event',
+            in_array($type, [
+                'post', 'like', 'comment', 'follow',
+                'gpx_submission', 'gpx_published', 'gpx_approved', 'gpx_title_suggestion',
+                'community_subdomain',
+            ], true) || str_starts_with($type, 'run_connect') => 'community',
+            in_array($type, [
+                'program_order', 'program_sale', 'wallet_withdrawal', 'wallet_deposit',
+                'admin_reward', 'pacer_booking', 'runlink_digital', 'runlink_service',
+            ], true) || str_starts_with($type, 'marketplace_') || str_starts_with($type, 'coach_invoice') => 'transaction',
+            default => 'system',
+        };
+    }
+
+    public function categoryLabel(): string
+    {
+        return match ($this->categoryKey()) {
+            'training' => 'Latihan',
+            'event' => 'Event',
+            'community' => 'Komunitas',
+            'transaction' => 'Transaksi',
+            default => 'Sistem',
+        };
+    }
+
+    public static function categoryTypes(string $category): array
+    {
+        return match ($category) {
+            'training' => [
+                'program_applied', 'program_expired', 'program_rescheduled', 'program_reset',
+                'program_status_changed', 'program_updated', 'workout_assigned', 'workout_updated',
+                'workout_rescheduled', 'weekly_report', 'target_updated', 'nudge_strava',
+                'running_analysis', 'running_analysis_request',
+            ],
+            'event' => [
+                'event_reminder', 'event_submission', 'event_subdomain',
+                'eo_approved', 'eo_report_email_failed', 'challenge_joined',
+            ],
+            'community' => [
+                'post', 'like', 'comment', 'follow',
+                'gpx_submission', 'gpx_published', 'gpx_approved', 'gpx_title_suggestion',
+                'community_subdomain', 'run_connect', 'run_connect_update', 'run_connect_request',
+                'run_connect_approved', 'run_connect_rejected', 'run_connect_message',
+                'run_connect_cancel', 'run_connect_paid_join',
+            ],
+            'transaction' => [
+                'program_order', 'program_sale', 'wallet_withdrawal', 'wallet_deposit',
+                'admin_reward', 'pacer_booking', 'runlink_digital', 'runlink_service',
+            ],
+            default => [],
+        };
     }
 
     private static function safeRoute(string $name, mixed $parameters = [], ?string $fallback = null): string

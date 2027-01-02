@@ -709,6 +709,10 @@ Route::get('/kebijakan-marketplace', function () {
 Route::get('/marketplace/product/{slug}', [App\Http\Controllers\Marketplace\MarketplaceController::class, 'show'])
     ->where('slug', '[a-zA-Z0-9\-_]+')
     ->name('marketplace.show');
+Route::post('/marketplace/product/{slug}/report', [App\Http\Controllers\Marketplace\MarketplaceController::class, 'report'])
+    ->where('slug', '[a-zA-Z0-9\-_]+')
+    ->middleware('throttle:10,1')
+    ->name('marketplace.report');
 
 
 // Newsletter
@@ -1277,6 +1281,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/marketplace/products/{product}/toggle-featured', [App\Http\Controllers\Admin\MarketplaceProductManagementController::class, 'toggleFeatured'])->name('marketplace.products.toggle-featured');
         Route::post('/marketplace/products/{product}/toggle-active', [App\Http\Controllers\Admin\MarketplaceProductManagementController::class, 'toggleActive'])->name('marketplace.products.toggle-active');
         Route::delete('/marketplace/products/{product}', [App\Http\Controllers\Admin\MarketplaceProductManagementController::class, 'destroy'])->name('marketplace.products.destroy');
+        Route::get('/marketplace/reports', [App\Http\Controllers\Admin\MarketplaceReportController::class, 'index'])->name('marketplace.reports.index');
+        Route::post('/marketplace/reports/{report}/status', [App\Http\Controllers\Admin\MarketplaceReportController::class, 'updateStatus'])->name('marketplace.reports.status');
 
         // Program Management (Admin)
         Route::get('programs', [App\Http\Controllers\Admin\ProgramController::class, 'index'])->name('programs.index');

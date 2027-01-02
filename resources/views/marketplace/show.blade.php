@@ -17,6 +17,51 @@
          wishlisted: false,
          lightboxOpen: false,
          lightboxIndex: 0,
+         reportOpen: false,
+         reportSubmitting: false,
+         reportReason: 'scam',
+         reportDetails: '',
+         reportContact: '',
+         reportFeedback: '',
+         reportFeedbackType: 'success',
+         async submitReport() {
+             this.reportFeedback = '';
+             if (!this.reportDetails || this.reportDetails.trim().length < 10) {
+                 this.reportFeedbackType = 'error';
+                 this.reportFeedback = 'Tuliskan kronologi singkat minimal 10 karakter.';
+                 return;
+             }
+             this.reportSubmitting = true;
+             try {
+                 const res = await fetch('{{ route('marketplace.report', $product->slug) }}', {
+                     method: 'POST',
+                     headers: {
+                         'Content-Type': 'application/json',
+                         'Accept': 'application/json',
+                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                     },
+                     body: JSON.stringify({
+                         reason: this.reportReason,
+                         details: this.reportDetails,
+                         reporter_contact: this.reportContact
+                     })
+                 });
+                 const data = await res.json();
+                 if (res.ok && data.success) {
+                     this.reportFeedbackType = 'success';
+                     this.reportFeedback = data.message || 'Laporan berhasil dikirim.';
+                     this.reportDetails = '';
+                 } else {
+                     this.reportFeedbackType = 'error';
+                     this.reportFeedback = data.message || 'Gagal mengirim laporan. Periksa kembali isian kamu.';
+                 }
+             } catch (e) {
+                 this.reportFeedbackType = 'error';
+                 this.reportFeedback = 'Koneksi bermasalah. Coba kirim ulang beberapa saat lagi.';
+             } finally {
+                 this.reportSubmitting = false;
+             }
+         },
          imagesList: [
              @foreach($product->images as $img)
                  '{{ asset('storage/' . $img->image_path) }}',
@@ -43,7 +88,7 @@
              }
          }
      }"
-     @keydown.escape.window="closeLightbox()"
+     @keydown.escape.window="closeLightbox(); reportOpen = false;"
      @keydown.arrow-right.window="lightboxOpen && nextImage()"
      @keydown.arrow-left.window="lightboxOpen && prevImage()">
 
@@ -266,99 +311,147 @@
                     </div>
                 </div>
 
-                {{-- Seller Profile Card --}}
-                <div class="rl27-tool-card p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-12 h-12 rounded-full overflow-hidden border border-[var(--rl27-line-strong)] shrink-0" style="background: var(--rl27-card-2);">
-                            <img src="{{ optional($product->seller)->avatar_url }}"
-                                 alt="{{ optional($product->seller)->name ?? 'Seller' }}"
-                                 class="w-full h-full object-cover">
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <p class="text-sm font-bold" style="color: var(--rl27-text);">{{ optional($product->seller)->name ?? 'Runner' }}</p>
-                                <span class="rl27-tag-status rl27-tag-status--accent">Verified</span>
-                            </div>
-                            <p class="text-xs mt-0.5" style="color: var(--rl27-muted);">
-                                {{ optional(optional($product->seller)->city)->name ?: 'Member Komunitas' }}
-                            </p>
-                        </div>
+                {{-- Confirmed Fraud Warning --}}
+                @if(!empty($sellerTrust['confirmed_fraud']))
+                    <div class="p-4 rounded-lg bg-rose-600 text-white space-y-1">
+                        <div class="text-xs font-bold uppercase font-mono">Peringatan Keamanan Tinggi</div>
+                        <p class="text-xs leading-relaxed">
+                            Akun atau nomor WhatsApp penjual ini memiliki laporan penipuan terkonfirmasi. Jangan lakukan transfer langsung ke penjual ini.
+                        </p>
                     </div>
+                @endif
 
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                {{-- Seller Profile & Real Trust Signals Card --}}
+                <div class="rl27-tool-card p-4 space-y-3.5">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-full overflow-hidden border border-[var(--rl27-line-strong)] shrink-0" style="background: var(--rl27-card-2);">
+                                <img src="{{ optional($product->seller)->avatar_url }}"
+                                     alt="{{ optional($product->seller)->name ?? 'Seller' }}"
+                                     class="w-full h-full object-cover">
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-sm font-bold" style="color: var(--rl27-text);">{{ optional($product->seller)->name ?? 'Runner' }}</p>
+                                    @if(!empty($sellerTrust['strava_connected']))
+                                        <span class="rl27-tag-status rl27-tag-status--accent">Strava Terhubung</span>
+                                    @elseif(!empty($sellerTrust['is_new_account']))
+                                        <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-mono text-[10px] font-bold uppercase">Akun Baru</span>
+                                    @endif
+                                </div>
+                                <p class="text-xs mt-0.5" style="color: var(--rl27-muted);">
+                                    {{ optional(optional($product->seller)->city)->name ?: 'Indonesia' }}
+                                    @if(!empty($sellerTrust['member_since']))
+                                        · Anggota sejak {{ $sellerTrust['member_since'] }}
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
                         @if($product->seller)
                             <a href="{{ route('marketplace.seller.store', $product->seller->username ?: $product->seller->id) }}"
-                               class="rl27-btn rl27-btn-outline flex-1 sm:flex-none" style="min-height: 38px; padding: 0 14px; font-size: 12px;">
+                               class="rl27-btn rl27-btn-outline shrink-0" style="min-height: 36px; padding: 0 12px; font-size: 12px;">
                                 Profil Seller
                             </a>
                         @endif
+                    </div>
 
-                        @if(optional($product->seller)->phone)
-                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $product->seller->phone) }}?text={{ urlencode('Halo ' . optional($product->seller)->name . ', saya tertarik dengan produk lari Anda di RuangLari: ' . $product->title . ' (' . route('marketplace.show', $product->slug) . ')') }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="rl27-btn rl27-btn-outline flex-1 sm:flex-none" style="min-height: 38px; padding: 0 14px; font-size: 12px;">
-                                Tanya Seller
-                            </a>
-                        @endif
+                    <div class="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--rl27-line)] text-xs">
+                        <div>
+                            <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">WhatsApp</span>
+                            <span class="font-semibold" style="color: var(--rl27-text);">{{ !empty($sellerTrust['has_wa']) ? 'Terdata' : 'Belum Ada' }}</span>
+                        </div>
+                        <div>
+                            <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Produk Aktif</span>
+                            <span class="font-semibold font-mono" style="color: var(--rl27-text);">{{ $sellerTrust['active_listings'] ?? 0 }}</span>
+                        </div>
+                        <div>
+                            <span class="block rl27-mono text-[10px]" style="color: var(--rl27-muted);">Escrow Selesai</span>
+                            <span class="font-semibold font-mono" style="color: var(--rl27-text);">{{ $sellerTrust['completed_sales'] ?? 0 }}</span>
+                        </div>
                     </div>
                 </div>
 
-                {{-- Primary Checkout Actions --}}
+                {{-- Hybrid Primary Actions: Direct WA First + Optional Escrow --}}
                 @if(!$product->is_sold && $product->stock > 0)
                     <div class="space-y-3 pt-1">
-                        @auth
-                            @if(auth()->id() !== $product->user_id)
+                        @if(auth()->check() && auth()->id() === $product->user_id)
+                            <div class="rl27-surface-sub p-4 text-center">
+                                <span class="text-xs" style="color: var(--rl27-secondary);">Ini adalah listing produk milik Anda sendiri.</span>
+                                <div class="mt-2">
+                                    <a href="{{ route('marketplace.seller.products.edit', $product->id) }}" class="text-xs font-bold hover:underline" style="color: var(--rl27-accent-text);">
+                                        Edit Produk Ini -&gt;
+                                    </a>
+                                </div>
+                            </div>
+                        @else
+                            @if(!empty($sellerTrust['wa_url']) && empty($sellerTrust['confirmed_fraud']))
+                                <a href="{{ $sellerTrust['wa_url'] }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="rl27-btn rl27-btn-primary w-full">
+                                    Chat Penjual via WhatsApp (0% Potongan)
+                                </a>
+                            @endif
+
+                            @auth
                                 @if($product->isReservedByOther())
                                     <div class="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-1">
                                         <div class="text-xs font-bold text-amber-500 uppercase font-mono">
-                                            Sedang Dalam Proses Transaksi Pembeli Lain
+                                            Sedang Dalam Proses Escrow Pembeli Lain
                                         </div>
                                         <p class="text-xs leading-relaxed" style="color: var(--rl27-secondary);">
-                                            Barang ini sedang dalam tahap checkout. Jika pembayaran tidak diselesaikan dalam <strong style="color: var(--rl27-text);">{{ $product->getReservationRemainingMinutes() }} menit</strong>, barang akan tersedia kembali.
+                                            Sisa waktu reservasi checkout: <strong style="color: var(--rl27-text);">{{ $product->getReservationRemainingMinutes() }} menit</strong>.
                                         </p>
                                     </div>
-                                    <div class="flex flex-col sm:flex-row gap-3">
-                                        <button type="button" disabled class="rl27-btn rl27-btn-outline flex-1 opacity-50 cursor-not-allowed">
-                                            + Keranjang (Terkunci)
-                                        </button>
-                                        <button type="button" disabled class="rl27-btn rl27-btn-outline flex-1 opacity-50 cursor-not-allowed">
-                                            Beli Sekarang (Terkunci)
-                                        </button>
-                                    </div>
                                 @else
-                                    <div class="flex flex-col sm:flex-row gap-3">
-                                        <form method="POST" action="{{ route('marketplace.cart.add-product', $product->id) }}" class="flex-1">
-                                            @csrf
-                                            <button type="submit" class="rl27-btn rl27-btn-outline w-full">
-                                                + Keranjang
-                                            </button>
-                                        </form>
-
+                                    <div class="flex flex-col sm:flex-row gap-2.5">
                                         <form method="POST" action="{{ route('marketplace.checkout.init') }}" class="flex-1">
                                             @csrf
                                             <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                            <button type="submit" class="rl27-btn rl27-btn-primary w-full">
-                                                Beli Sekarang
+                                            <button type="submit" class="rl27-btn {{ !empty($sellerTrust['wa_url']) && empty($sellerTrust['confirmed_fraud']) ? 'rl27-btn-outline' : 'rl27-btn-primary' }} w-full">
+                                                Beli Aman via Escrow (Opsional)
+                                            </button>
+                                        </form>
+
+                                        <form method="POST" action="{{ route('marketplace.cart.add-product', $product->id) }}">
+                                            @csrf
+                                            <button type="submit" class="rl27-btn rl27-btn-outline w-full sm:w-auto" style="padding: 0 16px;">
+                                                + Keranjang
                                             </button>
                                         </form>
                                     </div>
                                 @endif
                             @else
-                                <div class="rl27-surface-sub p-4 text-center">
-                                    <span class="text-xs" style="color: var(--rl27-secondary);">Ini adalah listing produk milik Anda sendiri.</span>
-                                    <div class="mt-2">
-                                        <a href="{{ route('marketplace.seller.products.edit', $product->id) }}" class="text-xs font-bold hover:underline" style="color: var(--rl27-accent-text);">
-                                            Edit Produk Ini -&gt;
-                                        </a>
-                                    </div>
+                                <a href="{{ route('login', ['redirect' => route('marketplace.show', $product->slug)]) }}" class="rl27-btn rl27-btn-outline w-full">
+                                    Beli Aman via Escrow (Perlu Login)
+                                </a>
+                            @endauth
+
+                            {{-- Adaptive 1-line Safety Warning + Report Trigger --}}
+                            <div class="p-3.5 rounded-lg border text-xs leading-relaxed space-y-2 {{ !empty($sellerTrust['confirmed_fraud']) ? 'bg-rose-500/10 border-rose-500' : (!empty($sellerTrust['is_high_risk']) ? 'bg-amber-500/10 border-amber-500/40' : 'border-[var(--rl27-line)]') }}"
+                                 @if(empty($sellerTrust['is_high_risk'])) style="background: var(--rl27-card);" @endif>
+                                <p style="color: var(--rl27-secondary);">
+                                    @if(!empty($sellerTrust['confirmed_fraud']))
+                                        <strong class="text-rose-400">Hati-hati:</strong> Jangan transfer dana langsung. Laporkan bila menemukan aktivitas mencurigakan.
+                                    @elseif(!empty($sellerTrust['high_price']) || !empty($sellerTrust['is_new_account']) || empty($sellerTrust['strava_connected']))
+                                        <strong style="color: var(--rl27-text);">Tips aman:</strong> Untuk barang di atas Rp 500rb, akun baru, atau belum terhubung Strava, utamakan COD di tempat ramai atau gunakan Escrow RuangLari.
+                                    @else
+                                        <strong style="color: var(--rl27-text);">Transaksi langsung:</strong> Pembelian langsung via WA menjadi kesepakatan pembeli dan penjual. Gunakan Escrow bila ingin proteksi dana.
+                                    @endif
+                                </p>
+                                <div class="flex items-center justify-between gap-3 pt-1">
+                                    <a href="{{ route('marketplace.policy') }}" class="font-semibold hover:underline" style="color: var(--rl27-muted);">
+                                        Kebijakan &amp; Panduan Aman
+                                    </a>
+                                    <button type="button"
+                                            @click="reportOpen = true; reportFeedback = '';"
+                                            class="font-bold text-rose-400 hover:underline bg-transparent border-0 cursor-pointer p-0">
+                                        Laporkan Iklan / Penjual
+                                    </button>
                                 </div>
-                            @endif
-                        @else
-                            <a href="{{ route('login', ['redirect' => route('marketplace.show', $product->slug)]) }}" class="rl27-btn rl27-btn-primary w-full">
-                                Login untuk Melakukan Pembelian
-                            </a>
-                        @endauth
+                            </div>
+                        @endif
                     </div>
                 @endif
 
@@ -370,17 +463,6 @@
                     <div class="text-sm leading-relaxed whitespace-pre-line" style="color: var(--rl27-secondary);">
                         {{ $product->description }}
                     </div>
-                </div>
-
-                {{-- Escrow Assurance Note --}}
-                <div class="rl27-surface-sub p-4 flex items-start justify-between gap-4 text-xs leading-relaxed">
-                    <div>
-                        <strong class="block font-bold mb-1" style="color: var(--rl27-text);">Keamanan Transaksi Escrow RuangLari</strong>
-                        <span style="color: var(--rl27-secondary);">Dana pembayaran ditahan di rekening bersama platform dan baru diteruskan ke seller setelah Anda mengonfirmasi barang sesuai deskripsi.</span>
-                    </div>
-                    <a href="{{ route('marketplace.policy') }}" class="rl27-mono text-[10px] font-bold shrink-0 hover:underline" style="color: var(--rl27-accent-text);">
-                        Kebijakan -&gt;
-                    </a>
                 </div>
             </div>
         </div>
@@ -476,6 +558,72 @@
                     <img :src="imgSrc" alt="Thumb" class="w-full h-full object-cover">
                 </button>
             </template>
+        </div>
+    </div>
+    {{-- Report Listing / Seller Modal --}}
+    <div x-show="reportOpen"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style="background: rgba(10, 17, 13, 0.88);"
+         @click.self="reportOpen = false">
+        <div class="w-full max-w-md rounded-lg border border-[var(--rl27-line-strong)] p-6 space-y-4"
+             style="background: var(--rl27-card); color: var(--rl27-text);"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="mp-report-title">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="mp-report-title" class="text-lg font-bold" style="color: var(--rl27-text);">Laporkan Iklan / Penjual</h3>
+                    <p class="text-xs mt-1" style="color: var(--rl27-muted);">
+                        Laporan akan ditinjau admin RuangLari. Nomor yang terbukti menipu akan ditandai dan dibatasi dari listing baru.
+                    </p>
+                </div>
+                <button type="button" @click="reportOpen = false" class="text-xl leading-none bg-transparent border-0 cursor-pointer" style="color: var(--rl27-muted);" aria-label="Tutup">&times;</button>
+            </div>
+
+            <form @submit.prevent="submitReport()" class="space-y-3">
+                <div>
+                    <label for="mp-report-reason" class="block text-xs font-semibold mb-1.5" style="color: var(--rl27-secondary);">Alasan Laporan</label>
+                    <select id="mp-report-reason" x-model="reportReason" class="rl27-tool-field w-full">
+                        @foreach($reportReasons as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="mp-report-details" class="block text-xs font-semibold mb-1.5" style="color: var(--rl27-secondary);">Kronologi / Bukti Singkat</label>
+                    <textarea id="mp-report-details"
+                              x-model="reportDetails"
+                              rows="3"
+                              placeholder="Contoh: meminta transfer di luar aplikasi dan menolak video call barang asli."
+                              class="rl27-tool-field w-full"></textarea>
+                </div>
+
+                <div>
+                    <label for="mp-report-contact" class="block text-xs font-semibold mb-1.5" style="color: var(--rl27-secondary);">Kontak Pelapor (Opsional)</label>
+                    <input id="mp-report-contact"
+                           type="text"
+                           x-model="reportContact"
+                           placeholder="WhatsApp atau email untuk konfirmasi admin"
+                           class="rl27-tool-field w-full">
+                </div>
+
+                <template x-if="reportFeedback">
+                    <div class="p-3 rounded-md text-xs font-medium border"
+                         :class="reportFeedbackType === 'success' ? 'border-lime-400 text-lime-400 bg-slate-900' : 'border-rose-500 text-rose-400 bg-slate-900'"
+                         x-text="reportFeedback"></div>
+                </template>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" @click="reportOpen = false" class="rl27-btn rl27-btn-outline" style="min-height: 40px; padding: 0 14px;">
+                        Tutup
+                    </button>
+                    <button type="submit" :disabled="reportSubmitting" class="rl27-btn rl27-btn-primary" style="min-height: 40px; padding: 0 16px;">
+                        <span x-text="reportSubmitting ? 'Mengirim...' : 'Kirim Laporan'"></span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
