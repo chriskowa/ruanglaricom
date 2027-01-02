@@ -575,7 +575,7 @@
     const countEl = document.getElementById('race-results-count');
     const heroCountEl = document.getElementById('hero-total-events');
 
-    let currentEventsData = @json($mapEvents ?? []);
+    let currentEventsData = @json($calendarEvents ?? $mapEvents ?? []);
     let abortCtrl = null;
 
     function buildFilterUrl(customHref) {
@@ -611,7 +611,10 @@
                 if (paginationContainer) paginationContainer.innerHTML = data.pagination || '';
                 if (countEl) countEl.textContent = Number(data.total || 0).toLocaleString('id-ID');
                 if (heroCountEl) heroCountEl.textContent = Number(data.total || 0).toLocaleString('id-ID');
-                if (Array.isArray(data.mapEvents)) {
+                if (Array.isArray(data.calendarEvents)) {
+                    currentEventsData = data.calendarEvents;
+                    renderCalendar();
+                } else if (Array.isArray(data.mapEvents)) {
                     currentEventsData = data.mapEvents;
                     renderCalendar();
                 }
@@ -762,14 +765,38 @@
             calGrid.appendChild(empty);
         }
 
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
         for (let d = 1; d <= daysInMonth; d++) {
             const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const dayEvents = byDay[key] || [];
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'rl27-calendar-day cursor-pointer' + (dayEvents.length ? ' has-event' : '');
-            btn.innerHTML = `<span class="font-mono font-bold">${d}</span>` + (dayEvents.length ? `<span class="block mt-2 text-[10px] rl27-mono font-bold">${dayEvents.length} race</span>` : '');
-            btn.addEventListener('click', () => {
+            const btn = document.createElement('div');
+            btn.setAttribute('role', 'button');
+            btn.setAttribute('tabindex', '0');
+            btn.className = 'rl27-calendar-day cursor-pointer text-left align-top' + (dayEvents.length ? ' has-event' : '');
+            btn.style.minHeight = '86px';
+
+            let cellBody = `<div class="flex items-center justify-between gap-1"><span class="font-mono font-bold text-xs">${d}</span>`;
+            if (dayEvents.length) {
+                cellBody += `<span class="sm:hidden text-[10px] rl27-mono font-bold">${dayEvents.length}</span>`;
+            }
+            cellBody += `</div>`;
+
+            if (dayEvents.length) {
+                const visible = dayEvents.slice(0, 2);
+                cellBody += `<div class="hidden sm:block mt-1.5 space-y-1">`;
+                visible.forEach((ev) => {
+                    cellBody += `<a href="${esc(ev.url)}" onclick="event.stopPropagation();" class="block truncate px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rl-surface text-rl-text hover:text-rl-accent border border-rl-border" title="${esc(ev.name)} — ${esc(ev.city)}">${esc(ev.name)}</a>`;
+                });
+                if (dayEvents.length > 2) {
+                    cellBody += `<span class="block px-1 text-[10px] rl27-mono font-bold text-rl-muted">+${dayEvents.length - 2} lainnya</span>`;
+                }
+                cellBody += `</div>`;
+            }
+
+            btn.innerHTML = cellBody;
+
+            const showDayList = () => {
                 calGrid.querySelectorAll('.rl27-calendar-day').forEach((b) => b.classList.remove('is-selected'));
                 btn.classList.add('is-selected');
                 if (!calDayBox) return;
@@ -777,9 +804,16 @@
                     calDayBox.innerHTML = `Tidak ada event terdaftar pada ${d} ${monthNamesId[m]} ${y}.`;
                     return;
                 }
-                const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                 calDayBox.innerHTML = `<div class="rl27-mono text-[10px] font-bold mb-2">${d} ${monthNamesId[m]} ${y} (${dayEvents.length} Event)</div>` +
                     dayEvents.map((e) => `<a href="${esc(e.url)}" class="flex items-center justify-between gap-3 py-2 border-t border-rl-border text-rl-text hover:text-rl-accent font-semibold"><span>${esc(e.name)}</span><span class="text-rl-muted font-normal">${esc(e.city)} &nearr;</span></a>`).join('');
+            };
+
+            btn.addEventListener('click', showDayList);
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    showDayList();
+                }
             });
             calGrid.appendChild(btn);
         }

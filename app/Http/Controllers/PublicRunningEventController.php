@@ -174,9 +174,31 @@ class PublicRunningEventController extends Controller
             'magelang' => [-7.4706, 110.2178],
         ];
 
-        $mapEvents = (clone $query)
-            ->reorder()
-            ->get()
+        $allFilteredEvents = (clone $query)->reorder()->get();
+
+        $calendarEvents = $allFilteredEvents
+            ->map(function ($event) {
+                $distances = $event->raceDistances->pluck('name')->toArray();
+                if (empty($distances) && $event->categories) {
+                    $distances = $event->categories->pluck('name')->toArray();
+                }
+
+                return [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'slug' => $event->slug,
+                    'url' => $event->public_url,
+                    'start_at' => $event->start_at ? $event->start_at->translatedFormat('d M Y') : null,
+                    'start_date_iso' => $event->start_at ? $event->start_at->format('Y-m-d') : null,
+                    'city' => $event->city?->name ?: ($event->location_name ?: 'Indonesia'),
+                    'race_type' => $event->raceType?->name ?: 'Road Run',
+                    'distances' => $distances,
+                    'is_featured' => (bool) $event->is_featured,
+                ];
+            })
+            ->values();
+
+        $mapEvents = $allFilteredEvents
             ->map(function ($event) use ($cityCoordinatesFallback) {
                 $lat = $event->location_lat ?: ($event->rpc_latitude ?: ($event->city?->latitude ?? null));
                 $lng = $event->location_lng ?: ($event->rpc_longitude ?: ($event->city?->longitude ?? null));
@@ -232,6 +254,7 @@ class PublicRunningEventController extends Controller
                 'html' => view('events.partials.list', compact('events'))->render(),
                 'pagination' => (string) $events->links(),
                 'mapEvents' => $mapEvents,
+                'calendarEvents' => $calendarEvents,
                 'total' => $events->total(),
             ]);
         }
@@ -271,7 +294,7 @@ class PublicRunningEventController extends Controller
         $events = $query->paginate(10);
 
         return view('events.landing', compact(
-            'events', 'cities', 'raceTypes', 'raceDistances', 'featuredEvents', 'mapEvents'
+            'events', 'cities', 'raceTypes', 'raceDistances', 'featuredEvents', 'mapEvents', 'calendarEvents'
         ));
     }
 

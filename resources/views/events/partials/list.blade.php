@@ -29,6 +29,11 @@
         ? $event->raceDistances->pluck('name')
         : ($event->categories ? $event->categories->pluck('name') : collect());
     $cover = $event->getHeroImageUrl() ?: asset('images/hero/jadwal-lari.webp');
+
+    $plainShort = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) ($event->short_description ?? '')))));
+    $plainFull = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) ($event->full_description ?? '')))));
+    $rawSnippet = $plainShort !== '' ? $plainShort : $plainFull;
+    $excerptText = $rawSnippet !== '' ? \Illuminate\Support\Str::limit($rawSnippet, 150, '...') : '';
 @endphp
 
 <article class="rl27-event-row group">
@@ -76,6 +81,12 @@
                     &middot; <span class="font-mono">{{ $event->start_time->format('H:i') === '00:00' ? '05:00' : $event->start_time->format('H:i') }} WIB</span>
                 @endif
             </p>
+
+            @if($excerptText !== '')
+                <p class="mt-2 text-xs text-rl-muted leading-relaxed line-clamp-2">
+                    {{ $excerptText }}
+                </p>
+            @endif
         </div>
 
         <div class="mt-4 pt-3 border-t border-rl-border flex flex-wrap items-center justify-between gap-3">
