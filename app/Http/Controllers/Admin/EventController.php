@@ -1419,22 +1419,25 @@ class EventController extends Controller
                 'alt_text' => pathinfo($filename, PATHINFO_FILENAME),
             ]);
 
-            // Add to event gallery
+            // Add to event gallery and replace Banner Event with the local WebP URL
             $gallery = $event->gallery ?? [];
             if (!is_array($gallery)) {
                 $gallery = [];
             }
             $gallery[] = $path;
+            $publicUrl = asset('storage/' . $path);
 
             $event->update([
                 'gallery' => $gallery,
+                'hero_image_url' => $publicUrl,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Gambar berhasil diunduh, dikonversi ke WebP, dimasukkan ke galeri, dan didaftarkan ke media library.',
+                'message' => 'Gambar berhasil diunduh, dikonversi ke WebP, menggantikan Banner Event, dan ditambahkan ke galeri & media library.',
                 'path' => $path,
                 'url' => Storage::url($path),
+                'hero_image_url' => $publicUrl,
                 'gallery' => $gallery,
             ]);
 

@@ -399,6 +399,9 @@
                 `;
                 container.appendChild(itemDiv);
 
+                // Replace Banner Event preview & form inputs with the downloaded local WebP URL
+                updateBannerPreview(data.hero_image_url || imageUrl);
+
                 // Update count
                 document.getElementById('gallery-count').innerText = data.gallery.length;
 
