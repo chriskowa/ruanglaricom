@@ -933,7 +933,8 @@ class EventController extends Controller
             return back()->with('error', $result['message'] ?? 'Sinkronisasi Schedules.run gagal.');
         }
 
-        $summary = "Sinkronisasi Schedules.run selesai: {$result['created']} baru, {$result['updated']} diperbarui, {$result['skipped']} dilewati (sudah ada / dikelola EO), {$result['failed']} gagal dari {$result['fetched']} data.";
+        $skippedPast = (int) ($result['skipped_past'] ?? 0);
+        $summary = "Sinkronisasi Schedules.run selesai: {$result['created']} baru, {$result['updated']} diperbarui, {$skippedPast} dilewati (sudah lewat), {$result['skipped']} dilewati (sudah ada / dikelola EO), {$result['failed']} gagal dari {$result['fetched']} data.";
 
         if (! empty($result['errors'])) {
             $summary .= ' Catatan: ' . implode(' | ', array_slice($result['errors'], 0, 3));
@@ -1048,6 +1049,8 @@ class EventController extends Controller
             $pages = $response->json();
             $count = 0;
             $updated = 0;
+            $skippedPast = 0;
+            $cutoff = now('Asia/Jakarta')->startOfDay();
 
             $months = [
                 'januari' => '01', 'februari' => '02', 'maret' => '03', 'april' => '04',
@@ -1100,6 +1103,12 @@ class EventController extends Controller
                     } catch (\Exception $e) {
                         continue; // Skip if no valid date can be determined
                     }
+                }
+
+                // Skip events that have already passed (only sync upcoming events >= today)
+                if ($date->copy()->startOfDay()->lt($cutoff)) {
+                    $skippedPast++;
+                    continue;
                 }
 
                 $existing = Event::where('name', $name)
@@ -1160,7 +1169,7 @@ class EventController extends Controller
             }
 
             return redirect()->route('admin.events.index')
-                ->with('success', "Synced successfully. Added {$count} new draft events, updated {$updated} events.");
+                ->with('success', "Sync selesai. {$count} event draft baru ditambahkan, {$updated} diperbarui, {$skippedPast} dilewati (tanggal sudah lewat).");
 
         } catch (\Exception $e) {
             return back()->with('error', 'Sync failed: '.$e->getMessage());

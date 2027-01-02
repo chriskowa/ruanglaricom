@@ -78,11 +78,17 @@ class SchedulesRunSyncService
         $this->loadLookups();
 
         $items = [];
+        $cutoff = now('Asia/Jakarta')->startOfDay();
+        $skippedPast = 0;
         foreach ($rows as $row) {
             if (! is_array($row) || empty($row['title']) || empty($row['started_at'])) {
                 continue;
             }
             $startAt = $this->parseDateTime($row['started_at'] ?? null);
+            if ($startAt && $startAt->copy()->startOfDay()->lt($cutoff)) {
+                $skippedPast++;
+                continue;
+            }
             $existing = $this->findExistingEvent((string) ($row['slug'] ?? ''), (string) $row['title'], $startAt);
             $matchedCity = $this->matchCity((string) ($row['city'] ?? ''), (string) ($row['region'] ?? ''));
 
@@ -110,6 +116,8 @@ class SchedulesRunSyncService
             ];
         }
 
+        $meta['skipped_past'] = $skippedPast;
+
         return [
             'ok' => true,
             'items' => $items,
@@ -121,7 +129,7 @@ class SchedulesRunSyncService
      * Sync events from Schedules.run into RuangLari directory events.
      *
      * @param  array<int, string>|null  $selectedSlugs  If provided, sync only these slugs from the selected page.
-     * @return array{ok: bool, message?: string, fetched: int, created: int, updated: int, skipped: int, failed: int, errors: array<int, string>}
+     * @return array{ok: bool, message?: string, fetched: int, created: int, updated: int, skipped: int, skipped_past: int, failed: int, errors: array<int, string>}
      */
     public function sync(
         string $mode = 'page',
@@ -150,6 +158,7 @@ class SchedulesRunSyncService
             'created' => 0,
             'updated' => 0,
             'skipped' => 0,
+            'skipped_past' => 0,
             'failed' => 0,
             'errors' => [],
         ];
@@ -259,7 +268,7 @@ class SchedulesRunSyncService
 
     /**
      * @param  array<string, mixed>  $row
-     * @return 'created'|'updated'|'skipped'
+     * @return 'created'|'updated'|'skipped'|'skipped_past'
      */
     private function upsertRow(array $row, string $status, int $adminUserId): string
     {
@@ -268,6 +277,9 @@ class SchedulesRunSyncService
         $startAt = $this->parseDateTime($row['started_at'] ?? null);
         if (! $startAt || $title === '') {
             return 'skipped';
+        }
+        if ($startAt->copy()->startOfDay()->lt(now('Asia/Jakarta')->startOfDay())) {
+            return 'skipped_past';
         }
 
         $endAt = $this->parseDateTime($row['finished_at'] ?? null) ?? $startAt->copy()->addHours(4);
