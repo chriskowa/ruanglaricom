@@ -9,6 +9,7 @@ use App\Models\EventAudit;
 use App\Models\RaceDistance;
 use App\Models\RaceType;
 use App\Models\User;
+use App\Services\IndonesiaMarathonSyncService;
 use App\Services\OpenAiService;
 use App\Services\SchedulesRunSyncService;
 use Carbon\Carbon;
@@ -958,6 +959,69 @@ class EventController extends Controller
             ->with('success', $summary);
     }
 
+    public function indonesiaMarathon(Request $request, IndonesiaMarathonSyncService $service)
+    {
+        $page = max(1, (int) $request->query('page', 1));
+        $year = max(2025, min(2035, (int) $request->query('year', 2027)));
+        $preview = $service->fetchPreview($page, 30, $year);
+
+        return view('admin.events.indonesia-marathon', [
+            'preview' => $preview,
+            'page' => $page,
+            'year' => $year,
+        ]);
+    }
+
+    public function syncIndonesiaMarathon(Request $request, IndonesiaMarathonSyncService $service)
+    {
+        $validated = $request->validate([
+            'mode' => ['nullable', 'in:page,all,selected'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'year' => ['nullable', 'integer', 'min:2025', 'max:2035'],
+            'status' => ['nullable', 'in:draft,published'],
+            'fetch_detail' => ['nullable', 'boolean'],
+            'slugs' => ['nullable', 'array'],
+            'slugs.*' => ['string', 'max:255'],
+        ]);
+
+        $mode = $validated['mode'] ?? 'page';
+        $page = (int) ($validated['page'] ?? 1);
+        $year = (int) ($validated['year'] ?? 2027);
+        $status = $validated['status'] ?? 'draft';
+        $fetchDetail = $request->boolean('fetch_detail', true);
+        $selectedSlugs = $mode === 'selected' ? ($validated['slugs'] ?? []) : null;
+
+        if ($mode === 'selected' && empty($selectedSlugs)) {
+            return back()->with('error', 'Pilih minimal satu event untuk diimpor.');
+        }
+
+        $result = $service->sync(
+            mode: $mode === 'all' ? 'all' : 'page',
+            page: $page,
+            perPage: 30,
+            year: $year,
+            status: $status,
+            adminUserId: (int) (auth()->id() ?: 1),
+            selectedSlugs: $selectedSlugs,
+            fetchDetail: $fetchDetail,
+        );
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['message'] ?? 'Sinkronisasi IndonesiaMarathon gagal.');
+        }
+
+        $skippedPast = (int) ($result['skipped_past'] ?? 0);
+        $summary = "Sinkronisasi IndonesiaMarathon selesai: {$result['created']} baru, {$result['updated']} diperbarui, {$skippedPast} dilewati (sudah lewat), {$result['skipped']} dilewati (sudah ada / dikelola EO), {$result['failed']} gagal dari {$result['fetched']} data.";
+
+        if (! empty($result['errors'])) {
+            $summary .= ' Catatan: ' . implode(' | ', array_slice($result['errors'], 0, 3));
+        }
+
+        return redirect()
+            ->route('admin.events.indonesia-marathon', ['page' => $page, 'year' => $year])
+            ->with('success', $summary);
+    }
+
     public function storeImport(Request $request)
     {
         $request->validate([
@@ -1070,7 +1134,7 @@ class EventController extends Controller
                     $day = str_pad($m[1], 2, '0', STR_PAD_LEFT);
                     $month = $months[strtolower($m[2])] ?? '01';
                     try {
-                        return Carbon::parse("{$m[3]}-{$month}-{$day}", 'Asia/Jakarta');
+                        return Carbon::parse("{$m[3]}-{$month}-{$day}", 'Asia/Jakarta')->setTime(5, 0);
                     } catch (\Throwable $e) {
                         return null;
                     }
@@ -1248,13 +1312,20 @@ class EventController extends Controller
                 $excerpt = trim(strip_tags($item['excerpt']['rendered'] ?? $ogDesc));
                 $content = $item['content']['rendered'] ?? '';
 
-                Event::create([
+                $raceTypesAll ??= RaceType::all(['id', 'name']);
+                $raceDistancesAll ??= RaceDistance::all(['id', 'name']);
+                $combinedText = trim($name . ' ' . $ogDesc . ' ' . $locationName . ' ' . strip_tags($content));
+                $detectedType = IndonesiaMarathonSyncService::detectRaceType($raceTypesAll, '', false, $combinedText);
+                $detectedDistances = IndonesiaMarathonSyncService::detectDistanceIds($raceDistancesAll, [], $combinedText);
+
+                $createdEvent = Event::create([
                     'name' => $name,
                     'slug' => $this->generateSlug($name),
-                    'start_at' => $date,
-                    'end_at' => $date->copy()->addHours(6),
+                    'start_at' => $date->copy()->setTime(5, 0),
+                    'end_at' => $date->copy()->setTime(10, 0),
                     'location_name' => $locationName,
                     'city_id' => $city ? $city->id : null,
+                    'race_type_id' => $detectedType?->id,
                     'external_registration_link' => $link,
                     'status' => 'draft',
                     'event_kind' => 'directory',
@@ -1263,6 +1334,9 @@ class EventController extends Controller
                     'hero_image_url' => $heroImageUrl,
                     'user_id' => 1,
                 ]);
+                if (! empty($detectedDistances)) {
+                    $createdEvent->raceDistances()->syncWithoutDetaching($detectedDistances);
+                }
                 $count++;
             }
 

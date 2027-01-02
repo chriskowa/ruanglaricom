@@ -1191,6 +1191,8 @@ Route::middleware('auth')->group(function () {
         Route::post('events/import', [App\Http\Controllers\Admin\EventController::class, 'storeImport'])->name('events.import.store');
         Route::get('events/schedules-run', [App\Http\Controllers\Admin\EventController::class, 'schedulesRun'])->name('events.schedules-run');
         Route::post('events/schedules-run/sync', [App\Http\Controllers\Admin\EventController::class, 'syncSchedulesRun'])->name('events.schedules-run.sync');
+        Route::get('events/indonesia-marathon', [App\Http\Controllers\Admin\EventController::class, 'indonesiaMarathon'])->name('events.indonesia-marathon');
+        Route::post('events/indonesia-marathon/sync', [App\Http\Controllers\Admin\EventController::class, 'syncIndonesiaMarathon'])->name('events.indonesia-marathon.sync');
         Route::post('events/sync', [App\Http\Controllers\Admin\EventController::class, 'sync'])->name('events.sync');
         Route::post('events/rewrite-drafts', [App\Http\Controllers\Admin\EventController::class, 'rewriteDraftDescriptions'])->name('events.rewrite-drafts');
         Route::post('events/parse-banner', [App\Http\Controllers\Admin\EventController::class, 'parseBannerWithAi'])->name('events.parse-banner');

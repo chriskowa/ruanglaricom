@@ -396,7 +396,11 @@ class SchedulesRunSyncService
             return null;
         }
         try {
-            return Carbon::parse(trim($value))->setTimezone(self::TIMEZONE);
+            $parsed = Carbon::parse(trim($value))->setTimezone(self::TIMEZONE);
+            if ($parsed->format('H:i') === '00:00') {
+                $parsed->setTime(5, 0);
+            }
+            return $parsed;
         } catch (\Throwable) {
             return null;
         }

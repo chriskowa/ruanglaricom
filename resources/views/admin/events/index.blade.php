@@ -53,6 +53,9 @@
             <a href="{{ route('admin.events.schedules-run') }}" class="px-4 py-2 rounded-md bg-slate-900 border border-slate-700 text-white hover:bg-slate-800 transition-all font-bold text-sm flex items-center gap-2">
                 Sync Schedules.run
             </a>
+            <a href="{{ route('admin.events.indonesia-marathon') }}" class="px-4 py-2 rounded-md bg-slate-900 border border-slate-700 text-white hover:bg-slate-800 transition-all font-bold text-sm flex items-center gap-2 whitespace-nowrap">
+                Sync IndonesiaMarathon
+            </a>
             @if(($draftCount ?? 0) > 0)
                 <form action="{{ route('admin.events.destroy-drafts') }}"
                       method="POST"
