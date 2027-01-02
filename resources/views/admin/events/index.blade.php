@@ -57,6 +57,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.events.reports.index') }}"
+                   class="inline-flex items-center justify-center px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition"
+                   style="background: var(--rl-surface-2); color: var(--rl-text); border: 1px solid var(--rl-border-strong);">
+                    Laporan Event @if(($pendingEventReportsCount ?? 0) > 0)<span class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono text-[10px]">{{ $pendingEventReportsCount }}</span>@endif
+                </a>
                 @if(($draftNeedsRewriteCount ?? 0) > 0)
                     <form action="{{ route('admin.events.rewrite-drafts') }}" method="POST" class="inline">
                         @csrf
@@ -226,8 +231,8 @@
             if (e.target.tagName === 'A' || e.target.closest('a')) {
                 const link = e.target.tagName === 'A' ? e.target : e.target.closest('a');
                 if (link && link.href && !link.href.includes('javascript')) {
-                    // Check if it's an action button (edit/view) or pagination
-                    if (link.closest('.pagination') || link.rel === 'next' || link.rel === 'prev') {
+                    // Check if it's a pagination link (supports Bootstrap & Laravel Tailwind pagination)
+                    if (link.closest('.pagination') || link.closest('nav[aria-label*="Pagination"]') || link.rel === 'next' || link.rel === 'prev' || /[?&]page=\d+/.test(link.href)) {
                         e.preventDefault();
                         fetchEvents(link.href);
                     }
@@ -259,7 +264,11 @@
                 method = 'DELETE';
             }
 
+            const originalHtml = button.innerHTML;
             button.disabled = true;
+            if (action === 'set-status' && statusValue === 'published') {
+                button.textContent = 'Memproses...';
+            }
 
             fetch(url, {
                 method,
@@ -279,15 +288,16 @@
             })
             .then((data) => {
                 showToast(data.message || 'Berhasil', true);
-                fetchEvents();
+                fetchEvents(window.location.href);
             })
             .catch((err) => {
                 const msg = err?.data?.message || 'Terjadi kesalahan.';
                 showToast(msg, false);
-                fetchEvents();
+                fetchEvents(window.location.href);
             })
             .finally(() => {
                 button.disabled = false;
+                button.innerHTML = originalHtml;
             });
         });
 
@@ -340,11 +350,11 @@
         function showToast(message, ok) {
             toastInner.textContent = message;
             toastInner.className = ok
-                ? 'px-4 py-3 rounded-xl border border-green-500/20 bg-green-500/10 text-green-200 shadow-2xl'
-                : 'px-4 py-3 rounded-xl border border-red-500/20 bg-red-500/10 text-red-200 shadow-2xl';
+                ? 'px-4 py-3 rounded-md border border-lime-400 bg-slate-900 text-white text-sm font-medium'
+                : 'px-4 py-3 rounded-md border border-rose-500 bg-rose-950 text-rose-100 text-sm font-medium';
             toast.classList.remove('hidden');
             clearTimeout(toast._t);
-            toast._t = setTimeout(() => toast.classList.add('hidden'), 2500);
+            toast._t = setTimeout(() => toast.classList.add('hidden'), 4000);
         }
     });
 </script>

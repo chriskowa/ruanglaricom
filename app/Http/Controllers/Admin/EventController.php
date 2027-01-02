@@ -87,6 +87,9 @@ class EventController extends Controller
             ->get(['id', 'name']);
 
         $draftCount = Event::where('status', 'draft')->count();
+        $pendingEventReportsCount = \Illuminate\Support\Facades\Schema::hasTable('running_event_reports')
+            ? \App\Models\RunningEventReport::where('status', 'pending')->count()
+            : 0;
         $draftNeedsRewriteCount = Event::where('status', 'draft')
             ->where(function ($q) {
                 $q->whereNull('full_description')
@@ -111,6 +114,7 @@ class EventController extends Controller
             'eventOrganizers' => $eventOrganizers,
             'draftCount' => $draftCount,
             'draftNeedsRewriteCount' => $draftNeedsRewriteCount,
+            'pendingEventReportsCount' => $pendingEventReportsCount,
         ]);
     }
 

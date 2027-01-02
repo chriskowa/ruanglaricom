@@ -556,4 +556,72 @@ class PublicRunningEventController extends Controller
 
         return view('events.category-archive', compact('events', 'cities', 'raceTypes', 'raceDistances', 'meta', 'categorySlug'));
     }
+
+    public function report(Request $request, string $slug)
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('running_event_reports')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Fitur laporan event belum aktif di database.',
+            ], 503);
+        }
+
+        $event = Event::where('slug', $slug)->firstOrFail();
+
+        $data = $request->validate([
+            'reason' => 'required|in:' . implode(',', array_keys(\App\Models\RunningEventReport::REASONS)),
+            'details' => 'required|string|min:10|max:1000',
+            'reporter_contact' => 'nullable|string|max:120',
+        ], [
+            'reason.required' => 'Pilih alasan laporan.',
+            'details.required' => 'Jelaskan singkat koreksi atau kendala event ini.',
+            'details.min' => 'Keterangan minimal 10 karakter.',
+        ]);
+
+        $ip = $request->ip();
+        $recentDuplicate = \App\Models\RunningEventReport::where('event_id', $event->id)
+            ->where('ip_address', $ip)
+            ->where('created_at', '>=', now()->subMinutes(10))
+            ->exists();
+
+        if ($recentDuplicate) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan kamu sudah diterima sebelumnya. Tim RuangLari sedang meninjau.',
+            ], 429);
+        }
+
+        $report = \App\Models\RunningEventReport::create([
+            'event_id' => $event->id,
+            'reporter_user_id' => auth()->id(),
+            'reporter_contact' => $data['reporter_contact'] ?? (optional(auth()->user())->phone ?: optional(auth()->user())->email),
+            'reason' => $data['reason'],
+            'details' => trim(strip_tags($data['details'])),
+            'status' => 'pending',
+            'ip_address' => $ip,
+        ]);
+
+        // Notify all admins in-app
+        $adminIds = \App\Models\User::where('role', 'admin')->pluck('id');
+        if ($adminIds->isNotEmpty()) {
+            $reasonLabel = \App\Models\RunningEventReport::REASONS[$data['reason']] ?? $data['reason'];
+            $snippet = \Illuminate\Support\Str::limit($report->details, 120);
+            foreach ($adminIds as $adminId) {
+                \App\Models\Notification::create([
+                    'user_id' => $adminId,
+                    'type' => 'event_report',
+                    'title' => 'Laporan Event: ' . $event->name,
+                    'message' => "[{$reasonLabel}] {$snippet}",
+                    'reference_type' => \App\Models\RunningEventReport::class,
+                    'reference_id' => $report->id,
+                    'is_read' => false,
+                ]);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Terima kasih. Laporan sudah dikirim ke tim RuangLari untuk diperiksa.',
+        ]);
+    }
 }

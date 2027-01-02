@@ -773,6 +773,7 @@ Route::get('/event-category/event-lari-{city}', function (Request $request, $cit
 })->where('city', '[a-z0-9\-]+');
 Route::get('/event-lari/{slug}', [App\Http\Controllers\PublicRunningEventController::class, 'show'])->name('running-event.detail');
 Route::post('/event-lari/{slug}/reminder', [App\Http\Controllers\PublicRunningEventController::class, 'toggleReminder'])->middleware('throttle:20,1')->name('running-event.reminder.toggle');
+Route::post('/event-lari/{slug}/report', [App\Http\Controllers\PublicRunningEventController::class, 'report'])->middleware('throttle:10,1')->name('running-event.report');
 Route::post('/api/running-events/{slug}/rating', [App\Http\Controllers\EventRatingController::class, 'store'])->name('api.running-events.rating.store');
 Route::get('/paolorunfest', function (Request $request) {
     $to = route('events.show', 'paolorunfest-2026');
@@ -1197,6 +1198,8 @@ Route::middleware('auth')->group(function () {
         Route::post('events/rewrite-drafts', [App\Http\Controllers\Admin\EventController::class, 'rewriteDraftDescriptions'])->name('events.rewrite-drafts');
         Route::post('events/parse-banner', [App\Http\Controllers\Admin\EventController::class, 'parseBannerWithAi'])->name('events.parse-banner');
         Route::delete('events/drafts', [App\Http\Controllers\Admin\EventController::class, 'destroyAllDrafts'])->name('events.destroy-drafts');
+        Route::get('events/reports', [App\Http\Controllers\Admin\RunningEventReportController::class, 'index'])->name('events.reports.index');
+        Route::post('events/reports/{report}/status', [App\Http\Controllers\Admin\RunningEventReportController::class, 'updateStatus'])->name('events.reports.status');
         Route::resource('events', App\Http\Controllers\Admin\EventController::class);
         Route::resource('communities', App\Http\Controllers\Admin\CommunityController::class);
 

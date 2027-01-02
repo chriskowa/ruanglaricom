@@ -147,7 +147,14 @@ class Notification extends Model
             return self::safeRoute('events.index');
         }
 
-        // 5b. Event Submissions
+        // 5b. Event Reports
+        if ($refShort === 'runningeventreport' || $type === 'event_report') {
+            return $isAdmin
+                ? self::safeRoute('admin.events.reports.index')
+                : self::safeRoute('events.index');
+        }
+
+        // 5c. Event Submissions
         if ($refShort === 'eventsubmission' || $type === 'event_submission') {
             if ($isAdmin && $refId) {
                 return self::safeRoute('admin.event-submissions.show', $refId, self::safeRoute('admin.event-submissions.index'));
@@ -349,7 +356,7 @@ class Notification extends Model
                 'running_analysis', 'running_analysis_request',
             ], true) => 'training',
             in_array($type, [
-                'event_reminder', 'event_submission', 'event_subdomain',
+                'event_reminder', 'event_report', 'event_submission', 'event_subdomain',
                 'eo_approved', 'eo_report_email_failed', 'challenge_joined',
             ], true) || str_starts_with($type, 'challenge') => 'event',
             in_array($type, [
@@ -386,7 +393,7 @@ class Notification extends Model
                 'running_analysis', 'running_analysis_request',
             ],
             'event' => [
-                'event_reminder', 'event_submission', 'event_subdomain',
+                'event_reminder', 'event_report', 'event_submission', 'event_subdomain',
                 'eo_approved', 'eo_report_email_failed', 'challenge_joined',
             ],
             'community' => [

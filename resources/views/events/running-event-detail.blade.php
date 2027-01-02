@@ -453,6 +453,9 @@
                         <button type="button" id="rl27-copy-venue-btn" data-venue="{{ $locationSummary }}" class="block w-full text-left py-1.5 text-xs font-semibold text-rl-secondary hover:text-rl-accent transition-colors cursor-pointer">
                             Salin Alamat Venue
                         </button>
+                        <button type="button" id="rl27-open-report-btn" class="block w-full text-left py-1.5 text-xs font-semibold text-rose-400 hover:underline transition-colors cursor-pointer">
+                            Laporkan Event / Info Salah
+                        </button>
                     </div>
                 </div>
 
@@ -524,6 +527,55 @@
             </div>
         </section>
     @endif
+
+    {{-- Report Event Modal --}}
+    <div id="rl27-report-modal"
+         class="fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+         style="background: rgba(10, 17, 13, 0.86);"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="rl27-report-title">
+        <div class="w-full max-w-md rounded-lg border border-[var(--rl27-line-strong)] p-6 space-y-4"
+             style="background: var(--rl27-card); color: var(--rl27-text);">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="rl27-report-title" class="text-lg font-bold" style="color: var(--rl27-text);">Laporkan Event</h3>
+                    <p class="text-xs mt-1" style="color: var(--rl27-muted);">
+                        Bantu kami menjaga jadwal tetap akurat bila ada perubahan tanggal, lokasi, link daftar mati, atau info palsu.
+                    </p>
+                </div>
+                <button type="button" id="rl27-close-report-btn" class="text-xl leading-none bg-transparent border-0 cursor-pointer" style="color: var(--rl27-muted);" aria-label="Tutup">&times;</button>
+            </div>
+
+            <form id="rl27-report-form" class="space-y-3" data-endpoint="{{ route('running-event.report', $event->slug) }}">
+                <div>
+                    <label for="rl27-report-reason" class="block text-xs font-semibold mb-1.5" style="color: var(--rl27-secondary);">Alasan Laporan</label>
+                    <select id="rl27-report-reason" name="reason" class="w-full rounded-md px-3 py-2.5 text-sm" style="background: var(--rl-bg); color: var(--rl27-text); border: 1px solid var(--rl27-line-strong);">
+                        @foreach(\App\Models\RunningEventReport::REASONS as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="rl27-report-details" class="block text-xs font-semibold mb-1.5" style="color: var(--rl27-secondary);">Keterangan / Koreksi</label>
+                    <textarea id="rl27-report-details" name="details" rows="3" required minlength="10" placeholder="Contoh: Tanggal mundur ke 14 Februari 2027 sesuai IG resmi penyelenggara." class="w-full rounded-md px-3 py-2.5 text-sm" style="background: var(--rl-bg); color: var(--rl27-text); border: 1px solid var(--rl27-line-strong);"></textarea>
+                </div>
+                <div>
+                    <label for="rl27-report-contact" class="block text-xs font-semibold mb-1.5" style="color: var(--rl27-secondary);">Kontak Pelapor (Opsional)</label>
+                    <input id="rl27-report-contact" name="reporter_contact" type="text" placeholder="Email atau WhatsApp untuk konfirmasi" class="w-full rounded-md px-3 py-2.5 text-sm" style="background: var(--rl-bg); color: var(--rl27-text); border: 1px solid var(--rl27-line-strong);">
+                </div>
+                <div id="rl27-report-msg" class="hidden rounded-md px-3 py-2.5 text-xs font-medium"></div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="rl27-cancel-report-btn" class="px-4 py-2 rounded-md text-xs font-semibold cursor-pointer" style="background: var(--rl27-card-2); color: var(--rl27-text); border: 1px solid var(--rl27-line-strong);">
+                        Tutup
+                    </button>
+                    <button type="submit" id="rl27-submit-report-btn" class="px-4 py-2 rounded-md text-xs font-bold cursor-pointer" style="background: var(--rl-accent); color: var(--rl-accent-fg);">
+                        Kirim Laporan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -676,6 +728,81 @@
     });
     remEmail?.addEventListener('change', () => postReminder(true));
     remPush?.addEventListener('change', () => postReminder(true));
+
+    // Report Event Modal Handler
+    const reportModal = document.getElementById('rl27-report-modal');
+    const openReportBtn = document.getElementById('rl27-open-report-btn');
+    const closeReportBtn = document.getElementById('rl27-close-report-btn');
+    const cancelReportBtn = document.getElementById('rl27-cancel-report-btn');
+    const reportForm = document.getElementById('rl27-report-form');
+    const reportMsg = document.getElementById('rl27-report-msg');
+    const submitReportBtn = document.getElementById('rl27-submit-report-btn');
+
+    function closeReportModal() {
+        reportModal?.classList.add('hidden');
+    }
+
+    openReportBtn?.addEventListener('click', () => {
+        if (reportMsg) {
+            reportMsg.classList.add('hidden');
+            reportMsg.textContent = '';
+        }
+        reportModal?.classList.remove('hidden');
+    });
+    closeReportBtn?.addEventListener('click', closeReportModal);
+    cancelReportBtn?.addEventListener('click', closeReportModal);
+    reportModal?.addEventListener('click', (e) => {
+        if (e.target === reportModal) closeReportModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && reportModal && !reportModal.classList.contains('hidden')) {
+            closeReportModal();
+        }
+    });
+
+    reportForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!reportMsg || !submitReportBtn) return;
+
+        const reason = document.getElementById('rl27-report-reason')?.value || 'other';
+        const details = (document.getElementById('rl27-report-details')?.value || '').trim();
+        const reporter_contact = (document.getElementById('rl27-report-contact')?.value || '').trim();
+
+        if (details.length < 10) {
+            reportMsg.className = 'rounded-md px-3 py-2.5 text-xs font-medium bg-rose-950 border border-rose-500 text-rose-100';
+            reportMsg.textContent = 'Keterangan minimal 10 karakter.';
+            return;
+        }
+
+        submitReportBtn.disabled = true;
+        submitReportBtn.textContent = 'Mengirim...';
+        try {
+            const res = await fetch(reportForm.dataset.endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                },
+                body: JSON.stringify({ reason, details, reporter_contact })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
+                reportMsg.className = 'rounded-md px-3 py-2.5 text-xs font-medium bg-slate-900 border border-lime-400 text-white';
+                reportMsg.textContent = data.message || 'Laporan berhasil dikirim.';
+                reportForm.reset();
+            } else {
+                reportMsg.className = 'rounded-md px-3 py-2.5 text-xs font-medium bg-rose-950 border border-rose-500 text-rose-100';
+                reportMsg.textContent = data.message || 'Gagal mengirim laporan. Periksa kembali isian kamu.';
+            }
+        } catch (err) {
+            reportMsg.className = 'rounded-md px-3 py-2.5 text-xs font-medium bg-rose-950 border border-rose-500 text-rose-100';
+            reportMsg.textContent = 'Gagal terhubung ke server. Coba lagi.';
+        } finally {
+            submitReportBtn.disabled = false;
+            submitReportBtn.textContent = 'Kirim Laporan';
+        }
+    });
 
     // Star Rating API
     document.querySelectorAll('[data-rate-star]').forEach((btn) => {
